@@ -12,6 +12,7 @@ const HASH_SHA256 = 0x04;
 const SIGNATURE_ECDSA = 0x03;
 const TIMESTAMP_BYTES = 8;
 const SIGNATURE_HEADER_BYTES = 4;
+const MAX_INT64 = 2n ** 63n - 1n;
 const P256_SPKI_PREFIX = hexToBytes("3059301306072a8648ce3d020106082a8648ce3d030107034200");
 const P256_SPKI_BYTES = P256_SPKI_PREFIX.length + 65;
 
@@ -61,8 +62,10 @@ export const parseRFC6962VerifierKey = (vkey: string): Result<NoteVerifier> => {
       }
       const view = new DataView(signature.buffer, signature.byteOffset);
       const der = signature.slice(TIMESTAMP_BYTES + SIGNATURE_HEADER_BYTES);
-      const input = treeHeadSignatureInput(name, view.getBigUint64(0), message);
+      const timestamp = view.getBigUint64(0);
+      const input = treeHeadSignatureInput(name, timestamp, message);
       return (
+        timestamp <= MAX_INT64 &&
         signature[TIMESTAMP_BYTES] === HASH_SHA256 &&
         signature[TIMESTAMP_BYTES + 1] === SIGNATURE_ECDSA &&
         view.getUint16(TIMESTAMP_BYTES + 2) === der.length &&

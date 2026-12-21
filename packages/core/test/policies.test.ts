@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parsePolicy, policySatisfied, type Policy } from "../src/index.js";
-import { PETER_VKEY } from "./fixtures/keys.js";
+import { describeCosigners, parsePolicy, policySatisfied, type Policy } from "../src/index.js";
+import { ALGORITHM_COSIGNATURE_V1, vkeyFor } from "./fixtures/ed25519-speccheck.js";
+import { ENOCH_VKEY, PETER_VKEY } from "./fixtures/keys.js";
 import { keyOf, POLICY_WITNESSES as W, type PolicyWitnessId } from "./fixtures/witnesses.js";
 
 const specExample = [
@@ -47,6 +48,25 @@ describe("parsing a tlog-policy file", () => {
     const policy = parsed(`# a comment\n\n  \t# indented comment\nwitness\tX1\t${W.x1.vkey}\nquorum X1\n`);
     expect(policySatisfied(policy, cosignedBy("x1"))).toBe(true);
   });
+
+  it("reads indented lines, runs of whitespace between fields and comments with no space after the #", () => {
+    const policy = parsed(`#comment\n  witness  \t X1   ${W.x1.vkey}  \n\tquorum X1`);
+    expect(policySatisfied(policy, cosignedBy("x1"))).toBe(true);
+  });
+
+  it("reads several logs with different keys", () => {
+    const policy = parsed(`log ${PETER_VKEY}\nlog ${ENOCH_VKEY}\nquorum none`);
+    expect(policy.logs.map(({ verifier }) => verifier.name)).toEqual(["PeterNeumann", "EnochRoot"]);
+  });
+
+  it("treats a witness key under another name and key ID as a duplicate, as the spec requires", () => {
+    const publicKey = Buffer.from(W.x1.vkey.split("+")[2] ?? "", "base64").subarray(1);
+    const renamed = vkeyFor({ name: "elsewhere.example/w", algorithm: ALGORITHM_COSIGNATURE_V1, publicKey });
+    expect(parsePolicy(`witness X1 ${W.x1.vkey}\nwitness X9 ${renamed}\nquorum X1`)).toEqual({
+      ok: false,
+      error: "witness X9 duplicates the key of another witness",
+    });
+  });
 });
 
 describe("evaluating a witness quorum", () => {
@@ -73,6 +93,16 @@ describe("evaluating a witness quorum", () => {
   it("ignores cosignatures from keys outside the policy", () => {
     const policy = parsed(`witness X1 ${W.x1.vkey}\nquorum X1`);
     expect(policySatisfied(policy, [{ name: "x1.example/w", keyId: 0 }])).toBe(false);
+  });
+});
+
+describe("reserving every policy keyword as a name, as Tessera does", () => {
+  it.each(["log", "witness", "group", "quorum", "any"])("refuses %s as a witness or group name", (name) => {
+    expect(parsePolicy(`witness ${name} ${W.x1.vkey}\nquorum none`)).toEqual({ ok: false, error: `name "${name}" is reserved` });
+    expect(parsePolicy(`witness X1 ${W.x1.vkey}\ngroup ${name} any X1\nquorum X1`)).toEqual({
+      ok: false,
+      error: `name "${name}" is reserved`,
+    });
   });
 });
 
@@ -124,7 +154,30 @@ describe("rejecting invalid policies", () => {
     ["a witness line with too many fields", `witness X1 ${W.x1.vkey} https://x/ extra\nquorum X1`, "witness line must be: witness <name> <vkey> [<url>]"],
     ["a log line with no key", "log\nquorum none", "log line must be: log <vkey> [<url>]"],
     ["a quorum line with extra fields", "quorum none extra", "quorum line must be: quorum <name>"],
+    ["a quorum line with no name", "quorum", "quorum line must be: quorum <name>"],
+    ["a witness line with no key", "witness X1\nquorum none", "witness line must be: witness <name> <vkey> [<url>]"],
+    ["a log line with too many fields", `log ${PETER_VKEY} https://log.example/ extra\nquorum none`, "log line must be: log <vkey> [<url>]"],
+    [
+      "a threshold with letters before its digits",
+      `witness X1 ${W.x1.vkey}\nwitness X2 ${W.x2.vkey}\ngroup G x2 X1 X2\nquorum G`,
+      "group G threshold must be between 1 and 2",
+    ],
+    [
+      "a threshold with letters after its digits",
+      `witness X1 ${W.x1.vkey}\nwitness X2 ${W.x2.vkey}\ngroup G 2x X1 X2\nquorum G`,
+      "group G threshold must be between 1 and 2",
+    ],
   ])("rejects %s", (_, text, error) => {
     expect(parsePolicy(text)).toEqual({ ok: false, error });
+  });
+});
+
+describe("describing who cosigned a checkpoint", () => {
+  it("lists the cosigners by name", () => {
+    expect(describeCosigners(cosignedBy("x1", "y2"))).toBe(`cosigned by ${keyOf("x1").name}, ${keyOf("y2").name}`);
+  });
+
+  it("says when no witness cosigned", () => {
+    expect(describeCosigners([])).toBe("cosigned by no witnesses");
   });
 });

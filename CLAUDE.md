@@ -74,6 +74,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **A stream used to drop a bundle's missing tail silently.** Per-entry proofs catch shifted indices, but not entries missing from the end of a bundle. Bundles are now refused unless they hold exactly their width.
 - **100% coverage does not mean a test checks the line.** Mutation testing found a "wrong key length" test whose key failed earlier, as invalid base64. Assert the exact error when a test is about one particular guard.
 - **Stryker under pnpm needs its plugins listed** (`"plugins"` in `stryker.config.json`). It does not discover them.
+- **Stryker's clear-text diffs drop parentheses.** `a && b && c && d` → `a && b || c && d` is really `((a && b) || c) && d`. Read the JSON report's location (or keep the sandbox with `--cleanTempDir false`) before treating a surviving logical-operator mutant as a gap. Mutating it by hand with the printed text gives a different mutant.
 - **Documenting is testing.** Writing the operations guide exposed that an appender didn't integrate a crashed writer's batches until its first `add`. Check every claim in a guide against the code.
 
 ## Patterns
