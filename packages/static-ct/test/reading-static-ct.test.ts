@@ -77,9 +77,9 @@ describe("verifying a static-CT log with the client", () => {
       expect(proven.every((result) => result.ok)).toBe(true);
     }), 30_000);
 
-  it("streams static-CT entries back as submissions", () =>
+  it("streams static-CT entries back as submissions, across more than one data tile", () =>
     withTempDir(async (root) => {
-      const entries = certificates(3);
+      const entries = certificates(300);
       const driver = await openPosixDriver({ root, entriesPath: staticCtEntriesPath });
       await writeLog(driver, entries);
       await driver.close();
@@ -94,13 +94,13 @@ describe("verifying a static-CT log with the client", () => {
         streamed = [...streamed, required(item).entry];
       }
       expect(streamed).toEqual(entries.map(encodeCtSubmission));
-    }));
+    }), 30_000);
 
   it("falls back to the full data tile over HTTP when a partial is gone", async () => {
-    const entries = certificates(300);
+    const entries = certificates(512);
     const driver = createMemoryDriver({ entriesPath: staticCtEntriesPath });
     await writeLog(driver, entries);
-    await driver.collectGarbage(300n);
+    await driver.collectGarbage(512n);
     const fetcher = createHttpFetcher({
       baseUrl: "https://ct.example/",
       layout: staticCtLayout,
@@ -111,12 +111,12 @@ describe("verifying a static-CT log with the client", () => {
         return bundle === undefined ? new Response(null, { status: 404 }) : new Response(new Uint8Array(bundle));
       },
     });
-    const partial = await fetcher.readEntryBundle({ index: 0n, width: 2 });
-    expect(partial && staticCtLayout.decodeBundle(partial, 0n)).toEqual({
+    const partial = await fetcher.readEntryBundle({ index: 1n, width: 2 });
+    expect(partial && staticCtLayout.decodeBundle(partial, 256n)).toEqual({
       ok: true,
-      value: entries.slice(0, 2).map(encodeCtSubmission),
+      value: entries.slice(256, 258).map(encodeCtSubmission),
     });
-  });
+  }, 30_000);
 });
 
 describe("migrating a static-CT log", () => {

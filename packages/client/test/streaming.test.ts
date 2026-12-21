@@ -52,6 +52,13 @@ describe("streaming verified entries", () => {
     expect(await collect(client.entries({ checkpoint, from: 2n, to: 2n }))).toEqual([]);
   });
 
+  it("yields nothing from an empty log, reading no entry bundle", async () => {
+    const { files } = await servedLog([]);
+    const client = clientFor(files);
+    const checkpoint = await latestCheckpointOf(client);
+    expect(await collect(client.entries({ checkpoint }))).toEqual([]);
+  });
+
   it("stops at an entry the server tampered with", async () => {
     const entries = entriesFor(5);
     const { files } = await servedLog(entries);

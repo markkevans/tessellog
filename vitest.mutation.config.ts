@@ -1,7 +1,20 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+const packages = fileURLToPath(new URL("./packages/", import.meta.url));
+
 export default defineConfig({
+  resolve: {
+    alias: [
+      { find: /^@tessellog\/([a-z-]+)\/node$/, replacement: `${packages}$1/src/node.ts` },
+      { find: /^@tessellog\/([a-z-]+)$/, replacement: `${packages}$1/src/index.ts` },
+    ],
+  },
   test: {
-    include: ["packages/core/test/**/*.test.ts", "packages/client/test/**/*.test.ts"],
+    include: [
+      "packages/core/test/**/*.test.ts",
+      "packages/client/test/**/*.test.ts",
+      "packages/static-ct/test/**/*.test.ts",
+    ],
   },
 });
