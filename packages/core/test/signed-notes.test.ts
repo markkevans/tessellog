@@ -195,6 +195,45 @@ describe("opening notes (signed-note)", () => {
     });
   });
 
+  it("does not credit a known key with a signature line naming another key with the same key ID", async () => {
+    const message = utf8(`${NEUMANN_TEXT}\n— Mallory ${PETER.base64}\n`);
+    expect(await openNote({ message, verifiers: [verifierFor(PETER_VKEY)] })).toEqual({
+      ok: false,
+      error: "note has no verifiable signatures",
+    });
+  });
+
+  it("keeps the same signature bytes under two names as two unverified signatures", async () => {
+    const message = utf8(
+      `${NEUMANN_TEXT}\n${PETER_SIGNATURE_LINE}${ENOCH_SIGNATURE_LINE}— EnochRootTwo ${ENOCH.base64}\n`,
+    );
+    expect(await openNote({ message, verifiers: [verifierFor(PETER_VKEY)] })).toEqual({
+      ok: true,
+      value: {
+        text: NEUMANN_TEXT,
+        verifiedSignatures: [PETER],
+        unverifiedSignatures: [ENOCH, { ...ENOCH, name: "EnochRootTwo" }],
+      },
+    });
+  });
+
+  it("accepts a note carrying exactly 100 signatures", async () => {
+    const message = utf8(`${NEUMANN_TEXT}\n${PETER_SIGNATURE_LINE.repeat(100)}`);
+    expect(await openNote({ message, verifiers: [verifierFor(PETER_VKEY)] })).toEqual({
+      ok: true,
+      value: { text: NEUMANN_TEXT, verifiedSignatures: [PETER], unverifiedSignatures: [] },
+    });
+  });
+
+  it.each([
+    ["begins with a byte order mark", `﻿${NEUMANN_TEXT}`],
+    ["is a single newline", "\n"],
+  ])("opens a note whose text %s, keeping the text exactly", async (_, text) => {
+    const signed = await signNote({ text, signers: [peterSigner()] });
+    const opened = signed.ok && (await openNote({ message: utf8(signed.value), verifiers: [verifierFor(PETER_VKEY)] }));
+    expect(opened && opened.ok && opened.value.text).toBe(text);
+  });
+
   it("refuses notes carrying more than 100 signatures", async () => {
     const message = utf8(`${NEUMANN_TEXT}\n${PETER_SIGNATURE_LINE.repeat(101)}`);
     expect(
@@ -240,6 +279,14 @@ describe("opening notes (signed-note)", () => {
     [
       "a signature too short to hold a key ID and signature",
       utf8(`${NEUMANN_TEXT}\n— PeterNeumann AAAAAA==\n`),
+    ],
+    [
+      "a signature line that starts with a hyphen instead of an em dash",
+      utf8(`${NEUMANN_TEXT}\n- PeterNeumann ${PETER.base64}\n`),
+    ],
+    [
+      "a signature line with no blank line before it",
+      utf8(`x${PETER_SIGNATURE_LINE}`),
     ],
     [
       "a line that is not a signature",

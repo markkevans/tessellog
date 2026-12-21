@@ -3,6 +3,8 @@ import { parseSignerKey, parseVerifierKey } from "../src/index.js";
 import {
   ALGORITHM_ED25519,
   FULL_ORDER_KEY,
+  NON_CANONICAL_MIXED_ORDER_KEY,
+  NON_CANONICAL_R_CASES,
   NON_CANONICAL_SMALL_ORDER_KEY,
   SMALL_ORDER_KEY,
   vkeyFor,
@@ -52,11 +54,28 @@ describe("parsing note verifier keys (signed-note)", () => {
   });
 
   it("rejects a key of the wrong length even when its key ID matches", () => {
-    expect(
-      parseVerifierKey(
-        "PeterNeumann+cc469956+ARpc2QcUPDhMQegwxbzhKqiBfsVkmqq/LDE4izWy10TWBADKEY==",
-      ).ok,
-    ).toBe(false);
+    const vkey = vkeyFor({
+      name: "PeterNeumann",
+      algorithm: ALGORITHM_ED25519,
+      publicKey: Uint8Array.of(...FULL_ORDER_KEY, 0),
+    });
+    expect(parseVerifierKey(vkey)).toEqual({ ok: false, error: "wrong key length for PeterNeumann" });
+  });
+
+  it("rejects a key with no key material as malformed", () => {
+    expect(parseVerifierKey("PeterNeumann+c74f20a3")).toEqual({
+      ok: false,
+      error: "malformed key PeterNeumann+c74f20a3",
+    });
+  });
+
+  it.each(["00c74f20a3", "c74f20a3zz"])("rejects the key ID %s, which is not exactly eight hex digits", (keyId) => {
+    expect(parseVerifierKey(PETER_VKEY.replace("c74f20a3", keyId)).ok).toBe(false);
+  });
+
+  it("rejects a key name containing a space even when its key ID matches", () => {
+    const vkey = vkeyFor({ name: "Peter Neumann", algorithm: ALGORITHM_ED25519, publicKey: FULL_ORDER_KEY });
+    expect(parseVerifierKey(vkey)).toEqual({ ok: false, error: `malformed key ${vkey}` });
   });
 
   it("rejects an unknown signature algorithm even when its key ID matches", () => {
@@ -86,8 +105,20 @@ describe("refusing Ed25519 verifier keys that can verify forged signatures", () 
     });
   });
 
+  it("refuses a non-canonical encoding of a public key that is not of small order", () => {
+    expect(parseVerifierKey(verifierKey(NON_CANONICAL_MIXED_ORDER_KEY))).toEqual({
+      ok: false,
+      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+    });
+  });
+
   it("accepts a public key of full order", () => {
     expect(parseVerifierKey(verifierKey(FULL_ORDER_KEY)).ok).toBe(true);
+  });
+
+  it.each(NON_CANONICAL_R_CASES)("refuses a signature whose R is not canonically encoded", async (vector) => {
+    const verifier = verifierFor(verifierKey(vector.pub_key));
+    expect(await verifier.verify(vector.message, vector.signature)).toBe(false);
   });
 });
 
@@ -103,6 +134,13 @@ describe("parsing note signer keys (signed-note)", () => {
       (candidate) => parseSignerKey(candidate).ok,
     );
     expect(accepted).toEqual([]);
+  });
+
+  it("rejects a signer key without the PRIVATE+KEY+ prefix", () => {
+    expect(parseSignerKey(PETER_SKEY.replace("PRIVATE+KEY+", ""))).toEqual({
+      ok: false,
+      error: "signer key must start with PRIVATE+KEY+",
+    });
   });
 
   it("rejects every single-character corruption of a valid key", () => {

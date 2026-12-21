@@ -12,10 +12,13 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
     "changeset": "changeset",
     "release": "pnpm build && changeset publish",
-    "bench": "tsx packages/client/bench/streaming.ts"
+    "bench": "tsx packages/client/bench/streaming.ts",
+    "mutate": "stryker run"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^5.1.0",
     "tsx": "^4.20.0",

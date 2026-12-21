@@ -54,6 +54,10 @@ describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
     ).toEqual({ ok: false, error: "invalid signature for key WitnessOne+3f2acfb9" });
   });
 
+  it("rejects a cosignature too short to hold its timestamp", async () => {
+    expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), new Uint8Array(4))).toBe(false);
+  });
+
   it("rejects a cosignature moved onto a different checkpoint", async () => {
     const otherText = COSIGNED_TEXT.replace("\n8\n", "\n9\n");
     expect(
@@ -83,7 +87,10 @@ describe("parsing cosigner keys", () => {
   });
 
   it("refuses a cosignature verifier key whose key ID does not match", () => {
-    expect(parseCosignerVerifierKey(WITNESS_COSIGNATURE_VKEY.replace("3f2acfb9", "3f2acfba")).ok).toBe(false);
+    expect(parseCosignerVerifierKey(WITNESS_COSIGNATURE_VKEY.replace("3f2acfb9", "3f2acfba"))).toEqual({
+      ok: false,
+      error: "key ID does not match key for WitnessOne",
+    });
   });
 
   it("refuses a cosignature verifier key of small order", () => {

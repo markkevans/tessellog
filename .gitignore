@@ -5,3 +5,5 @@ coverage
 docs/api
 docs/.vitepress/cache
 docs/.vitepress/dist
+.stryker-tmp
+reports

@@ -30,6 +30,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - Run `docker compose up -d` first. The AWS tests need Floci on :4566 and do not skip without it.
 - `pnpm test`, `pnpm test:coverage` (fails below 100% on any metric), `pnpm typecheck` (the whole workspace, plus `tsconfig.browser.json`, which has no Node types).
 - `pnpm build` (`tsc -p tsconfig.build.json` per package), then `bash scripts/pack-smoke/run.sh`.
+- `pnpm mutate` runs Stryker over `core` and `client` (about 9 minutes, report in `reports/mutation/`). It runs only those packages' tests (`vitest.mutation.config.ts`), so a mutant that only another package's tests kill is reported as surviving. Narrow a run with `pnpm mutate --mutate <files>`. It is not a CI gate.
 
 ## Working rules for this repo
 
@@ -71,6 +72,8 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **Vitest 5 counts function coverage from the AST.** It caught two `.catch` handlers that Vitest 3 counted as covered. Expect stricter results after upgrading a coverage tool, and write the missing behaviour test rather than lowering the bar.
 - **`pnpm-workspace.yaml` overrides patch dev-only tools.** Miniflare pins vulnerable `undici` and `sharp`, and VitePress 1.6 pins Vite 5, which has no patched release (Vite 6 works). Drop each override once its parent ships a fix. TypeDoc crashes with `minimatch` 11, so its moderate `minimatch` advisory remains (it only sees our own globs).
 - **A stream used to drop a bundle's missing tail silently.** Per-entry proofs catch shifted indices, but not entries missing from the end of a bundle. Bundles are now refused unless they hold exactly their width.
+- **100% coverage does not mean a test checks the line.** Mutation testing found a "wrong key length" test whose key failed earlier, as invalid base64. Assert the exact error when a test is about one particular guard.
+- **Stryker under pnpm needs its plugins listed** (`"plugins"` in `stryker.config.json`). It does not discover them.
 - **Documenting is testing.** Writing the operations guide exposed that an appender didn't integrate a crashed writer's batches until its first `add`. Check every claim in a guide against the code.
 
 ## Patterns
