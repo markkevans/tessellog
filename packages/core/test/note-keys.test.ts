@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseSignerKey, parseVerifierKey } from "../src/index.js";
+import {
+  ALGORITHM_ED25519,
+  FULL_ORDER_KEY,
+  NON_CANONICAL_SMALL_ORDER_KEY,
+  SMALL_ORDER_KEY,
+  vkeyFor,
+} from "./fixtures/ed25519-speccheck.js";
 import { PETER_SKEY, PETER_VKEY, signerFor, verifierFor } from "./fixtures/keys.js";
 
 const message = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -58,6 +65,29 @@ describe("parsing note verifier keys (signed-note)", () => {
         "PeterNeumann+173116ae+ZRpc2QcUPDhMQegwxbzhKqiBfsVkmqq/LDE4izWy10TW",
       ).ok,
     ).toBe(false);
+  });
+});
+
+describe("refusing Ed25519 verifier keys that can verify forged signatures", () => {
+  const verifierKey = (publicKey: Uint8Array): string =>
+    vkeyFor({ name: "Speccheck", algorithm: ALGORITHM_ED25519, publicKey });
+
+  it("refuses a public key of small order", () => {
+    expect(parseVerifierKey(verifierKey(SMALL_ORDER_KEY))).toEqual({
+      ok: false,
+      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+    });
+  });
+
+  it("refuses a non-canonical encoding of a small-order public key", () => {
+    expect(parseVerifierKey(verifierKey(NON_CANONICAL_SMALL_ORDER_KEY))).toEqual({
+      ok: false,
+      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+    });
+  });
+
+  it("accepts a public key of full order", () => {
+    expect(parseVerifierKey(verifierKey(FULL_ORDER_KEY)).ok).toBe(true);
   });
 });
 

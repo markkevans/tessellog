@@ -3,7 +3,7 @@ import { concatBytes } from "@noble/hashes/utils";
 import { encodeBase64 } from "./base64.js";
 import { keyLabel } from "./note-format.js";
 import {
-  checkKeyId,
+  checkEd25519PublicKey,
   computeKeyId,
   ed25519SignerFields,
   ed25519VerifierFields,
@@ -41,9 +41,8 @@ export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => 
   if (!fields.ok) {
     return fields;
   }
-  const { name, keyId, keyMaterial } = fields.value;
-  const publicKey = keyMaterial.slice(1);
-  return checkKeyId(fields.value, keyMaterial, () => ({
+  const { name, keyId } = fields.value;
+  return checkEd25519PublicKey(fields.value, (publicKey) => ({
     name,
     keyId,
     verify: async (message: Uint8Array, signature: Uint8Array) =>

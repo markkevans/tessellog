@@ -103,13 +103,32 @@ export const verifyEd25519 = (
   signature.length === ED25519_SIGNATURE_BYTES &&
   ed25519.verify(signature, message, publicKey, { zip215: false });
 
+const isSafeEd25519PublicKey = (publicKey: Uint8Array): boolean => {
+  try {
+    return !ed25519.Point.fromBytes(publicKey, false).isSmallOrder();
+  } catch {
+    return false;
+  }
+};
+
+export const checkEd25519PublicKey = <T>(
+  fields: KeyFields,
+  build: (publicKey: Uint8Array) => T,
+): Result<T> => {
+  const { name, keyMaterial } = fields;
+  const publicKey = keyMaterial.slice(1);
+  return isSafeEd25519PublicKey(publicKey)
+    ? checkKeyId(fields, keyMaterial, () => build(publicKey))
+    : failure(`${name} is not a safe Ed25519 public key: it has small order or a non-canonical encoding`);
+};
+
 export const ed25519VerifierFields = (vkey: string): Result<VerifierKeyFields> => {
   const fields = splitKey(vkey, ED25519);
   if (!fields.ok) {
     return fields;
   }
-  const { name, keyId, keyMaterial } = fields.value;
-  return checkKeyId(fields.value, keyMaterial, () => ({ name, keyId, publicKey: keyMaterial.slice(1) }));
+  const { name, keyId } = fields.value;
+  return checkEd25519PublicKey(fields.value, (publicKey) => ({ name, keyId, publicKey }));
 };
 
 export const ed25519SignerFields = (skey: string): Result<SignerKeyFields> => {

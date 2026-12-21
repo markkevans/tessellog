@@ -13,6 +13,12 @@ import {
   GO_COSIGNED_NOTE,
   WITNESS_COSIGNATURE_VKEY,
 } from "./fixtures/cosignatures.js";
+import {
+  ALGORITHM_COSIGNATURE_V1,
+  ALGORITHM_ED25519,
+  SMALL_ORDER_KEY,
+  vkeyFor,
+} from "./fixtures/ed25519-speccheck.js";
 import { PETER_VKEY, WITNESS_SKEY, WITNESS_VKEY } from "./fixtures/keys.js";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -78,6 +84,25 @@ describe("parsing cosigner keys", () => {
 
   it("refuses a cosignature verifier key whose key ID does not match", () => {
     expect(parseCosignerVerifierKey(WITNESS_COSIGNATURE_VKEY.replace("3f2acfb9", "3f2acfba")).ok).toBe(false);
+  });
+
+  it("refuses a cosignature verifier key of small order", () => {
+    expect(
+      parseCosignerVerifierKey(
+        vkeyFor({ name: "Speccheck", algorithm: ALGORITHM_COSIGNATURE_V1, publicKey: SMALL_ORDER_KEY }),
+      ),
+    ).toEqual({
+      ok: false,
+      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+    });
+  });
+
+  it("refuses to convert a verifier key of small order into a cosignature key", () => {
+    expect(
+      cosignatureVerifierKeyFrom(
+        vkeyFor({ name: "Speccheck", algorithm: ALGORITHM_ED25519, publicKey: SMALL_ORDER_KEY }),
+      ).ok,
+    ).toBe(false);
   });
 
   it("refuses a malformed cosigner signing key", () => {
