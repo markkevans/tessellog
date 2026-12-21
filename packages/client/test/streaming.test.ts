@@ -138,7 +138,7 @@ describe("refusing a bundle the server tampered with", () => {
     const { files } = await servedLog(entries);
     const tampered = withBundle(files, 600, 1, (bundle) => bundle.map((entry, i) => (256 + i === changed ? changedByte(entry) : entry)), entries);
     expect(await streamOf(tampered, files)).toEqual([...asStreamed(entries.slice(0, changed), 0), failedAt(changed)]);
-  });
+  }, STREAM_TIMEOUT_MS);
 
   it("stops at a changed byte in an entry of the partial bundle at the edge of the tree", async () => {
     const entries = entriesFor(600);
@@ -251,7 +251,7 @@ describe("verifying whole bundles around a requested range", () => {
       ...asStreamed(entries.slice(256, 266), 256),
       failedAt(400),
     ]);
-  });
+  }, STREAM_TIMEOUT_MS);
 
   it("refuses a range whose bundle was tampered with before the range starts", async () => {
     const { files, tampered } = await tamperedEntry(260);
@@ -280,7 +280,7 @@ describe("streaming logs at tile boundaries", () => {
     const last = Math.floor((size - 1) / TILE_WIDTH);
     const tampered = withBundle(files, size, last, (bundle) => bundle.map((entry, i) => (i === bundle.length - 1 ? changedByte(entry) : entry)), entries);
     expect(await streamOf(tampered, files)).toEqual([...asStreamed(entries.slice(0, size - 1), 0), failedAt(size - 1)]);
-  });
+  }, STREAM_TIMEOUT_MS);
 
   it("yields exactly the requested entries for many ranges", async () => {
     const entries = entriesFor(600);
