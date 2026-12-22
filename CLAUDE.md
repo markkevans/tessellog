@@ -80,6 +80,8 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **noble 2 changed defaults.** ECDSA `prehash` defaults to true, so every call passes `prehash`, `lowS`, `format` and `zip215` explicitly rather than relying on defaults. Subpath imports need `.js` (`@noble/hashes/sha2.js`).
 - **Removing a Node stream's `data` listeners does not pause it.** The rest of the body still drains, so a keep-alive connection serves its next request without `resume()`.
 - **Documenting is testing.** Writing the operations guide exposed that an appender didn't integrate a crashed writer's batches until its first `add`. Check every claim in a guide against the code.
+- **`fetch` normalises paths before sending.** `/tile/../checkpoint` leaves the client as `/checkpoint`, so a `fetch` test of path handling passes without reaching the guard. Test traversal and non-canonical paths over a raw socket (`node:net`).
+- **The in-memory driver and stores can't run the shared-state conformance suites.** Each in-memory instance holds its own state, so `describeLogDriverRestarts`, `describeExpiringLease`, `describeSharedCoordinator` and `describeSharedAntispamStore` only apply to drivers whose instances share storage (POSIX, AWS, Cloudflare).
 
 ## Patterns
 
