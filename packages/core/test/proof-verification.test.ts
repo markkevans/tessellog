@@ -27,6 +27,24 @@ describe("verifying inclusion proofs (transparency-dev/merkle vectors)", () => {
       verifyInclusion({ leafIndex: 8n, treeSize: 8n, leafHash: subtreeHash(0, 1), proof: [], rootHash: subtreeHash(0, 8) }),
     ).toEqual({ ok: false, error: "leaf index 8 is beyond tree size 8" });
   });
+
+  it("names a leaf hash of the wrong length", () => {
+    expect(
+      verifyInclusion({ leafIndex: 0n, treeSize: 1n, leafHash: new Uint8Array(31), proof: [], rootHash: subtreeHash(0, 1) }),
+    ).toEqual({ ok: false, error: "leaf hash must be 32 bytes" });
+  });
+
+  it("names the RFC 6962 path length when a proof for leaf 4 of 6 is short", () => {
+    expect(
+      verifyInclusion({ leafIndex: 4n, treeSize: 6n, leafHash: subtreeHash(4, 5), proof: [subtreeHash(5, 6)], rootHash: subtreeHash(0, 6) }),
+    ).toEqual({ ok: false, error: "inclusion proof has 1 hashes, want 2" });
+  });
+
+  it("accepts the RFC 6962 path for leaf 4 of 6", () => {
+    expect(
+      verifyInclusion({ leafIndex: 4n, treeSize: 6n, leafHash: subtreeHash(4, 5), proof: [subtreeHash(5, 6), subtreeHash(0, 4)], rootHash: subtreeHash(0, 6) }),
+    ).toEqual({ ok: true, value: undefined });
+  });
 });
 
 describe("verifying consistency proofs (transparency-dev/merkle vectors)", () => {
@@ -90,5 +108,18 @@ describe("verifying consistency between trees of non-power-of-two size", () => {
         proof: proofFromSixToEight(),
       }),
     ).toEqual({ ok: false, error: "calculated old root does not match expected old root" });
+  });
+});
+
+describe("naming why a consistency proof fails", () => {
+  it.each([
+    ["a shrinking tree", 4n, 3n, [], "new size 3 is smaller than old size 4"],
+    ["an empty old tree", 0n, 3n, [], "a consistency proof from an empty tree is meaningless"],
+    ["equal sizes with a proof", 3n, 3n, [subtreeHash(0, 1)], "sizes are equal but the proof is not empty"],
+    ["a short proof from 6 to 8", 6n, 8n, [subtreeHash(4, 6), subtreeHash(6, 8)], "consistency proof has 2 hashes, want 3"],
+  ])("%s", (_, oldSize, newSize, proof, error) => {
+    expect(
+      verifyConsistency({ oldSize, newSize, oldRoot: subtreeHash(0, 3), newRoot: subtreeHash(0, 3), proof }),
+    ).toEqual({ ok: false, error });
   });
 });

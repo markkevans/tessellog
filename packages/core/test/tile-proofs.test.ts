@@ -78,7 +78,7 @@ describe("building inclusion proofs from tiles", () => {
         treeSize: 3n,
         readTile: await tileReaderFor(leafHashesFor(3)),
       }),
-    ).rejects.toThrow(RangeError);
+    ).rejects.toThrow(new RangeError("leaf index 3 is outside a tree of 3"));
   });
 });
 
@@ -202,12 +202,12 @@ describe("computing a tree's root from tiles and a run of known leaves", () => {
   });
 
   it.each([
-    ["no leaves", 0n, 0],
-    ["leaves beyond the tree", 2n, 2],
-  ])("refuses %s", async (_, start, count) => {
+    ["no leaves", 0n, 0, "leaves [0, 0) are not a non-empty run within a tree of 3"],
+    ["leaves beyond the tree", 2n, 2, "leaves [2, 4) are not a non-empty run within a tree of 3"],
+  ])("refuses %s", async (_, start, count, message) => {
     const leafHashes = leafHashesFor(3);
     await expect(
       rootFromTilesAndLeaves({ treeSize: 3n, start, leafHashes: leafHashes.slice(0, count), readTile: await tileReaderFor(leafHashes) }),
-    ).rejects.toThrow(RangeError);
+    ).rejects.toThrow(new RangeError(message));
   });
 });

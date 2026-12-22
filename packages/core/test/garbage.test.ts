@@ -28,7 +28,7 @@ describe("finding tiles that became full as a tree grew", () => {
   });
 
   it("refuses a tree that shrank", () => {
-    expect(() => tilesFilledBetween({ fromSize: 5n, toSize: 4n })).toThrow(RangeError);
+    expect(() => tilesFilledBetween({ fromSize: 5n, toSize: 4n })).toThrow(new RangeError("tree size 4 is smaller than 5"));
   });
 });
 

@@ -45,16 +45,16 @@ describe("formatting checkpoints (tlog-checkpoint)", () => {
     );
   });
 
-  it.each<[string, Partial<Checkpoint>]>([
-    ["an empty origin", { origin: "" }],
-    ["an origin spanning lines", { origin: "a\nb" }],
-    ["a negative size", { size: -1n }],
-    ["a size beyond uint64", { size: 2n ** 64n }],
-    ["a root hash that is not SHA-256 sized", { rootHash: new Uint8Array(31) }],
-    ["an empty extension line", { extensions: [""] }],
-    ["an extension spanning lines", { extensions: ["a\nb"] }],
-  ])("refuses to format %s", (_, overrides) => {
-    expect(() => formatCheckpoint(checkpoint(overrides))).toThrow(RangeError);
+  it.each<[string, Partial<Checkpoint>, string]>([
+    ["an empty origin", { origin: "" }, "checkpoint origin must be a single non-empty line"],
+    ["an origin spanning lines", { origin: "a\nb" }, "checkpoint origin must be a single non-empty line"],
+    ["a negative size", { size: -1n }, "checkpoint size -1 is outside uint64"],
+    ["a size beyond uint64", { size: 2n ** 64n }, "checkpoint size 18446744073709551616 is outside uint64"],
+    ["a root hash that is not SHA-256 sized", { rootHash: new Uint8Array(31) }, "checkpoint root hash must be 32 bytes"],
+    ["an empty extension line", { extensions: [""] }, "checkpoint extensions must be single non-empty lines"],
+    ["an extension spanning lines", { extensions: ["a\nb"] }, "checkpoint extensions must be single non-empty lines"],
+  ])("refuses to format %s", (_, overrides, message) => {
+    expect(() => formatCheckpoint(checkpoint(overrides))).toThrow(new RangeError(message));
   });
 });
 
@@ -77,25 +77,31 @@ describe("parsing checkpoints from untrusted text", () => {
   });
 
   it.each([
-    ["too few lines", body("Head", "9944")],
-    ["an empty origin", body("", "8", EIGHT_LEAF_ROOT_BASE64)],
-    ["a missing final newline", `example.com/log\n8\n${EIGHT_LEAF_ROOT_BASE64}`],
-    ["a size that is not a number", body("Log", "bananas", EIGHT_LEAF_ROOT_BASE64)],
-    ["a negative size", body("Log", "-34", EIGHT_LEAF_ROOT_BASE64)],
-    ["a signed size", body("Log", "+34", EIGHT_LEAF_ROOT_BASE64)],
-    ["a size with leading zeros", body("Log", "08", EIGHT_LEAF_ROOT_BASE64)],
-    ["a size beyond uint64", body("Log", "18446744073709551616", EIGHT_LEAF_ROOT_BASE64)],
-    ["a root hash that is not base64", body("Log", "123", "ThisIsn'tBase64")],
+    ["too few lines", body("Head", "9944"), "checkpoint root hash is not canonical base64 of 32 bytes"],
+    ["no size line", body("Head"), "checkpoint size  is not a canonical uint64"],
+    ["an empty origin", body("", "8", EIGHT_LEAF_ROOT_BASE64), "checkpoint origin is empty"],
+    ["a missing final newline", `example.com/log\n8\n${EIGHT_LEAF_ROOT_BASE64}`, "checkpoint must be newline-terminated text without control characters"],
+    ["a size that is not a number", body("Log", "bananas", EIGHT_LEAF_ROOT_BASE64), "checkpoint size bananas is not a canonical uint64"],
+    ["a negative size", body("Log", "-34", EIGHT_LEAF_ROOT_BASE64), "checkpoint size -34 is not a canonical uint64"],
+    ["a signed size", body("Log", "+34", EIGHT_LEAF_ROOT_BASE64), "checkpoint size +34 is not a canonical uint64"],
+    ["a size with leading zeros", body("Log", "08", EIGHT_LEAF_ROOT_BASE64), "checkpoint size 08 is not a canonical uint64"],
+    [
+      "a size beyond uint64",
+      body("Log", "18446744073709551616", EIGHT_LEAF_ROOT_BASE64),
+      "checkpoint size 18446744073709551616 is not a canonical uint64",
+    ],
+    ["a root hash that is not base64", body("Log", "123", "ThisIsn'tBase64"), "checkpoint root hash is not canonical base64 of 32 bytes"],
     [
       "a non-canonical base64 root hash",
       body("Log", "123", "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyh="),
+      "checkpoint root hash is not canonical base64 of 32 bytes",
     ],
-    ["a root hash that is not SHA-256 sized", body("Log", "123", "YmFuYW5hcw==")],
-    ["a carriage return", `Log\r\n123\n${EIGHT_LEAF_ROOT_BASE64}\n`],
-    ["a carriage return in an extension", body("Log", "123", EIGHT_LEAF_ROOT_BASE64, "ext\r")],
-    ["an empty extension line", body("Log", "123", EIGHT_LEAF_ROOT_BASE64, "")],
-  ])("rejects %s", (_, text) => {
-    expect(parseCheckpoint(text).ok).toBe(false);
+    ["a root hash that is not SHA-256 sized", body("Log", "123", "YmFuYW5hcw=="), "checkpoint root hash is not canonical base64 of 32 bytes"],
+    ["a carriage return", `Log\r\n123\n${EIGHT_LEAF_ROOT_BASE64}\n`, "checkpoint must be newline-terminated text without control characters"],
+    ["a carriage return in an extension", body("Log", "123", EIGHT_LEAF_ROOT_BASE64, "ext\r"), "checkpoint must be newline-terminated text without control characters"],
+    ["an empty extension line", body("Log", "123", EIGHT_LEAF_ROOT_BASE64, ""), "checkpoint extension lines must not be empty"],
+  ])("rejects %s", (_, text, error) => {
+    expect(parseCheckpoint(text)).toEqual({ ok: false, error });
   });
 
   it("accepts size zero", () => {

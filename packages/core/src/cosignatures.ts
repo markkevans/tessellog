@@ -16,6 +16,7 @@ import { success, type Result } from "./result.js";
 
 const ALGORITHM_COSIGNATURE_V1 = 0x04;
 const TIMESTAMP_BYTES = 8;
+const COSIGNATURE_BYTES = TIMESTAMP_BYTES + 64;
 
 export type Clock = () => number;
 
@@ -46,7 +47,7 @@ export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => 
     name,
     keyId,
     verify: async (message: Uint8Array, signature: Uint8Array) =>
-      signature.length > TIMESTAMP_BYTES &&
+      signature.length === COSIGNATURE_BYTES &&
       verifyEd25519(
         signature.slice(TIMESTAMP_BYTES),
         cosignedMessage(new DataView(signature.buffer, signature.byteOffset).getBigUint64(0), message),

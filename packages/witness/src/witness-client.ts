@@ -1,6 +1,7 @@
 import { encodeBase64, openNote, type NoteVerifier, type Result } from "@tessellog/core";
 
 const CONFLICT = 409;
+const DECIMAL_SIZE = /^[0-9]+$/;
 
 export type CheckpointSubmission = {
   readonly checkpoint: string;
@@ -63,7 +64,10 @@ export const createWitnessClient = ({
     }
     const body = await response.text();
     if (response.status === CONFLICT) {
-      return { kind: "conflict", size: BigInt(body.trim()) };
+      const size = body.trim();
+      return DECIMAL_SIZE.test(size)
+        ? { kind: "conflict", size: BigInt(size) }
+        : { kind: "failed", error: `witness ${name} reported a conflict without a valid size: ${body}` };
     }
     return response.ok
       ? { kind: "cosigned", lines: body }

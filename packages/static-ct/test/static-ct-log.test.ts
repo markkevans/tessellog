@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import {
   decodeTileLeaves,
   encodeCtSubmission,
+  encodeTileLeaf,
   merkleTreeLeafHash,
   staticCtEntriesPath,
   staticCtLayout,
@@ -148,6 +149,16 @@ describe("decoding static-CT bundles for the appender", () => {
     expect(staticCtLayout.decodeBundle(bundle, 256n)).toEqual({
       ok: false,
       error: "TileLeaf 0 carries leaf index 0, want 256",
+    });
+  });
+
+  it("names the first TileLeaf whose index is out of place", () => {
+    const bundle = new Uint8Array(
+      Buffer.concat([encodeTileLeaf(CERTIFICATE_ENTRY, 256n), encodeTileLeaf(CERTIFICATE_ENTRY, 256n)]),
+    );
+    expect(staticCtLayout.decodeBundle(bundle, 256n)).toEqual({
+      ok: false,
+      error: "TileLeaf 1 carries leaf index 256, want 257",
     });
   });
 });

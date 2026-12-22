@@ -68,18 +68,15 @@ const parseNote = (message: Uint8Array): Result<ParsedNote> => {
   }
   const split = decoded.lastIndexOf(SIGNATURE_BLOCK_SEPARATOR);
   const block = decoded.slice(split + SIGNATURE_BLOCK_SEPARATOR.length);
-  if (split < 0 || block === "" || !block.endsWith("\n")) {
+  if (split < 0 || !block.endsWith("\n")) {
     return failure(MALFORMED_NOTE);
   }
   const lines = block.slice(0, -1).split("\n");
-  const signatures = lines.map(parseSignatureLine);
-  if (lines.length > MAX_SIGNATURES || signatures.includes(undefined)) {
+  const signatures = lines.map(parseSignatureLine).filter((s): s is ParsedSignature => s !== undefined);
+  if (lines.length > MAX_SIGNATURES || signatures.length < lines.length) {
     return failure(MALFORMED_NOTE);
   }
-  return success({
-    text: decoded.slice(0, split + 1),
-    signatures: signatures.filter((s): s is ParsedSignature => s !== undefined),
-  });
+  return success({ text: decoded.slice(0, split + 1), signatures });
 };
 
 const sameLine = (a: NoteSignature, b: NoteSignature): boolean =>

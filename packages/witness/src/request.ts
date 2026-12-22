@@ -26,14 +26,14 @@ const decodeHash = (line: string): Uint8Array | undefined => {
 
 export const parseAddCheckpoint = (body: Uint8Array): Result<AddCheckpointRequest> => {
   const text = decodeUtf8(body);
-  const split = text?.indexOf(SEPARATOR) ?? -1;
-  if (text === undefined || split < 0) {
+  if (text === undefined || !text.includes(SEPARATOR)) {
     return { ok: false, error: "request must hold an old size, a proof and a checkpoint" };
   }
+  const split = text.indexOf(SEPARATOR);
   const [oldLine = "", ...proofText] = text.slice(0, split).split("\n");
   const oldSize = OLD_SIZE_LINE.exec(oldLine)?.[1];
-  const proof = proofText.map(decodeHash);
-  if (oldSize === undefined || proof.length > MAX_PROOF_LINES || proof.includes(undefined)) {
+  const proof = proofText.map(decodeHash).filter((hash): hash is Uint8Array => hash !== undefined);
+  if (oldSize === undefined || proofText.length > MAX_PROOF_LINES || proof.length < proofText.length) {
     return { ok: false, error: "malformed old size or consistency proof" };
   }
   const checkpointText = text.slice(split + SEPARATOR.length);
@@ -41,7 +41,7 @@ export const parseAddCheckpoint = (body: Uint8Array): Result<AddCheckpointReques
     ok: true,
     value: {
       oldSize: BigInt(oldSize),
-      proof: proof.filter((hash): hash is Uint8Array => hash !== undefined),
+      proof,
       checkpoint: new TextEncoder().encode(checkpointText),
       origin: checkpointText.slice(0, checkpointText.indexOf("\n")),
     },

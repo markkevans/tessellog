@@ -7,8 +7,11 @@ export const MALFORMED_NOTE = "malformed note";
 export const hasControlCharacters = (text: string): boolean =>
   CONTROL_EXCEPT_NEWLINE.test(text);
 
-export const encodeKeyId = (keyId: number): Uint8Array =>
-  Uint8Array.of(keyId >>> 24, (keyId >>> 16) & 0xff, (keyId >>> 8) & 0xff, keyId & 0xff);
+export const encodeKeyId = (keyId: number): Uint8Array => {
+  const bytes = new Uint8Array(KEY_ID_BYTES);
+  new DataView(bytes.buffer).setUint32(0, keyId);
+  return bytes;
+};
 
 export const splitKeyIdPrefix = (
   raw: Uint8Array,

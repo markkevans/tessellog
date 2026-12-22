@@ -19,6 +19,14 @@ const P256_SPKI_BYTES = P256_SPKI_PREFIX.length + 65;
 const isP256PublicKeyInfo = (der: Uint8Array): boolean =>
   der.length === P256_SPKI_BYTES && P256_SPKI_PREFIX.every((byte, i) => der[i] === byte);
 
+const verifyP256Der = (der: Uint8Array, digest: Uint8Array, point: Uint8Array): boolean => {
+  try {
+    return p256.verify(der, digest, point, { prehash: false, lowS: false, format: "der" });
+  } catch {
+    return false;
+  }
+};
+
 const keyIdOf = (name: string, publicKeyInfo: Uint8Array): number =>
   new DataView(
     sha256(concatBytes(new TextEncoder().encode(`${name}\n`), Uint8Array.of(ALGORITHM_RFC6962_STH), sha256(publicKeyInfo)))
@@ -70,7 +78,7 @@ export const parseRFC6962VerifierKey = (vkey: string): Result<NoteVerifier> => {
         signature[TIMESTAMP_BYTES + 1] === SIGNATURE_ECDSA &&
         view.getUint16(TIMESTAMP_BYTES + 2) === der.length &&
         input !== undefined &&
-        p256.verify(der, sha256(input), point, { prehash: false, lowS: false, format: "der" })
+        verifyP256Der(der, sha256(input), point)
       );
     },
   });

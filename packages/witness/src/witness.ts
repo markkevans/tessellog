@@ -29,7 +29,7 @@ export type Witness = {
 
 const EMPTY_ROOT = toHex(rootHash([]));
 
-const respond = (status: number, body = "", contentType = "text/plain; charset=utf-8"): Response =>
+const respond = (status: number, body: string, contentType = "text/plain; charset=utf-8"): Response =>
   new Response(body, { status, headers: { "content-type": contentType } });
 
 const conflict = (size: bigint): Response => respond(409, `${size}\n`, "text/x.tlog.size");

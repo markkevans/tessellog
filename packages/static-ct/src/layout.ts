@@ -4,8 +4,10 @@ import { ctIdentity, decodeTileLeaves, encodeTileLeaf, merkleTreeLeafHash, type 
 
 const STATIC_CT_MAX_ENTRY_BYTES = 256 * 1024;
 
+const ENTRIES_PREFIX = "tile/entries/";
+
 export const staticCtEntriesPath = (address: BundleAddress): string =>
-  entriesPath(address).replace(/^tile\/entries\//, "tile/data/");
+  `tile/data/${entriesPath(address).slice(ENTRIES_PREFIX.length)}`;
 
 export const encodeCtSubmission = (entry: CtEntry): Uint8Array => encodeTileLeaf(entry, 0n);
 

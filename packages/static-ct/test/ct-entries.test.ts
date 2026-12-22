@@ -37,8 +37,8 @@ describe("encoding static-CT entries exactly as Go ctonly does", () => {
   });
 
   it("refuses leaf indices that do not fit in 40 bits", () => {
-    expect(() => encodeTileLeaf(CERTIFICATE_ENTRY, 2n ** 40n)).toThrow(RangeError);
-    expect(() => encodeTileLeaf(CERTIFICATE_ENTRY, -1n)).toThrow(RangeError);
+    expect(() => encodeTileLeaf(CERTIFICATE_ENTRY, 2n ** 40n)).toThrow(new RangeError("leaf index 1099511627776 does not fit in 40 bits"));
+    expect(() => encodeTileLeaf(CERTIFICATE_ENTRY, -1n)).toThrow(new RangeError("leaf index -1 does not fit in 40 bits"));
   });
 });
 

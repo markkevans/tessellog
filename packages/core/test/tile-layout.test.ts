@@ -34,7 +34,7 @@ describe("laying out a tree as tiles (tlog-tiles)", () => {
   });
 
   it("refuses sizes outside uint64", () => {
-    expect(() => tileLayout(-1n)).toThrow(RangeError);
-    expect(() => tileLayout(2n ** 64n)).toThrow(RangeError);
+    expect(() => tileLayout(-1n)).toThrow(new RangeError("tree size -1 is outside uint64"));
+    expect(() => tileLayout(2n ** 64n)).toThrow(new RangeError("tree size 18446744073709551616 is outside uint64"));
   });
 });

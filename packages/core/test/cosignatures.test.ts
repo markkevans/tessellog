@@ -56,6 +56,7 @@ describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
 
   it("rejects a cosignature too short to hold its timestamp", async () => {
     expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), new Uint8Array(4))).toBe(false);
+    expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), new Uint8Array(8))).toBe(false);
   });
 
   it("rejects a cosignature moved onto a different checkpoint", async () => {

@@ -98,7 +98,9 @@ describe("adding entries through the log handler", () => {
         const statuses = responses.map(({ status }) => status);
         expect(statuses).toContain(503);
         expect(statuses.filter((status) => status !== 503 && status !== 200)).toEqual([]);
-        expect(responses.find(({ status }) => status === 503)?.headers.get("retry-after")).toBe("1");
+        const busy = responses.find(({ status }) => status === 503);
+        expect(busy?.headers.get("retry-after")).toBe("1");
+        expect(await busy?.text()).toBe("the log is busy, try again\n");
       },
       { appender: appenderWith({ pushback: { maxOutstanding: 1 } }) },
     ));
@@ -176,7 +178,10 @@ describe("serving a log through the log handler", () => {
   ])("answers 404 for %j", (path) =>
     withHandler(async (handler) => {
       await addedIndex(handler, "alpha");
-      expect((await get(handler, path)).status).toBe(404);
+      const response = await get(handler, path);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      expect(await response.text()).toBe("not found\n");
     }),
   );
 
@@ -189,6 +194,7 @@ describe("serving a log through the log handler", () => {
       const response = await get(handler, path, method);
       expect(response.status).toBe(405);
       expect(response.headers.get("allow")).toBe(allowed);
+      expect(await response.text()).toBe("method not allowed\n");
     }),
   );
 });

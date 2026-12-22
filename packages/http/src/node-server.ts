@@ -20,7 +20,6 @@ const requestBody = (request: IncomingMessage): ReadableStream<Uint8Array> =>
     cancel: () => {
       request.removeAllListeners("data");
       request.removeAllListeners("end");
-      request.resume();
     },
   });
 

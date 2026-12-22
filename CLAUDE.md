@@ -76,6 +76,8 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **Stryker under pnpm needs its plugins listed** (`"plugins"` in `stryker.config.json`). It does not discover them.
 - **Stryker's sandbox links each package's `node_modules` back to the real repo**, so `@tessellog/*` imports reach unmutated source and other packages' tests never see a mutant. `vitest.mutation.config.ts` aliases `@tessellog/<pkg>` (and `/node`) to the sandbox's `packages/<pkg>/src`. Check a surprising survivor by mutating it by hand.
 - **Stryker's clear-text diffs drop parentheses.** `a && b && c && d` → `a && b || c && d` is really `((a && b) || c) && d`. Read the JSON report's location (or keep the sandbox with `--cleanTempDir false`) before treating a surviving logical-operator mutant as a gap. Mutating it by hand with the printed text gives a different mutant.
+- **noble's `p256.verify` throws on DER it cannot parse** (`tlv.decode: wrong tlv`); it does not return false. Every verifier of untrusted signatures must return false, never throw. So must every parser of a peer's reply: `BigInt(body)` threw on a witness's `banana` 409.
+- **Removing a Node stream's `data` listeners does not pause it.** The rest of the body still drains, so a keep-alive connection serves its next request without `resume()`.
 - **Documenting is testing.** Writing the operations guide exposed that an appender didn't integrate a crashed writer's batches until its first `add`. Check every claim in a guide against the code.
 
 ## Patterns

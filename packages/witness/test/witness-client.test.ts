@@ -165,4 +165,16 @@ describe("failing to obtain a cosignature", () => {
     });
     expect(await submit(client, 5)).toEqual({ ok: false, error: "witness WitnessOne is unreachable: fetch failed" });
   });
+
+  it.each(["banana\n", "-3\n", "5x\n", "\n"])("reports a conflict whose body %j is not a size", async (body) => {
+    const client = createWitnessClient({
+      url: PREFIX,
+      verifier: witnessVerifier(),
+      fetch: async () => new Response(body, { status: 409, headers: { "content-type": "text/x.tlog.size" } }),
+    });
+    expect(await submit(client, 5)).toEqual({
+      ok: false,
+      error: `witness WitnessOne reported a conflict without a valid size: ${body}`,
+    });
+  });
 });

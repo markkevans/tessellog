@@ -45,25 +45,25 @@ describe("addressing entry bundles (tlog-tiles)", () => {
 
 describe("rejecting addresses outside the tlog-tiles spec", () => {
   it("rejects levels above 63", () => {
-    expect(() => tilePath({ level: 64, index: 0n })).toThrow(RangeError);
+    expect(() => tilePath({ level: 64, index: 0n })).toThrow(new RangeError("tile level 64 must be an integer in 0..63"));
   });
 
   it("rejects negative or fractional levels", () => {
-    expect(() => tilePath({ level: -1, index: 0n })).toThrow(RangeError);
-    expect(() => tilePath({ level: 1.5, index: 0n })).toThrow(RangeError);
+    expect(() => tilePath({ level: -1, index: 0n })).toThrow(new RangeError("tile level -1 must be an integer in 0..63"));
+    expect(() => tilePath({ level: 1.5, index: 0n })).toThrow(new RangeError("tile level 1.5 must be an integer in 0..63"));
   });
 
   it("rejects negative indices", () => {
-    expect(() => entriesPath({ index: -1n })).toThrow(RangeError);
+    expect(() => entriesPath({ index: -1n })).toThrow(new RangeError("tile index -1 is outside uint64"));
   });
 
   it("rejects indices beyond uint64", () => {
-    expect(() => entriesPath({ index: 2n ** 64n })).toThrow(RangeError);
+    expect(() => entriesPath({ index: 2n ** 64n })).toThrow(new RangeError("tile index 18446744073709551616 is outside uint64"));
   });
 
   it("rejects empty or over-wide tiles", () => {
-    expect(() => entriesPath({ index: 0n, width: 0 })).toThrow(RangeError);
-    expect(() => entriesPath({ index: 0n, width: 257 })).toThrow(RangeError);
+    expect(() => entriesPath({ index: 0n, width: 0 })).toThrow(new RangeError("tile width 0 must be an integer in 1..256"));
+    expect(() => entriesPath({ index: 0n, width: 257 })).toThrow(new RangeError("tile width 257 must be an integer in 1..256"));
     expect(() => tilePath({ level: 0, index: 0n, width: 2.5 })).toThrow(
       RangeError,
     );

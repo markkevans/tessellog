@@ -23,12 +23,12 @@ describe("encoding entry bundles (tlog-tiles)", () => {
   });
 
   it("rejects entries that do not fit a uint16 length", () => {
-    expect(() => encodeBundle([entryOfLength(65_536)])).toThrow(RangeError);
+    expect(() => encodeBundle([entryOfLength(65_536)])).toThrow(new RangeError("entry of 65536 bytes exceeds 65535"));
   });
 
   it("rejects more entries than fit in one tile", () => {
     const entries = Array.from({ length: 257 }, () => bytes(0x01));
-    expect(() => encodeBundle(entries)).toThrow(RangeError);
+    expect(() => encodeBundle(entries)).toThrow(new RangeError("bundle of 257 entries exceeds 256"));
   });
 });
 

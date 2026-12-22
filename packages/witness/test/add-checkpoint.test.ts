@@ -32,6 +32,14 @@ const newWitness = (): Witness =>
 const submit = (witness: Witness, body: string, path = "/add-checkpoint", method = "POST") =>
   witness.handle(new Request(`${URL_BASE}${path}`, { method, body: method === "POST" ? body : null }));
 
+const expectRefusal = async (response: Response, status: number, error: string): Promise<void> => {
+  expect({ status: response.status, contentType: response.headers.get("content-type"), body: await response.text() }).toEqual({
+    status,
+    contentType: "text/plain; charset=utf-8",
+    body: error,
+  });
+};
+
 const cosignedAndVerifies = async (response: Response, size: number): Promise<boolean> => {
   const lines = await response.text();
   const opened = await openNote({
@@ -90,16 +98,18 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
     expect([a?.status, b?.status].sort()).toEqual([200, 409]);
   });
 
-  it.each<[string, () => Promise<string>]>([
-    ["an old size larger than the checkpoint", async () => addCheckpointBody(6, { size: 5 }, [])],
-    ["no blank line before the checkpoint", async () => `old 0\n${await signedCheckpoint({ size: 5 })}`],
-    ["an old line that is not canonical", async () => (await addCheckpointBody(0, { size: 5 })).replace("old 0", "old 00")],
-    ["an old line with text before it", async () => (await addCheckpointBody(0, { size: 5 })).replace("old 0", "xold 0")],
-    ["a proof line that is not base64", async () => addCheckpointBody(0, { size: 5 }, ["not*base64"])],
-    ["a proof line that is not a 32-byte hash", async () => addCheckpointBody(5, { size: 10 }, [HASH_31_BYTES])],
+  it.each<[string, () => Promise<string>, string]>([
+    ["an old size larger than the checkpoint", async () => addCheckpointBody(6, { size: 5 }, []), "old size is larger than the checkpoint"],
+    ["no blank line before the checkpoint", async () => `old 0\n${await signedCheckpoint({ size: 5 })}`, "malformed old size or consistency proof"],
+    ["no old size line before the blank line", async () => `\n\n${await signedCheckpoint({ size: 5 })}`, "malformed old size or consistency proof"],
+    ["an old line that is not canonical", async () => (await addCheckpointBody(0, { size: 5 })).replace("old 0", "old 00"), "malformed old size or consistency proof"],
+    ["an old line with text before it", async () => (await addCheckpointBody(0, { size: 5 })).replace("old 0", "xold 0"), "malformed old size or consistency proof"],
+    ["a proof line that is not base64", async () => addCheckpointBody(0, { size: 5 }, ["not*base64"]), "malformed old size or consistency proof"],
+    ["a proof line that is not a 32-byte hash", async () => addCheckpointBody(5, { size: 10 }, [HASH_31_BYTES]), "malformed old size or consistency proof"],
     [
       "more than 63 proof lines",
       async () => addCheckpointBody(5, { size: 10 }, Array.from({ length: 64 }, () => HASH_32_BYTES)),
+      "malformed old size or consistency proof",
     ],
     [
       "a signed note that is not a checkpoint",
@@ -107,9 +117,10 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
         const signed = await signNote({ text: `${ORIGIN}\nnot a size\n`, signers: [logSigner()] });
         return `old 0\n\n${signed.ok ? signed.value : ""}`;
       },
+      "checkpoint size not a size is not a canonical uint64",
     ],
-  ])("rejects %s as a bad request", async (_, body) => {
-    expect((await submit(newWitness(), await body())).status).toBe(400);
+  ])("rejects %s as a bad request", async (_, body, error) => {
+    await expectRefusal(await submit(newWitness(), await body()), 400, error);
   });
 
   it("rejects a body that is not UTF-8 as a bad request", async () => {
@@ -117,7 +128,7 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
     const response = await witness.handle(
       new Request(`${URL_BASE}/add-checkpoint`, { method: "POST", body: Uint8Array.of(0xff, 0x0a, 0x0a) }),
     );
-    expect(response.status).toBe(400);
+    await expectRefusal(response, 400, "request must hold an old size, a proof and a checkpoint");
   });
 
   it("rejects a checkpoint section that is not UTF-8 as a bad request", async () => {
@@ -129,7 +140,7 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
         body: Uint8Array.of(...body.subarray(0, split), 0xff, ...body.subarray(split)),
       }),
     );
-    expect(response.status).toBe(400);
+    await expectRefusal(response, 400, "request must hold an old size, a proof and a checkpoint");
   });
 
   it("parses 63 well-formed proof lines and judges the proof itself", async () => {
@@ -140,17 +151,17 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
   });
 
   it("rejects a body with no blank line at all as a bad request", async () => {
-    expect((await submit(newWitness(), "old 0\n")).status).toBe(400);
+    await expectRefusal(await submit(newWitness(), "old 0\n"), 400, "request must hold an old size, a proof and a checkpoint");
   });
 
   it("rejects a checkpoint section that is not a well-formed note as a bad request", async () => {
     const unsigned = (await signedCheckpoint({ size: 5 })).split("\n\n")[0] ?? "";
-    expect((await submit(newWitness(), `old 0\n\n${unsigned}\n`)).status).toBe(400);
+    await expectRefusal(await submit(newWitness(), `old 0\n\n${unsigned}\n`), 400, "malformed note");
   });
 
   it("does not know logs it is not configured for", async () => {
     const body = (await addCheckpointBody(0, { size: 5 })).replace(/^PeterNeumann$/m, "elsewhere.org/log");
-    expect((await submit(newWitness(), body)).status).toBe(404);
+    await expectRefusal(await submit(newWitness(), body), 404, "unknown log elsewhere.org/log");
   });
 
   it("refuses a checkpoint no trusted log key signed", async () => {
@@ -162,21 +173,27 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
     expect((await submit(newWitness(), body)).status).toBe(403);
   });
 
-  it.each<[string, (witness: Witness) => Promise<Response>]>([
+  it.each<[string, (witness: Witness) => Promise<Response>, string]>([
     [
       "a consistency proof that does not verify",
       async (witness) => {
         await submit(witness, await addCheckpointBody(0, { size: 5 }));
         return submit(witness, await addCheckpointBody(5, { size: 10, label: "forked" }, proofLines(5, 10)));
       },
+      "calculated root does not match expected root",
     ],
-    ["a proof sent with an old size of zero", async (witness) => submit(witness, await addCheckpointBody(0, { size: 5 }, proofLines(2, 5)))],
+    [
+      "a proof sent with an old size of zero",
+      async (witness) => submit(witness, await addCheckpointBody(0, { size: 5 }, proofLines(2, 5))),
+      "no proof is needed from an old size of zero",
+    ],
     [
       "the same size with a different root",
       async (witness) => {
         await submit(witness, await addCheckpointBody(0, { size: 5 }));
         return submit(witness, await addCheckpointBody(5, { size: 5, label: "forked" }, []));
       },
+      "calculated root does not match expected root",
     ],
     [
       "an empty checkpoint without the empty root",
@@ -187,9 +204,10 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
         });
         return submit(witness, `old 0\n\n${signed.ok ? signed.value : ""}`);
       },
+      "an empty checkpoint must have the empty root",
     ],
-  ])("refuses %s as unprocessable", async (_, attempt) => {
-    expect((await attempt(newWitness())).status).toBe(422);
+  ])("refuses %s as unprocessable", async (_, attempt, error) => {
+    await expectRefusal(await attempt(newWitness()), 422, error);
   });
 
   it("does not move its size after refusing a checkpoint", async () => {
@@ -200,11 +218,11 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
   });
 
   it("only serves add-checkpoint", async () => {
-    expect((await submit(newWitness(), "", "/other")).status).toBe(404);
+    await expectRefusal(await submit(newWitness(), "", "/other"), 404, "not found");
   });
 
   it("only accepts POST", async () => {
-    expect((await submit(newWitness(), "", "/add-checkpoint", "GET")).status).toBe(405);
+    await expectRefusal(await submit(newWitness(), "", "/add-checkpoint", "GET"), 405, "add-checkpoint requires POST");
   });
 });
 

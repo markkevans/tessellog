@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   createRFC6962Signer,
@@ -73,6 +73,17 @@ describe("refusing malformed RFC 6962 signatures, as Go does", () => {
     ).toEqual({ ok: false, error: "invalid signature for key rome.ct.filippo.io/2024h1+78f4abae" });
   });
 
+  it.each([
+    ["no DER at all", []],
+    ["DER that does not parse", [0x01, 0x02]],
+  ])("refuses a signature with a well-formed header but %s", async (_, der) => {
+    const keyIdTimestampAndAlgorithms = romeSignature().slice(0, 14);
+    const signature = Uint8Array.from([...keyIdTimestampAndAlgorithms, 0, der.length, ...der]);
+    expect(
+      await openNote({ message: romeNoteWith(signature), verifiers: [verifier(ROME_VKEY)] }),
+    ).toEqual({ ok: false, error: "invalid signature for key rome.ct.filippo.io/2024h1+78f4abae" });
+  });
+
   it("accepts a high-S signature, which Go's ecdsa.VerifyASN1 and OpenSSL accept", async () => {
     const opened = await openNote({ message: romeNoteWith(base64(ROME_HIGH_S_SIGNATURE)), verifiers: [verifier(ROME_VKEY)] });
     expect(opened.ok).toBe(true);
@@ -88,6 +99,11 @@ describe("formatting RFC 6962 verifier keys", () => {
     ["ct.googleapis.com/logs/us1/argon2024", ARGON_PUBLIC_KEY, ARGON_VKEY],
   ])("formats %s exactly as Go's RFC6962VerifierString does", (logUrl, publicKey, vkey) => {
     expect(rfc6962VerifierKey({ logUrl, publicKey: base64(publicKey) })).toEqual({ ok: true, value: vkey });
+  });
+
+  it("removes a scheme only from the start of the log URL", () => {
+    const formatted = rfc6962VerifierKey({ logUrl: "ct.example/log/https://mirror", publicKey: base64(ARGON_PUBLIC_KEY) });
+    expect(formatted.ok && formatted.value.split("+")[0]).toBe("ct.example/log/https://mirror");
   });
 
   it("refuses a log URL that is not a valid key name", () => {
@@ -192,5 +208,45 @@ describe("signing RFC 6962 tree heads", () => {
     const created = createRFC6962Signer({ name, privateKey, clock: () => 2 ** 63 });
     const signature = created.ok && (await created.value.sign(utf8(checkpointText(name))));
     expect(signature && (await matchingVerifier().verify(utf8(checkpointText(name)), signature))).toBe(false);
+  });
+});
+
+describe("verifying tree heads signed by an independent RFC 6962 signer (node:crypto)", () => {
+  const name = "log.example/2026";
+  const root = createHash("sha256").digest();
+  const text = `${name}\n5\n${root.toString("base64")}\n`;
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const spki = Uint8Array.from(publicKey.export({ type: "spki", format: "der" }));
+
+  const treeHeadSignature = (timestamp: bigint): Uint8Array => {
+    const input = Buffer.alloc(2 + 8 + 8 + 32);
+    input.writeUInt8(0, 0);
+    input.writeUInt8(1, 1);
+    input.writeBigUInt64BE(timestamp, 2);
+    input.writeBigUInt64BE(5n, 10);
+    root.copy(input, 18);
+    const der = sign("sha256", input, { key: privateKey, dsaEncoding: "der" });
+    const header = Buffer.alloc(12);
+    header.writeBigUInt64BE(timestamp, 0);
+    header.writeUInt8(4, 8);
+    header.writeUInt8(3, 9);
+    header.writeUInt16BE(der.length, 10);
+    return Uint8Array.from(Buffer.concat([header, der]));
+  };
+
+  const independentVerifier = (): NoteVerifier => {
+    const vkey = rfc6962VerifierKey({ logUrl: name, publicKey: spki });
+    if (!vkey.ok) {
+      throw new Error(vkey.error);
+    }
+    return verifier(vkey.value);
+  };
+
+  it.each([
+    ["an ordinary timestamp", 1_794_177_863_000n, true],
+    ["the largest int64 timestamp", 2n ** 63n - 1n, true],
+    ["a timestamp one past the largest int64", 2n ** 63n, false],
+  ])("verifies %s as Go does", async (_, timestamp, accepted) => {
+    expect(await independentVerifier().verify(utf8(text), treeHeadSignature(timestamp))).toBe(accepted);
   });
 });

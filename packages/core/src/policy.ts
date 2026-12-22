@@ -111,13 +111,12 @@ const parseGroup = (state: ParseState, fields: readonly string[]): Result<ParseS
   if (repeated !== undefined) {
     return failure(`group ${name} lists "${repeated}" more than once`);
   }
-  const undefinedMember = memberNames.find((member) => !state.rules.has(member));
-  if (undefinedMember !== undefined) {
-    return failure(`group ${name} refers to undefined name "${undefinedMember}"`);
-  }
   const members = memberNames
     .map((member) => state.rules.get(member))
     .filter((rule): rule is QuorumRule => rule !== undefined);
+  if (members.length < memberNames.length) {
+    return failure(`group ${name} refers to undefined name "${memberNames.find((member) => !state.rules.has(member))}"`);
+  }
   return success({ ...state, rules: new Map([...state.rules, [name, { kind: "group", threshold, members }]]) });
 };
 
