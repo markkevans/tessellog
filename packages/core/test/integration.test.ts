@@ -9,6 +9,7 @@ import {
   type Tile,
   type TileAddress,
 } from "../src/index.js";
+import { syntheticRoot, syntheticSubtreeHash } from "./fixtures/rfc6962-roots.js";
 
 const leafHashesFor = (count: number): readonly Uint8Array[] =>
   Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
@@ -24,10 +25,11 @@ const LEVEL_TWO_TIMEOUT_MS = 20_000;
 
 describe("integrating leaves into an empty tree", () => {
   it.each([0, 1, 2, 3, 127, 255, 256, 257, 511, 512, 513, 600])(
-    "has the RFC 6962 root for a tree of %i leaves",
+    "has the RFC 6962 root, computed by an independent oracle, for a tree of %i leaves",
     async (size) => {
       const leafHashes = leafHashesFor(size);
       const result = await integrateIntoEmptyTree(leafHashes);
+      expect(toHex(result.rootHash)).toBe(toHex(syntheticRoot(size)));
       expect(toHex(result.rootHash)).toBe(toHex(rootHash(leafHashes)));
     },
   );
@@ -51,10 +53,7 @@ describe("integrating leaves into an empty tree", () => {
         level: 1,
         index: 0n,
         width: 2,
-        hashes: concatBytes(
-          rootHash(leafHashes.slice(0, 256)),
-          rootHash(leafHashes.slice(256, 512)),
-        ),
+        hashes: concatBytes(syntheticSubtreeHash(0, 256), syntheticSubtreeHash(256, 512)),
       },
     ]);
   });
@@ -62,12 +61,12 @@ describe("integrating leaves into an empty tree", () => {
   it("reaches level 2 and the RFC 6962 root for the tlog-tiles example size", async () => {
     const leafHashes = leafHashesFor(70_000);
     const result = await integrateIntoEmptyTree(leafHashes);
-    expect(toHex(result.rootHash)).toBe(toHex(rootHash(leafHashes)));
+    expect(toHex(result.rootHash)).toBe(toHex(syntheticRoot(70_000)));
     expect(result.tiles.find(({ level }) => level === 2)).toEqual({
       level: 2,
       index: 0n,
       width: 1,
-      hashes: rootHash(leafHashes.slice(0, 65_536)),
+      hashes: syntheticSubtreeHash(0, 65_536),
     });
   }, LEVEL_TWO_TIMEOUT_MS);
 });
@@ -121,7 +120,8 @@ describe("integrating leaves in batches", () => {
     const allAtOnce = await integrateIntoEmptyTree(leafHashes);
     const batched = await integrateInBatches(leafHashes, batchSizes);
     expect(batched.size).toBe(BigInt(TOTAL));
-    expect(toHex(batched.rootHash)).toBe(toHex(allAtOnce.rootHash));
+    expect(toHex(batched.rootHash)).toBe(toHex(syntheticRoot(TOTAL)));
+    expect(toHex(allAtOnce.rootHash)).toBe(toHex(syntheticRoot(TOTAL)));
     expect(
       allAtOnce.tiles.filter((tile) => {
         const stored = batched.store.get(tilePath(tile));

@@ -7,10 +7,10 @@ import {
   integrate,
   leafHash,
   rootFromTilesAndLeaves,
-  rootHash,
   tilePath,
   type TileAddress,
 } from "../src/index.js";
+import { syntheticRoot } from "./fixtures/rfc6962-roots.js";
 
 const leafHashesFor = (count: number): readonly Uint8Array[] =>
   Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
@@ -155,7 +155,7 @@ describe("computing a tree's root from tiles and a run of known leaves", () => {
           }),
         ),
       );
-      expect(roots).toEqual(bundleRuns(size).map(() => rootHash(leafHashes)));
+      expect(roots).toEqual(bundleRuns(size).map(() => syntheticRoot(size)));
     },
   );
 
@@ -168,7 +168,7 @@ describe("computing a tree's root from tiles and a run of known leaves", () => {
         rootFromTilesAndLeaves({ treeSize: 600n, start: BigInt(start), leafHashes: leafHashes.slice(start, end), readTile }),
       ),
     );
-    expect(roots).toEqual(runs.map(() => rootHash(leafHashes)));
+    expect(roots).toEqual(runs.map(() => syntheticRoot(600)));
   });
 
   it("gives a different root when any known leaf differs", async () => {
@@ -185,7 +185,7 @@ describe("computing a tree's root from tiles and a run of known leaves", () => {
         }),
       ),
     );
-    expect(roots.filter((root) => Buffer.from(root).equals(Buffer.from(rootHash(leafHashes))))).toEqual([]);
+    expect(roots.filter((root) => Buffer.from(root).equals(Buffer.from(syntheticRoot(513))))).toEqual([]);
   });
 
   it("reads no tiles when the known leaves are the whole tree", async () => {
@@ -198,7 +198,7 @@ describe("computing a tree's root from tiles and a run of known leaves", () => {
         throw new Error(`unexpected read of ${tilePath(address)}`);
       },
     });
-    expect(root).toEqual(rootHash(leafHashes));
+    expect(root).toEqual(syntheticRoot(300));
   });
 
   it.each([

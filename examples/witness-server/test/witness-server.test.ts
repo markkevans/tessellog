@@ -66,54 +66,79 @@ const witnessedLog = ({ logKeys, witnessKeys }: Fixture, witness: WitnessServer)
 const addCheckpoint = (witness: WitnessServer, body: string): Promise<Response> =>
   fetch(new URL("add-checkpoint", witness.url), { method: "POST", body });
 
+type Running = {
+  readonly setup: Fixture;
+  readonly start: () => Promise<WitnessServer>;
+  readonly appenderFor: (witness: WitnessServer) => Appender;
+};
+
+const withWitnesses = async (test: (running: Running) => Promise<void>): Promise<void> => {
+  const setup = await fixture();
+  const started: WitnessServer[] = [];
+  const appenders: Appender[] = [];
+  const start = async (): Promise<WitnessServer> => {
+    const witness = await startWitnessServer(setup.options);
+    let closing: Promise<void> | undefined;
+    const closeOnce: WitnessServer = { ...witness, close: () => (closing ??= witness.close()) };
+    started.push(closeOnce);
+    return closeOnce;
+  };
+  const appenderFor = (witness: WitnessServer): Appender => {
+    const appender = witnessedLog(setup, witness);
+    appenders.push(appender);
+    return appender;
+  };
+  try {
+    await test({ setup, start, appenderFor });
+  } finally {
+    try {
+      await Promise.all(appenders.map((appender) => appender.shutdown()));
+      await Promise.all(started.map((witness) => witness.close()));
+    } finally {
+      await rm(setup.options.storageDir, { recursive: true, force: true });
+    }
+  }
+};
+
 describe("a standalone witness server", () => {
-  it("cosigns a log's checkpoints so that clients requiring the witness accept them", async () => {
-    const setup = await fixture();
-    const witness = await startWitnessServer(setup.options);
-    const log = witnessedLog(setup, witness);
-    const added = await Promise.all(["a", "b", "c"].map((text) => log.add(new TextEncoder().encode(text))));
-    await log.awaitPublication(added.at(-1)?.index ?? -1n);
-    const client = createLogClient({
-      fetcher: log.reader,
-      origin: LOG_ORIGIN,
-      logVerifier: unwrap(parseVerifierKey(setup.logKeys.verifierKey)),
-      witnessPolicy: policyFor(setup.witnessKeys, witness),
-    });
-    expect(unwrap(await client.latestCheckpoint()).checkpoint.size).toBe(3n);
-    await log.shutdown();
-    await witness.close();
-    await rm(setup.options.storageDir, { recursive: true, force: true });
-  });
+  it("cosigns a log's checkpoints so that clients requiring the witness accept them", () =>
+    withWitnesses(async ({ setup, start, appenderFor }) => {
+      const witness = await start();
+      const log = appenderFor(witness);
+      const added = await Promise.all(["a", "b", "c"].map((text) => log.add(new TextEncoder().encode(text))));
+      await log.awaitPublication(added.at(-1)?.index ?? -1n);
+      const client = createLogClient({
+        fetcher: log.reader,
+        origin: LOG_ORIGIN,
+        logVerifier: unwrap(parseVerifierKey(setup.logKeys.verifierKey)),
+        witnessPolicy: policyFor(setup.witnessKeys, witness),
+      });
+      expect(unwrap(await client.latestCheckpoint()).checkpoint.size).toBe(3n);
+    }));
 
-  it("remembers the latest checkpoint of each log across restarts", async () => {
-    const setup = await fixture();
-    const first = await startWitnessServer(setup.options);
-    const log = witnessedLog(setup, first);
-    const { index } = await log.add(new TextEncoder().encode("a"));
-    const checkpoint = new TextDecoder().decode(await log.awaitPublication(index));
-    await log.shutdown();
-    await first.close();
-    const restarted = await startWitnessServer(setup.options);
-    const replayed = await addCheckpoint(restarted, `old 0\n\n${checkpoint}`);
-    expect(replayed.status).toBe(409);
-    expect(await replayed.text()).toBe("1\n");
-    await restarted.close();
-    await rm(setup.options.storageDir, { recursive: true, force: true });
-  });
+  it("remembers the latest checkpoint of each log across restarts", () =>
+    withWitnesses(async ({ start, appenderFor }) => {
+      const first = await start();
+      const log = appenderFor(first);
+      const { index } = await log.add(new TextEncoder().encode("a"));
+      const checkpoint = new TextDecoder().decode(await log.awaitPublication(index));
+      await log.shutdown();
+      await first.close();
+      const restarted = await start();
+      const replayed = await addCheckpoint(restarted, `old 0\n\n${checkpoint}`);
+      expect(replayed.status).toBe(409);
+      expect(await replayed.text()).toBe("1\n");
+    }));
 
-  it("refuses to share its state directory with a running witness", async () => {
-    const setup = await fixture();
-    const running = await startWitnessServer(setup.options);
-    await expect(startWitnessServer(setup.options)).rejects.toThrow(/cannot lock witness directory/);
-    await running.close();
-    await rm(setup.options.storageDir, { recursive: true, force: true });
-  });
+  it("refuses to share its state directory with a running witness", () =>
+    withWitnesses(async ({ start }) => {
+      await start();
+      await expect(start()).rejects.toThrow(/cannot lock witness directory/);
+    }));
 
-  it("answers 404 off the add-checkpoint path", async () => {
-    const setup = await fixture();
-    const witness = await startWitnessServer(setup.options);
-    expect((await fetch(new URL("elsewhere", witness.url))).status).toBe(404);
-    await witness.close();
-    await rm(setup.options.storageDir, { recursive: true, force: true });
-  });
+  it("answers 404 off the add-checkpoint path", () =>
+    withWitnesses(async ({ start }) => {
+      const witness = await start();
+      expect((await fetch(new URL("elsewhere", witness.url))).status).toBe(404);
+    }));
 });

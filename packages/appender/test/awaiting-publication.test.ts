@@ -111,7 +111,7 @@ describe("awaiting publication of an entry", () => {
 
   it("rejects a negative index", async () => {
     const appender = appenderWith();
-    await expect(appender.awaitPublication(-1n)).rejects.toThrow(RangeError);
+    await expect(appender.awaitPublication(-1n)).rejects.toThrow(new RangeError("index must not be negative, got -1"));
     await appender.shutdown();
   });
 });

@@ -25,7 +25,7 @@ describe("opening the latest checkpoint", () => {
   it("fails when the checkpoint is for a different log", async () => {
     const { files } = await servedLog(entriesFor(1));
     const opened = await clientFor(files, { origin: "elsewhere.org/log" }).latestCheckpoint();
-    expect(opened.ok).toBe(false);
+    expect(opened).toEqual({ ok: false, error: "checkpoint origin PeterNeumann does not match elsewhere.org/log" });
   });
 
   it("fails when the log key did not sign the checkpoint", async () => {

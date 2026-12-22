@@ -56,8 +56,7 @@ describe("reading a POSIX log from disk", () => {
         const second = await latestCheckpointOf(client);
         const streamed = await collect(client.entries({ checkpoint: second }));
         expect(second.size).toBe(300n);
-        expect((await client.checkConsistency(first, second)).ok).toBe(true);
-        expect(streamed.every((item) => item.ok)).toBe(true);
+        expect(await client.checkConsistency(first, second)).toEqual({ ok: true, value: undefined });
         expect(streamed.map((item) => item.ok && item.value.entry)).toEqual(entries);
       }),
     DISK_TIMEOUT_MS,

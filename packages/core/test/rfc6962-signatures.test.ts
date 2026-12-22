@@ -44,7 +44,10 @@ describe("verifying RFC 6962 tree-head note signatures", () => {
 
   it("rejects the checkpoint once its contents change", async () => {
     const tampered = ROME_CHECKPOINT.replace("115474666", "115474667");
-    expect((await openNote({ message: utf8(tampered), verifiers: [verifier(ROME_VKEY)] })).ok).toBe(false);
+    expect(await openNote({ message: utf8(tampered), verifiers: [verifier(ROME_VKEY)] })).toEqual({
+      ok: false,
+      error: "invalid signature for key rome.ct.filippo.io/2024h1+78f4abae",
+    });
   });
 
   it("rejects a signature too short to hold a timestamp and signature", async () => {
@@ -115,7 +118,7 @@ describe("formatting RFC 6962 verifier keys", () => {
 
 describe("parsing RFC 6962 verifier keys", () => {
   it("refuses a key string that is not a verifier key at all", () => {
-    expect(parseRFC6962VerifierKey("not a key").ok).toBe(false);
+    expect(parseRFC6962VerifierKey("not a key")).toEqual({ ok: false, error: "malformed key not a key" });
   });
 
   it("refuses keys other than ECDSA P-256", () => {
@@ -154,7 +157,10 @@ describe("parsing RFC 6962 verifier keys", () => {
   });
 
   it("refuses a key of another signature type", () => {
-    expect(parseRFC6962VerifierKey("PeterNeumann+c74f20a3+ARpc2QcUPDhMQegwxbzhKqiBfsVkmqq/LDE4izWy10TW").ok).toBe(false);
+    expect(parseRFC6962VerifierKey("PeterNeumann+c74f20a3+ARpc2QcUPDhMQegwxbzhKqiBfsVkmqq/LDE4izWy10TW")).toEqual({
+      ok: false,
+      error: "PeterNeumann: only ECDSA P-256 RFC 6962 keys are supported",
+    });
   });
 });
 
@@ -206,8 +212,11 @@ describe("signing RFC 6962 tree heads", () => {
 
   it("does not verify a signature timestamped beyond the largest int64, as Go does", async () => {
     const created = createRFC6962Signer({ name, privateKey, clock: () => 2 ** 63 });
-    const signature = created.ok && (await created.value.sign(utf8(checkpointText(name))));
-    expect(signature && (await matchingVerifier().verify(utf8(checkpointText(name)), signature))).toBe(false);
+    if (!created.ok) {
+      throw new Error(created.error);
+    }
+    const signature = await created.value.sign(utf8(checkpointText(name)));
+    expect(await matchingVerifier().verify(utf8(checkpointText(name)), signature)).toBe(false);
   });
 });
 

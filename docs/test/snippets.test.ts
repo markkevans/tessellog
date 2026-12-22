@@ -9,15 +9,23 @@ const snippets = join(repo, "docs", "snippets");
 
 const markdownFiles = async (): Promise<readonly string[]> => {
   const guides = (await readdir(join(repo, "docs", "guides"))).map((name) => join(repo, "docs", "guides", name));
-  const packages = await readdir(join(repo, "packages"));
-  const readmes = packages.map((name) => join(repo, "packages", name, "README.md"));
-  return [join(repo, "README.md"), join(repo, "docs", "README.md"), join(repo, "docs", "index.md"), ...guides, ...readmes].filter((file) =>
-    file.endsWith(".md"),
-  );
+  const readmesIn = async (folder: string): Promise<readonly string[]> =>
+    (await readdir(join(repo, folder), { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => join(repo, folder, name, "README.md"));
+  return [
+    join(repo, "README.md"),
+    join(repo, "docs", "README.md"),
+    join(repo, "docs", "index.md"),
+    join(repo, "examples", "README.md"),
+    ...guides,
+    ...(await readmesIn("packages")),
+    ...(await readmesIn("examples")),
+  ].filter((file) => file.endsWith(".md"));
 };
 
 const documents = await Promise.all(
-  (await markdownFiles()).map(async (file) => ({ file, text: await readFile(file, "utf8").catch(() => "") })),
+  (await markdownFiles()).map(async (file) => ({ file, text: await readFile(file, "utf8") })),
 );
 
 const embedded = documents.flatMap(({ file, text }) =>

@@ -21,29 +21,46 @@ const unwrap = <T>(result: Result<T>): T => {
   return result.value;
 };
 
-const freshResources = () => {
-  const name = `tessellog-example-${randomUUID()}`;
-  return {
-    s3: new S3Client({ ...config, forcePathStyle: true }),
-    dynamo: new DynamoDBClient(config),
-    bucket: name,
-    table: name,
-  };
+type Resources = {
+  readonly s3: S3Client;
+  readonly dynamo: DynamoDBClient;
+  readonly bucket: string;
+  readonly table: string;
 };
 
-const freshLog = async (): Promise<{ options: AwsLogOptions; verifierKey: string }> => {
-  const resources = freshResources();
-  await prepareAwsLog(resources);
-  const { signerKey, verifierKey } = unwrap(generateNoteKey({ name: ORIGIN }));
-  return {
-    options: {
-      ...resources,
-      signer: unwrap(parseSignerKey(signerKey)),
-      port: 0,
-      appender: { checkpointInterval: 50 },
-    },
-    verifierKey,
-  };
+const withResources = async (test: (resources: Resources) => Promise<void>): Promise<void> => {
+  const name = `tessellog-example-${randomUUID()}`;
+  const s3 = new S3Client({ ...config, forcePathStyle: true });
+  const dynamo = new DynamoDBClient(config);
+  try {
+    await test({ s3, dynamo, bucket: name, table: name });
+  } finally {
+    s3.destroy();
+    dynamo.destroy();
+  }
+};
+
+const logOptions = (resources: Resources, signerKey: string): AwsLogOptions => ({
+  ...resources,
+  signer: unwrap(parseSignerKey(signerKey)),
+  port: 0,
+  appender: { checkpointInterval: 50 },
+});
+
+const withPreparedLog = (test: (options: AwsLogOptions, verifierKey: string) => Promise<void>): Promise<void> =>
+  withResources(async (resources) => {
+    await prepareAwsLog(resources);
+    const { signerKey, verifierKey } = unwrap(generateNoteKey({ name: ORIGIN }));
+    await test(logOptions(resources, signerKey), verifierKey);
+  });
+
+const running = async <T>(options: AwsLogOptions, test: (log: AwsLog) => Promise<T>): Promise<T> => {
+  const log = await startAwsLog(options);
+  try {
+    return await test(log);
+  } finally {
+    await log.close();
+  }
 };
 
 const add = async (log: AwsLog, text: string): Promise<bigint> => {
@@ -53,44 +70,47 @@ const add = async (log: AwsLog, text: string): Promise<bigint> => {
 };
 
 describe("a log service on S3 and DynamoDB", () => {
-  it("adds entries through the service and proves them by reading S3 directly", async () => {
-    const { options, verifierKey } = await freshLog();
-    const log = await startAwsLog(options);
-    const texts = ["alpha", "bravo", "charlie"];
-    const indices = await Promise.all(texts.map((text) => add(log, text)));
-    await log.close();
-    const client = createLogClient({
-      fetcher: createHttpFetcher({ baseUrl: `${ENDPOINT}/${options.bucket}/` }),
-      origin: ORIGIN,
-      logVerifier: unwrap(parseVerifierKey(verifierKey)),
-    });
-    const { checkpoint } = unwrap(await client.latestCheckpoint());
-    expect(checkpoint.size).toBe(3n);
-    const proofs = await Promise.all(
-      texts.map((text, i) =>
-        client.proveInclusion({ entry: new TextEncoder().encode(text), index: indices[i] ?? -1n, checkpoint }),
-      ),
-    );
-    expect(proofs.every(({ ok }) => ok)).toBe(true);
-  });
+  it("adds entries through the service and proves them by reading S3 directly", () =>
+    withPreparedLog(async (options, verifierKey) => {
+      const texts = ["alpha", "bravo", "charlie"];
+      const indices = await running(options, (log) => Promise.all(texts.map((text) => add(log, text))));
+      const client = createLogClient({
+        fetcher: createHttpFetcher({ baseUrl: `${ENDPOINT}/${options.bucket}/` }),
+        origin: ORIGIN,
+        logVerifier: unwrap(parseVerifierKey(verifierKey)),
+      });
+      const { checkpoint } = unwrap(await client.latestCheckpoint());
+      expect(checkpoint.size).toBe(3n);
+      const proofs = await Promise.all(
+        texts.map((text, i) =>
+          client.proveInclusion({ entry: new TextEncoder().encode(text), index: indices[i] ?? -1n, checkpoint }),
+        ),
+      );
+      expect(proofs.filter(({ ok }) => !ok)).toEqual([]);
+    }));
 
-  it("refuses to start a second writer while the first holds the lease", async () => {
-    const { options } = await freshLog();
-    const first = await startAwsLog(options);
-    await expect(startAwsLog(options)).rejects.toThrow(/held by another writer/);
-    await first.close();
-    const second = await startAwsLog(options);
-    expect(await add(second, "after takeover")).toBe(0n);
-    await second.close();
-  });
+  it("refuses to start a second writer while the first holds the lease", () =>
+    withPreparedLog(async (options) => {
+      await running(options, async () => {
+        await expect(startAwsLog(options)).rejects.toThrow("log is held by another writer");
+      });
+      await running(options, async (second) => {
+        expect(await add(second, "after takeover")).toBe(0n);
+      });
+    }));
 
-  it("prepares the bucket and table idempotently", async () => {
-    const resources = freshResources();
-    await prepareAwsLog(resources);
-    await expect(prepareAwsLog(resources)).resolves.toBeUndefined();
-  });
+  it("prepares the bucket and table idempotently, leaving a working log", () =>
+    withResources(async (resources) => {
+      await prepareAwsLog(resources);
+      await prepareAwsLog(resources);
+      const { signerKey } = unwrap(generateNoteKey({ name: ORIGIN }));
+      await running(logOptions(resources, signerKey), async (log) => {
+        expect(await add(log, "alpha")).toBe(0n);
+      });
+    }));
 
-  it("reports any other failure to prepare", async () => {
-    await expect(prepareAwsLog({ ...freshResources(), table: "!" })).rejects.toThrow();
-  });
+  it("reports any other failure to prepare", () =>
+    withResources(async (resources) => {
+      await expect(prepareAwsLog({ ...resources, table: "!" })).rejects.toMatchObject({ name: "ValidationException" });
+    }));
 });

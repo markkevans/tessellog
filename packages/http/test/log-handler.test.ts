@@ -77,9 +77,23 @@ describe("adding entries through the log handler", () => {
 
   it("refuses a larger entry without reading it whole", () =>
     withHandler(async (handler) => {
-      const response = await post(handler, new Uint8Array(65_536));
+      const pulled: number[] = [];
+      const cancelled: unknown[] = [];
+      const endless = new ReadableStream<Uint8Array>({
+        pull: (controller) => {
+          pulled.push(pulled.length);
+          controller.enqueue(new Uint8Array(16_384));
+        },
+        cancel: (reason) => {
+          cancelled.push(reason);
+        },
+      });
+      const streamed = { method: "POST", body: endless, duplex: "half" };
+      const response = await handler(new Request(new URL("add", BASE), streamed));
       expect(response.status).toBe(413);
       expect(await response.text()).toBe("entries are limited to 65535 bytes\n");
+      expect(cancelled).toHaveLength(1);
+      expect(pulled.length).toBeLessThanOrEqual(5);
     }));
 
   it("applies a smaller limit when given one", () =>
@@ -154,10 +168,16 @@ describe("serving a log through the log handler", () => {
       { appender: appenderWith({ batching: { maxSize: 257 } }) },
     ));
 
-  it("answers HEAD requests like GET", () =>
+  it("answers HEAD requests with GET's status and headers", () =>
     withHandler(async (handler) => {
       await addedIndex(handler, "alpha");
-      expect((await get(handler, "checkpoint", "HEAD")).status).toBe(200);
+      const headersOf = (response: Response) => ({
+        status: response.status,
+        contentType: response.headers.get("content-type"),
+        cacheControl: response.headers.get("cache-control"),
+      });
+      expect(headersOf(await get(handler, "checkpoint", "HEAD"))).toEqual(headersOf(await get(handler, "checkpoint")));
+      expect(headersOf(await get(handler, "tile/0/000.p/1", "HEAD"))).toEqual(headersOf(await get(handler, "tile/0/000.p/1")));
     }));
 
   it.each([

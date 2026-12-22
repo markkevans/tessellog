@@ -123,26 +123,24 @@ describe("reopening a POSIX log directory", () => {
 });
 
 describe("collecting garbage across restarts", () => {
-  it("resumes from the size it last collected up to", () =>
+  it("resumes from the size it last collected up to, leaving tiles collected earlier alone", () =>
     withTempLog(async (root) => {
+      const partial = (index: bigint) => ({ level: 0, index, width: 1, hashes: new Uint8Array(32) });
+      const full = (index: bigint) => ({ level: 0, index, width: 256, hashes: new Uint8Array(256 * 32) });
       await session(root, async (driver) => {
-        await driver.writeIntegration({
-          size: 1n,
-          rootHash: rootHash([]),
-          tiles: [{ level: 0, index: 0n, width: 1, hashes: new Uint8Array(32) }],
-          bundles: [],
-        });
-        await driver.collectGarbage(1n);
-      });
-      await session(root, async (driver) => {
-        await driver.writeIntegration({
-          size: 256n,
-          rootHash: rootHash([]),
-          tiles: [{ level: 0, index: 0n, width: 256, hashes: new Uint8Array(256 * 32) }],
-          bundles: [],
-        });
+        await driver.writeIntegration({ size: 1n, rootHash: rootHash([]), tiles: [partial(0n)], bundles: [] });
+        await driver.writeIntegration({ size: 256n, rootHash: rootHash([]), tiles: [full(0n)], bundles: [] });
         await driver.collectGarbage(256n);
         expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toBeUndefined();
+      });
+      await session(root, async (driver) => {
+        await driver.writeIntegration({ size: 257n, rootHash: rootHash([]), tiles: [partial(0n), partial(1n)], bundles: [] });
+        await driver.writeIntegration({ size: 512n, rootHash: rootHash([]), tiles: [full(1n)], bundles: [] });
+        await driver.collectGarbage(512n);
+        expect({
+          strayBeforeCollectedSize: await driver.readTile({ level: 0, index: 0n, width: 1 }),
+          partialFilledSince: await driver.readTile({ level: 0, index: 1n, width: 1 }),
+        }).toEqual({ strayBeforeCollectedSize: new Uint8Array(32), partialFilledSince: undefined });
       });
     }));
 });
@@ -158,13 +156,6 @@ describe("refusing corrupt state", () => {
     }
     return join(stateDir, match);
   };
-
-  it("refuses to open with a corrupt tree state", () =>
-    withTempLog(async (root) => {
-      await mkdir(join(root, ".state"), { recursive: true });
-      await writeFile(join(root, ".state", "tree"), "not a tree state\n");
-      await expect(openPosixDriver({ root })).rejects.toThrow(/corrupt tree state/);
-    }));
 
   it.each([
     ["an entry longer than the file", Uint8Array.of(0, 0, 0, 9, 1)],

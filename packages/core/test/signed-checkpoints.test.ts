@@ -37,10 +37,13 @@ const signText = async (
   return new TextEncoder().encode(signed.value);
 };
 
-const signedCheckpoint = (
-  signers: readonly NoteSigner[] = [signerFor(PETER_SKEY)],
-  overrides?: Partial<Checkpoint>,
-): Promise<Uint8Array> => signText(formatCheckpoint(checkpoint(overrides)), signers);
+const signedCheckpoint = ({
+  signers = [signerFor(PETER_SKEY)],
+  overrides,
+}: {
+  readonly signers?: readonly NoteSigner[];
+  readonly overrides?: Partial<Checkpoint>;
+} = {}): Promise<Uint8Array> => signText(formatCheckpoint(checkpoint(overrides)), signers);
 
 describe("opening signed checkpoints", () => {
   it("returns the checkpoint when the log has signed it", async () => {
@@ -54,7 +57,7 @@ describe("opening signed checkpoints", () => {
 
   it("reports cosignatures from other known keys", async () => {
     const opened = await openCheckpoint({
-      message: await signedCheckpoint([signerFor(PETER_SKEY), signerFor(WITNESS_SKEY)]),
+      message: await signedCheckpoint({ signers: [signerFor(PETER_SKEY), signerFor(WITNESS_SKEY)] }),
       origin: ORIGIN,
       logVerifier: verifierFor(PETER_VKEY),
       otherVerifiers: [verifierFor(WITNESS_VKEY)],
@@ -67,7 +70,7 @@ describe("opening signed checkpoints", () => {
   it("rejects a checkpoint from a different log origin", async () => {
     expect(
       await openCheckpoint({
-        message: await signedCheckpoint(undefined, { origin: "elsewhere.org/log" }),
+        message: await signedCheckpoint({ overrides: { origin: "elsewhere.org/log" } }),
         origin: ORIGIN,
         logVerifier: verifierFor(PETER_VKEY),
       }),
@@ -80,7 +83,7 @@ describe("opening signed checkpoints", () => {
   it("rejects a checkpoint signed only by a key other than the log's", async () => {
     expect(
       await openCheckpoint({
-        message: await signedCheckpoint([signerFor(WITNESS_SKEY)]),
+        message: await signedCheckpoint({ signers: [signerFor(WITNESS_SKEY)] }),
         origin: ORIGIN,
         logVerifier: verifierFor(PETER_VKEY),
         otherVerifiers: [verifierFor(WITNESS_VKEY)],
@@ -109,6 +112,6 @@ describe("opening signed checkpoints", () => {
       origin: ORIGIN,
       logVerifier: verifierFor(PETER_VKEY),
     });
-    expect(opened.ok).toBe(false);
+    expect(opened).toEqual({ ok: false, error: "checkpoint size  is not a canonical uint64" });
   });
 });

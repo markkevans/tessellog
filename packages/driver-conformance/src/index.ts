@@ -15,3 +15,20 @@ export {
   type WitnessStoreHarness,
   type WitnessStoreSetup,
 } from "./witness-store-suite.js";
+export {
+  describeExpiringLease,
+  describeLogDriverRestarts,
+  describePayloadCoordinator,
+  describeSharedAntispamStore,
+  describeSharedCoordinator,
+  type ClosableDriver,
+  type ExpiringLeaseHarness,
+  type ExpiringLeaseSetup,
+  type LeaseTiming,
+  type PayloadCoordinatorHarness,
+  type PayloadCoordinatorSetup,
+  type RestartHarness,
+  type RestartSetup,
+  type SharedHarness,
+  type SharedSetup,
+} from "./shared-suites.js";

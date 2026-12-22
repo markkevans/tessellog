@@ -78,6 +78,8 @@ describe("collecting garbage in the background", () => {
   });
 
   it("rejects a negative interval", () => {
-    expect(() => appenderWith({ garbageCollection: { interval: -1 } })).toThrow(/invalid appender options/);
+    expect(() => appenderWith({ garbageCollection: { interval: -1 } })).toThrow(
+      new Error("invalid appender options: garbageCollection.interval: Too small: expected number to be >=0"),
+    );
   });
 });

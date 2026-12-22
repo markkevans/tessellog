@@ -37,7 +37,9 @@ describe("detecting another writer", () => {
       driver.writeIntegration({ size: 1n, rootHash: new Uint8Array(32), tiles: [], bundles: [] }),
     ).rejects.toThrow("tree state changed while integrating: is another writer running?");
   });
+});
 
+describe("laying out objects in the store", () => {
   it("stores tiles, bundles and checkpoints at tlog-tiles keys", async () => {
     const objects = createMemoryObjectStore();
     const driver = createObjectStoreDriver({ objects, coordinator: createMemoryCoordinator() });

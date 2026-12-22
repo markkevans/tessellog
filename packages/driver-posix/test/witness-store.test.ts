@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describeWitnessStore } from "@tessellog/driver-conformance";
@@ -29,6 +30,9 @@ const withTempDir = async (test: (root: string) => Promise<void>): Promise<void>
     await removeDir(root);
   }
 };
+
+const recordFileOf = (root: string, origin: string): string =>
+  join(root, "checkpoints", createHash("sha256").update(origin).digest("hex"));
 
 const checkpointFiles = async (root: string): Promise<readonly string[]> =>
   (await readdir(join(root, "checkpoints"))).filter((name) => !name.includes(".tmp-"));
@@ -66,13 +70,12 @@ describe("persisting the witness store", () => {
       await store.close();
     }));
 
-  it("refuses to read a damaged checkpoint record", () =>
+  it("refuses a record too short to hold a size and root hash, even for an empty origin", () =>
     withTempDir(async (root) => {
       const store = await openPosixWitnessStore({ root });
-      await store.advance(ORIGIN, 0n, checkpoint(3n));
-      const [file = ""] = await checkpointFiles(root);
-      await writeFile(join(root, "checkpoints", file), new Uint8Array(39));
-      await expect(store.latest(ORIGIN)).rejects.toThrow(`corrupt witness record for ${ORIGIN}`);
+      await store.advance("", 0n, checkpoint(3n));
+      await writeFile(recordFileOf(root, ""), new Uint8Array(39));
+      await expect(store.latest("")).rejects.toThrow(new Error("corrupt witness record for "));
       await store.close();
     }));
 
@@ -92,10 +95,9 @@ describe("persisting the witness store", () => {
       const store = await openPosixWitnessStore({ root });
       await store.advance(ORIGIN, 0n, checkpoint(3n));
       await store.advance("example.com/other", 0n, checkpoint(4n));
-      const [a = "", b = ""] = await checkpointFiles(root);
-      await writeFile(join(root, "checkpoints", a), await readFile(join(root, "checkpoints", b)));
-      const outcomes = await Promise.allSettled([store.latest(ORIGIN), store.latest("example.com/other")]);
-      expect(outcomes.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+      await writeFile(recordFileOf(root, ORIGIN), await readFile(recordFileOf(root, "example.com/other")));
+      await expect(store.latest(ORIGIN)).rejects.toThrow(new Error(`corrupt witness record for ${ORIGIN}`));
+      expect(await store.latest("example.com/other")).toEqual(checkpoint(4n));
       await store.close();
     }));
 });

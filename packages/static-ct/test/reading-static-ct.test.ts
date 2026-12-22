@@ -74,7 +74,7 @@ describe("verifying a static-CT log with the client", () => {
       const proven = await Promise.all(
         entries.map((entry, i) => client.proveInclusion({ entry: encodeCtSubmission(entry), index: BigInt(i), checkpoint })),
       );
-      expect(proven.every((result) => result.ok)).toBe(true);
+      expect(proven.filter((result) => !result.ok)).toEqual([]);
     }), 30_000);
 
   it("streams static-CT entries back as submissions, across more than one data tile", () =>

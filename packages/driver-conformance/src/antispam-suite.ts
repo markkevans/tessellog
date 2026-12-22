@@ -38,6 +38,7 @@ export const describeAntispamStore = (name: string, setup: AntispamSetup): void 
           ],
           2n,
         );
+        expect(await store.lookup(identity("a"))).toBe(0n);
         expect(await store.lookup(identity("b"))).toBe(1n);
         expect(await store.followedSize()).toBe(2n);
       }));

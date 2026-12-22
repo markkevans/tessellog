@@ -135,13 +135,16 @@ describe("running posix-oneshot from the command line", () => {
   it(
     "exits with usage when required options are missing",
     async () => {
-      const failure = await run("pnpm", ["exec", "tsx", CLI, "a.txt"], { cwd: PACKAGE_DIR }).catch(
-        (error: { readonly code: number; readonly stderr: string }) => error,
+      const failure: unknown = await run("pnpm", ["exec", "tsx", CLI, "a.txt"], { cwd: PACKAGE_DIR }).then(
+        () => "the CLI exited successfully",
+        (error: unknown) => error,
       );
-      expect(failure).toMatchObject({ code: 2 });
-      expect("stderr" in failure && failure.stderr).toContain(
-        "usage: posix-oneshot --storage-dir DIR --private-key FILE [--witness-policy FILE] FILE...",
-      );
+      expect(failure).toMatchObject({
+        code: 2,
+        stderr: expect.stringContaining(
+          "usage: posix-oneshot --storage-dir DIR --private-key FILE [--witness-policy FILE] FILE...",
+        ),
+      });
     },
     CLI_TIMEOUT_MS,
   );

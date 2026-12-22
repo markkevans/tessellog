@@ -123,22 +123,19 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
     await expectRefusal(await submit(newWitness(), await body()), 400, error);
   });
 
-  it("rejects a body that is not UTF-8 as a bad request", async () => {
-    const witness = newWitness();
-    const response = await witness.handle(
-      new Request(`${URL_BASE}/add-checkpoint`, { method: "POST", body: Uint8Array.of(0xff, 0x0a, 0x0a) }),
-    );
-    await expectRefusal(response, 400, "request must hold an old size, a proof and a checkpoint");
-  });
-
-  it("rejects a checkpoint section that is not UTF-8 as a bad request", async () => {
-    const body = new TextEncoder().encode(await addCheckpointBody(0, { size: 5 }));
-    const split = body.findIndex((byte, i) => byte === 0x0a && body[i + 1] === 0x0a) + 2;
+  it.each<[string, () => Promise<Uint8Array<ArrayBuffer>>]>([
+    ["before the blank line", async () => Uint8Array.of(0xff, 0x0a, 0x0a)],
+    [
+      "in the checkpoint section",
+      async () => {
+        const body = new TextEncoder().encode(await addCheckpointBody(0, { size: 5 }));
+        const split = body.findIndex((byte, i) => byte === 0x0a && body[i + 1] === 0x0a) + 2;
+        return Uint8Array.of(...body.subarray(0, split), 0xff, ...body.subarray(split));
+      },
+    ],
+  ])("rejects a body that is not UTF-8 %s as a bad request", async (_, body) => {
     const response = await newWitness().handle(
-      new Request(`${URL_BASE}/add-checkpoint`, {
-        method: "POST",
-        body: Uint8Array.of(...body.subarray(0, split), 0xff, ...body.subarray(split)),
-      }),
+      new Request(`${URL_BASE}/add-checkpoint`, { method: "POST", body: await body() }),
     );
     await expectRefusal(response, 400, "request must hold an old size, a proof and a checkpoint");
   });
@@ -147,7 +144,7 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
     const witness = newWitness();
     await submit(witness, await addCheckpointBody(0, { size: 5 }));
     const response = await submit(witness, await addCheckpointBody(5, { size: 10 }, Array.from({ length: 63 }, () => HASH_32_BYTES)));
-    expect(response.status).toBe(422);
+    await expectRefusal(response, 422, "consistency proof has 63 hashes, want 5");
   });
 
   it("rejects a body with no blank line at all as a bad request", async () => {
@@ -165,12 +162,12 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
   });
 
   it("refuses a checkpoint no trusted log key signed", async () => {
-    expect((await submit(newWitness(), await addCheckpointBody(0, { size: 5, signer: otherSigner() }))).status).toBe(403);
+    await expectRefusal(await submit(newWitness(), await addCheckpointBody(0, { size: 5, signer: otherSigner() })), 403, "note has no verifiable signatures");
   });
 
   it("refuses a checkpoint whose trusted signature does not verify", async () => {
     const body = (await addCheckpointBody(0, { size: 5 })).replace(/\n5\n/, "\n6\n");
-    expect((await submit(newWitness(), body)).status).toBe(403);
+    await expectRefusal(await submit(newWitness(), body), 403, "invalid signature for key PeterNeumann+c74f20a3");
   });
 
   it.each<[string, (witness: Witness) => Promise<Response>, string]>([
@@ -259,14 +256,17 @@ describe("handling races and misconfiguration", () => {
     expect(await (await submit(witness, await addCheckpointBody(0, { size: 5 }))).text()).toBe("7\n");
   });
 
-  it("fails with a server error when it cannot cosign", async () => {
+  it("fails with a server error when it cannot cosign, reporting the cause without leaking it", async () => {
     const misnamed: NoteSigner = { ...witnessCosigner(), name: "Witness One" };
+    const reported: unknown[] = [];
     const witness = createWitness({
       cosigners: [misnamed],
       logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
       store: createMemoryWitnessStore(),
+      onError: (error) => reported.push(error),
     });
-    expect((await submit(witness, await addCheckpointBody(0, { size: 5 }))).status).toBe(500);
+    await expectRefusal(await submit(witness, await addCheckpointBody(0, { size: 5 })), 500, "internal error");
+    expect(reported).toEqual([new Error("cannot cosign: invalid signer name Witness One")]);
   });
 });
 

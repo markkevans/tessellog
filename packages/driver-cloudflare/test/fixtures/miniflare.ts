@@ -23,9 +23,23 @@ export const freshCloudflare = async (): Promise<Cloudflare> => {
       },
     ],
   });
-  return {
-    bucket: await mf.getR2Bucket("LOG"),
-    db: await mf.getD1Database("DB"),
-    dispose: () => mf.dispose(),
-  };
+  try {
+    return {
+      bucket: await mf.getR2Bucket("LOG"),
+      db: await mf.getD1Database("DB"),
+      dispose: () => mf.dispose(),
+    };
+  } catch (error) {
+    await mf.dispose();
+    throw error;
+  }
+};
+
+export const withCloudflare = async (test: (cloudflare: Cloudflare) => Promise<void>): Promise<void> => {
+  const cloudflare = await freshCloudflare();
+  try {
+    await test(cloudflare);
+  } finally {
+    await cloudflare.dispose();
+  }
 };

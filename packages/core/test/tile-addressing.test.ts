@@ -65,7 +65,7 @@ describe("rejecting addresses outside the tlog-tiles spec", () => {
     expect(() => entriesPath({ index: 0n, width: 0 })).toThrow(new RangeError("tile width 0 must be an integer in 1..256"));
     expect(() => entriesPath({ index: 0n, width: 257 })).toThrow(new RangeError("tile width 257 must be an integer in 1..256"));
     expect(() => tilePath({ level: 0, index: 0n, width: 2.5 })).toThrow(
-      RangeError,
+      new RangeError("tile width 2.5 must be an integer in 1..256"),
     );
   });
 });

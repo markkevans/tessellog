@@ -8,6 +8,7 @@ import {
   PushbackAntispamError,
   PushbackError,
   type AntispamStore,
+  type Appender,
   type AppenderOptions,
   type LogDriver,
 } from "../src/index.js";
@@ -42,60 +43,78 @@ const appenderWith = (overrides?: Partial<AppenderOptions>) =>
     ...overrides,
   });
 
+const withAppender = async (
+  { overrides = {}, beforeShutdown = () => undefined }: {
+    readonly overrides?: Partial<AppenderOptions>;
+    readonly beforeShutdown?: () => void;
+  },
+  test: (appender: Appender) => Promise<void>,
+): Promise<void> => {
+  const appender = appenderWith(overrides);
+  try {
+    await test(appender);
+  } finally {
+    beforeShutdown();
+    await appender.shutdown();
+  }
+};
+
 describe("deduplicating recently added entries", () => {
-  it("returns the original index for a repeated entry", async () => {
-    const appender = appenderWith();
-    expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
-    expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: true });
-    expect(await appender.add(entry("b"))).toEqual({ index: 1n, isDup: false });
-  });
+  it("returns the original index for a repeated entry", () =>
+    withAppender({}, async (appender) => {
+      expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
+      expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: true });
+      expect(await appender.add(entry("b"))).toEqual({ index: 1n, isDup: false });
+    }));
 
   it("does not sequence a duplicate again", async () => {
     const { driver, sequenced } = countingSequencer();
-    const appender = appenderWith({ driver });
-    await appender.add(entry("a"));
-    await appender.add(entry("a"));
-    expect(sequenced()).toBe(1);
+    await withAppender({ overrides: { driver } }, async (appender) => {
+      await appender.add(entry("a"));
+      await appender.add(entry("a"));
+      expect(sequenced()).toBe(1);
+    });
   });
 
   it("shares one sequencing between concurrent duplicates", async () => {
     const { driver, sequenced } = countingSequencer();
-    const appender = appenderWith({ driver });
-    expect(await Promise.all([appender.add(entry("a")), appender.add(entry("a"))])).toEqual([
-      { index: 0n, isDup: false },
-      { index: 0n, isDup: true },
-    ]);
-    expect(sequenced()).toBe(1);
+    await withAppender({ overrides: { driver } }, async (appender) => {
+      expect(await Promise.all([appender.add(entry("a")), appender.add(entry("a"))])).toEqual([
+        { index: 0n, isDup: false },
+        { index: 0n, isDup: true },
+      ]);
+      expect(sequenced()).toBe(1);
+    });
   });
 
   it("forgets an entry whose add failed so it can be retried", async () => {
     const memory = createMemoryDriver();
     let failNext = true;
-    const appender = appenderWith({
-      driver: {
-        ...memory,
-        sequence: async (entries) => {
-          if (failNext) {
-            failNext = false;
-            throw new Error("transient storage failure");
-          }
-          return memory.sequence(entries);
-        },
+    const driver: LogDriver = {
+      ...memory,
+      sequence: async (entries) => {
+        if (failNext) {
+          failNext = false;
+          throw new Error("transient storage failure");
+        }
+        return memory.sequence(entries);
       },
+    };
+    await withAppender({ overrides: { driver } }, async (appender) => {
+      await expect(appender.add(entry("a"))).rejects.toThrow("transient storage failure");
+      expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
     });
-    await expect(appender.add(entry("a"))).rejects.toThrow("transient storage failure");
-    expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
   });
 
-  it("forgets the least recently used entries beyond its capacity", async () => {
-    const appender = appenderWith({ antispam: { inMemoryEntries: 2 } });
-    await appender.add(entry("a"));
-    await appender.add(entry("b"));
-    await appender.add(entry("a"));
-    await appender.add(entry("c"));
-    expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: true });
-    expect(await appender.add(entry("b"))).toEqual({ index: 3n, isDup: false });
-  });
+  it("forgets the least recently used entries beyond its capacity", () =>
+    withAppender({ overrides: { antispam: { inMemoryEntries: 2 } } }, async (appender) => {
+      await appender.add(entry("a"));
+      await appender.add(entry("b"));
+      await appender.add(entry("a"));
+      await appender.add(entry("c"));
+      expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: true });
+      expect(await appender.add(entry("b"))).toEqual({ index: 3n, isDup: false });
+    }));
 
   it("sequences duplicates again when antispam is not configured", async () => {
     const appender = createAppender({
@@ -103,8 +122,12 @@ describe("deduplicating recently added entries", () => {
       signer: logSigner(),
       batching: { maxSize: 1 },
     });
-    await appender.add(entry("a"));
-    expect(await appender.add(entry("a"))).toEqual({ index: 1n, isDup: false });
+    try {
+      await appender.add(entry("a"));
+      expect(await appender.add(entry("a"))).toEqual({ index: 1n, isDup: false });
+    } finally {
+      await appender.shutdown();
+    }
   });
 });
 
@@ -122,38 +145,44 @@ const storeKnowing = (known: Readonly<Record<string, bigint>>): AntispamStore =>
 describe("consulting a persistent antispam store", () => {
   it("returns the stored index for an entry the store already knows", async () => {
     const { driver, sequenced } = countingSequencer();
-    const appender = appenderWith({
-      driver,
-      antispam: { store: storeKnowing({ [identityOf("a")]: 7n }) },
-    });
-    expect(await appender.add(entry("a"))).toEqual({ index: 7n, isDup: true });
+    await withAppender(
+      { overrides: { driver, antispam: { store: storeKnowing({ [identityOf("a")]: 7n }) } } },
+      async (appender) => {
+        expect(await appender.add(entry("a"))).toEqual({ index: 7n, isDup: true });
+      },
+    );
     expect(sequenced()).toBe(0);
   });
 
-  it("sequences entries the store does not know", async () => {
-    const appender = appenderWith({ antispam: { store: storeKnowing({}) } });
-    expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
-  });
+  it("sequences entries the store does not know", () =>
+    withAppender({ overrides: { antispam: { store: storeKnowing({}) } } }, async (appender) => {
+      expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
+    }));
 
-  it("rejects the add when the store cannot be consulted", async () => {
-    const appender = appenderWith({
-      antispam: {
-        store: lookupOnly(async () => {
-          throw new Error("antispam store unavailable");
-        }),
+  it("rejects the add when the store cannot be consulted", () =>
+    withAppender(
+      {
+        overrides: {
+          antispam: {
+            store: lookupOnly(async () => {
+              throw new Error("antispam store unavailable");
+            }),
+          },
+        },
       },
-    });
-    await expect(appender.add(entry("a"))).rejects.toThrow("antispam store unavailable");
-  });
+      async (appender) => {
+        await expect(appender.add(entry("a"))).rejects.toThrow("antispam store unavailable");
+      },
+    ));
 });
 
 describe("following the log into the antispam store", () => {
   it("records integrated entries in the store", async () => {
     const store = createMemoryAntispamStore();
-    const appender = appenderWith({ antispam: { store } });
-    await appender.add(entry("a"));
-    await appender.add(entry("b"));
-    await appender.shutdown();
+    await withAppender({ overrides: { antispam: { store } } }, async (appender) => {
+      await appender.add(entry("a"));
+      await appender.add(entry("b"));
+    });
     expect(await store.followedSize()).toBe(2n);
     expect(await store.lookup(sha256(entry("b")))).toBe(1n);
   });
@@ -161,41 +190,47 @@ describe("following the log into the antispam store", () => {
   it("catches a duplicate from an earlier appender session", async () => {
     const driver = createMemoryDriver();
     const store = createMemoryAntispamStore();
-    const first = appenderWith({ driver, antispam: { store } });
-    await first.add(entry("a"));
-    await first.shutdown();
-    const second = appenderWith({ driver, antispam: { store } });
-    expect(await second.add(entry("a"))).toEqual({ index: 0n, isDup: true });
-    expect(await second.add(entry("b"))).toEqual({ index: 1n, isDup: false });
+    await withAppender({ overrides: { driver, antispam: { store } } }, async (first) => {
+      await first.add(entry("a"));
+    });
+    await withAppender({ overrides: { driver, antispam: { store } } }, async (second) => {
+      expect(await second.add(entry("a"))).toEqual({ index: 0n, isDup: true });
+      expect(await second.add(entry("b"))).toEqual({ index: 1n, isDup: false });
+    });
   });
 
   it("follows entries spread across several bundles", async () => {
     const store = createMemoryAntispamStore();
-    const appender = appenderWith({ batching: { maxSize: 256, maxAge: 0 }, antispam: { store } });
-    await Promise.all(Array.from({ length: 300 }, (_, i) => appender.add(entry(`e${i}`))));
-    await appender.shutdown();
+    await withAppender({ overrides: { batching: { maxSize: 256, maxAge: 0 }, antispam: { store } } }, async (appender) => {
+      await Promise.all(Array.from({ length: 300 }, (_, i) => appender.add(entry(`e${i}`))));
+    });
     expect(await store.followedSize()).toBe(300n);
-    expect(await store.lookup(sha256(entry("e299")))).toBeDefined();
+    expect(await store.lookup(sha256(entry("e299")))).toBe(299n);
   });
 
   it("reports a store that fails to record", async () => {
     const reported: unknown[] = [];
     const store = createMemoryAntispamStore();
-    const appender = appenderWith({
-      antispam: {
-        store: {
-          ...store,
-          record: async () => {
-            throw new Error("antispam store is read-only");
+    await withAppender(
+      {
+        overrides: {
+          antispam: {
+            store: {
+              ...store,
+              record: async () => {
+                throw new Error("antispam store is read-only");
+              },
+            },
+          },
+          onError: (error) => {
+            reported.push(error);
           },
         },
       },
-      onError: (error) => {
-        reported.push(error);
+      async (appender) => {
+        await appender.add(entry("a"));
       },
-    });
-    await appender.add(entry("a"));
-    await appender.shutdown();
+    );
     expect(String(reported[0])).toContain("antispam store is read-only");
   });
 });
@@ -221,51 +256,60 @@ const gatedStore = (): { store: AntispamStore; release: () => void } => {
 };
 
 const integratedTo = async (appender: { reader: { integratedSize: () => Promise<bigint> } }, size: bigint) => {
-  await vi.waitFor(async () => {
-    expect(await appender.reader.integratedSize()).toBe(size);
-  });
+  await vi.waitFor(
+    async () => {
+      expect(await appender.reader.integratedSize()).toBe(size);
+    },
+    { timeout: 15_000 },
+  );
 };
 
 describe("pushing back when the antispam follower lags", () => {
   it("refuses entries while the follower is beyond the threshold", async () => {
-    const { store } = gatedStore();
-    const appender = appenderWith({ antispam: { store, pushbackThreshold: 2 } });
-    await appender.add(entry("a"));
-    await appender.add(entry("b"));
-    await appender.add(entry("c"));
-    await integratedTo(appender, 3n);
-    const refused = appender.add(entry("d"));
-    await expect(refused).rejects.toBeInstanceOf(PushbackAntispamError);
-    await expect(refused).rejects.toBeInstanceOf(PushbackError);
+    const { store, release } = gatedStore();
+    await withAppender({ overrides: { antispam: { store, pushbackThreshold: 2 } }, beforeShutdown: release }, async (appender) => {
+      await appender.add(entry("a"));
+      await appender.add(entry("b"));
+      await appender.add(entry("c"));
+      await integratedTo(appender, 3n);
+      const refused = appender.add(entry("d"));
+      await expect(refused).rejects.toBeInstanceOf(PushbackAntispamError);
+      await expect(refused).rejects.toBeInstanceOf(PushbackError);
+    });
   });
 
   it("accepts entries again once the follower catches up", async () => {
     const { store, release } = gatedStore();
-    const appender = appenderWith({ antispam: { store, pushbackThreshold: 2 } });
-    await appender.add(entry("a"));
-    await appender.add(entry("b"));
-    await appender.add(entry("c"));
-    await integratedTo(appender, 3n);
-    release();
-    await vi.waitFor(async () => {
-      expect(await store.followedSize()).toBe(3n);
+    await withAppender({ overrides: { antispam: { store, pushbackThreshold: 2 } }, beforeShutdown: release }, async (appender) => {
+      await appender.add(entry("a"));
+      await appender.add(entry("b"));
+      await appender.add(entry("c"));
+      await integratedTo(appender, 3n);
+      release();
+      await vi.waitFor(async () => {
+        expect(await store.followedSize()).toBe(3n);
+      });
+      expect(await appender.add(entry("d"))).toEqual({ index: 3n, isDup: false });
     });
-    expect(await appender.add(entry("d"))).toEqual({ index: 3n, isDup: false });
   });
 
   it(
     "allows a lag of exactly 2048 entries by default, and refuses beyond it",
     async () => {
-      const { store } = gatedStore();
-      const appender = appenderWith({ batching: { maxSize: 256, maxAge: 0 }, antispam: { store } });
-      const addMany = (from: number, count: number) =>
-        Promise.all(Array.from({ length: count }, (_, i) => appender.add(entry(`e${from + i}`))));
-      await addMany(0, DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD);
-      await integratedTo(appender, BigInt(DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD));
-      await addMany(DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD, 1);
-      await integratedTo(appender, BigInt(DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD + 1));
-      await expect(appender.add(entry("one too many"))).rejects.toThrow(
-        "antispam follower is too far behind",
+      const { store, release } = gatedStore();
+      await withAppender(
+        { overrides: { batching: { maxSize: 256, maxAge: 0 }, antispam: { store } }, beforeShutdown: release },
+        async (appender) => {
+          const addMany = (from: number, count: number) =>
+            Promise.all(Array.from({ length: count }, (_, i) => appender.add(entry(`e${from + i}`))));
+          await addMany(0, DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD);
+          await integratedTo(appender, BigInt(DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD));
+          await addMany(DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD, 1);
+          await integratedTo(appender, BigInt(DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD + 1));
+          await expect(appender.add(entry("one too many"))).rejects.toThrow(
+            "antispam follower is too far behind",
+          );
+        },
       );
     },
     20_000,

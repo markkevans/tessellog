@@ -67,7 +67,8 @@ const client = createLogClient({
 const latest = await client.latestCheckpoint();
 if (!latest.ok) throw new Error(latest.error);
 const proved = await client.proveInclusion({ entry, index, checkpoint: latest.value.checkpoint });
-console.log(proved.ok ? `entry ${index} is in the log` : proved.error);
+if (!proved.ok) throw new Error(proved.error);
+console.log(`entry ${index} is in the log`);
 
 await appender.shutdown();
 ```

@@ -70,7 +70,8 @@ describe("parsing note verifier keys (signed-note)", () => {
   });
 
   it.each(["00c74f20a3", "c74f20a3zz"])("rejects the key ID %s, which is not exactly eight hex digits", (keyId) => {
-    expect(parseVerifierKey(PETER_VKEY.replace("c74f20a3", keyId)).ok).toBe(false);
+    const vkey = PETER_VKEY.replace("c74f20a3", keyId);
+    expect(parseVerifierKey(vkey)).toEqual({ ok: false, error: `malformed key ${vkey}` });
   });
 
   it("rejects a key name containing a space even when its key ID matches", () => {
@@ -80,10 +81,8 @@ describe("parsing note verifier keys (signed-note)", () => {
 
   it("rejects an unknown signature algorithm even when its key ID matches", () => {
     expect(
-      parseVerifierKey(
-        "PeterNeumann+173116ae+ZRpc2QcUPDhMQegwxbzhKqiBfsVkmqq/LDE4izWy10TW",
-      ).ok,
-    ).toBe(false);
+      parseVerifierKey("PeterNeumann+173116ae+ZRpc2QcUPDhMQegwxbzhKqiBfsVkmqq/LDE4izWy10TW"),
+    ).toEqual({ ok: false, error: "unsupported key encoding for PeterNeumann" });
   });
 });
 
@@ -116,7 +115,7 @@ describe("refusing Ed25519 verifier keys that can verify forged signatures", () 
     expect(parseVerifierKey(verifierKey(FULL_ORDER_KEY)).ok).toBe(true);
   });
 
-  it.each(NON_CANONICAL_R_CASES)("refuses a signature whose R is not canonically encoded", async (vector) => {
+  it.each(NON_CANONICAL_R_CASES)("refuses speccheck case $index, whose R is not canonically encoded", async (vector) => {
     const verifier = verifierFor(verifierKey(vector.pub_key));
     expect(await verifier.verify(vector.message, vector.signature)).toBe(false);
   });

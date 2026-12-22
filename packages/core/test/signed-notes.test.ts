@@ -143,7 +143,12 @@ describe("opening notes (signed-note)", () => {
         verifierFor(ENOCH_VKEY),
       ],
     });
-    expect(opened.ok).toBe(true);
+    expect(
+      opened.ok && {
+        verified: opened.value.verifiedSignatures.map(({ name, keyId }) => ({ name, keyId })),
+        unverified: opened.value.unverifiedSignatures,
+      },
+    ).toEqual({ verified: [{ name: "PeterNeumann", keyId: 0xc74f20a3 }], unverified: [] });
   });
 
   it("rejects a bad signature from a known key", async () => {

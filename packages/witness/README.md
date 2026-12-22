@@ -32,7 +32,7 @@ await serveNode({ handler: witness.handle, port: 2025, host: "0.0.0.0", onError:
 
 ## API
 
-- `createWitness({ cosigners, logs, store })` returns `{ handle }`, a fetch-style handler for `POST …/add-checkpoint`. It answers 400, 404, 403, 409 or 422 exactly as the spec orders.
+- `createWitness({ cosigners, logs, store, onError? })` returns `{ handle }`, a fetch-style handler for `POST …/add-checkpoint`. It answers 400, 404, 403, 409 or 422 exactly as the spec orders. If it cannot cosign, it answers 500 `internal error` and passes the cause to `onError` (default `console.error`).
 - `createWitnessClient({ url, verifier, fetch? })` submits checkpoints with consistency proofs, retries once after a 409, and returns only verified cosignatures.
 - `createMemoryWitnessStore()` is for tests. For production, use `openPosixWitnessStore` from `@tessellog/driver-posix`, or your own `WitnessStore` checked with `describeWitnessStore`.
 

@@ -43,6 +43,26 @@ const withServer = async (
   }
 };
 
+const exchange = (server: RunningServer, request: string | readonly (string | Buffer)[], responses: number): Promise<string> => {
+  const socket = connect(Number(new URL(server.url).port), "127.0.0.1");
+  const received: Buffer[] = [];
+  const text = (): string => Buffer.concat(received).toString("latin1");
+  const answered = new Promise<string>((resolve, reject) => {
+    socket.on("data", (chunk: Buffer) => {
+      received.push(chunk);
+      if ((text().match(/HTTP\/1\.1 \d{3}/g) ?? []).length >= responses) {
+        resolve(text());
+      }
+    });
+    socket.on("error", reject);
+    socket.on("close", () => reject(new Error(`connection closed after ${JSON.stringify(text())}`)));
+  });
+  (typeof request === "string" ? [request] : request).forEach((part) => socket.write(part));
+  return answered.finally(() => socket.destroy());
+};
+
+const statusesIn = (text: string): readonly string[] => text.match(/HTTP\/1\.1 \d{3}/g) ?? [];
+
 const add = (server: RunningServer, body: string | Uint8Array<ArrayBuffer>): Promise<Response> =>
   fetch(new URL("add", server.url), { method: "POST", body });
 
@@ -70,24 +90,16 @@ describe("serving a log handler with node:http", () => {
 
   it("answers the next request on a connection after refusing an oversized body", () =>
     withServer(async (server) => {
-      const { port } = new URL(server.url);
-      const socket = connect(Number(port), "127.0.0.1");
-      const received: Buffer[] = [];
-      const twoResponses = new Promise<string>((resolve) => {
-        socket.on("data", (chunk: Buffer) => {
-          received.push(chunk);
-          const text = Buffer.concat(received).toString("latin1");
-          if ((text.match(/HTTP\/1\.1 /g) ?? []).length === 2) {
-            resolve(text);
-          }
-        });
-      });
-      socket.write("POST /add HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 200000\r\n\r\n");
-      socket.write(Buffer.alloc(200_000));
-      socket.write("POST /add HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 5\r\n\r\nalpha");
-      const text = await twoResponses;
-      socket.destroy();
-      expect(text.match(/HTTP\/1\.1 \d{3}/g)).toEqual(["HTTP/1.1 413", "HTTP/1.1 200"]);
+      const text = await exchange(
+        server,
+        [
+          "POST /add HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 200000\r\n\r\n",
+          Buffer.alloc(200_000),
+          "POST /add HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 5\r\n\r\nalpha",
+        ],
+        2,
+      );
+      expect(statusesIn(text)).toEqual(["HTTP/1.1 413", "HTTP/1.1 200"]);
     }));
 
   it("reports a client that disconnects mid-upload and keeps serving", async () => {
@@ -99,7 +111,12 @@ describe("serving a log handler with node:http", () => {
         const socket = connect(Number(port), "127.0.0.1", () => {
           socket.write("POST /add HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\nabc", () => socket.destroy());
         });
-        await disconnected.promise;
+        socket.on("error", () => disconnected.resolve());
+        try {
+          await disconnected.promise;
+        } finally {
+          socket.destroy();
+        }
         expect((await add(server, "alpha")).status).toBe(200);
       },
       (error) => {
@@ -138,10 +155,16 @@ describe("serving a log handler with node:http", () => {
     await expect(fetch(new URL("checkpoint", server.url))).rejects.toThrow("fetch failed");
   });
 
-  it("normalises paths before routing them", () =>
+  it.each([
+    ["dot segments", "/tile/0/../../checkpoint", "HTTP/1.1 200"],
+    ["percent-encoded dot segments", "/tile/0/%2e%2e/%2E%2E/checkpoint", "HTTP/1.1 200"],
+    ["dot segments reaching driver state", "/tile/0/../../.state/lock", "HTTP/1.1 404"],
+    ["percent-encoded dot segments reaching driver state", "/tile/%2e%2e/.state/lock", "HTTP/1.1 404"],
+  ])("routes a raw request path with %s after normalising it", (_, path, status) =>
     withServer(async (server) => {
       await add(server, "alpha");
-      expect((await fetch(new URL("/tile/0/../../checkpoint", server.url))).status).toBe(200);
-      expect((await fetch(new URL("/tile/0/../../.state/lock", server.url))).status).toBe(404);
-    }));
+      const text = await exchange(server, `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n`, 1);
+      expect(statusesIn(text)).toEqual([status]);
+    }),
+  );
 });

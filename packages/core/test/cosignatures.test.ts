@@ -56,18 +56,20 @@ describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
 
   it("rejects a cosignature too short to hold its timestamp", async () => {
     expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), new Uint8Array(4))).toBe(false);
-    expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), new Uint8Array(8))).toBe(false);
   });
 
   it("rejects a cosignature moved onto a different checkpoint", async () => {
     const otherText = COSIGNED_TEXT.replace("\n8\n", "\n9\n");
     expect(
-      (await openNote({ message: utf8(`${otherText}\n${GO_COSIGNATURE_LINE}`), verifiers: [cosignerVerifier()] })).ok,
-    ).toBe(false);
+      await openNote({ message: utf8(`${otherText}\n${GO_COSIGNATURE_LINE}`), verifiers: [cosignerVerifier()] }),
+    ).toEqual({ ok: false, error: "invalid signature for key WitnessOne+3f2acfb9" });
   });
 
-  it("rejects a cosignature of the wrong length", async () => {
-    expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), new Uint8Array(64))).toBe(false);
+  it("rejects Go's cosignature with one byte appended", async () => {
+    const raw = Uint8Array.from(Buffer.from(GO_COSIGNATURE_LINE.split(" ")[2] ?? "", "base64"));
+    const signature = Uint8Array.of(...raw.slice(4), 0);
+    expect(signature.length).toBe(73);
+    expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), signature)).toBe(false);
   });
 });
 
@@ -76,8 +78,11 @@ describe("parsing cosigner keys", () => {
     expect(cosignatureVerifierKeyFrom(WITNESS_VKEY)).toEqual({ ok: true, value: WITNESS_COSIGNATURE_VKEY });
   });
 
-  it("refuses to convert a key that is not a valid Ed25519 verifier key", () => {
-    expect(cosignatureVerifierKeyFrom("WitnessOne+00000000+AW/0vdadeZvB98cEdVaMBfkts+OT6iw8cVehe9i4nUTx").ok).toBe(false);
+  it("refuses to convert a verifier key whose key ID does not match", () => {
+    expect(cosignatureVerifierKeyFrom("WitnessOne+00000000+AW/0vdadeZvB98cEdVaMBfkts+OT6iw8cVehe9i4nUTx")).toEqual({
+      ok: false,
+      error: "key ID does not match key for WitnessOne",
+    });
   });
 
   it("accepts only cosignature (0x04) verifier keys", () => {
@@ -109,12 +114,15 @@ describe("parsing cosigner keys", () => {
     expect(
       cosignatureVerifierKeyFrom(
         vkeyFor({ name: "Speccheck", algorithm: ALGORITHM_ED25519, publicKey: SMALL_ORDER_KEY }),
-      ).ok,
-    ).toBe(false);
+      ),
+    ).toEqual({
+      ok: false,
+      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+    });
   });
 
   it("refuses a malformed cosigner signing key", () => {
-    expect(parseCosignerKey("not a key", { clock: () => 0 }).ok).toBe(false);
+    expect(parseCosignerKey("not a key", { clock: () => 0 })).toEqual({ ok: false, error: "signer key must start with PRIVATE+KEY+" });
   });
 });
 

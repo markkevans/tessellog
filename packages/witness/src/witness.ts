@@ -21,6 +21,7 @@ export type WitnessOptions = {
   readonly cosigners: readonly NoteSigner[];
   readonly logs: readonly WitnessedLog[];
   readonly store: WitnessStore;
+  readonly onError?: (error: unknown) => void;
 };
 
 export type Witness = {
@@ -67,13 +68,21 @@ const inconsistency = (
   return verified.ok ? undefined : verified.error;
 };
 
-const cosign = async (cosigners: readonly NoteSigner[], text: string): Promise<Response> => {
+const cosign = async (
+  cosigners: readonly NoteSigner[],
+  text: string,
+  onError: (error: unknown) => void,
+): Promise<Response> => {
   const signed = await signNote({ text, signers: cosigners });
-  return signed.ok ? respond(200, signed.value.slice(text.length + 1)) : respond(500, signed.error);
+  if (!signed.ok) {
+    onError(new Error(`cannot cosign: ${signed.error}`));
+    return respond(500, "internal error");
+  }
+  return respond(200, signed.value.slice(text.length + 1));
 };
 
 const addCheckpoint = async (
-  { cosigners, logs, store }: WitnessOptions,
+  { cosigners, logs, store, onError = console.error }: WitnessOptions,
   body: Uint8Array,
 ): Promise<Response> => {
   const request = parseAddCheckpoint(body);
@@ -103,7 +112,7 @@ const addCheckpoint = async (
   if (!advanced) {
     return conflict((await store.latest(log.origin))?.size ?? 0n);
   }
-  return cosign(cosigners, new TextDecoder().decode(request.value.checkpoint).split("\n\n")[0] + "\n");
+  return cosign(cosigners, new TextDecoder().decode(request.value.checkpoint).split("\n\n")[0] + "\n", onError);
 };
 
 export const createWitness = (options: WitnessOptions): Witness => ({

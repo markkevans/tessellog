@@ -15,26 +15,36 @@ const unwrap = <T>(result: Result<T>): T => {
   return result.value;
 };
 
-const withLog = async (
-  test: (log: HttpLog, verifierKey: string) => Promise<void>,
-  overrides?: Partial<HttpLogOptions>,
-): Promise<void> => {
+const withStorage = async (test: (storageDir: string) => Promise<void>): Promise<void> => {
   const storageDir = await mkdtemp(join(tmpdir(), "tessellog-http-log-"));
-  const { signerKey, verifierKey } = unwrap(generateNoteKey({ name: ORIGIN }));
-  const log = await startHttpLog({
-    storageDir,
-    signer: unwrap(parseSignerKey(signerKey)),
-    port: 0,
-    appender: { checkpointInterval: 50 },
-    ...overrides,
-  });
   try {
-    await test(log, verifierKey);
+    await test(storageDir);
   } finally {
-    await log.close();
     await rm(storageDir, { recursive: true, force: true });
   }
 };
+
+const logOptions = (storageDir: string, signerKey: string): HttpLogOptions => ({
+  storageDir,
+  signer: unwrap(parseSignerKey(signerKey)),
+  port: 0,
+  appender: { checkpointInterval: 50 },
+});
+
+const running = async (options: HttpLogOptions, test: (log: HttpLog) => Promise<void>): Promise<void> => {
+  const log = await startHttpLog(options);
+  try {
+    await test(log);
+  } finally {
+    await log.close();
+  }
+};
+
+const withLog = (test: (log: HttpLog, verifierKey: string) => Promise<void>): Promise<void> =>
+  withStorage(async (storageDir) => {
+    const { signerKey, verifierKey } = unwrap(generateNoteKey({ name: ORIGIN }));
+    await running(logOptions(storageDir, signerKey), (log) => test(log, verifierKey));
+  });
 
 const add = (log: HttpLog, body: string | Uint8Array<ArrayBuffer>): Promise<Response> =>
   fetch(new URL("add", log.url), { method: "POST", body });
@@ -59,25 +69,19 @@ describe("an HTTP log on the POSIX driver", () => {
           client.proveInclusion({ entry: new TextEncoder().encode(text), index: indices[i] ?? -1n, checkpoint }),
         ),
       );
-      expect(proofs.every(({ ok }) => ok)).toBe(true);
+      expect(proofs.filter(({ ok }) => !ok)).toEqual([]);
     }));
 
-  it("keeps the log on disk across restarts", async () => {
-    const storageDir = await mkdtemp(join(tmpdir(), "tessellog-http-log-"));
-    const { signerKey, verifierKey } = unwrap(generateNoteKey({ name: ORIGIN }));
-    const options = {
-      storageDir,
-      signer: unwrap(parseSignerKey(signerKey)),
-      port: 0,
-      appender: { checkpointInterval: 50 },
-    };
-    const first = await startHttpLog(options);
-    await add(first, "alpha");
-    await first.close();
-    const second = await startHttpLog(options);
-    expect(await (await add(second, "bravo")).text()).toBe("1\n");
-    expect(unwrap(await clientFor(second, verifierKey).latestCheckpoint()).checkpoint.size).toBe(2n);
-    await second.close();
-    await rm(storageDir, { recursive: true, force: true });
-  });
+  it("keeps the log on disk across restarts", () =>
+    withStorage(async (storageDir) => {
+      const { signerKey, verifierKey } = unwrap(generateNoteKey({ name: ORIGIN }));
+      const options = logOptions(storageDir, signerKey);
+      await running(options, async (first) => {
+        expect(await (await add(first, "alpha")).text()).toBe("0\n");
+      });
+      await running(options, async (second) => {
+        expect(await (await add(second, "bravo")).text()).toBe("1\n");
+        expect(unwrap(await clientFor(second, verifierKey).latestCheckpoint()).checkpoint.size).toBe(2n);
+      });
+    }));
 });

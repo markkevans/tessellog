@@ -1,4 +1,4 @@
-import { decodeBundle, encodeBundle, HASH_BYTES } from "@tessellog/core";
+import { encodeBundle, HASH_BYTES } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createHttpFetcher } from "../src/index.js";
 import { BASE_URL, entriesFor, fakeServer, servedLog } from "./fixtures/served-log.js";
@@ -47,10 +47,12 @@ describe("falling back to full tiles when partials are gone", () => {
   });
 
   it("prefers the partial when the server still has it", async () => {
-    const { files } = await servedLog(entriesFor(300));
-    const decoded = decodeBundle(
-      (await fetcherFor(files).readEntryBundle({ index: 1n, width: 44 })) ?? new Uint8Array(),
-    );
-    expect(decoded.ok && decoded.value.length).toBe(44);
+    const entries = entriesFor(300);
+    const { files } = await servedLog(entries);
+    const server = fakeServer(files);
+    const bundle = await createHttpFetcher({ baseUrl: BASE_URL, fetch: server.fetch }).readEntryBundle({ index: 1n, width: 44 });
+    expect(bundle).toEqual(files.get("tile/entries/001.p/44"));
+    expect(bundle).toEqual(encodeBundle(entries.slice(256, 300)));
+    expect(server.requested()).toEqual([`${BASE_URL}tile/entries/001.p/44`]);
   });
 });

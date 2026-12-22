@@ -1,4 +1,5 @@
-import { leafHash, rootHash } from "../../src/index.js";
+import { leafHash } from "../../src/index.js";
+import { exampleSubtreeHash } from "./rfc6962-roots.js";
 
 const RFC6962_LEAVES_HEX = [
   "",
@@ -17,5 +18,4 @@ export const rfc6962Leaves = (): readonly Uint8Array[] =>
 export const rfc6962LeafHashes = (): readonly Uint8Array[] =>
   rfc6962Leaves().map(leafHash);
 
-export const rfc6962SubtreeHash = (start: number, end: number): Uint8Array =>
-  rootHash(rfc6962LeafHashes().slice(start, end));
+export const rfc6962SubtreeHash = (start: number, end: number): Uint8Array => exampleSubtreeHash(start, end);

@@ -24,7 +24,9 @@ const publicKeyOfCase = (index: number): Uint8Array => {
 export const SMALL_ORDER_KEY = publicKeyOfCase(0);
 export const NON_CANONICAL_SMALL_ORDER_KEY = publicKeyOfCase(10);
 export const FULL_ORDER_KEY = publicKeyOfCase(6);
-export const NON_CANONICAL_R_CASES = SPECCHECK_CASES.filter((_, index) => index === 8 || index === 9);
+export const NON_CANONICAL_R_CASES = SPECCHECK_CASES.map((vector, index) => ({ ...vector, index })).filter(
+  ({ index }) => index === 8 || index === 9,
+);
 
 export const NON_CANONICAL_MIXED_ORDER_KEY = Uint8Array.from(
   Buffer.from("f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", "hex"),

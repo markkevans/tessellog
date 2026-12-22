@@ -39,6 +39,28 @@ const appendTo = async (appender: Appender, texts: readonly string[]): Promise<v
   await (last === undefined ? Promise.resolve() : appender.awaitPublication(last.index));
 };
 
+const withLogs = async (
+  keys: NoteKeyPair,
+  contents: readonly (readonly string[])[],
+  test: (logs: readonly Appender[]) => Promise<void>,
+): Promise<void> => {
+  const logs = await Promise.all(contents.map((texts) => logWith(keys, texts)));
+  try {
+    await test(logs);
+  } finally {
+    await Promise.all(logs.map((log) => log.shutdown()));
+  }
+};
+
+const required = <T>(value: T | undefined): T => {
+  if (value === undefined) {
+    throw new Error("missing fixture log");
+  }
+  return value;
+};
+
+const errorOf = <T>(result: Result<T>): string => (result.ok ? "unexpectedly succeeded" : result.error);
+
 const switchableFetcher = (initial: LogFetcher) => {
   let current = initial;
   const fetcher: LogFetcher = {
@@ -70,111 +92,106 @@ const texts = (seen: readonly StreamedEntry[]) => seen.map(({ index, entry }) =>
 const keysFor = () => unwrap(generateNoteKey({ name: ORIGIN }));
 
 describe("monitoring a log", () => {
-  it("reports every entry of a log it has never seen, in order", async () => {
+  it("reports every entry of a log it has never seen, in order", () => {
     const keys = keysFor();
-    const log = await logWith(keys, ["a", "b", "c"]);
-    const { monitor, seen } = monitorOf(log.reader, keys);
-    const polled = unwrap(await monitor.poll());
-    expect(polled.checkpoint.size).toBe(3n);
-    expect(polled.newEntries).toBe(3n);
-    expect(texts(seen)).toEqual([
-      [0n, "a"],
-      [1n, "b"],
-      [2n, "c"],
-    ]);
-    expect(monitor.trusted()).toEqual(polled.checkpoint);
-    await log.shutdown();
+    return withLogs(keys, [["a", "b", "c"]], async ([log]) => {
+      const { monitor, seen } = monitorOf(required(log).reader, keys);
+      const polled = unwrap(await monitor.poll());
+      expect(polled.checkpoint.size).toBe(3n);
+      expect(polled.newEntries).toBe(3n);
+      expect(texts(seen)).toEqual([
+        [0n, "a"],
+        [1n, "b"],
+        [2n, "c"],
+      ]);
+      expect(monitor.trusted()).toEqual(polled.checkpoint);
+    });
   });
 
-  it("reports only entries added since the last poll", async () => {
+  it("reports only entries added since the last poll", () => {
     const keys = keysFor();
-    const log = await logWith(keys, ["a", "b"]);
-    const { monitor, seen } = monitorOf(log.reader, keys);
-    await monitor.poll();
-    await appendTo(log, ["c", "d"]);
-    expect(unwrap(await monitor.poll()).newEntries).toBe(2n);
-    expect(texts(seen).slice(2)).toEqual([
-      [2n, "c"],
-      [3n, "d"],
-    ]);
-    await log.shutdown();
+    return withLogs(keys, [["a", "b"]], async ([log]) => {
+      const { monitor, seen } = monitorOf(required(log).reader, keys);
+      await monitor.poll();
+      await appendTo(required(log), ["c", "d"]);
+      expect(unwrap(await monitor.poll()).newEntries).toBe(2n);
+      expect(texts(seen).slice(2)).toEqual([
+        [2n, "c"],
+        [3n, "d"],
+      ]);
+    });
   });
 
-  it("reports nothing when the log has not grown", async () => {
+  it("reports nothing when the log has not grown", () => {
     const keys = keysFor();
-    const log = await logWith(keys, ["a"]);
-    const { monitor } = monitorOf(log.reader, keys);
-    await monitor.poll();
-    expect(unwrap(await monitor.poll()).newEntries).toBe(0n);
-    await log.shutdown();
+    return withLogs(keys, [["a"]], async ([log]) => {
+      const { monitor } = monitorOf(required(log).reader, keys);
+      await monitor.poll();
+      expect(unwrap(await monitor.poll()).newEntries).toBe(0n);
+    });
   });
 
-  it("resumes from a checkpoint it trusted before", async () => {
+  it("resumes from a checkpoint it trusted before", () => {
     const keys = keysFor();
-    const log = await logWith(keys, ["a", "b"]);
-    const first = monitorOf(log.reader, keys);
-    const trusted = unwrap(await first.monitor.poll()).checkpoint;
-    await appendTo(log, ["c"]);
-    const resumed = monitorOf(log.reader, keys, trusted);
-    await resumed.monitor.poll();
-    expect(texts(resumed.seen)).toEqual([[2n, "c"]]);
-    await log.shutdown();
+    return withLogs(keys, [["a", "b"]], async ([log]) => {
+      const first = monitorOf(required(log).reader, keys);
+      const trusted = unwrap(await first.monitor.poll()).checkpoint;
+      await appendTo(required(log), ["c"]);
+      const resumed = monitorOf(required(log).reader, keys, trusted);
+      await resumed.monitor.poll();
+      expect(texts(resumed.seen)).toEqual([[2n, "c"]]);
+    });
   });
 
-  it("raises the alarm when the log forks, and keeps trusting the last good checkpoint", async () => {
+  it("raises the alarm when the log forks, and keeps trusting the last good checkpoint", () => {
     const keys = keysFor();
-    const honest = await logWith(keys, ["a", "b"]);
-    const forked = await logWith(keys, ["a", "x", "y"]);
-    const { fetcher, switchTo } = switchableFetcher(honest.reader);
-    const { monitor, seen } = monitorOf(fetcher, keys);
-    const trusted = unwrap(await monitor.poll()).checkpoint;
-    switchTo(forked.reader);
-    const polled = await monitor.poll();
-    expect(polled.ok).toBe(false);
-    expect(polled.ok ? "" : polled.error).toMatch(/^log is inconsistent with the trusted checkpoint of size 2: /);
-    expect(monitor.trusted()).toEqual(trusted);
-    expect(seen).toHaveLength(2);
-    await honest.shutdown();
-    await forked.shutdown();
+    return withLogs(keys, [["a", "b"], ["a", "x", "y"]], async ([honest, forked]) => {
+      const { fetcher, switchTo } = switchableFetcher(required(honest).reader);
+      const { monitor, seen } = monitorOf(fetcher, keys);
+      const trusted = unwrap(await monitor.poll()).checkpoint;
+      switchTo(required(forked).reader);
+      expect(errorOf(await monitor.poll())).toMatch(/^log is inconsistent with the trusted checkpoint of size 2: /);
+      expect(monitor.trusted()).toEqual(trusted);
+      expect(seen).toHaveLength(2);
+    });
   });
 
-  it("raises the alarm when the log shrinks", async () => {
+  it("raises the alarm when the log shrinks", () => {
     const keys = keysFor();
-    const longer = await logWith(keys, ["a", "b", "c"]);
-    const shorter = await logWith(keys, ["a"]);
-    const { fetcher, switchTo } = switchableFetcher(longer.reader);
-    const { monitor } = monitorOf(fetcher, keys);
-    await monitor.poll();
-    switchTo(shorter.reader);
-    expect((await monitor.poll()).ok).toBe(false);
-    await longer.shutdown();
-    await shorter.shutdown();
+    return withLogs(keys, [["a", "b", "c"], ["a"]], async ([longer, shorter]) => {
+      const { fetcher, switchTo } = switchableFetcher(required(longer).reader);
+      const { monitor } = monitorOf(fetcher, keys);
+      const trusted = unwrap(await monitor.poll()).checkpoint;
+      switchTo(required(shorter).reader);
+      expect(errorOf(await monitor.poll())).toBe("log is inconsistent with the trusted checkpoint of size 3: newer checkpoint of size 1 is smaller than older checkpoint of size 3");
+      expect(monitor.trusted()).toEqual(trusted);
+    });
   });
 
-  it("refuses a checkpoint it cannot verify", async () => {
+  it("refuses a checkpoint it cannot verify", () => {
     const keys = keysFor();
-    const log = await logWith(keys, ["a"]);
-    const { monitor, seen } = monitorOf(log.reader, keysFor());
-    expect((await monitor.poll()).ok).toBe(false);
-    expect(monitor.trusted()).toBeUndefined();
-    expect(seen).toEqual([]);
-    await log.shutdown();
+    return withLogs(keys, [["a"]], async ([log]) => {
+      const { monitor, seen } = monitorOf(required(log).reader, keysFor());
+      expect(errorOf(await monitor.poll())).toBe("note has no verifiable signatures");
+      expect(monitor.trusted()).toBeUndefined();
+      expect(seen).toEqual([]);
+    });
   });
 
-  it("refuses entries that do not match the checkpoint, and does not advance", async () => {
+  it("refuses entries that do not match the checkpoint, and does not advance", () => {
     const keys = keysFor();
-    const log = await logWith(keys, ["a", "b"]);
-    const tampered: LogFetcher = {
-      ...log.reader,
-      readEntryBundle: async (address) => {
-        const bundle = await log.reader.readEntryBundle(address);
-        return bundle?.map((byte) => (byte === "b".charCodeAt(0) ? "z".charCodeAt(0) : byte));
-      },
-    };
-    const { monitor } = monitorOf(tampered, keys);
-    const polled = await monitor.poll();
-    expect(polled.ok).toBe(false);
-    expect(monitor.trusted()).toBeUndefined();
-    await log.shutdown();
+    return withLogs(keys, [["a", "b"]], async ([log]) => {
+      const reader = required(log).reader;
+      const tampered: LogFetcher = {
+        ...reader,
+        readEntryBundle: async (address) => {
+          const bundle = await reader.readEntryBundle(address);
+          return bundle?.map((byte) => (byte === "b".charCodeAt(0) ? "z".charCodeAt(0) : byte));
+        },
+      };
+      const { monitor } = monitorOf(tampered, keys);
+      expect(errorOf(await monitor.poll())).toBe("entry 1: calculated root does not match expected root");
+      expect(monitor.trusted()).toBeUndefined();
+    });
   });
 });

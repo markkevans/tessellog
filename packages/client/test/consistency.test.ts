@@ -27,14 +27,14 @@ describe("checking a log only grows", () => {
     const { files } = await servedLog(entriesFor(10));
     const client = clientFor(files);
     const checkpoint = await latestCheckpointOf(client);
-    expect((await client.checkConsistency(checkpoint, checkpoint)).ok).toBe(true);
+    expect(await client.checkConsistency(checkpoint, checkpoint)).toEqual({ ok: true, value: undefined });
   });
 
   it("accepts any log as a continuation of the empty log", async () => {
     const older = await checkpointOf([]);
     const { files } = await servedLog(entriesFor(10));
     const client = clientFor(files);
-    expect((await client.checkConsistency(older, await latestCheckpointOf(client))).ok).toBe(true);
+    expect(await client.checkConsistency(older, await latestCheckpointOf(client))).toEqual({ ok: true, value: undefined });
   });
 
   it("detects a fork that rewrote earlier entries", async () => {

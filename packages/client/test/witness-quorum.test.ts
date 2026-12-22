@@ -56,7 +56,8 @@ describe("requiring a witness quorum", () => {
 
   it("accepts an unwitnessed checkpoint under quorum none", async () => {
     const { files } = await servedLog(entriesFor(5));
-    expect((await clientFor(files, { witnessPolicy: policy("quorum none") }).latestCheckpoint()).ok).toBe(true);
+    const opened = await clientFor(files, { witnessPolicy: policy("quorum none") }).latestCheckpoint();
+    expect(opened.ok && opened.value.checkpoint.size).toBe(5n);
   });
 
   it("names the witnesses that did cosign when the quorum is still short", async () => {
