@@ -1,5 +1,14 @@
 # @tessellog/driver-aws
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [b4266cc]
+  - @tessellog/core@0.4.0
+  - @tessellog/appender@0.4.0
+  - @tessellog/driver-object-store@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

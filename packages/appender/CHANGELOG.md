@@ -1,5 +1,13 @@
 # @tessellog/appender
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [b4266cc]
+  - @tessellog/core@0.4.0
+  - @tessellog/witness@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
