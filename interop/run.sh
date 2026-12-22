@@ -131,4 +131,19 @@ keygen_oneshot "$work/second/entry-*"
   --storage-dir "$work/keygen-log" --vkey "$(cat "$work/keygen.pub")" --origin example.com/keygen \
   --previous-checkpoint "$work/keygen-previous" "$work"/first/entry-* "$work"/second/entry-*)
 
+echo "== tessellog makes a tlog proof for its witnessed log, Go's formats/proof and torchwood verify it"
+tlog_proof() {
+  (cd "$repo/examples/tlog-proof" && pnpm exec tsx bin/tlog-proof.ts "$@")
+}
+tlog_proof make --dir "$work/tessellog-witnessed" --verifier-key "$vkey" --origin "$origin" \
+  --policy "$work/tessellog-witness.policy" --index 200 --out "$work/tessellog.tlog-proof"
+(cd "$here/go" && go run ./cmd/tlog-proof --mode verify --proof "$work/tessellog.tlog-proof" \
+  --vkey "$vkey" --origin "$origin" --witness_vkey "$witness_vkey" --entry "$work/second/entry-200")
+
+echo "== torchwood makes a tlog proof for Tessera's witnessed log, tessellog verifies it"
+(cd "$here/go" && go run ./cmd/tlog-proof --mode make --storage_dir "$work/tessera-witnessed" \
+  --vkey "$vkey" --origin "$origin" --index 42 --proof "$work/tessera.tlog-proof")
+tlog_proof verify "$work/tessera.tlog-proof" --verifier-key "$vkey" --origin "$origin" \
+  --policy "$work/tessera-witness.policy" --entry "$work/first/entry-042"
+
 echo "interop OK"

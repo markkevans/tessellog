@@ -12,7 +12,7 @@ const USAGE = `usage: monitor --url URL --verifier-key VKEY [--origin ORIGIN]
 
 Prints "index<TAB>sha256(entry)" for every new entry, after proving it.
 Exits with status 1 if the log forks, shrinks or serves anything unverifiable.`;
-const USAGE_EXIT_CODE = 2;
+const USAGE_EXIT_CODE = 3;
 const ALARM_EXIT_CODE = 1;
 
 const { values } = parseArgs({

@@ -68,6 +68,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
       ["0010-static-ct", "10. Static CT"],
       ["0011-integration-surface-and-packaging", "11. Integration surface and packaging"],
       ["0012-refuse-small-order-ed25519-keys", "12. Refuse small-order Ed25519 keys"],
+      ["0013-offline-proofs-with-tlog-proof", "13. Offline proofs with tlog-proof"],
     ].map(([file, text]) => ({ text, link: `/adr/${file}` })),
   },
 ];

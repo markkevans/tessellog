@@ -16,7 +16,7 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 | [Keys and signing](./guides/keys-and-signing.md) | generate keys, rotate them, or sign with more than one key |
 | [Choosing a storage driver](./guides/drivers.md) | run on disk, on AWS (S3 + DynamoDB), on Cloudflare (R2 + D1), or on your own storage |
 | [Writing a personality](./guides/personalities.md) | put an HTTP API in front of a log and serve it to clients |
-| [Verifying and monitoring logs](./guides/verifying.md) | check checkpoints, inclusion and consistency, or watch a log for misbehaviour |
+| [Verifying and monitoring logs](./guides/verifying.md) | check checkpoints, inclusion and consistency, hand out offline proofs, or watch a log for misbehaviour |
 | [Witnessing](./guides/witnessing.md) | get checkpoints cosigned by witnesses, or run a witness |
 | [Antispam and deduplication](./guides/antispam.md) | stop the same entry being logged twice |
 | [Operating a log](./guides/operations.md) | tune batching, shut down cleanly, collect garbage, freeze a log or migrate one |
@@ -36,12 +36,13 @@ Every example in [`examples/`](../examples) is a runnable workspace package with
 | [`cloudflare-worker`](../examples/cloudflare-worker) | a log on a Cloudflare Worker and Durable Object over R2 and D1 |
 | [`witness-server`](../examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](../examples/monitor) | watching a log: consistency between checkpoints, and a proof for every entry |
+| [`tlog-proof`](../examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 
 ## Reference
 
 - Each package has a README with its API: [`packages/`](../packages).
 - Architectural decisions are recorded in [`docs/adr`](./adr).
-- The specifications: [tlog-tiles](https://c2sp.org/tlog-tiles), [tlog-checkpoint](https://c2sp.org/tlog-checkpoint), [signed-note](https://c2sp.org/signed-note), [tlog-cosignature](https://c2sp.org/tlog-cosignature), [tlog-witness](https://c2sp.org/tlog-witness), [tlog-policy](https://c2sp.org/tlog-policy) and [static-ct-api](https://c2sp.org/static-ct-api).
+- The specifications: [tlog-tiles](https://c2sp.org/tlog-tiles), [tlog-checkpoint](https://c2sp.org/tlog-checkpoint), [signed-note](https://c2sp.org/signed-note), [tlog-cosignature](https://c2sp.org/tlog-cosignature), [tlog-witness](https://c2sp.org/tlog-witness), [tlog-policy](https://c2sp.org/tlog-policy), [static-ct-api](https://c2sp.org/static-ct-api) and [tlog-proof](https://c2sp.org/tlog-proof) (experimental).
 
 ## Keeping these docs honest
 

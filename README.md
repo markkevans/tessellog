@@ -90,10 +90,11 @@ Each one is a runnable package with tests that CI runs. See [`examples/`](./exam
 | [`cloudflare-worker`](./examples/cloudflare-worker) | a Worker and Durable Object over R2 and D1, also tested on workerd |
 | [`witness-server`](./examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](./examples/monitor) | watching a log, and raising an alarm on forks, rollbacks or unprovable entries |
+| [`tlog-proof`](./examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 
 ## Specifications
 
-[tlog-tiles](https://c2sp.org/tlog-tiles), [tlog-checkpoint](https://c2sp.org/tlog-checkpoint), [signed-note](https://c2sp.org/signed-note), [tlog-cosignature](https://c2sp.org/tlog-cosignature), [tlog-witness](https://c2sp.org/tlog-witness), [tlog-policy](https://c2sp.org/tlog-policy) and [static-ct-api](https://c2sp.org/static-ct-api) (data layer).
+[tlog-tiles](https://c2sp.org/tlog-tiles), [tlog-checkpoint](https://c2sp.org/tlog-checkpoint), [signed-note](https://c2sp.org/signed-note), [tlog-cosignature](https://c2sp.org/tlog-cosignature), [tlog-witness](https://c2sp.org/tlog-witness), [tlog-policy](https://c2sp.org/tlog-policy), [static-ct-api](https://c2sp.org/static-ct-api) (data layer) and [tlog-proof](https://c2sp.org/tlog-proof) (experimental, since the spec is a draft).
 
 ## Not yet supported
 

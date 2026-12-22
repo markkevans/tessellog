@@ -4,7 +4,7 @@ Watches a log. It trusts a new checkpoint only after two checks:
 - the checkpoint is consistent with the last one it trusted;
 - every new entry is proved against it.
 
-It prints `index<TAB>sha256(entry)` for each new entry. It exits with status 1 if the log forks, shrinks, or serves anything it cannot verify.
+It prints `index<TAB>sha256(entry)` for each new entry. It exits with status 1 if the log forks, shrinks, or serves anything it cannot verify, and with 3 if it cannot start, as the [`tlog-proof`](../tlog-proof) tool does.
 
 ```sh
 pnpm --filter @tessellog/example-monitor start \

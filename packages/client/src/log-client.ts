@@ -1,5 +1,7 @@
 import {
   describeCosigners,
+  formatTlogProof,
+  inclusionProofFromTiles,
   openCheckpoint,
   policySatisfied,
   sameKey,
@@ -14,6 +16,7 @@ import type { LogFetcher } from "./fetcher.js";
 import { proveInclusionWith, type InclusionClaim } from "./inclusion.js";
 import { tlogTilesClientLayout, type ClientLayout } from "./layouts.js";
 import { streamEntries, type EntryRange, type StreamedEntry } from "./streaming.js";
+import { failureFrom, requireTile } from "./tiles.js";
 
 export type LogClientOptions = {
   readonly fetcher: LogFetcher;
@@ -29,6 +32,17 @@ export type LogClient = {
   readonly proveInclusion: (claim: InclusionClaim) => Promise<Result<void>>;
   readonly checkConsistency: (older: Checkpoint, newer: Checkpoint) => Promise<Result<void>>;
   readonly entries: (range: EntryRange) => AsyncIterable<Result<StreamedEntry>>;
+  readonly tlogProof: (request: TlogProofRequest) => Promise<Result<Uint8Array>>;
+};
+
+export type TlogProofRequest = {
+  readonly index: bigint;
+  readonly extra?: Uint8Array;
+};
+
+type LatestCheckpoint = {
+  readonly message: Uint8Array;
+  readonly opened: OpenedCheckpoint;
 };
 
 const meetsPolicy = (
@@ -55,8 +69,8 @@ export const createLogClient = ({
   otherVerifiers = [],
   witnessPolicy,
   layout = tlogTilesClientLayout,
-}: LogClientOptions): LogClient => ({
-  latestCheckpoint: async () => {
+}: LogClientOptions): LogClient => {
+  const readLatest = async (): Promise<Result<LatestCheckpoint>> => {
     const message = await fetcher.readCheckpoint();
     if (message === undefined) {
       return { ok: false, error: "log has no published checkpoint" };
@@ -68,9 +82,34 @@ export const createLogClient = ({
       logVerifier,
       otherVerifiers: [...otherVerifiers, ...witnessVerifiers],
     });
-    return opened.ok ? meetsPolicy(opened.value, witnessPolicy, logVerifier) : opened;
-  },
-  proveInclusion: proveInclusionWith(fetcher, layout),
-  checkConsistency: checkConsistencyWith(fetcher),
-  entries: (range) => streamEntries(fetcher, layout, range),
-});
+    const checked = opened.ok ? meetsPolicy(opened.value, witnessPolicy, logVerifier) : opened;
+    return checked.ok ? { ok: true, value: { message, opened: checked.value } } : checked;
+  };
+  return {
+    latestCheckpoint: async () => {
+      const latest = await readLatest();
+      return latest.ok ? { ok: true, value: latest.value.opened } : latest;
+    },
+    proveInclusion: proveInclusionWith(fetcher, layout),
+    checkConsistency: checkConsistencyWith(fetcher),
+    entries: (range) => streamEntries(fetcher, layout, range),
+    tlogProof: async ({ index, extra }) => {
+      const latest = await readLatest();
+      if (!latest.ok) {
+        return latest;
+      }
+      const { message, opened } = latest.value;
+      const { size } = opened.checkpoint;
+      if (index >= size) {
+        return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
+      }
+      return inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }).then(
+        (proof) => ({
+          ok: true,
+          value: formatTlogProof({ index, proof, checkpoint: message, ...(extra === undefined ? {} : { extra }) }),
+        }),
+        failureFrom,
+      );
+    },
+  };
+};

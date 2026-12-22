@@ -48,6 +48,7 @@ export const checkEntry = async (entry: Uint8Array, index: bigint, previous?: Ch
   - `proveInclusion({ entry, index, checkpoint })`
   - `checkConsistency(older, newer)`
   - `entries({ checkpoint, from?, to? })`, an async iterable of proved entries
+  - `tlogProof({ index, extra? })`, an offline [tlog proof](https://c2sp.org/tlog-proof) for an entry in the latest checkpoint (experimental: the spec is a draft, so this may change in a minor release)
 - `createHttpFetcher({ baseUrl, fetch?, layout? })` fetches over HTTP.
 - `createFileFetcher({ root, layout? })` from `@tessellog/client/node` reads a directory.
 - `tlogTilesClientLayout` is the default layout. Pass `staticCtLayout` from `@tessellog/static-ct` to read static-CT logs.

@@ -228,6 +228,22 @@ importers:
         specifier: ^4.23.16
         version: 4.23.16
 
+  examples/tlog-proof:
+    dependencies:
+      '@tessellog/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@tessellog/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      '@tessellog/appender':
+        specifier: workspace:*
+        version: link:../../packages/appender
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
+
   examples/witness-server:
     dependencies:
       '@tessellog/core':

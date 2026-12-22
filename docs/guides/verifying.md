@@ -76,7 +76,7 @@ A **monitor** watches a log over time:
 - It checks every new checkpoint is consistent with it.
 - It proves every new entry.
 
-This is how a log's misbehaviour gets noticed, whether a fork, a rollback or an entry that shouldn't be there. The [`monitor`](../../examples/monitor) example does it in about seventy lines. It persists the trusted checkpoint to a file, prints each new entry's hash, and exits with status 1 on an alarm so it can drive alerting:
+This is how a log's misbehaviour gets noticed, whether a fork, a rollback or an entry that shouldn't be there. The [`monitor`](../../examples/monitor) example does it in about seventy lines. It persists the trusted checkpoint to a file, prints each new entry's hash, and exits with status 1 on an alarm so it can drive alerting (3 means it could not start):
 
 ```sh
 pnpm --filter @tessellog/example-monitor start \
@@ -84,6 +84,65 @@ pnpm --filter @tessellog/example-monitor start \
 ```
 
 To catch a log that shows different histories to different people, compare checkpoints with other monitors, or require witness cosignatures. See [Witnessing](./witnessing.md).
+
+## Offline proofs (experimental)
+
+A client needs the log to prove anything. An auditor often has only a file. A **tlog proof** ([C2SP tlog-proof](https://c2sp.org/tlog-proof)) is that file. It holds an entry's index, its inclusion proof and the checkpoint exactly as the log published it, with the witnesses' cosignatures. Anyone with the log's key and a witness policy can check it offline.
+
+> **Experimental.** The tlog-proof spec is still a draft, so this API and the format may change in a minor release until the spec is tagged. See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md).
+
+A client makes a proof for an index in its latest checkpoint. It refuses if that checkpoint doesn't verify or doesn't meet the client's witness policy:
+
+<!-- snippet: client/make-tlog-proof.ts -->
+```ts
+import type { LogClient } from "@tessellog/client";
+
+export const proofFor = async (client: LogClient, index: bigint): Promise<Uint8Array> => {
+  const proof = await client.tlogProof({ index });
+  if (!proof.ok) throw new Error(proof.error);
+  return proof.value;
+};
+```
+
+The proof does not contain the entry. Whoever checks it brings the entry, or its leaf hash, separately:
+
+<!-- snippet: client/verify-tlog-proof.ts -->
+```ts
+import { leafHash, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
+
+export const checkProof = async (
+  proof: Uint8Array,
+  entry: Uint8Array,
+  logVerifier: NoteVerifier,
+  witnessPolicy: Policy,
+): Promise<void> => {
+  const verdict = await verifyTlogProof({
+    proof,
+    leafHash: leafHash(entry),
+    origin: logVerifier.name,
+    logVerifier,
+    witnessPolicy,
+  });
+  if (verdict.kind !== "verified") throw new Error(`${verdict.kind}: ${verdict.error}`);
+  console.log(`entry ${verdict.index} is in the log, and its witnesses agree`);
+};
+```
+
+`verifyTlogProof` returns one of three verdicts:
+- **`verified`:** the log signed the checkpoint, the entry is in it, and the witness policy is met.
+- **`failed`:** something is proven wrong, such as a bad signature, the wrong origin, or an inclusion proof that does not lead to the checkpoint's root.
+- **`incomplete`:** nothing is wrong, but the cosignatures do not meet the witness policy.
+
+The [`tlog-proof`](../../examples/tlog-proof) example is a command-line tool that makes and verifies proofs. `verify` exits with 0, 1 or 2 for those verdicts, and 3 if it could not run:
+
+```sh
+pnpm --filter @tessellog/example-tlog-proof tlog-proof make --url https://log.example.com/ \
+  --verifier-key "$(cat my-log.pub)" --index 42 --out release.tlog-proof
+pnpm --filter @tessellog/example-tlog-proof tlog-proof verify release.tlog-proof \
+  --verifier-key "$(cat my-log.pub)" --policy witnesses.policy --entry release.tar.gz
+```
+
+A proof shows the entry is in one checkpoint. To show that checkpoint is part of the history everyone else sees, require witnesses in the policy.
 
 ## Reading other layouts
 

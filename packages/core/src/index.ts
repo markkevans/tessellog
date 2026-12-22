@@ -70,6 +70,13 @@ export {
   openCheckpoint,
   type OpenedCheckpoint,
 } from "./signed-checkpoint.js";
+export {
+  formatTlogProof,
+  parseTlogProof,
+  verifyTlogProof,
+  type TlogProof,
+  type TlogProofVerdict,
+} from "./tlog-proof.js";
 export type { Result } from "./result.js";
 export { decodeBase64, encodeBase64 } from "./base64.js";
 export { toHex } from "./hex.js";

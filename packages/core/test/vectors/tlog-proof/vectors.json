@@ -1,0 +1,280 @@
+{
+  "marshal": [
+    {
+      "name": "proof without extra data",
+      "index": 5,
+      "hashes": [
+        "rzFuy5Go7nrpkhBwKy1HWPMM3eO/YePY54fXRoH5Cm4=",
+        "5784L25ZFbP4hhm4ZiI+vx1RxMUyHMzeLp/3AKMlkIY="
+      ],
+      "checkpoint": "test checkpoint\n",
+      "extra": "",
+      "want": "c2sp.org/tlog-proof@v1\nindex 5\nrzFuy5Go7nrpkhBwKy1HWPMM3eO/YePY54fXRoH5Cm4=\n5784L25ZFbP4hhm4ZiI+vx1RxMUyHMzeLp/3AKMlkIY=\n\ntest checkpoint\n"
+    },
+    {
+      "name": "proof with extra data",
+      "index": 10,
+      "hashes": [
+        "rzFuy5Go7nrpkhBwKy1HWPMM3eO/YePY54fXRoH5Cm4="
+      ],
+      "checkpoint": "checkpoint data\n",
+      "extra": "ZXh0cmEgaW5mb3JtYXRpb24=",
+      "want": "c2sp.org/tlog-proof@v1\nextra ZXh0cmEgaW5mb3JtYXRpb24=\nindex 10\nrzFuy5Go7nrpkhBwKy1HWPMM3eO/YePY54fXRoH5Cm4=\n\ncheckpoint data\n"
+    },
+    {
+      "name": "proof with empty hashes",
+      "index": 0,
+      "hashes": [],
+      "checkpoint": "checkpoint\n",
+      "extra": "",
+      "want": "c2sp.org/tlog-proof@v1\nindex 0\n\ncheckpoint\n"
+    },
+    {
+      "name": "proof with empty extra data omits extra line",
+      "index": 0,
+      "hashes": [
+        "rzFuy5Go7nrpkhBwKy1HWPMM3eO/YePY54fXRoH5Cm4="
+      ],
+      "checkpoint": "checkpoint\n",
+      "extra": "",
+      "want": "c2sp.org/tlog-proof@v1\nindex 0\nrzFuy5Go7nrpkhBwKy1HWPMM3eO/YePY54fXRoH5Cm4=\n\ncheckpoint\n"
+    }
+  ],
+  "parse": [
+    {
+      "name": "empty input",
+      "input": "",
+      "goError": "tlog proof missing expected header",
+      "hashes": 0
+    },
+    {
+      "name": "header without newline",
+      "input": "c2sp.org/tlog-proof@v1",
+      "goError": "tlog proof missing expected header",
+      "hashes": 0
+    },
+    {
+      "name": "truncated after header",
+      "input": "c2sp.org/tlog-proof@v1\n",
+      "goError": "tlog proof missing required index",
+      "hashes": 0
+    },
+    {
+      "name": "missing header",
+      "input": "wrong-header\nindex 0\n\ncheckpoint\n",
+      "goError": "tlog proof missing expected header",
+      "hashes": 0
+    },
+    {
+      "name": "empty extra data",
+      "input": "c2sp.org/tlog-proof@v1\nextra \nindex 0\n\ncheckpoint\n",
+      "goError": "tlog proof empty extra data",
+      "hashes": 0
+    },
+    {
+      "name": "extra line without newline",
+      "input": "c2sp.org/tlog-proof@v1\nextra aGVsbG8=",
+      "goError": "tlog proof missing required index",
+      "hashes": 0
+    },
+    {
+      "name": "truncated after extra line",
+      "input": "c2sp.org/tlog-proof@v1\nextra aGVsbG8=\n",
+      "goError": "tlog proof missing required index",
+      "hashes": 0
+    },
+    {
+      "name": "invalid extra data encoding",
+      "input": "c2sp.org/tlog-proof@v1\nextra !!notbase64!!\nindex 0\n\ncheckpoint\n",
+      "goError": "tlog proof extra data not base64 encoded: illegal base64 data at input byte 0",
+      "hashes": 0
+    },
+    {
+      "name": "missing index",
+      "input": "c2sp.org/tlog-proof@v1\n\n\ncheckpoint\n",
+      "goError": "tlog proof missing required index",
+      "hashes": 0
+    },
+    {
+      "name": "index line without newline",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0",
+      "goError": "tlog proof missing required index",
+      "hashes": 0
+    },
+    {
+      "name": "index not a number",
+      "input": "c2sp.org/tlog-proof@v1\nindex notanumber\n\ncheckpoint\n",
+      "goError": "tlog proof index not a valid int64: strconv.ParseUint: parsing \"notanumber\": invalid syntax",
+      "hashes": 0
+    },
+    {
+      "name": "negative index",
+      "input": "c2sp.org/tlog-proof@v1\nindex -5\n\ncheckpoint\n",
+      "goError": "tlog proof index not a valid int64: strconv.ParseUint: parsing \"-5\": invalid syntax",
+      "hashes": 0
+    },
+    {
+      "name": "index with a plus sign",
+      "input": "c2sp.org/tlog-proof@v1\nindex +1\n\ncheckpoint\n",
+      "goError": "tlog proof index not a valid int64: strconv.ParseUint: parsing \"+1\": invalid syntax",
+      "hashes": 0
+    },
+    {
+      "name": "index 00",
+      "input": "c2sp.org/tlog-proof@v1\nindex 00\n\ncheckpoint\n",
+      "goError": "tlog proof index has leading zeros: \"00\"",
+      "hashes": 0
+    },
+    {
+      "name": "index 007",
+      "input": "c2sp.org/tlog-proof@v1\nindex 007\n\ncheckpoint\n",
+      "goError": "tlog proof index has leading zeros: \"007\"",
+      "hashes": 0
+    },
+    {
+      "name": "index 2^63",
+      "input": "c2sp.org/tlog-proof@v1\nindex 9223372036854775808\n\ncheckpoint\n",
+      "goError": "tlog proof index not a valid int64: strconv.ParseUint: parsing \"9223372036854775808\": value out of range",
+      "hashes": 0
+    },
+    {
+      "name": "index 2^64-1",
+      "input": "c2sp.org/tlog-proof@v1\nindex 18446744073709551615\n\ncheckpoint\n",
+      "goError": "tlog proof index not a valid int64: strconv.ParseUint: parsing \"18446744073709551615\": value out of range",
+      "hashes": 0
+    },
+    {
+      "name": "hash not base64",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\n!!notbase64!!\n\ncheckpoint\n",
+      "goError": "tlog proof hash not base64 encoded: illegal base64 data at input byte 0",
+      "hashes": 0
+    },
+    {
+      "name": "hash of 64 bytes",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\n\ncheckpoint\n",
+      "goError": "tlog proof hash length was 64, expected 32",
+      "hashes": 0
+    },
+    {
+      "name": "non-canonical extra data",
+      "input": "c2sp.org/tlog-proof@v1\nextra aGVsbG9=\nindex 0\n\ncheckpoint\n",
+      "goError": "tlog proof extra data not base64 encoded: illegal base64 data at input byte 7",
+      "hashes": 0
+    },
+    {
+      "name": "non-canonical hash",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB=\n\ncheckpoint\n",
+      "goError": "tlog proof hash not base64 encoded: illegal base64 data at input byte 43",
+      "hashes": 0
+    },
+    {
+      "name": "no blank line after the index",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\n",
+      "goError": "tlog proof missing blank line before checkpoint",
+      "hashes": 0
+    },
+    {
+      "name": "no blank line after a hash",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+      "goError": "tlog proof missing blank line before checkpoint",
+      "hashes": 0
+    },
+    {
+      "name": "hash line without newline",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "goError": "tlog proof missing blank line before checkpoint",
+      "hashes": 0
+    },
+    {
+      "name": "empty checkpoint",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\n\n",
+      "goError": "tlog proof missing checkpoint",
+      "hashes": 0
+    },
+    {
+      "name": "empty checkpoint after a hash",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\n",
+      "goError": "tlog proof missing checkpoint",
+      "hashes": 0
+    },
+    {
+      "name": "carriage return on the header line",
+      "input": "c2sp.org/tlog-proof@v1\r\nindex 0\n\ncheckpoint\n",
+      "goError": "tlog proof contains carriage return",
+      "hashes": 0
+    },
+    {
+      "name": "carriage return on the extra line",
+      "input": "c2sp.org/tlog-proof@v1\nextra aGVsbG8=\r\nindex 0\n\ncheckpoint\n",
+      "goError": "tlog proof contains carriage return",
+      "hashes": 0
+    },
+    {
+      "name": "carriage return on the index line",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\r\n\ncheckpoint\n",
+      "goError": "tlog proof contains carriage return",
+      "hashes": 0
+    },
+    {
+      "name": "carriage return on a hash line",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\r\n\ncheckpoint\n",
+      "goError": "tlog proof contains carriage return",
+      "hashes": 0
+    },
+    {
+      "name": "carriage return on the blank line",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\n\r\ncheckpoint\n",
+      "goError": "tlog proof contains carriage return",
+      "hashes": 0
+    },
+    {
+      "name": "carriage return in the checkpoint",
+      "input": "c2sp.org/tlog-proof@v1\nindex 0\n\ncheckpoint\r\n",
+      "goError": "tlog proof contains carriage return",
+      "hashes": 0
+    },
+    {
+      "name": "largest index",
+      "input": "c2sp.org/tlog-proof@v1\nindex 9223372036854775807\n\ncheckpoint\n",
+      "index": "9223372036854775807",
+      "hashes": 0,
+      "checkpoint": "checkpoint\n"
+    },
+    {
+      "name": "extra data and two hashes",
+      "input": "c2sp.org/tlog-proof@v1\nextra c29tZSBleHRyYSBkYXRh\nindex 456\nypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs=\nPiPoFgA5WUoziU9lZOGxNIu9egCI1CxKy3PurtWcAJ0=\n\nanother checkpoint\n",
+      "index": "456",
+      "hashes": 2,
+      "extra": "c29tZSBleHRyYSBkYXRh",
+      "checkpoint": "another checkpoint\n"
+    },
+    {
+      "name": "checkpoint with blank lines and signatures",
+      "input": "c2sp.org/tlog-proof@v1\nindex 73894\nswMriP3lFZ4NShVctM7Xc1pQf+syVw7RxMDmFpeQrlE=\n\nexample.com/fancylog\n109482\nsFodV/vSp5O8n9a8QpW6PRY97tfOSW5bsc2Xl/EQi08=\n\n— example.com/fancylog hI2DJw1roloI=\n— witness1.example mJirIkljqY9v2B/5bg==\n",
+      "index": "73894",
+      "hashes": 1,
+      "checkpoint": "example.com/fancylog\n109482\nsFodV/vSp5O8n9a8QpW6PRY97tfOSW5bsc2Xl/EQi08=\n\n— example.com/fancylog hI2DJw1roloI=\n— witness1.example mJirIkljqY9v2B/5bg==\n"
+    },
+    {
+      "name": "checkpoint without a final newline",
+      "input": "c2sp.org/tlog-proof@v1\nindex 2\n\nexample.com/fancylog\n109482\nsFodV/vSp5O8n9a8QpW6PRY97tfOSW5bsc2Xl/EQi08=\n\n— example.com/fancylog hI2DJw1roloI=",
+      "index": "2",
+      "hashes": 0,
+      "checkpoint": "example.com/fancylog\n109482\nsFodV/vSp5O8n9a8QpW6PRY97tfOSW5bsc2Xl/EQi08=\n\n— example.com/fancylog hI2DJw1roloI="
+    }
+  ],
+  "signed": {
+    "entries": [
+      "entry 0\n",
+      "entry 1\n",
+      "entry 2\n",
+      "entry 3\n",
+      "entry 4\n"
+    ],
+    "index": 3,
+    "leafHash": "p3MU24guqCjDQfV5sB28DbN8XL8DojgzAwhEBmfBj00=",
+    "logSignerKey": "PRIVATE+KEY+example.com/log+ad4f9245+AZ62hw6mdGO99lI8Hlxe6oCBTBWh2H+bJNAJZQfLL/J7",
+    "logVerifierKey": "example.com/log+ad4f9245+AU4n74BsYfS5YFOZR5IKm+dNrqo1e/45/35kvF6nTsTV",
+    "proof": "c2sp.org/tlog-proof@v1\nindex 3\nPcBScDQMpoZKQqUYjxxjaHboVKs1RdmBrGZc+3SqTcw=\n/h+2s9jnS+4u7RyHxkdMxC6zihyqhcmu/Yo8NQExOSU=\nOuVJIxGtMHi2jmTcTBaZliNIE3AQvjA90g21B9lTj8A=\n\nexample.com/log\n5\nyPFA0nVVp4Kn5u40sWJWSMGpIO/IGbB5vSHKLdpohO4=\n\n— example.com/log rU+SReQaHy01x9VvCUhVUN89QvTkKm4dehXV+a/RNjKAiSIHsn5m6n6HvpuRoCJ9UcMJs2IvW68pBOgUZe9eJU/vHgE=\n— x1.example/w QE625wAAAABrKmjEFgn8DwkDdWp2ohcxivMpgjAXV6uh0h3dQKSV1ukj0K7XuicxF5mbPr+GrIvxOAUn+AbyiKvwUqvVIaj2SfbDDA==\n— x2.example/w kJB7lQAAAABrKmjEa6wZt8FRWOKAvoboRpQTCUX3UxmaYh0lCMs8bLaw6u4yaMPLDz/VozAnObM3IJipl9ATvJOU4Bk6J9L1mjESCw==\n"
+  }
+}

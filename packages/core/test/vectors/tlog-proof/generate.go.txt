@@ -1,0 +1,178 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"strings"
+
+	"filippo.io/torchwood"
+	fnote "github.com/transparency-dev/formats/note"
+	"github.com/transparency-dev/formats/proof"
+	"golang.org/x/mod/sumdb/note"
+	"golang.org/x/mod/sumdb/tlog"
+)
+
+type marshalCase struct {
+	Name       string   `json:"name"`
+	Index      uint64   `json:"index"`
+	Hashes     []string `json:"hashes"`
+	Checkpoint string   `json:"checkpoint"`
+	Extra      string   `json:"extra"`
+	Want       string   `json:"want"`
+}
+type parseCase struct {
+	Name   string `json:"name"`
+	Input  string `json:"input"`
+	GoErr  string `json:"goError,omitempty"`
+	Index  string `json:"index,omitempty"`
+	Hashes int    `json:"hashes"`
+	Extra  string `json:"extra,omitempty"`
+	CP     string `json:"checkpoint,omitempty"`
+}
+
+func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+func sum(s string) [32]byte { return sha256.Sum256([]byte(s)) }
+
+func main() {
+	out := map[string]any{}
+	h1, h2 := sum("hash1"), sum("hash2")
+	mk := func(name string, p proof.TLogProof) marshalCase {
+		hs := []string{}
+		for _, h := range p.Hashes {
+			hs = append(hs, b64(h[:]))
+		}
+		return marshalCase{name, p.Index, hs, string(p.Checkpoint), b64(p.ExtraData), string(p.Marshal())}
+	}
+	out["marshal"] = []marshalCase{
+		mk("proof without extra data", proof.TLogProof{Index: 5, Hashes: [][32]byte{h1, h2}, Checkpoint: []byte("test checkpoint\n")}),
+		mk("proof with extra data", proof.TLogProof{Index: 10, Hashes: [][32]byte{h1}, Checkpoint: []byte("checkpoint data\n"), ExtraData: []byte("extra information")}),
+		mk("proof with empty hashes", proof.TLogProof{Index: 0, Checkpoint: []byte("checkpoint\n")}),
+		mk("proof with empty extra data omits extra line", proof.TLogProof{Index: 0, Hashes: [][32]byte{h1}, Checkpoint: []byte("checkpoint\n"), ExtraData: []byte{}}),
+	}
+	zero32 := b64(make([]byte, 32))
+	inputs := [][2]string{
+		{"empty input", ""},
+		{"header without newline", "c2sp.org/tlog-proof@v1"},
+		{"truncated after header", "c2sp.org/tlog-proof@v1\n"},
+		{"missing header", "wrong-header\nindex 0\n\ncheckpoint\n"},
+		{"empty extra data", "c2sp.org/tlog-proof@v1\nextra \nindex 0\n\ncheckpoint\n"},
+		{"extra line without newline", "c2sp.org/tlog-proof@v1\nextra aGVsbG8="},
+		{"truncated after extra line", "c2sp.org/tlog-proof@v1\nextra aGVsbG8=\n"},
+		{"invalid extra data encoding", "c2sp.org/tlog-proof@v1\nextra !!notbase64!!\nindex 0\n\ncheckpoint\n"},
+		{"missing index", "c2sp.org/tlog-proof@v1\n\n\ncheckpoint\n"},
+		{"index line without newline", "c2sp.org/tlog-proof@v1\nindex 0"},
+		{"index not a number", "c2sp.org/tlog-proof@v1\nindex notanumber\n\ncheckpoint\n"},
+		{"negative index", "c2sp.org/tlog-proof@v1\nindex -5\n\ncheckpoint\n"},
+		{"index with a plus sign", "c2sp.org/tlog-proof@v1\nindex +1\n\ncheckpoint\n"},
+		{"index 00", "c2sp.org/tlog-proof@v1\nindex 00\n\ncheckpoint\n"},
+		{"index 007", "c2sp.org/tlog-proof@v1\nindex 007\n\ncheckpoint\n"},
+		{"index 2^63", "c2sp.org/tlog-proof@v1\nindex 9223372036854775808\n\ncheckpoint\n"},
+		{"index 2^64-1", "c2sp.org/tlog-proof@v1\nindex 18446744073709551615\n\ncheckpoint\n"},
+		{"hash not base64", "c2sp.org/tlog-proof@v1\nindex 0\n!!notbase64!!\n\ncheckpoint\n"},
+		{"hash of 64 bytes", "c2sp.org/tlog-proof@v1\nindex 0\n" + b64(make([]byte, 64)) + "\n\ncheckpoint\n"},
+		{"non-canonical extra data", "c2sp.org/tlog-proof@v1\nextra aGVsbG9=\nindex 0\n\ncheckpoint\n"},
+		{"non-canonical hash", "c2sp.org/tlog-proof@v1\nindex 0\n" + strings.Repeat("A", 42) + "B=\n\ncheckpoint\n"},
+		{"no blank line after the index", "c2sp.org/tlog-proof@v1\nindex 0\n"},
+		{"no blank line after a hash", "c2sp.org/tlog-proof@v1\nindex 0\n" + zero32 + "\n"},
+		{"hash line without newline", "c2sp.org/tlog-proof@v1\nindex 0\n" + zero32},
+		{"empty checkpoint", "c2sp.org/tlog-proof@v1\nindex 0\n\n"},
+		{"empty checkpoint after a hash", "c2sp.org/tlog-proof@v1\nindex 0\n" + zero32 + "\n\n"},
+		{"carriage return on the header line", "c2sp.org/tlog-proof@v1\r\nindex 0\n\ncheckpoint\n"},
+		{"carriage return on the extra line", "c2sp.org/tlog-proof@v1\nextra aGVsbG8=\r\nindex 0\n\ncheckpoint\n"},
+		{"carriage return on the index line", "c2sp.org/tlog-proof@v1\nindex 0\r\n\ncheckpoint\n"},
+		{"carriage return on a hash line", "c2sp.org/tlog-proof@v1\nindex 0\n" + zero32 + "\r\n\ncheckpoint\n"},
+		{"carriage return on the blank line", "c2sp.org/tlog-proof@v1\nindex 0\n\r\ncheckpoint\n"},
+		{"carriage return in the checkpoint", "c2sp.org/tlog-proof@v1\nindex 0\n\ncheckpoint\r\n"},
+		{"largest index", string(proof.TLogProof{Index: math.MaxInt64, Checkpoint: []byte("checkpoint\n")}.Marshal())},
+		{"extra data and two hashes", string(proof.TLogProof{Index: 456, Hashes: [][32]byte{sum("a"), sum("b")}, Checkpoint: []byte("another checkpoint\n"), ExtraData: []byte("some extra data")}.Marshal())},
+		{"checkpoint with blank lines and signatures", string(proof.TLogProof{Index: 73894, Hashes: [][32]byte{sum("leaf-sibling")}, Checkpoint: []byte("example.com/fancylog\n109482\nsFodV/vSp5O8n9a8QpW6PRY97tfOSW5bsc2Xl/EQi08=\n\n— example.com/fancylog hI2DJw1roloI=\n— witness1.example mJirIkljqY9v2B/5bg==\n")}.Marshal())},
+		{"checkpoint without a final newline", string(proof.TLogProof{Index: 2, Checkpoint: []byte("example.com/fancylog\n109482\nsFodV/vSp5O8n9a8QpW6PRY97tfOSW5bsc2Xl/EQi08=\n\n— example.com/fancylog hI2DJw1roloI=")}.Marshal())},
+	}
+	pcs := []parseCase{}
+	for _, in := range inputs {
+		var p proof.TLogProof
+		err := p.Unmarshal([]byte(in[1]))
+		c := parseCase{Name: in[0], Input: in[1]}
+		if err != nil {
+			c.GoErr = err.Error()
+		} else {
+			c.Index = fmt.Sprint(p.Index)
+			c.Hashes = len(p.Hashes)
+			c.Extra = b64(p.ExtraData)
+			c.CP = string(p.Checkpoint)
+		}
+		pcs = append(pcs, c)
+	}
+	out["parse"] = pcs
+
+	skey, vkey, err := note.GenerateKey(rand.Reader, "example.com/log")
+	must(err)
+	logSigner, err := note.NewSigner(skey)
+	must(err)
+	entries := []string{}
+	var hashes []tlog.Hash
+	for i := 0; i < 5; i++ {
+		e := fmt.Sprintf("entry %d\n", i)
+		entries = append(entries, e)
+		hs, err := tlog.StoredHashes(int64(i), []byte(e), tlog.HashReaderFunc(func(idx []int64) ([]tlog.Hash, error) {
+			r := make([]tlog.Hash, len(idx))
+			for j, x := range idx {
+				r[j] = hashes[x]
+			}
+			return r, nil
+		}))
+		must(err)
+		hashes = append(hashes, hs...)
+	}
+	reader := tlog.HashReaderFunc(func(idx []int64) ([]tlog.Hash, error) {
+		r := make([]tlog.Hash, len(idx))
+		for j, x := range idx {
+			r[j] = hashes[x]
+		}
+		return r, nil
+	})
+	root, err := tlog.TreeHash(5, reader)
+	must(err)
+	body := fmt.Sprintf("example.com/log\n5\n%s\n", b64(root[:]))
+	w1, err := fnote.NewSignerForCosignatureV1("PRIVATE+KEY+x1.example/w+47864d96+AUF2Jv2rlQ6HooKgKJYcoyZGJB+Zv67l/E7syx7tlJ8O")
+	must(err)
+	w2, err := fnote.NewSignerForCosignatureV1("PRIVATE+KEY+x2.example/w+92937f4c+AXHQODMXZi4pKauKoYQraEzzyRh0Zw/THSow+LMuEBXf")
+	must(err)
+	signed, err := note.Sign(&note.Note{Text: body}, logSigner, w1, w2)
+	must(err)
+	rp, err := tlog.ProveRecord(5, 3, reader)
+	must(err)
+	tw := torchwood.FormatProof(3, rp, signed)
+	hs := [][32]byte{}
+	for _, h := range rp {
+		hs = append(hs, h)
+	}
+	fm := proof.TLogProof{Index: 3, Hashes: hs, Checkpoint: signed}.Marshal()
+	if string(fm) != string(tw) {
+		panic("formats and torchwood disagree")
+	}
+	lh := tlog.RecordHash([]byte(entries[3]))
+	out["signed"] = map[string]any{
+		"logSignerKey":   skey,
+		"logVerifierKey": vkey,
+		"entries":        entries,
+		"index":          3,
+		"leafHash":       b64(lh[:]),
+		"proof":          string(tw),
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	must(enc.Encode(out))
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}

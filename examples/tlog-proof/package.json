@@ -1,0 +1,23 @@
+{
+  "name": "@tessellog/example-tlog-proof",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "description": "Makes and verifies offline tlog proofs (c2sp.org/tlog-proof): one file showing that an entry is in a log and was witnessed. Experimental.",
+  "type": "module",
+  "bin": {
+    "tlog-proof": "./bin/tlog-proof.ts"
+  },
+  "scripts": {
+    "tlog-proof": "tsx bin/tlog-proof.ts"
+  },
+  "dependencies": {
+    "@tessellog/client": "workspace:*",
+    "@tessellog/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@tessellog/appender": "workspace:*",
+    "tsx": "^4.23.16"
+  }
+}
