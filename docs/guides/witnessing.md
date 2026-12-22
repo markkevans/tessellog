@@ -64,7 +64,7 @@ export const witnessCheckingClient = (logVerifier: NoteVerifier) =>
   });
 ```
 
-At each checkpoint interval, the appender submits the new checkpoint to every witness in the policy in parallel, with a consistency proof from the size each witness last saw. Cosignatures that verify are attached, and the checkpoint is published only when the quorum is met.
+At each checkpoint interval, the appender submits the new checkpoint in parallel to every witness the quorum refers to, as Tessera does (witnesses the quorum never uses, and every witness under `quorum none`, are not contacted), with a consistency proof from the size each witness last saw. Cosignatures that verify are attached, and the checkpoint is published only when the quorum is met.
 
 - `timeout` (1,000ms by default) bounds each round.
 - If the quorum is not met, nothing is published, and the previous checkpoint stays current. `failOpen: true` publishes anyway, with whatever cosignatures arrived. Use it only if availability matters more than split-view protection.

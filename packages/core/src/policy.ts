@@ -180,5 +180,21 @@ const satisfies = (rule: QuorumRule, cosigners: readonly KeyReference[]): boolea
 export const policySatisfied = (policy: Policy, cosigners: readonly KeyReference[]): boolean =>
   satisfies(policy.quorum, cosigners);
 
+const keysIn = (rule: QuorumRule): readonly KeyReference[] => {
+  switch (rule.kind) {
+    case "none":
+      return [];
+    case "witness":
+      return [rule.key];
+    case "group":
+      return rule.members.flatMap(keysIn);
+  }
+};
+
+export const quorumWitnesses = (policy: Policy): readonly PolicyWitness[] => {
+  const keys = keysIn(policy.quorum);
+  return policy.witnesses.filter(({ verifier }) => keys.some((key) => sameKey(key, verifier)));
+};
+
 export const describeCosigners = (cosigners: readonly KeyReference[]): string =>
   `cosigned by ${cosigners.map(({ name }) => name).join(", ") || "no witnesses"}`;

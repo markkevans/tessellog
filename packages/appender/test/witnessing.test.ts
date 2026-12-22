@@ -51,6 +51,13 @@ const routeTo =
     return witness === undefined ? new Response(null, { status: 404 }) : witness.handle(new Request(url, init));
   };
 
+const recording = (inner: typeof fetch, bodies: string[]): typeof fetch => async (input, init) => {
+  bodies.push(typeof init?.body === "string" ? init.body : "");
+  return inner(input, init);
+};
+
+const oldSizesOf = (bodies: readonly string[]): readonly string[] => bodies.map((body) => body.split("\n")[0] ?? "");
+
 const witnessVerifiers = (): readonly NoteVerifier[] => [
   required(parseCosignerVerifierKey(WITNESS_ONE_COSIGNATURE_VKEY)),
   required(parseCosignerVerifierKey(WITNESS_TWO_COSIGNATURE_VKEY)),
@@ -107,29 +114,61 @@ describe("publishing witnessed checkpoints", () => {
     expect([...((await cosignersOfPublished(appender)) ?? [])].sort()).toEqual(["WitnessOne", "x1.example/w"]);
   });
 
-  it("proves later checkpoints to witnesses from the size they last cosigned", async () => {
+  it("after a restart, learns a witness's size from its conflict and proves from there", async () => {
     const driver = createMemoryDriver();
-    const fetchImpl = routeTo({ [W1_URL]: witnessFor(WITNESS_ONE_COSIGNER_SKEY) });
-    const first = appenderWith({ driver, witnessing: { policy: oneWitnessPolicy(), fetch: fetchImpl } });
+    const witness = routeTo({ [W1_URL]: witnessFor(WITNESS_ONE_COSIGNER_SKEY) });
+    const firstBodies: string[] = [];
+    const first = appenderWith({ driver, witnessing: { policy: oneWitnessPolicy(), fetch: recording(witness, firstBodies) } });
     await Promise.all(Array.from({ length: 300 }, (_, i) => first.add(new TextEncoder().encode(`e${i}`))));
     await first.shutdown();
-    const second = appenderWith({ driver, witnessing: { policy: oneWitnessPolicy(), fetch: fetchImpl } });
+    expect(await cosignersOfPublished(first)).toEqual(["WitnessOne"]);
+    const secondBodies: string[] = [];
+    const second = appenderWith({ driver, witnessing: { policy: oneWitnessPolicy(), fetch: recording(witness, secondBodies) } });
     await second.add(new TextEncoder().encode("one more"));
     await second.shutdown();
     expect(await cosignersOfPublished(second)).toEqual(["WitnessOne"]);
+    expect({ first: oldSizesOf(firstBodies), second: oldSizesOf(secondBodies) }).toEqual({
+      first: ["old 0"],
+      second: ["old 0", "old 300"],
+    });
   });
 
-  it("contacts no witnesses under quorum none", async () => {
+  it("contacts only the witnesses its quorum refers to", async () => {
+    const urls: string[] = [];
+    const witnesses = routeTo({
+      [W1_URL]: witnessFor(WITNESS_ONE_COSIGNER_SKEY),
+      [W2_URL]: witnessFor(WITNESS_TWO_COSIGNER_SKEY),
+    });
     const appender = appenderWith({
       witnessing: {
-        policy: policyOf("quorum none"),
-        fetch: async () => {
-          throw new Error("no witness should be contacted");
+        policy: policyOf(
+          `witness W1 ${WITNESS_ONE_COSIGNATURE_VKEY} ${W1_URL}\nwitness W2 ${WITNESS_TWO_COSIGNATURE_VKEY} ${W2_URL}\nquorum W1`,
+        ),
+        fetch: async (input, init) => {
+          urls.push(String(input));
+          return witnesses(input, init);
         },
       },
     });
+    await appender.add(new TextEncoder().encode("a"));
     await appender.shutdown();
-    expect(await cosignersOfPublished(appender)).toEqual([]);
+    expect({ urls: [...new Set(urls)], cosigners: await cosignersOfPublished(appender) }).toEqual({
+      urls: [`${W1_URL}/add-checkpoint`],
+      cosigners: ["WitnessOne"],
+    });
+  });
+
+  it("contacts no witnesses under quorum none, even ones the policy lists", async () => {
+    const bodies: string[] = [];
+    const appender = appenderWith({
+      witnessing: {
+        policy: policyOf(`witness W1 ${WITNESS_ONE_COSIGNATURE_VKEY} ${W1_URL}\nquorum none`),
+        fetch: recording(routeTo({ [W1_URL]: witnessFor(WITNESS_ONE_COSIGNER_SKEY) }), bodies),
+      },
+    });
+    await appender.add(new TextEncoder().encode("a"));
+    await appender.shutdown();
+    expect({ bodies, cosigners: await cosignersOfPublished(appender) }).toEqual({ bodies: [], cosigners: [] });
   });
 });
 

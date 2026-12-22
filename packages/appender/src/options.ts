@@ -1,4 +1,4 @@
-import type { NoteSigner, Policy, PolicyWitness } from "@tessellog/core";
+import { quorumWitnesses, type NoteSigner, type Policy, type PolicyWitness } from "@tessellog/core";
 import { z } from "zod";
 import type { AntispamStore } from "./antispam-store.js";
 import type { LogDriver } from "./driver.js";
@@ -92,7 +92,7 @@ const witnessingSchema = z
     }
     return {
       ...witnessing,
-      witnesses: witnessing.policy.witnesses.filter(hasUrl).map(({ url, verifier }) => ({ url, verifier })),
+      witnesses: quorumWitnesses(witnessing.policy).filter(hasUrl).map(({ url, verifier }) => ({ url, verifier })),
     };
   });
 

@@ -1,4 +1,4 @@
-import type { TreeState } from "@tessellog/appender";
+import type { TreeState } from "./driver.js";
 
 export interface ObjectStore {
   get(key: string): Promise<Uint8Array | undefined>;

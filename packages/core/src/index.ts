@@ -41,6 +41,7 @@ export {
   describeCosigners,
   parsePolicy,
   policySatisfied,
+  quorumWitnesses,
   type Policy,
   type PolicyLog,
   type PolicyWitness,

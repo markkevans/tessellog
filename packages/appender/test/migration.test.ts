@@ -26,17 +26,26 @@ type Source = {
   readonly root: Uint8Array;
 };
 
-const sourceLog = async (added: readonly Uint8Array[]): Promise<Source> => {
+const sourceLogInSessions = async (sessions: readonly (readonly Uint8Array[])[]): Promise<Source> => {
   const driver = createMemoryDriver();
-  const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 } });
-  await Promise.all(added.map((entry) => appender.add(entry)));
-  await appender.shutdown();
+  for (const added of sessions) {
+    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 } });
+    await Promise.all(added.map((entry) => appender.add(entry)));
+    await appender.shutdown();
+  }
   const message = await driver.readCheckpoint();
   const opened = message && (await openCheckpoint({ message, origin: LOG_KEY_NAME, logVerifier: logVerifier() }));
   if (!opened?.ok) {
     throw new Error("source checkpoint did not open");
   }
   return { driver, size: opened.value.checkpoint.size, root: opened.value.checkpoint.rootHash };
+};
+
+const sourceLog = (added: readonly Uint8Array[]): Promise<Source> => sourceLogInSessions([added]);
+
+const recordingBundlesOf = (source: Source, read: BundleAddress[]) => (address: BundleAddress) => {
+  read.push(address);
+  return source.driver.readEntryBundle(address);
 };
 
 const bundlesOf = (source: Source) => (address: BundleAddress) => source.driver.readEntryBundle(address);
@@ -77,35 +86,57 @@ describe("migrating a log into a new driver", () => {
     ).toEqual({ ok: false, error: "migrated root does not match the source root at size 5" });
   });
 
-  it("resumes a migration that stopped part way", async () => {
+  it("resumes a migration that stopped part way, reading only the bundles it still needs", async () => {
     const added = entries(600);
     const source = await sourceLog(added);
     const target = createMemoryDriver();
     const migration = createMigrationTarget({ driver: target });
-    await migration.migrate({
-      readEntryBundle: bundlesOf(source),
+    const firstRead: BundleAddress[] = [];
+    const first = await migration.migrate({
+      readEntryBundle: recordingBundlesOf(source, firstRead),
       sourceSize: 300n,
       sourceRoot: rootHash(added.slice(0, 300).map(leafHash)),
     });
-    const result = await migration.migrate({
-      readEntryBundle: bundlesOf(source),
+    const secondRead: BundleAddress[] = [];
+    const second = await migration.migrate({
+      readEntryBundle: recordingBundlesOf(source, secondRead),
       sourceSize: source.size,
       sourceRoot: source.root,
     });
-    expect(result.ok).toBe(true);
-    expect((await target.readTreeState()).size).toBe(600n);
+    expect({ first, second, firstRead, secondRead }).toEqual({
+      first: { ok: true, value: undefined },
+      second: { ok: true, value: undefined },
+      firstRead: [
+        { index: 0n, width: 256 },
+        { index: 1n, width: 44 },
+        { index: 1n, width: 256 },
+      ],
+      secondRead: [
+        { index: 1n, width: 256 },
+        { index: 2n, width: 88 },
+      ],
+    });
+    expect(await target.readTreeState()).toEqual({ size: 600n, rootHash: rootHash(added.map(leafHash)) });
   });
 
   it("falls back to the full bundle when the source's partial has been collected", async () => {
     const added = entries(600);
-    const source = await sourceLog(added);
+    const source = await sourceLogInSessions([added.slice(0, 300), added.slice(300)]);
+    const partial = { index: 1n, width: 44 };
+    const before = await source.driver.readEntryBundle(partial);
     await source.driver.collectGarbage(source.size);
-    const result = await createMigrationTarget({ driver: createMemoryDriver() }).migrate({
+    expect({ before: before !== undefined, after: await source.driver.readEntryBundle(partial) }).toEqual({
+      before: true,
+      after: undefined,
+    });
+    const target = createMemoryDriver();
+    const result = await createMigrationTarget({ driver: target }).migrate({
       readEntryBundle: bundlesOf(source),
       sourceSize: 300n,
       sourceRoot: rootHash(added.slice(0, 300).map(leafHash)),
     });
-    expect(result.ok).toBe(true);
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(await target.readTreeState()).toEqual({ size: 300n, rootHash: rootHash(added.slice(0, 300).map(leafHash)) });
   });
 
   it("fails when the source is missing a bundle", async () => {

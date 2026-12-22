@@ -1,6 +1,5 @@
-import type { TreeState } from "@tessellog/appender";
+import type { Coordinator, ObjectStore, TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
-import type { Coordinator, ObjectStore } from "./contracts.js";
 
 export const createMemoryObjectStore = (): ObjectStore => {
   const objects = new Map<string, Uint8Array>();

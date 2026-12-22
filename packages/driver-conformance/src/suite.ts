@@ -129,6 +129,9 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toBeUndefined();
         expect(await driver.readEntryBundle({ index: 0n, width: 1 })).toBeUndefined();
         expect(await driver.readTile({ level: 0, index: 0n, width: 256 })).toEqual(full);
+        expect(await driver.readEntryBundle({ index: 0n, width: 256 })).toEqual(
+          encodeBundle(Array.from({ length: 256 }, (_, i) => entry(i))),
+        );
       }));
 
     it("keeps the partials of tiles that are not yet full", () =>
@@ -143,6 +146,14 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         await driver.collectGarbage(1n);
         await driver.collectGarbage(1n);
         expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toEqual(partial);
+      }));
+
+    it("continues indices after collecting every sequenced entry", () =>
+      withDriver(setup, async (driver) => {
+        await driver.sequence([entry(0), entry(1)]);
+        await driver.writeIntegration({ size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.collectGarbage(2n);
+        expect(await driver.sequence([entry(2)])).toBe(2n);
       }));
 
     it("keeps sequenced entries at or above the collected size", () =>

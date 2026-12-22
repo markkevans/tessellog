@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCosigners, parsePolicy, policySatisfied, type Policy } from "../src/index.js";
+import { describeCosigners, parsePolicy, policySatisfied, quorumWitnesses, type Policy } from "../src/index.js";
 import { ALGORITHM_COSIGNATURE_V1, vkeyFor } from "./fixtures/ed25519-speccheck.js";
 import { ENOCH_VKEY, PETER_VKEY } from "./fixtures/keys.js";
 import { keyOf, POLICY_WITNESSES as W, type PolicyWitnessId } from "./fixtures/witnesses.js";
@@ -66,6 +66,27 @@ describe("parsing a tlog-policy file", () => {
       ok: false,
       error: "witness X9 duplicates the key of another witness",
     });
+  });
+});
+
+describe("choosing the witnesses a quorum needs, as Tessera's NewWitnessGroupFromPolicy does", () => {
+  const namesFor = (text: string): readonly string[] => quorumWitnesses(parsed(text)).map(({ name }) => name);
+
+  it.each<[string, string, readonly string[]]>([
+    ["quorum none", `witness X1 ${W.x1.vkey}\nquorum none`, []],
+    ["a single witness quorum", `witness X1 ${W.x1.vkey}\nwitness X2 ${W.x2.vkey}\nquorum X2`, ["X2"]],
+    [
+      "nested groups",
+      `witness X1 ${W.x1.vkey}\nwitness X2 ${W.x2.vkey}\nwitness Y1 ${W.y1.vkey}\nwitness Y2 ${W.y2.vkey}\ngroup X any X1 X2\ngroup XY all X Y1\nquorum XY`,
+      ["X1", "X2", "Y1"],
+    ],
+    [
+      "a witness in two groups",
+      `witness X1 ${W.x1.vkey}\nwitness X2 ${W.x2.vkey}\ngroup A any X1 X2\ngroup B any X1\ngroup AB all A B\nquorum AB`,
+      ["X1", "X2"],
+    ],
+  ])("leaves out witnesses outside %s", (_, text, names) => {
+    expect(namesFor(text)).toEqual(names);
   });
 });
 

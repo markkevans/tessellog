@@ -1,21 +1,6 @@
-import type { TreeState } from "@tessellog/appender";
+import type { Coordinator, ObjectStore } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-
-type ObjectStore = {
-  readonly get: (key: string) => Promise<Uint8Array | undefined>;
-  readonly put: (key: string, data: Uint8Array) => Promise<void>;
-  readonly delete: (key: string) => Promise<void>;
-  readonly deleteMany: (keys: readonly string[]) => Promise<void>;
-};
-
-type Coordinator = {
-  readonly sequence: (entries: readonly Uint8Array[]) => Promise<bigint>;
-  readonly readSequenced: (fromIndex: bigint) => Promise<readonly Uint8Array[]>;
-  readonly readTreeState: () => Promise<TreeState>;
-  readonly advanceTreeState: (expectedSize: bigint, next: TreeState) => Promise<boolean>;
-  readonly forgetSequencedBefore: (size: bigint) => Promise<void>;
-};
 
 export type Harness<T> = { readonly subject: T; readonly cleanup: () => Promise<void> };
 
@@ -70,9 +55,11 @@ export const describeObjectStore = (name: string, setup: Setup<ObjectStore>): vo
         expect(await store.get("tile/0/000")).toEqual(bytes("c"));
       }));
 
-    it("accepts an empty list of objects to delete", () =>
+    it("deletes nothing when given an empty list", () =>
       using(setup, async (store) => {
+        await store.put("checkpoint", bytes("kept"));
         await store.deleteMany([]);
+        expect(await store.get("checkpoint")).toEqual(bytes("kept"));
       }));
   });
 };
@@ -129,6 +116,32 @@ export const describeCoordinator = (name: string, setup: Setup<Coordinator>): vo
           await coordinator.advanceTreeState(5n, { size: 7n, rootHash: new Uint8Array(32) }),
         ).toBe(false);
         expect((await coordinator.readTreeState()).size).toBe(0n);
+      }));
+
+    it("advances only from the size it is at, not from earlier sizes", () =>
+      using(setup, async (coordinator) => {
+        const two = { size: 2n, rootHash: new Uint8Array(32).fill(2) };
+        const five = { size: 5n, rootHash: new Uint8Array(32).fill(5) };
+        expect(await coordinator.advanceTreeState(0n, two)).toBe(true);
+        expect(await coordinator.advanceTreeState(0n, five)).toBe(false);
+        expect(await coordinator.readTreeState()).toEqual(two);
+        expect(await coordinator.advanceTreeState(2n, five)).toBe(true);
+        expect(await coordinator.readTreeState()).toEqual(five);
+      }));
+
+    it("lets exactly one of several concurrent advances from the same size win", () =>
+      using(setup, async (coordinator) => {
+        const candidates = Array.from({ length: 5 }, (_, i) => ({ size: BigInt(i + 1), rootHash: new Uint8Array(32).fill(i) }));
+        const won = await Promise.all(candidates.map((next) => coordinator.advanceTreeState(0n, next)));
+        expect(won.filter(Boolean)).toHaveLength(1);
+        expect(await coordinator.readTreeState()).toEqual(candidates[won.indexOf(true)]);
+      }));
+
+    it("continues indices after forgetting every sequenced entry", () =>
+      using(setup, async (coordinator) => {
+        await coordinator.sequence([bytes("a"), bytes("b")]);
+        await coordinator.forgetSequencedBefore(2n);
+        expect(await coordinator.sequence([bytes("c")])).toBe(2n);
       }));
 
     it("forgets batches entirely below a size, keeping later entries readable", () =>

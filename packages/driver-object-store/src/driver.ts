@@ -1,4 +1,4 @@
-import type { LogDriver } from "@tessellog/appender";
+import type { Coordinator, Lease, LogDriver, ObjectStore } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPathsOf,
@@ -6,7 +6,6 @@ import {
   tilesFilledBetween,
   type BundleAddress,
 } from "@tessellog/core";
-import type { Coordinator, Lease, ObjectStore } from "./contracts.js";
 
 const CHECKPOINT_KEY = "checkpoint";
 const GC_STATE_KEY = ".state/gc";
