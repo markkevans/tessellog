@@ -104,6 +104,17 @@ describe("submitting checkpoints to a witness", () => {
   });
 });
 
+describe("resuming after another client advanced the witness", () => {
+  it("retries from the reported size when the witness already cosigned this very checkpoint", async () => {
+    const witness = witnessWith();
+    await submit(clientFor(witness), 5);
+    const requestedFrom: bigint[] = [];
+    const result = await submit(clientFor(witness), 5, requestedFrom);
+    expect(result.ok).toBe(true);
+    expect(requestedFrom).toEqual([5n]);
+  });
+});
+
 describe("failing to obtain a cosignature", () => {
   it("gives up when the witness conflicts twice", async () => {
     let size = 0n;

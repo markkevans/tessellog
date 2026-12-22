@@ -1,9 +1,10 @@
 import { createAppender, createMemoryDriver, type Appender, type AppenderOptions } from "@tessellog/appender";
-import { generateNoteKey, parseSignerKey, type Result } from "@tessellog/core";
+import { decodeBundle, generateNoteKey, parseSignerKey, type Result } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createLogHandler, type LogHandler, type LogHandlerOptions } from "../src/index.js";
 
 const ORIGIN = "example.com/log";
+const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 const BASE = "http://log.example/";
 
 const unwrap = <T>(result: Result<T>): T => {
@@ -54,9 +55,19 @@ describe("adding entries through the log handler", () => {
       expect(await (await get(handler, "checkpoint")).text()).toMatch(new RegExp(`^${ORIGIN}\n1\n`));
     }));
 
+  it("stores exactly the bytes it was sent", () =>
+    withHandler(async (handler) => {
+      await addedIndex(handler, "alpha");
+      await addedIndex(handler, "beta");
+      const bundle = new Uint8Array(await (await get(handler, "tile/entries/000.p/2")).arrayBuffer());
+      expect(decodeBundle(bundle)).toEqual({ ok: true, value: [utf8("alpha"), utf8("beta")] });
+    }));
+
   it("treats a POST without a body as an empty entry", () =>
     withHandler(async (handler) => {
       expect(await (await post(handler)).text()).toBe("0\n");
+      const bundle = new Uint8Array(await (await get(handler, "tile/entries/000.p/1")).arrayBuffer());
+      expect(decodeBundle(bundle)).toEqual({ ok: true, value: [new Uint8Array()] });
     }));
 
   it("accepts an entry of exactly the layout's largest size", () =>
@@ -158,6 +169,10 @@ describe("serving a log through the log handler", () => {
     "tile/0/x999/x999/x999/x999/x999/x999/999",
     "tile/64/000",
     "tile/entries/001",
+    "tile/0/x000/000.p/1",
+    "tile/entries/x000/000.p/1",
+    "xtile/0/000.p/1",
+    "tile/0/x018/x446/x744/x073/x709/x551/616",
   ])("answers 404 for %j", (path) =>
     withHandler(async (handler) => {
       await addedIndex(handler, "alpha");

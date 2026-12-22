@@ -99,7 +99,7 @@ describe("refusing proofs that cannot exist", () => {
   it("refuses an inclusion proof for a leaf beyond the tree", () => {
     expect(() =>
       inclusionProof({ leafHashes: syntheticLeafHashes(3), leafIndex: 3n }),
-    ).toThrow(RangeError);
+    ).toThrow(new RangeError("leaf index 3 is outside a tree of 3"));
   });
 
   it("refuses an inclusion proof for a negative leaf index", () => {
@@ -117,6 +117,6 @@ describe("refusing proofs that cannot exist", () => {
   it("refuses a consistency proof from a tree larger than the current one", () => {
     expect(() =>
       consistencyProof({ leafHashes: syntheticLeafHashes(3), oldSize: 4n }),
-    ).toThrow(RangeError);
+    ).toThrow(new RangeError("old size 4 must be between 1 and the current size 3"));
   });
 });

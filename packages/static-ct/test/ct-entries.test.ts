@@ -38,6 +38,7 @@ describe("encoding static-CT entries exactly as Go ctonly does", () => {
 
   it("refuses leaf indices that do not fit in 40 bits", () => {
     expect(() => encodeTileLeaf(CERTIFICATE_ENTRY, 2n ** 40n)).toThrow(RangeError);
+    expect(() => encodeTileLeaf(CERTIFICATE_ENTRY, -1n)).toThrow(RangeError);
   });
 });
 
@@ -54,7 +55,10 @@ describe("decoding static-CT data tiles", () => {
   });
 
   it.each(vectors)("rejects a truncated $name TileLeaf", ({ leafData }) => {
-    expect(decodeTileLeaves(leafData.slice(0, -1)).ok).toBe(false);
+    expect(decodeTileLeaves(leafData.slice(0, -1))).toEqual({
+      ok: false,
+      error: expect.stringMatching(/^MalformedTileLeaf: truncated TileLeaf at offset \d+$/),
+    });
   });
 });
 
@@ -74,6 +78,17 @@ describe("rejecting malformed TileLeaves", () => {
 
   it("rejects extensions other than a single leaf_index", () => {
     expect(decodeTileLeaves(altered(EXTENSION_TYPE_OFFSET, 1))).toEqual({
+      ok: false,
+      error: "MalformedTileLeaf: TileLeaf extensions must hold exactly a leaf_index",
+    });
+  });
+
+  it("rejects a leaf_index that is longer than 40 bits", () => {
+    const leaf = encodeTileLeaf(CERTIFICATE_ENTRY, 0n);
+    const extensions = EXTENSION_TYPE_OFFSET - 2;
+    const sixByteIndex = Uint8Array.of(0x00, 0x09, 0x00, 0x00, 0x06, 0, 0, 0, 0, 0, 0);
+    const widened = Uint8Array.of(...leaf.subarray(0, extensions), ...sixByteIndex, ...leaf.subarray(extensions + 10));
+    expect(decodeTileLeaves(widened)).toEqual({
       ok: false,
       error: "MalformedTileLeaf: TileLeaf extensions must hold exactly a leaf_index",
     });

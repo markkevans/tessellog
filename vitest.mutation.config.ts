@@ -15,6 +15,12 @@ export default defineConfig({
       "packages/core/test/**/*.test.ts",
       "packages/client/test/**/*.test.ts",
       "packages/static-ct/test/**/*.test.ts",
+      "packages/witness/test/**/*.test.ts",
+      "packages/http/test/**/*.test.ts",
+      "packages/appender/test/**/*.test.ts",
+      "packages/driver-posix/test/**/*.test.ts",
+      "packages/driver-object-store/test/**/*.test.ts",
+      "packages/driver-conformance/test/**/*.test.ts",
     ],
   },
 });

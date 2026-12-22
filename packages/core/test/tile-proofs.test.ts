@@ -132,7 +132,7 @@ describe("building consistency proofs from tiles", () => {
         newSize,
         readTile: await tileReaderFor(leafHashesFor(3)),
       }),
-    ).rejects.toThrow(RangeError);
+    ).rejects.toThrow(new RangeError(`old size ${oldSize} must be between 1 and the new size ${newSize}`));
   });
 });
 

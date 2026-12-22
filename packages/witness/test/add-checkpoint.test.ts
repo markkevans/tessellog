@@ -19,6 +19,8 @@ import {
 } from "./fixtures/log.js";
 
 const URL_BASE = "https://witness.example/submit";
+const HASH_32_BYTES = Buffer.alloc(32).toString("base64");
+const HASH_31_BYTES = Buffer.alloc(31).toString("base64");
 
 const newWitness = (): Witness =>
   createWitness({
@@ -54,6 +56,14 @@ describe("cosigning checkpoints (tlog-witness add-checkpoint)", () => {
     expect(await cosignedAndVerifies(response, 300)).toBe(true);
   });
 
+  it("cosigns from an old size of more than one digit", async () => {
+    const witness = newWitness();
+    await submit(witness, await addCheckpointBody(0, { size: 10 }));
+    const response = await submit(witness, await addCheckpointBody(10, { size: 300 }));
+    expect(response.status).toBe(200);
+    expect(await cosignedAndVerifies(response, 300)).toBe(true);
+  });
+
   it("cosigns the same checkpoint again", async () => {
     const witness = newWitness();
     await submit(witness, await addCheckpointBody(0, { size: 5 }));
@@ -84,10 +94,12 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
     ["an old size larger than the checkpoint", async () => addCheckpointBody(6, { size: 5 }, [])],
     ["no blank line before the checkpoint", async () => `old 0\n${await signedCheckpoint({ size: 5 })}`],
     ["an old line that is not canonical", async () => (await addCheckpointBody(0, { size: 5 })).replace("old 0", "old 00")],
+    ["an old line with text before it", async () => (await addCheckpointBody(0, { size: 5 })).replace("old 0", "xold 0")],
     ["a proof line that is not base64", async () => addCheckpointBody(0, { size: 5 }, ["not*base64"])],
+    ["a proof line that is not a 32-byte hash", async () => addCheckpointBody(5, { size: 10 }, [HASH_31_BYTES])],
     [
       "more than 63 proof lines",
-      async () => addCheckpointBody(0, { size: 5 }, Array.from({ length: 64 }, () => "AAAA")),
+      async () => addCheckpointBody(5, { size: 10 }, Array.from({ length: 64 }, () => HASH_32_BYTES)),
     ],
     [
       "a signed note that is not a checkpoint",
@@ -106,6 +118,25 @@ describe("refusing checkpoints (tlog-witness add-checkpoint)", () => {
       new Request(`${URL_BASE}/add-checkpoint`, { method: "POST", body: Uint8Array.of(0xff, 0x0a, 0x0a) }),
     );
     expect(response.status).toBe(400);
+  });
+
+  it("rejects a checkpoint section that is not UTF-8 as a bad request", async () => {
+    const body = new TextEncoder().encode(await addCheckpointBody(0, { size: 5 }));
+    const split = body.findIndex((byte, i) => byte === 0x0a && body[i + 1] === 0x0a) + 2;
+    const response = await newWitness().handle(
+      new Request(`${URL_BASE}/add-checkpoint`, {
+        method: "POST",
+        body: Uint8Array.of(...body.subarray(0, split), 0xff, ...body.subarray(split)),
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("parses 63 well-formed proof lines and judges the proof itself", async () => {
+    const witness = newWitness();
+    await submit(witness, await addCheckpointBody(0, { size: 5 }));
+    const response = await submit(witness, await addCheckpointBody(5, { size: 10 }, Array.from({ length: 63 }, () => HASH_32_BYTES)));
+    expect(response.status).toBe(422);
   });
 
   it("rejects a body with no blank line at all as a bad request", async () => {

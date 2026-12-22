@@ -50,6 +50,17 @@ describe("serving a log handler with node:http", () => {
       expect((await add(server, "alpha")).status).toBe(200);
     }));
 
+  it("stops accepting connections once closed", async () => {
+    const appender = createAppender({
+      driver: createMemoryDriver(),
+      signer: unwrap(parseSignerKey(unwrap(generateNoteKey({ name: "example.com/log" })).signerKey)),
+    });
+    const server = await serveNode({ handler: createLogHandler({ appender }), port: 0, host: "127.0.0.1", onError: console.error });
+    await server.close();
+    await appender.shutdown();
+    await expect(fetch(new URL("checkpoint", server.url))).rejects.toThrow("fetch failed");
+  });
+
   it("normalises paths before routing them", () =>
     withServer(async (server) => {
       await add(server, "alpha");

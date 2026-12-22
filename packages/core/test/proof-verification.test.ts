@@ -21,6 +21,12 @@ describe("verifying inclusion proofs (transparency-dev/merkle vectors)", () => {
       verified: !probe.wantErr,
     });
   });
+
+  it("names a leaf index equal to the tree size as beyond the tree", () => {
+    expect(
+      verifyInclusion({ leafIndex: 8n, treeSize: 8n, leafHash: subtreeHash(0, 1), proof: [], rootHash: subtreeHash(0, 8) }),
+    ).toEqual({ ok: false, error: "leaf index 8 is beyond tree size 8" });
+  });
 });
 
 describe("verifying consistency proofs (transparency-dev/merkle vectors)", () => {
