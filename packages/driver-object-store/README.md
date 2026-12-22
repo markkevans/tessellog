@@ -1,5 +1,7 @@
 # @tessellog/driver-object-store
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-object-store/)
+
 Builds a full tessellog `LogDriver` from three parts:
 - an `ObjectStore` (get, put, delete, deleteMany);
 - a `Coordinator` (atomic sequencing and compare-and-swap tree state);

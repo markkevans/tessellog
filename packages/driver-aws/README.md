@@ -1,5 +1,7 @@
 # @tessellog/driver-aws
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-aws/)
+
 A tessellog driver for AWS:
 - S3 holds tiles, bundles and the checkpoint.
 - DynamoDB holds sequencing, tree state, the single-writer lease and antispam.

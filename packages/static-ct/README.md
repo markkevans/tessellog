@@ -1,5 +1,7 @@
 # @tessellog/static-ct
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/static-ct/)
+
 The [static-ct-api](https://c2sp.org/static-ct-api) data layer for Certificate Transparency logs:
 - CT entries;
 - `TileLeaf` data tiles;

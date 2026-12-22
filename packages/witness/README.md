@@ -1,5 +1,7 @@
 # @tessellog/witness
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/witness/)
+
 A C2SP [tlog-witness](https://c2sp.org/tlog-witness). It:
 - checks that each new checkpoint is consistent with the last one it saw;
 - cosigns with Ed25519 `cosignature/v1`.

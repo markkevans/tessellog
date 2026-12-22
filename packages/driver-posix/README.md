@@ -1,5 +1,7 @@
 # @tessellog/driver-posix
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-posix/)
+
 Stores a tessellog log in a directory, at its tlog-tiles paths:
 - Writes are atomic: write, `fsync`, then rename.
 - It is restart-safe.

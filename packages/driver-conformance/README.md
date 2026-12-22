@@ -1,5 +1,7 @@
 # @tessellog/driver-conformance
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-conformance/)
+
 The Vitest suites that every tessellog driver and store passes. Run them against your own.
 
 ```sh

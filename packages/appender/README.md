@@ -1,5 +1,7 @@
 # @tessellog/appender
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/appender/)
+
 The write path of a tessellog log:
 - batching and sequencing;
 - background integration into tiles;

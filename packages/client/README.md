@@ -1,5 +1,7 @@
 # @tessellog/client
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/client/)
+
 Verifies tlog-tiles transparency logs. It checks:
 - signed checkpoints, optionally with a witness quorum;
 - inclusion proofs;

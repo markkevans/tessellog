@@ -1,5 +1,7 @@
 # @tessellog/core
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/core/)
+
 The pure building blocks of tessellog's transparency logs:
 - RFC 6962 Merkle hashing;
 - the C2SP tlog-tiles layout;

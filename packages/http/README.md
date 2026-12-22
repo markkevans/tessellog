@@ -1,5 +1,7 @@
 # @tessellog/http
 
+[Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/http/)
+
 A fetch-style HTTP handler for a tessellog log. `POST /add` adds an entry. `GET` serves the checkpoint, tiles and entry bundles, each with suitable cache headers. It runs anywhere the Fetch API does. `@tessellog/http/node` serves it with `node:http`.
 
 ```sh
