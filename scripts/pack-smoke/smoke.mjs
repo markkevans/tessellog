@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
 import { createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
-import { generateNoteKey, parseSignerKey, parseVerifierKey } from "@tessellog/core";
+import { generateNoteKey, leafHash, parseSignerKey, parseTlogProof, parseVerifierKey, verifyTlogProof } from "@tessellog/core";
 import { openPosixDriver } from "@tessellog/driver-posix";
 
 const entryPoints = {
@@ -38,19 +38,28 @@ const directory = await mkdtemp(join(tmpdir(), "tessellog-smoke-"));
 try {
   const driver = await openPosixDriver({ root: directory });
   const appender = createAppender({ driver, signer: unwrap(parseSignerKey(keys.signerKey)), batching: { maxSize: 1 } });
-  const { index } = await appender.add(new TextEncoder().encode("hello from a packed tarball"));
+  const entry = new TextEncoder().encode("hello from a packed tarball");
+  const { index } = await appender.add(entry);
   const published = appender.awaitPublication(index);
   await appender.shutdown();
   await published;
   await driver.close();
 
+  const logVerifier = unwrap(parseVerifierKey(keys.verifierKey));
   const client = createLogClient({
     fetcher: createFileFetcher({ root: directory }),
     origin: "example.com/smoke",
-    logVerifier: unwrap(parseVerifierKey(keys.verifierKey)),
+    logVerifier,
   });
   const opened = unwrap(await client.latestCheckpoint());
   assert.equal(opened.checkpoint.size, 1n);
+
+  const proof = unwrap(await client.tlogProof({ index }));
+  assert.equal(unwrap(parseTlogProof(proof)).index, index);
+  const verify = (logged) =>
+    verifyTlogProof({ proof, leafHash: leafHash(logged), origin: "example.com/smoke", logVerifier });
+  assert.equal((await verify(entry)).kind, "verified");
+  assert.equal((await verify(new TextEncoder().encode("something else"))).kind, "failed");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

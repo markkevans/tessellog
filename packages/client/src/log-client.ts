@@ -106,7 +106,7 @@ export const createLogClient = ({
       return inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }).then(
         (proof) => ({
           ok: true,
-          value: formatTlogProof({ index, proof, checkpoint: message, ...(extra === undefined ? {} : { extra }) }),
+          value: formatTlogProof({ index, proof, checkpoint: message, extra }),
         }),
         failureFrom,
       );

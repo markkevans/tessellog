@@ -13,7 +13,7 @@ export type TlogProof = {
   readonly index: bigint;
   readonly proof: readonly Uint8Array[];
   readonly checkpoint: Uint8Array;
-  readonly extra?: Uint8Array;
+  readonly extra?: Uint8Array | undefined;
 };
 
 export type TlogProofVerdict =
