@@ -84,7 +84,7 @@ describe("exporting and auditing a session", () => {
         ok: false,
         error: "event 0: log has no published checkpoint",
       });
-    }));
+    }, { checkpointInterval: 60_000 }));
 
   it("reports a session with no evidence", () =>
     withTrail(async (trail) => {

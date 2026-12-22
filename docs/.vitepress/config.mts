@@ -43,6 +43,10 @@ const guides: DefaultTheme.SidebarItem[] = [
     ],
   },
   {
+    text: "Tutorials",
+    items: [{ text: "Release transparency", link: "/guides/release-transparency" }],
+  },
+  {
     text: "Trust and operations",
     items: [
       { text: "Verifying and monitoring", link: "/guides/verifying" },

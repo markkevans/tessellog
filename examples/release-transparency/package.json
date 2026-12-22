@@ -1,0 +1,29 @@
+{
+  "name": "@tessellog/example-release-transparency",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "description": "Release transparency for a software project: log signed release manifests, verify downloads offline before installing, and watch the log for releases you did not make.",
+  "type": "module",
+  "bin": {
+    "release-transparency": "./bin/release-transparency.ts"
+  },
+  "scripts": {
+    "release-transparency": "tsx bin/release-transparency.ts",
+    "demo": "tsx bin/demo.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "@tessellog/appender": "workspace:*",
+    "@tessellog/client": "workspace:*",
+    "@tessellog/core": "workspace:*",
+    "@tessellog/driver-posix": "workspace:*",
+    "@tessellog/example-monitor": "workspace:*",
+    "@tessellog/http": "workspace:*",
+    "@tessellog/witness": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

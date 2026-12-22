@@ -56,6 +56,7 @@ To swap memory for disk or the cloud, change the driver. To serve the log over H
 
 - [Concepts](./docs/guides/concepts.md): the life of an entry, tiles, and the packages.
 - [Getting started](./docs/guides/getting-started.md): a verified log over HTTP in ten minutes.
+- [Tutorial: release transparency](./docs/guides/release-transparency.md): a real-world setup, from keys to alerts.
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
 - [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
 
@@ -90,6 +91,7 @@ Each one is a runnable package with tests that CI runs. See [`examples/`](./exam
 | [`cloudflare-worker`](./examples/cloudflare-worker) | a Worker and Durable Object over R2 and D1, also tested on workerd |
 | [`witness-server`](./examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](./examples/monitor) | watching a log, and raising an alarm on forks, rollbacks or unprovable entries |
+| [`release-transparency`](./examples/release-transparency) | release transparency for a software project: signed, logged manifests, verify-before-install and alerts on releases you didn't make |
 | [`agent-audit`](./examples/agent-audit) | a tamper-evident audit trail for an AI agent, with offline evidence an auditor can verify |
 | [`tlog-proof`](./examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 

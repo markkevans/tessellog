@@ -6,6 +6,9 @@
   "author": "Mark Evans",
   "description": "Watches a tlog-tiles log: checks every new checkpoint is consistent with the last, and proves every new entry.",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "bin": {
     "monitor": "./bin/monitor.ts"
   },

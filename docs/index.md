@@ -13,6 +13,9 @@ hero:
       text: Concepts
       link: /guides/concepts
     - theme: alt
+      text: Tutorial
+      link: /guides/release-transparency
+    - theme: alt
       text: GitHub
       link: https://github.com/markkevans/tessellog
 

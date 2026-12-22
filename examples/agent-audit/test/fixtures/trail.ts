@@ -47,13 +47,16 @@ export type Trail = {
   readonly root: string;
 };
 
-export const withTrail = async (test: (trail: Trail) => Promise<void>): Promise<void> => {
+export const withTrail = async (
+  test: (trail: Trail) => Promise<void>,
+  { checkpointInterval = 10 }: { readonly checkpointInterval?: number } = {},
+): Promise<void> => {
   const root = await mkdtemp(join(tmpdir(), "tessellog-agent-audit-"));
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: logKeys.signer,
     batching: { maxSize: 1 },
-    checkpointInterval: 10,
+    checkpointInterval,
   });
   try {
     await test({ appender, store: createEvidenceStore({ root }), root });

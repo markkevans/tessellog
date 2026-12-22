@@ -10,6 +10,8 @@ curl -X POST --data-binary 'hello' http://127.0.0.1:2024/add
 curl http://127.0.0.1:2024/checkpoint
 ```
 
+Add `--witness-policy FILE` to publish only checkpoints that the policy's witnesses have cosigned. The [release transparency tutorial](../../docs/guides/release-transparency.md) does this with a local witness.
+
 - [`src/http-log.ts`](./src/http-log.ts): `startHttpLog` wires the driver, the appender, the handler and `serveNode` together, in about forty lines.
 - [`test/http-log.test.ts`](./test/http-log.test.ts) adds entries over HTTP and proves them with `@tessellog/client`, including across a restart.
 

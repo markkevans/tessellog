@@ -9,6 +9,10 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 1. [Concepts](./guides/concepts.md): what a transparency log is, the life of an entry, and the packages.
 2. [Getting started](./guides/getting-started.md): a working, verified log in about ten minutes.
 
+## Tutorials
+
+- [Release transparency](./guides/release-transparency.md): publish a project's releases to a witnessed log, verify downloads before installing, and get alerted to releases you didn't make.
+
 ## Guides
 
 | Guide | Read it when you want to… |
@@ -37,6 +41,7 @@ Every example in [`examples/`](../examples) is a runnable workspace package with
 | [`cloudflare-worker`](../examples/cloudflare-worker) | a log on a Cloudflare Worker and Durable Object over R2 and D1 |
 | [`witness-server`](../examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](../examples/monitor) | watching a log: consistency between checkpoints, and a proof for every entry |
+| [`release-transparency`](../examples/release-transparency) | release transparency for a software project, with a [tutorial](./guides/release-transparency.md) |
 | [`agent-audit`](../examples/agent-audit) | a tamper-evident audit trail for an AI agent, with offline evidence an auditor can verify |
 | [`tlog-proof`](../examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 

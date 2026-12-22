@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { parseSignerKey } from "@tessellog/core";
+import { parsePolicy, parseSignerKey } from "@tessellog/core";
 import { startHttpLog } from "../src/index.js";
 
 const USAGE =
-  "usage: http-log --storage-dir DIR --private-key FILE [--port 2024] [--host 127.0.0.1] [--checkpoint-interval-ms 1000]";
+  "usage: http-log --storage-dir DIR --private-key FILE [--port 2024] [--host 127.0.0.1] [--checkpoint-interval-ms 1000]\n" +
+  "                [--witness-policy FILE]";
 const USAGE_EXIT_CODE = 2;
 
 const { values } = parseArgs({
@@ -14,6 +15,7 @@ const { values } = parseArgs({
     port: { type: "string", default: "2024" },
     host: { type: "string", default: "127.0.0.1" },
     "checkpoint-interval-ms": { type: "string", default: "1000" },
+    "witness-policy": { type: "string" },
   },
 });
 
@@ -30,12 +32,22 @@ if (!signer.ok) {
   process.exit(1);
 }
 
+const policyFile = values["witness-policy"];
+const policy = policyFile === undefined ? undefined : parsePolicy(await readFile(policyFile, "utf8"));
+if (policy !== undefined && !policy.ok) {
+  console.error(`invalid witness policy in ${policyFile}: ${policy.error}`);
+  process.exit(1);
+}
+
 const log = await startHttpLog({
   storageDir,
   signer: signer.value,
   port: Number(values.port),
   host: values.host,
-  appender: { checkpointInterval: Number(values["checkpoint-interval-ms"]) },
+  appender: {
+    checkpointInterval: Number(values["checkpoint-interval-ms"]),
+    ...(policy === undefined ? {} : { witnessing: { policy: policy.value } }),
+  },
 });
 console.log(`serving ${signer.value.name} at ${log.url}`);
 
