@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { createAppender, createMemoryDriver, type AntispamStore } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
 import { testSigner } from "./keys.js";

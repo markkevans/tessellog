@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { PushbackError, tlogTilesLayout, type Appender, type LogReader } from "@tessellog/appender";
 import { entriesPath, TILE_WIDTH, tilePath } from "@tessellog/core";
 

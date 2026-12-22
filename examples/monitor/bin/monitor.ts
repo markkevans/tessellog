@@ -1,8 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { formatCheckpoint, parseCheckpoint, parseVerifierKey, type Checkpoint } from "@tessellog/core";
 import { createMonitor } from "../src/index.js";

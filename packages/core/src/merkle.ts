@@ -1,5 +1,5 @@
-import { sha256 } from "@noble/hashes/sha2";
-import { concatBytes } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { largestPowerOfTwoBelow } from "./bits.js";
 
 export const HASH_BYTES = 32;

@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { decodeBundle, encodeBundle, entriesPath, leafHash, type BundleAddress, type Result } from "@tessellog/core";
 
 export type EntryLayout = {

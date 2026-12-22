@@ -1,6 +1,6 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { describeAntispamStore } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { openPosixAntispamStore } from "../src/index.js";

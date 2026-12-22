@@ -42,8 +42,8 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@noble/curves": "^1.9.7",
-    "@noble/hashes": "^1.8.0"
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1"
   },
   "devDependencies": {
     "zod": "^4.6.7"

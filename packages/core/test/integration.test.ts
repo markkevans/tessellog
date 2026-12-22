@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { describe, expect, it } from "vitest";
 import {
   integrate,

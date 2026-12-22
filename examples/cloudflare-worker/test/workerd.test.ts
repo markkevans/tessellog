@@ -29,13 +29,23 @@ describe("the Worker bundle on workerd", () => {
     async () => {
       const { signerKey, verifierKey } = freshKeys();
       const mf = new Miniflare({
-        modules: true,
-        script: await bundleWorker(),
-        compatibilityDate: "2026-08-01",
-        durableObjects: { LOG: "LogDurableObject" },
-        r2Buckets: ["LOG_BUCKET"],
-        d1Databases: ["LOG_DB"],
-        bindings: { LOG_PRIVATE_KEY: signerKey, LOG_CHECKPOINT_INTERVAL_MS: "50" },
+        workers: [
+          {
+            config: {
+              name: "tessellog-log",
+              compatibilityDate: "2026-08-01",
+              manifest: { mainModule: "worker.js", modules: { "worker.js": { type: "esm", contents: await bundleWorker() } } },
+              exports: { LogDurableObject: { type: "durable-object", storage: "legacy-kv" } },
+              env: {
+                LOG: { type: "durable-object", worker: "tessellog-log", exportName: "LogDurableObject" },
+                LOG_BUCKET: { type: "r2" },
+                LOG_DB: { type: "d1" },
+                LOG_PRIVATE_KEY: { type: "text", value: signerKey },
+                LOG_CHECKPOINT_INTERVAL_MS: { type: "text", value: "50" },
+              },
+            },
+          },
+        ],
       });
       try {
         const added = await mf.dispatchFetch("https://log.example/add", { method: "POST", body: "hello workerd" });

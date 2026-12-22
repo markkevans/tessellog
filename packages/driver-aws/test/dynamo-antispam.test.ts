@@ -1,5 +1,5 @@
 import { DeleteTableCommand } from "@aws-sdk/client-dynamodb";
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { describeAntispamStore } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { createDynamoAntispamStore, createTessellogTable } from "../src/index.js";

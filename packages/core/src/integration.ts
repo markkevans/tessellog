@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { rootHash } from "./merkle.js";
 import { readTileHashes, subtreeHasher, type Hashes, type TileReader } from "./tile-hashes.js";
 import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH, tilePath, type TileAddress } from "./tiles.js";

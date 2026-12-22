@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import type { TreeState } from "@tessellog/appender";
 import { formatCheckpoint, parseCheckpoint, rootHash } from "@tessellog/core";
 import type { LogFiles } from "./files.js";

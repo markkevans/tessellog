@@ -42,7 +42,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@noble/hashes": "^1.8.0",
+    "@noble/hashes": "^2.5.1",
     "@tessellog/core": "workspace:*"
   },
   "devDependencies": {

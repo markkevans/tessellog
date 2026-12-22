@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { describeAntispamStore, describeLogDriver } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { createD1AntispamStore, openCloudflareDriver } from "../src/index.js";

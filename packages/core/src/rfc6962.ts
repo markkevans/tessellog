@@ -1,6 +1,6 @@
-import { p256 } from "@noble/curves/nist";
-import { sha256 } from "@noble/hashes/sha2";
-import { concatBytes, hexToBytes } from "@noble/hashes/utils";
+import { p256 } from "@noble/curves/nist.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { concatBytes, hexToBytes } from "@noble/hashes/utils.js";
 import { encodeBase64 } from "./base64.js";
 import { parseCheckpoint } from "./checkpoint.js";
 import { keyLabel } from "./note-format.js";
@@ -18,14 +18,6 @@ const P256_SPKI_BYTES = P256_SPKI_PREFIX.length + 65;
 
 const isP256PublicKeyInfo = (der: Uint8Array): boolean =>
   der.length === P256_SPKI_BYTES && P256_SPKI_PREFIX.every((byte, i) => der[i] === byte);
-
-const verifyP256Der = (der: Uint8Array, digest: Uint8Array, point: Uint8Array): boolean => {
-  try {
-    return p256.verify(der, digest, point, { prehash: false, lowS: false, format: "der" });
-  } catch {
-    return false;
-  }
-};
 
 const keyIdOf = (name: string, publicKeyInfo: Uint8Array): number =>
   new DataView(
@@ -78,7 +70,7 @@ export const parseRFC6962VerifierKey = (vkey: string): Result<NoteVerifier> => {
         signature[TIMESTAMP_BYTES + 1] === SIGNATURE_ECDSA &&
         view.getUint16(TIMESTAMP_BYTES + 2) === der.length &&
         input !== undefined &&
-        verifyP256Der(der, sha256(input), point)
+        p256.verify(der, sha256(input), point, { prehash: false, lowS: false, format: "der" })
       );
     },
   });
@@ -125,7 +117,7 @@ export const createRFC6962Signer = ({
       if (input === undefined) {
         throw new Error(`RFC 6962 signers can only sign checkpoints for ${name} without extensions`);
       }
-      const der = p256.sign(sha256(input), privateKey, { prehash: false }).toBytes("der");
+      const der = p256.sign(sha256(input), privateKey, { prehash: false, format: "der" });
       const header = new Uint8Array(SIGNATURE_HEADER_BYTES);
       new DataView(header.buffer).setUint16(2, der.length);
       header.set([HASH_SHA256, SIGNATURE_ECDSA], 0);

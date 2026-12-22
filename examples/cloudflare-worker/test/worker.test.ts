@@ -15,10 +15,19 @@ type Harness = {
 
 const harness = async (overrides?: Partial<Env>): Promise<Harness> => {
   const mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('unused') } }",
-    r2Buckets: ["LOG_BUCKET"],
-    d1Databases: ["LOG_DB"],
+    workers: [
+      {
+        config: {
+          name: "tessellog-log",
+          compatibilityDate: "2026-08-01",
+          manifest: {
+            mainModule: "index.js",
+            modules: { "index.js": { type: "esm", contents: "export default { fetch() { return new Response('unused') } }" } },
+          },
+          env: { LOG_BUCKET: { type: "r2" }, LOG_DB: { type: "d1" } },
+        },
+      },
+    ],
   });
   const { signerKey, verifierKey } = freshKeys();
   const base = {

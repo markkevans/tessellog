@@ -49,10 +49,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261108.1",
-    "@noble/hashes": "^1.8.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@noble/hashes": "^2.5.1",
     "@tessellog/driver-conformance": "workspace:*",
-    "miniflare": "^4.20260730.0"
+    "miniflare": "^5.20261216.0"
   },
   "publishConfig": {
     "access": "public",

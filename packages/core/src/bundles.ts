@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { failure, success, type Result } from "./result.js";
 import { TILE_WIDTH } from "./tiles.js";
 

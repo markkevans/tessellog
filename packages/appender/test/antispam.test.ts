@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { toHex } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import {

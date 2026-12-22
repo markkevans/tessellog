@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import {
   rootFromTilesAndLeaves,
   TILE_WIDTH,

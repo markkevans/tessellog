@@ -9,10 +9,19 @@ export type Cloudflare = {
 
 export const freshCloudflare = async (): Promise<Cloudflare> => {
   const mf = new Miniflare({
-    modules: true,
-    script: "export default { fetch() { return new Response('tessellog') } }",
-    r2Buckets: ["LOG"],
-    d1Databases: ["DB"],
+    workers: [
+      {
+        config: {
+          name: "tessellog",
+          compatibilityDate: "2026-08-01",
+          manifest: {
+            mainModule: "index.js",
+            modules: { "index.js": { type: "esm", contents: "export default { fetch() { return new Response('tessellog') } }" } },
+          },
+          env: { LOG: { type: "r2" }, DB: { type: "d1" } },
+        },
+      },
+    ],
   });
   return {
     bucket: await mf.getR2Bucket("LOG"),

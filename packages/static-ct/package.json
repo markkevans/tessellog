@@ -41,14 +41,14 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@noble/hashes": "^1.8.0",
+    "@noble/hashes": "^2.5.1",
     "@tessellog/appender": "workspace:*",
     "@tessellog/core": "workspace:*"
   },
   "devDependencies": {
-    "zod": "^4.6.7",
+    "@tessellog/client": "workspace:*",
     "@tessellog/driver-posix": "workspace:*",
-    "@tessellog/client": "workspace:*"
+    "zod": "^4.6.7"
   },
   "publishConfig": {
     "access": "public",

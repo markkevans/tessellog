@@ -40,10 +40,10 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "@tessellog/core": "workspace:*",
-    "zod": "^4.6.7",
-    "@noble/hashes": "^1.8.0",
-    "@tessellog/witness": "workspace:*"
+    "@tessellog/witness": "workspace:*",
+    "zod": "^4.6.7"
   },
   "publishConfig": {
     "access": "public",

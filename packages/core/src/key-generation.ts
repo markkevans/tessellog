@@ -1,5 +1,5 @@
-import { ed25519 } from "@noble/curves/ed25519";
-import { concatBytes } from "@noble/hashes/utils";
+import { ed25519 } from "@noble/curves/ed25519.js";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { encodeBase64 } from "./base64.js";
 import { keyLabel } from "./note-format.js";
 import { ALGORITHM_ED25519, computeKeyId, ed25519PublicKey, isValidKeyName } from "./note-keys.js";
@@ -14,7 +14,7 @@ export type NoteKeyPair = {
 
 export const generateNoteKey = ({
   name,
-  seed = ed25519.utils.randomPrivateKey(),
+  seed = ed25519.utils.randomSecretKey(),
 }: {
   readonly name: string;
   readonly seed?: Uint8Array;

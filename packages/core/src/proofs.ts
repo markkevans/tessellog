@@ -1,4 +1,4 @@
-import { equalBytes } from "@noble/curves/utils";
+import { equalBytes } from "@noble/curves/utils.js";
 import { bitLength, onesCount, trailingZeros } from "./bits.js";
 import { HASH_BYTES, nodeHash } from "./merkle.js";
 import { failure, success, type Result } from "./result.js";

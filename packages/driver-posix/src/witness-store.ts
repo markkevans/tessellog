@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex, concatBytes } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, concatBytes } from "@noble/hashes/utils.js";
 import { HASH_BYTES } from "@tessellog/core";
 import type { WitnessedCheckpoint, WitnessStore } from "@tessellog/witness";
 import { logFiles } from "./files.js";

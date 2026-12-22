@@ -1,4 +1,4 @@
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import { decodeBundle, leafHash } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import {

@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@tessellog/client": "workspace:*",
-    "tsx": "^4.20.0",
-    "@tessellog/witness": "workspace:*"
+    "@tessellog/witness": "workspace:*",
+    "tsx": "^4.23.16"
   }
 }

@@ -1,4 +1,4 @@
-import { equalBytes } from "@noble/curves/utils";
+import { equalBytes } from "@noble/curves/utils.js";
 import { describe, expect, it } from "vitest";
 import {
   consistencyProof,

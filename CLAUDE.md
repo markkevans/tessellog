@@ -40,7 +40,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 
 ## Gotchas
 
-- **Spreading large byte arrays** (`Uint8Array.of(...bytes)`) overflows the stack above about 128 KiB. Static-CT entries reach 256 KiB. Use `concatBytes` from `@noble/hashes/utils`.
+- **Spreading large byte arrays** (`Uint8Array.of(...bytes)`) overflows the stack above about 128 KiB. Static-CT entries reach 256 KiB. Use `concatBytes` from `@noble/hashes/utils.js`.
 - **V8 coverage treats `a || b` as one branch.** Give each guard condition its own test, or an untested operand hides behind 100% coverage.
 - **An uncovered `??` fallback is a clue.** One hid data loss: a missing partial bundle was decoded as empty and then rewritten without its earlier entries. A missing partial tile or bundle must be an error.
 - **Upstream vectors miss paths.** The transparency-dev/merkle consistency probes never rebuild an old root through a left sibling. The RFC 6962 example 3→8 does.
@@ -62,7 +62,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **An empty batch must reserve nothing.** Shutdown used to flush an empty batch: D1 stored a zero-count row that collided with the next batch, and DynamoDB retried forever. The conformance suites now cover `sequence([])`.
 - **tlog-tiles entries are at most 65,535 bytes** (bundles use a uint16 length), not 64 KiB.
 - **macOS's listen backlog drops about 128+ concurrent connects** (ECONNRESET). Tests that hammer a real socket add in rounds.
-- **Miniflare's workerd supports compatibility dates only up to its build** (2026-08 for 4.20260730). Dispose Miniflare only after closing the Durable Objects that use its bindings, or background tasks hit "poisoned stub".
+- **Miniflare's workerd supports compatibility dates only up to its build** (2026-12 for 5.20261216). Miniflare 5 takes `workers: [{ config }]` in Wrangler's shape: `name`, `compatibilityDate`, a module `manifest`, typed `env` bindings, and Durable Objects under `exports` (`legacy-kv` storage, matching `new_classes` in `wrangler.toml`). Its bundled README still shows the v4 options. Dispose Miniflare only after closing the Durable Objects that use its bindings, or background tasks hit "poisoned stub".
 - **`preserveSymlinks` breaks the AWS SDK's types under pnpm.** Package builds map `@tessellog/*` to built `.d.ts` files through `paths` in `tsconfig.build.json` instead.
 - **Headers are not iterable without `DOM.Iterable`.** Use `headers.forEach`. `Uint8Array<ArrayBufferLike>` is not `BodyInit`, so copy with `Uint8Array.from`.
 - **`changeset init` (v3) is interactive.** `.changeset/config.json` was written by hand from `@changesets/config`'s schema.
@@ -70,13 +70,14 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **Upstream Merkle vectors hold 2^64 − 1**, and `JSON.parse` rounds it. The vector fixture quotes the size fields before parsing and reads them with `BigInt`. Zod 4's `.int()` rejects unsafe integers, which exposed this.
 - **CI and Release run `pnpm audit --prod --audit-level high`.** A high-severity advisory in a published dependency blocks a release until it is fixed.
 - **Vitest 5 counts function coverage from the AST.** It caught two `.catch` handlers that Vitest 3 counted as covered. Expect stricter results after upgrading a coverage tool, and write the missing behaviour test rather than lowering the bar.
-- **`pnpm-workspace.yaml` overrides patch dev-only tools.** Miniflare pins vulnerable `undici` and `sharp`, and VitePress 1.6 pins Vite 5, which has no patched release (Vite 6 works). Drop each override once its parent ships a fix. TypeDoc crashes with `minimatch` 11, so its moderate `minimatch` advisory remains (it only sees our own globs).
+- **`pnpm-workspace.yaml` overrides patch dev-only tools.** Stryker's `typed-rest-client` pins a vulnerable `qs`, and VitePress 1.6 pins Vite 5, which has no patched release (Vite 6 works). Drop each override once its parent ships a fix. TypeDoc crashes with `minimatch` 11, so its moderate `minimatch` advisory remains (it only sees our own globs).
 - **A stream used to drop a bundle's missing tail silently.** Per-entry proofs catch shifted indices, but not entries missing from the end of a bundle. Bundles are now refused unless they hold exactly their width.
 - **100% coverage does not mean a test checks the line.** Mutation testing found a "wrong key length" test whose key failed earlier, as invalid base64. Assert the exact error when a test is about one particular guard.
 - **Stryker under pnpm needs its plugins listed** (`"plugins"` in `stryker.config.json`). It does not discover them.
 - **Stryker's sandbox links each package's `node_modules` back to the real repo**, so `@tessellog/*` imports reach unmutated source and other packages' tests never see a mutant. `vitest.mutation.config.ts` aliases `@tessellog/<pkg>` (and `/node`) to the sandbox's `packages/<pkg>/src`. Check a surprising survivor by mutating it by hand.
 - **Stryker's clear-text diffs drop parentheses.** `a && b && c && d` → `a && b || c && d` is really `((a && b) || c) && d`. Read the JSON report's location (or keep the sandbox with `--cleanTempDir false`) before treating a surviving logical-operator mutant as a gap. Mutating it by hand with the printed text gives a different mutant.
-- **noble's `p256.verify` throws on DER it cannot parse** (`tlv.decode: wrong tlv`); it does not return false. Every verifier of untrusted signatures must return false, never throw. So must every parser of a peer's reply: `BigInt(body)` threw on a witness's `banana` 409.
+- **Verifiers of untrusted signatures must return false, never throw.** noble 1.x's `p256.verify` threw on DER it could not parse (`tlv.decode: wrong tlv`); 2.x returns false, but still throws on a public key of the wrong length, which key parsing rules out. Tests with malformed DER pin this across upgrades. The same holds for parsing a peer's reply: `BigInt(body)` threw on a witness's `banana` 409.
+- **noble 2 changed defaults.** ECDSA `prehash` defaults to true, so every call passes `prehash`, `lowS`, `format` and `zip215` explicitly rather than relying on defaults. Subpath imports need `.js` (`@noble/hashes/sha2.js`).
 - **Removing a Node stream's `data` listeners does not pause it.** The rest of the body still drains, so a keep-alive connection serves its next request without `resume()`.
 - **Documenting is testing.** Writing the operations guide exposed that an appender didn't integrate a crashed writer's batches until its first `add`. Check every claim in a guide against the code.
 

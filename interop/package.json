@@ -10,14 +10,14 @@
     "interop": "bash run.sh"
   },
   "dependencies": {
+    "@tessellog/appender": "workspace:*",
     "@tessellog/client": "workspace:*",
     "@tessellog/core": "workspace:*",
-    "@tessellog/witness": "workspace:*",
-    "@tessellog/appender": "workspace:*",
     "@tessellog/driver-posix": "workspace:*",
-    "@tessellog/static-ct": "workspace:*"
+    "@tessellog/static-ct": "workspace:*",
+    "@tessellog/witness": "workspace:*"
   },
   "devDependencies": {
-    "tsx": "^4.20.0"
+    "tsx": "^4.23.16"
   }
 }
