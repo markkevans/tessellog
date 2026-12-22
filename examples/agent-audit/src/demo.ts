@@ -133,7 +133,7 @@ export const runDemo = async ({
     await writeFile(join(root, "witnesses.policy"), `witness W1 ${witnessVkey}\nquorum W1\n`);
     print(`exported ${recordedEvents} events to ${evidenceFile}`);
     print(
-      `verify it yourself: agent-audit verify ${evidenceFile} --log-key "$(cat ${join(root, "log.pub")})" ` +
+      `verify it yourself: pnpm --filter @tessellog/example-agent-audit agent-audit verify ${evidenceFile} --log-key "$(cat ${join(root, "log.pub")})" ` +
         `--agent-key "$(cat ${join(root, "support-agent.pub")})" --policy ${join(root, "witnesses.policy")}`,
     );
 
