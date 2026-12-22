@@ -90,6 +90,7 @@ Each one is a runnable package with tests that CI runs. See [`examples/`](./exam
 | [`cloudflare-worker`](./examples/cloudflare-worker) | a Worker and Durable Object over R2 and D1, also tested on workerd |
 | [`witness-server`](./examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](./examples/monitor) | watching a log, and raising an alarm on forks, rollbacks or unprovable entries |
+| [`agent-audit`](./examples/agent-audit) | a tamper-evident audit trail for an AI agent, with offline evidence an auditor can verify |
 | [`tlog-proof`](./examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 
 ## Specifications

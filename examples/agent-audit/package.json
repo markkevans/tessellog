@@ -1,0 +1,29 @@
+{
+  "name": "@tessellog/example-agent-audit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "description": "A tamper-evident audit trail for an AI agent: signed, salted commitments in a transparency log, with offline evidence an auditor can verify.",
+  "type": "module",
+  "bin": {
+    "agent-audit": "./bin/agent-audit.ts"
+  },
+  "scripts": {
+    "agent-audit": "tsx bin/agent-audit.ts",
+    "demo": "tsx bin/demo.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "@tessellog/appender": "workspace:*",
+    "@tessellog/client": "workspace:*",
+    "@tessellog/core": "workspace:*",
+    "@tessellog/driver-posix": "workspace:*",
+    "@tessellog/http": "workspace:*",
+    "@tessellog/witness": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

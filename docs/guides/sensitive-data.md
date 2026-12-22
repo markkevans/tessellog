@@ -88,4 +88,5 @@ You can't delete an entry from the log, but you can delete the record and its sa
 - **Keep salts as private as the records.** A salt next to its record is the key to checking a guess.
 - **Use a domain per application and format version.** Change it when the record format changes.
 - **Think about what else leaks.** Every commitment is 32 bytes, so entries don't reveal sizes. But the time an entry appears, and how many entries appear together, are public.
+- **See it in a full application.** The [`agent-audit`](../../examples/agent-audit) example applies all of this to an AI agent's audit trail.
 - **Deduplicate before you commit.** Salts make identical records produce different entries, so [antispam](./antispam.md) can't spot repeats. Check for duplicates in your own records.

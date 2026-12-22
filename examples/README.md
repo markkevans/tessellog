@@ -11,6 +11,7 @@ Each example is a workspace package with tests, which CI runs.
 | [`cloudflare-worker`](./cloudflare-worker) | a Worker and Durable Object over R2 and D1 |
 | [`witness-server`](./witness-server) | a standalone witness with persistent state |
 | [`monitor`](./monitor) | watching a log for forks, rollbacks and unprovable entries |
+| [`agent-audit`](./agent-audit) | a tamper-evident audit trail for an AI agent: private records, signed salted commitments, offline evidence and an auditor |
 | [`tlog-proof`](./tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 
 Run them from the repository root after `pnpm install`. A CLI run without arguments prints its usage. For example: `pnpm --filter @tessellog/example-http-log start`.
