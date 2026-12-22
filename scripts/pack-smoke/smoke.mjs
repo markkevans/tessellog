@@ -5,7 +5,19 @@ import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
 import { createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
-import { generateNoteKey, leafHash, parseSignerKey, parseTlogProof, parseVerifierKey, verifyTlogProof } from "@tessellog/core";
+import {
+  generateCosignerKey,
+  generateNoteKey,
+  leafHash,
+  openNote,
+  parseCosignerKey,
+  parseCosignerVerifierKey,
+  parseSignerKey,
+  parseTlogProof,
+  parseVerifierKey,
+  signNote,
+  verifyTlogProof,
+} from "@tessellog/core";
 import { openPosixDriver } from "@tessellog/driver-posix";
 
 const entryPoints = {
@@ -32,6 +44,14 @@ const unwrap = (result) => {
   assert.ok(result.ok, result.error);
   return result.value;
 };
+
+const witnessKeys = unwrap(generateCosignerKey({ name: "witness.example/smoke", algorithm: "ml-dsa-44" }));
+const checkpoint = "example.com/smoke\n0\n47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n";
+const cosigned = unwrap(await signNote({ text: checkpoint, signers: [unwrap(parseCosignerKey(witnessKeys.signerKey))] }));
+const witnessed = unwrap(
+  await openNote({ message: new TextEncoder().encode(cosigned), verifiers: [unwrap(parseCosignerVerifierKey(witnessKeys.verifierKey))] }),
+);
+assert.deepEqual(witnessed.verifiedSignatures.map(({ name }) => name), ["witness.example/smoke"]);
 
 const keys = unwrap(generateNoteKey({ name: "example.com/smoke" }));
 const directory = await mkdtemp(join(tmpdir(), "tessellog-smoke-"));
