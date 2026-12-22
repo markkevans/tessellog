@@ -55,6 +55,7 @@ To swap memory for disk or the cloud, change the driver. To serve the log over H
 **[markkevans.github.io/tessellog](https://markkevans.github.io/tessellog/)** has the guides, the API reference for every package, and the architecture decisions, with search.
 
 - [Concepts](./docs/guides/concepts.md): the life of an entry, tiles, and the packages.
+- [Understanding transparency logs](./docs/guides/transparency-logs.md): how it all works, in seven short parts, with a [glossary](./docs/guides/glossary.md).
 - [Getting started](./docs/guides/getting-started.md): a verified log over HTTP in ten minutes.
 - [Tutorial: release transparency](./docs/guides/release-transparency.md): a real-world setup, from keys to alerts.
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).

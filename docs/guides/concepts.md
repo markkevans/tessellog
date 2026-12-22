@@ -1,5 +1,7 @@
 # Concepts
 
+This page is a quick overview. For a step-by-step explanation of how transparency logs work, why each part is there and what it protects against, read [Understanding transparency logs](./transparency-logs.md).
+
 ## What a transparency log gives you
 
 A transparency log is an append-only list of entries, such as software releases, certificates, key bindings or audit events. It is organised as a Merkle tree, so the operator can **prove** two things to anyone:

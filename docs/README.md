@@ -6,8 +6,9 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 
 ## Start here
 
-1. [Concepts](./guides/concepts.md): what a transparency log is, the life of an entry, and the packages.
-2. [Getting started](./guides/getting-started.md): a working, verified log in about ten minutes.
+1. [Concepts](./guides/concepts.md): a quick overview of what a transparency log is, the life of an entry, and the packages.
+2. [Understanding transparency logs](./guides/transparency-logs.md): a seven-part explanation of how it all works (Merkle trees and proofs, checkpoints and keys, witnesses, tiles, the life of an entry, the trust model) and a [glossary](./guides/glossary.md).
+3. [Getting started](./guides/getting-started.md): a working, verified log in about ten minutes.
 
 ## Tutorials
 

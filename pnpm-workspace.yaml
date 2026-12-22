@@ -10,3 +10,4 @@ overrides:
   "typed-rest-client>qs": ^6.16.1
   "vitepress>vite": ^6.4.6
   "@vitejs/plugin-vue>vite": ^6.4.6
+  "mermaid>katex": ^0.18.11

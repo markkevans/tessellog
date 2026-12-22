@@ -10,8 +10,8 @@ hero:
       text: Get started
       link: /guides/getting-started
     - theme: alt
-      text: Concepts
-      link: /guides/concepts
+      text: How it works
+      link: /guides/transparency-logs
     - theme: alt
       text: Tutorial
       link: /guides/release-transparency

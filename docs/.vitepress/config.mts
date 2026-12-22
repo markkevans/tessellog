@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { defineConfig, type DefaultTheme } from "vitepress";
+import { withMermaid } from "vitepress-plugin-mermaid";
 
 const REPOSITORY = "https://github.com/markkevans/tessellog";
 const SCHEME_OR_ANCHOR_OR_ROOT = /^([a-z][a-z0-9+.-]*:|#|\/)/i;
@@ -29,6 +30,19 @@ const guides: DefaultTheme.SidebarItem[] = [
     items: [
       { text: "Concepts", link: "/guides/concepts" },
       { text: "Getting started", link: "/guides/getting-started" },
+    ],
+  },
+  {
+    text: "Understanding transparency logs",
+    items: [
+      { text: "1. What a transparency log is for", link: "/guides/transparency-logs" },
+      { text: "2. Merkle trees and proofs", link: "/guides/merkle-trees-and-proofs" },
+      { text: "3. Checkpoints, notes and keys", link: "/guides/checkpoints-and-keys" },
+      { text: "4. Witnesses and split views", link: "/guides/witnesses-and-split-views" },
+      { text: "5. Tiles: logs as static files", link: "/guides/tiles" },
+      { text: "6. The life of an entry", link: "/guides/life-of-an-entry" },
+      { text: "7. The trust model", link: "/guides/trust-model" },
+      { text: "Glossary", link: "/guides/glossary" },
     ],
   },
   {
@@ -79,7 +93,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
   },
 ];
 
-export default defineConfig({
+export default withMermaid(defineConfig({
   title: "tessellog",
   description: "Tamper-evident, append-only transparency logs in TypeScript. A port of Tessera.",
   base: "/tessellog/",
@@ -123,4 +137,4 @@ export default defineConfig({
       copyright: "Copyright 2026 Mark Evans",
     },
   },
-});
+}));
