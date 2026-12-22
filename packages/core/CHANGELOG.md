@@ -1,5 +1,19 @@
 # @tessellog/core
 
+## 0.3.0
+
+### Minor Changes
+
+- 5c8e2ce: The appender submits checkpoints only to the witnesses its policy's quorum refers to. Before, it also contacted witnesses the policy listed but the quorum never used, including every listed witness under `quorum none`. `@tessellog/core` exports the new `quorumWitnesses(policy)`.
+- bf11d57: `parseVerifierKey`, `parseCosignerVerifierKey` and `cosignatureVerifierKeyFrom` refuse an Ed25519 public key of small order or with a non-canonical encoding. Under such a key some signatures verify over any message. Verification already refused those signatures; the key is now refused when it is parsed, with an error that names it.
+
+### Patch Changes
+
+- 53cd47c: Each package's npm page now links to the documentation site, and its README links to the guides and its API reference.
+- 62c2488: Depend on `@noble/curves` and `@noble/hashes` 2.x.
+- 6f82284: RFC 6962 tree-head verifiers return false for a signature whose DER does not parse, instead of throwing. Before, a log could make `openNote` reject with `tlv.decode: wrong tlv` by serving such a signature.
+- fc8c6ec: RFC 6962 tree-head verifiers refuse a signature whose timestamp is beyond the largest int64 (2^63 − 1 milliseconds).
+
 ## 0.2.0
 
 ### Minor Changes

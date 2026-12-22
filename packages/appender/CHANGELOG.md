@@ -1,5 +1,27 @@
 # @tessellog/appender
 
+## 0.3.0
+
+### Minor Changes
+
+- 5c8e2ce: The appender submits checkpoints only to the witnesses its policy's quorum refers to. Before, it also contacted witnesses the policy listed but the quorum never used, including every listed witness under `quorum none`. `@tessellog/core` exports the new `quorumWitnesses(policy)`.
+
+### Patch Changes
+
+- 53cd47c: Each package's npm page now links to the documentation site, and its README links to the guides and its API reference.
+- 62c2488: Depend on `@noble/curves` and `@noble/hashes` 2.x.
+- 5c8e2ce: `ObjectStore`, `Coordinator` and `Lease` are now defined in `@tessellog/appender` and re-exported unchanged by `@tessellog/driver-object-store`. The conformance suites check drivers against these real contracts instead of local copies.
+- Updated dependencies [53cd47c]
+- Updated dependencies [62c2488]
+- Updated dependencies [5c8e2ce]
+- Updated dependencies [bf11d57]
+- Updated dependencies [6f82284]
+- Updated dependencies [fc8c6ec]
+- Updated dependencies [6f82284]
+- Updated dependencies [6fcbf91]
+  - @tessellog/core@0.3.0
+  - @tessellog/witness@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

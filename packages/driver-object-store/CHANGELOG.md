@@ -1,5 +1,22 @@
 # @tessellog/driver-object-store
 
+## 0.3.0
+
+### Patch Changes
+
+- 53cd47c: Each package's npm page now links to the documentation site, and its README links to the guides and its API reference.
+- 62c2488: Depend on `@noble/curves` and `@noble/hashes` 2.x.
+- 5c8e2ce: `ObjectStore`, `Coordinator` and `Lease` are now defined in `@tessellog/appender` and re-exported unchanged by `@tessellog/driver-object-store`. The conformance suites check drivers against these real contracts instead of local copies.
+- Updated dependencies [53cd47c]
+- Updated dependencies [62c2488]
+- Updated dependencies [5c8e2ce]
+- Updated dependencies [5c8e2ce]
+- Updated dependencies [bf11d57]
+- Updated dependencies [6f82284]
+- Updated dependencies [fc8c6ec]
+  - @tessellog/appender@0.3.0
+  - @tessellog/core@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

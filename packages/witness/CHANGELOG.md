@@ -1,5 +1,23 @@
 # @tessellog/witness
 
+## 0.3.0
+
+### Minor Changes
+
+- 6fcbf91: When the witness cannot cosign, it answers 500 with the fixed body `internal error` and passes the cause to the new `onError` option (default `console.error`). Before, the 500 body carried the internal signer error.
+
+### Patch Changes
+
+- 53cd47c: Each package's npm page now links to the documentation site, and its README links to the guides and its API reference.
+- 6f82284: The witness client reports a 409 whose body is not a decimal size as a failure, instead of throwing on `banana` or retrying from a negative or empty size.
+- Updated dependencies [53cd47c]
+- Updated dependencies [62c2488]
+- Updated dependencies [5c8e2ce]
+- Updated dependencies [bf11d57]
+- Updated dependencies [6f82284]
+- Updated dependencies [fc8c6ec]
+  - @tessellog/core@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes

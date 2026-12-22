@@ -1,5 +1,21 @@
 # @tessellog/http
 
+## 0.3.0
+
+### Patch Changes
+
+- 53cd47c: Each package's npm page now links to the documentation site, and its README links to the guides and its API reference.
+- 62c2488: Depend on `@noble/curves` and `@noble/hashes` 2.x.
+- Updated dependencies [53cd47c]
+- Updated dependencies [62c2488]
+- Updated dependencies [5c8e2ce]
+- Updated dependencies [5c8e2ce]
+- Updated dependencies [bf11d57]
+- Updated dependencies [6f82284]
+- Updated dependencies [fc8c6ec]
+  - @tessellog/appender@0.3.0
+  - @tessellog/core@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes
