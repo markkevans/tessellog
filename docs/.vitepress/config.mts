@@ -38,6 +38,7 @@ const guides: DefaultTheme.SidebarItem[] = [
       { text: "Choosing a storage driver", link: "/guides/drivers" },
       { text: "Writing a personality", link: "/guides/personalities" },
       { text: "Antispam and deduplication", link: "/guides/antispam" },
+      { text: "Logging sensitive data", link: "/guides/sensitive-data" },
       { text: "Static CT", link: "/guides/static-ct" },
     ],
   },

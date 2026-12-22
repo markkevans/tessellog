@@ -19,6 +19,7 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 | [Verifying and monitoring logs](./guides/verifying.md) | check checkpoints, inclusion and consistency, hand out offline proofs, or watch a log for misbehaviour |
 | [Witnessing](./guides/witnessing.md) | get checkpoints cosigned by witnesses, or run a witness |
 | [Antispam and deduplication](./guides/antispam.md) | stop the same entry being logged twice |
+| [Logging sensitive data](./guides/sensitive-data.md) | log records that must stay private, with salted commitments you can reveal or delete |
 | [Operating a log](./guides/operations.md) | tune batching, shut down cleanly, collect garbage, freeze a log or migrate one |
 | [Static CT](./guides/static-ct.md) | build a Certificate Transparency log in the static-ct-api format |
 | [Tessera and Go](./guides/tessera.md) | move from Tessera, or check what interoperates with it |

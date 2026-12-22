@@ -56,7 +56,7 @@ To swap memory for disk or the cloud, change the driver. To serve the log over H
 
 - [Concepts](./docs/guides/concepts.md): the life of an entry, tiles, and the packages.
 - [Getting started](./docs/guides/getting-started.md): a verified log over HTTP in ten minutes.
-- [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
+- [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
 - [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
 
 Every code block in the docs is a type-checked file, and CI fails if a block and its file drift apart.
