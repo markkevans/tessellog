@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runAuditCommand, runDemo } from "../src/index.js";
+import { REFUND_CONVERSATION, runAuditCommand, runDemo, scriptedClaude } from "../src/index.js";
 
 const DEMO_TIMEOUT_MS = 20_000;
 
@@ -17,11 +17,11 @@ const withDirectory = async (test: (root: string) => Promise<void>): Promise<voi
 
 describe("the agent audit demo", () => {
   it(
-    "records a witnessed refund session over HTTP, and the auditor catches each kind of tampering",
+    "records a refund handled by a Strands agent on Claude, witnessed over HTTP, and the auditor catches each kind of tampering",
     () =>
       withDirectory(async (root) => {
-        const result = await runDemo({ root });
-        expect(result.outcome).toEqual({ refunded: true, amount: 49.99, currency: "EUR" });
+        const result = await runDemo({ root, claude: scriptedClaude(REFUND_CONVERSATION).client });
+        expect(result.refunds).toEqual([{ orderId: "1042", amount: 49.99, currency: "EUR" }]);
         expect(result.audits).toEqual([
           { scenario: "the exported evidence", verdict: "verified" },
           { scenario: "a record edited after the fact", verdict: "failed" },
@@ -30,7 +30,7 @@ describe("the agent audit demo", () => {
         ]);
         expect(result.afterForgetting).toEqual({
           export: { ok: false, error: "no evidence for session refund-1042" },
-          logSize: 7n,
+          logSize: 9n,
         });
         const read = (name: string): Promise<string> => readFile(join(root, name), "utf8");
         expect(
@@ -42,7 +42,7 @@ describe("the agent audit demo", () => {
           }),
         ).toEqual({
           exitCode: 0,
-          lines: ["verified: 7 events of session refund-1042 by support-agent are in audit.example/agents and match their records"],
+          lines: ["verified: 9 events of session refund-1042 by support-agent are in audit.example/agents and match their records"],
         });
       }),
     DEMO_TIMEOUT_MS,
@@ -50,6 +50,6 @@ describe("the agent audit demo", () => {
 
   it("refuses a log name that cannot be a key name", () =>
     withDirectory(async (root) => {
-      await expect(runDemo({ root, origin: "audit example" })).rejects.toThrow('invalid key name "audit example"');
+      await expect(runDemo({ root, claude: scriptedClaude([]).client, origin: "audit example" })).rejects.toThrow('invalid key name "audit example"');
     }));
 });

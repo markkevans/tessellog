@@ -14,7 +14,9 @@
     "demo": "tsx bin/demo.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "~1.23.0",
     "@noble/hashes": "^2.5.1",
+    "@strands-agents/sdk": "1.29.0",
     "@tessellog/appender": "workspace:*",
     "@tessellog/client": "workspace:*",
     "@tessellog/core": "workspace:*",

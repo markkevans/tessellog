@@ -42,7 +42,7 @@ Every example in [`examples/`](../examples) is a runnable workspace package with
 | [`witness-server`](../examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](../examples/monitor) | watching a log: consistency between checkpoints, and a proof for every entry |
 | [`release-transparency`](../examples/release-transparency) | release transparency for a software project, with a [tutorial](./guides/release-transparency.md) |
-| [`agent-audit`](../examples/agent-audit) | a tamper-evident audit trail for an AI agent, with offline evidence an auditor can verify |
+| [`agent-audit`](../examples/agent-audit) | a tamper-evident audit trail for an AI agent built with AWS Strands on Claude, with offline evidence an auditor can verify |
 | [`tlog-proof`](../examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 
 ## Reference

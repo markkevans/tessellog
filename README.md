@@ -92,7 +92,7 @@ Each one is a runnable package with tests that CI runs. See [`examples/`](./exam
 | [`witness-server`](./examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](./examples/monitor) | watching a log, and raising an alarm on forks, rollbacks or unprovable entries |
 | [`release-transparency`](./examples/release-transparency) | release transparency for a software project: signed, logged manifests, verify-before-install and alerts on releases you didn't make |
-| [`agent-audit`](./examples/agent-audit) | a tamper-evident audit trail for an AI agent, with offline evidence an auditor can verify |
+| [`agent-audit`](./examples/agent-audit) | a tamper-evident audit trail for an AI agent built with AWS Strands on Claude, with offline evidence an auditor can verify |
 | [`tlog-proof`](./examples/tlog-proof) | making and verifying offline proofs that an entry is in a log (experimental) |
 
 ## Specifications

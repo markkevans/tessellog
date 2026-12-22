@@ -6,11 +6,21 @@ export { EVIDENCE_FORMAT, EvidenceBundleSchema, exportSession, type EvidenceBund
 export { createAuditRecorder, type AuditRecorder, type RecordedEvent, type SessionRecorder } from "./recorder.js";
 export { commitmentTo, DOMAIN, openSealedEvent, sealEvent, type OpenedEvent, type SealedEvent } from "./seal.js";
 export { createEvidenceStore, type EvidenceStore, type StoredEvent } from "./store.js";
+export { runDemo, type DemoAudit, type DemoResult } from "./demo.js";
 export {
-  runRefundSession,
+  REFUND_CONVERSATION,
+  scriptedClaude,
+  type CapturedRequest,
+  type ScriptedBlock,
+  type ScriptedClaude,
+  type ScriptedTurn,
+} from "./scripted-claude.js";
+export {
+  claudeIsConfigured,
+  createSupportAgent,
+  SUPPORT_MODEL_ID,
   type Approval,
   type Order,
-  type RefundDecision,
-  type RefundOutcome,
-} from "./support-agent.js";
-export { runDemo, type DemoAudit, type DemoResult } from "./demo.js";
+  type Refund,
+  type SupportAgent,
+} from "./strands-agent.js";

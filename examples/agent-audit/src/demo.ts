@@ -1,3 +1,4 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
@@ -20,12 +21,12 @@ import { auditEvidence, type AuditVerdict } from "./audit.js";
 import { exportSession } from "./evidence.js";
 import { createAuditRecorder } from "./recorder.js";
 import { createEvidenceStore } from "./store.js";
-import { runRefundSession, type Order, type RefundOutcome } from "./support-agent.js";
+import { createSupportAgent, type Order, type Refund } from "./strands-agent.js";
 
 export type DemoAudit = { readonly scenario: string; readonly verdict: AuditVerdict };
 
 export type DemoResult = {
-  readonly outcome: RefundOutcome;
+  readonly refunds: readonly Refund[];
   readonly audits: readonly DemoAudit[];
   readonly afterForgetting: { readonly export: Result<string>; readonly logSize: bigint };
 };
@@ -53,12 +54,16 @@ type Bundle = { readonly events: readonly { readonly record: string }[] };
 const editBundle = (evidence: string, edit: (bundle: Bundle) => Bundle): string =>
   JSON.stringify(edit(JSON.parse(evidence)));
 
+const CUSTOMER_MESSAGE = "Order 1042 arrived broken. Can I get a refund?";
+
 export const runDemo = async ({
   root,
+  claude,
   origin = LOG_ORIGIN,
   print = () => undefined,
 }: {
   readonly root: string;
+  readonly claude: Anthropic;
   readonly origin?: string;
   readonly print?: (line: string) => void;
 }): Promise<DemoResult> => {
@@ -102,20 +107,27 @@ export const runDemo = async ({
     const session = await recorder.startSession(SESSION);
     let lastIndex = 0n;
     let recordedEvents = 0;
-    const outcome = await runRefundSession({
+    const support = createSupportAgent({
+      client: claude,
       session: {
         record: async (kind, content) => {
           const recorded = await session.record(kind, content);
           lastIndex = recorded.index;
           recordedEvents = recorded.sequence + 1;
+          print(`  recorded ${kind} as event ${recorded.sequence} (log index ${recorded.index})`);
           return recorded;
         },
       },
       orders: ORDERS,
-      approve: async () => ({ approver: "ops-lead@shop.example", approved: true }),
-      customerMessage: "Order 1042 arrived broken. Can I get a refund?",
+      approve: async (refund) => {
+        print(`  a person approves the refund of ${refund.amount} ${refund.currency} for order ${refund.orderId}`);
+        return { approver: "ops-lead@shop.example", approved: true };
+      },
     });
-    print(`agent finished session ${SESSION}: ${JSON.stringify(outcome)}`);
+    print(`customer: ${CUSTOMER_MESSAGE}`);
+    await support.handle(CUSTOMER_MESSAGE);
+    const refunds = support.refunds();
+    print(`agent finished session ${SESSION}: ${refunds.length} refund(s) issued`);
 
     await appender.awaitPublication(lastIndex);
 
@@ -146,10 +158,10 @@ export const runDemo = async ({
     const otherWitnessVkey = valueOf(cosignatureVerifierKeyFrom(otherWitnessKeys.verifierKey));
     const audits = [
       await audit("the exported evidence", evidence),
-      await audit("a record edited after the fact", evidence.replace('"amount\\":49.99', '"amount\\":4.99')),
+      await audit("a record edited after the fact", evidence.replace("Order 1042 arrived broken", "Order 1043 arrived broken")),
       await audit(
         "an event left out of the evidence",
-        editBundle(evidence, (bundle) => ({ ...bundle, events: bundle.events.filter((_, position) => position !== 5) })),
+        editBundle(evidence, (bundle) => ({ ...bundle, events: bundle.events.filter((_, position) => position !== 1) })),
       ),
       await audit(
         "a policy that also requires a witness who never saw the log",
@@ -163,7 +175,7 @@ export const runDemo = async ({
     const latest = valueOf(await client.latestCheckpoint());
     print(`after forgetting ${SESSION}, the log still holds ${latest.checkpoint.size} commitments`);
     return {
-      outcome,
+      refunds,
       audits,
       afterForgetting: { export: afterExport, logSize: latest.checkpoint.size },
     };
