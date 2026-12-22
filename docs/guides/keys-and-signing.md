@@ -85,4 +85,30 @@ Clients accept any checkpoint signed by their `logVerifier`, and ignore signatur
 
 ## Witness keys
 
-A witness signs **cosignatures** (`cosignature/v1`, key type `0x04`), not ordinary note signatures. A witness keeps an ordinary signer key and parses it with `parseCosignerKey`. Policies and clients name the witness by its **cosignature verifier key**. `cosignatureVerifierKeyFrom(verifierKey)` derives it, and `keygen` prints it as "as a witness". See [Witnessing](./witnessing.md).
+A witness signs **cosignatures**, not ordinary note signatures. There are two kinds:
+- **ML-DSA-44** (key type `0x06`) is post-quantum, and C2SP recommends it for new witnesses. Each cosignature adds about 3.2 KB to a checkpoint.
+- **Ed25519** (`cosignature/v1`, key type `0x04`) is compact and widely deployed, and is what Tessera v1.0.4 accepts.
+
+`generateCosignerKey({ name, algorithm })` makes either kind, and `keygen --mldsa` writes an ML-DSA-44 pair to files. A witness parses its signer key with `parseCosignerKey`. Policies and clients name the witness by its **cosignature verifier key**, which `parseCosignerVerifierKey` reads. For an Ed25519 witness that started from an ordinary note key, `cosignatureVerifierKeyFrom(verifierKey)` derives it, and `keygen` prints it as "as a witness".
+
+<!-- snippet: keys/witness-keys.ts -->
+```ts
+import { generateCosignerKey, openNote, parseCosignerKey, parseCosignerVerifierKey, signNote } from "@tessellog/core";
+
+const keys = generateCosignerKey({ name: "witness.example.com", algorithm: "ml-dsa-44" });
+if (!keys.ok) throw new Error(keys.error);
+
+const cosigner = parseCosignerKey(keys.value.signerKey);
+const verifier = parseCosignerVerifierKey(keys.value.verifierKey);
+if (!cosigner.ok || !verifier.ok) throw new Error("witness keys did not parse");
+
+const checkpoint = "example.com/my-log\n0\n47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n";
+const cosigned = await signNote({ text: checkpoint, signers: [cosigner.value] });
+if (!cosigned.ok) throw new Error(cosigned.error);
+
+const opened = await openNote({ message: new TextEncoder().encode(cosigned.value), verifiers: [verifier.value] });
+if (!opened.ok) throw new Error(opened.error);
+console.log(`cosigned by ${opened.value.verifiedSignatures.map(({ name }) => name).join(", ")}`);
+```
+
+See [Witnessing](./witnessing.md).

@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { cosignatureVerifierKeyFrom, generateNoteKey, type Result } from "@tessellog/core";
+import { cosignatureVerifierKeyFrom, generateCosignerKey, generateNoteKey, type Result } from "@tessellog/core";
 
 export type KeyFiles = {
   readonly signerKeyFile: string;
@@ -18,8 +18,18 @@ const valueOf = <T>(result: Result<T>): T => {
   return result.value;
 };
 
-export const writeKeyFiles = async ({ name, out }: { readonly name: string; readonly out: string }): Promise<KeyFiles> => {
-  const { signerKey, verifierKey } = valueOf(generateNoteKey({ name }));
+export const writeKeyFiles = async ({
+  name,
+  out,
+  mldsa = false,
+}: {
+  readonly name: string;
+  readonly out: string;
+  readonly mldsa?: boolean;
+}): Promise<KeyFiles> => {
+  const { signerKey, verifierKey } = valueOf(
+    mldsa ? generateCosignerKey({ name, algorithm: "ml-dsa-44" }) : generateNoteKey({ name }),
+  );
   const signerKeyFile = `${out}.key`;
   const verifierKeyFile = `${out}.pub`;
   await writeFile(signerKeyFile, `${signerKey}\n`, { flag: "wx", mode: PRIVATE });
@@ -28,6 +38,6 @@ export const writeKeyFiles = async ({ name, out }: { readonly name: string; read
     signerKeyFile,
     verifierKeyFile,
     verifierKey,
-    cosignatureVerifierKey: valueOf(cosignatureVerifierKeyFrom(verifierKey)),
+    cosignatureVerifierKey: mldsa ? verifierKey : valueOf(cosignatureVerifierKeyFrom(verifierKey)),
   };
 };

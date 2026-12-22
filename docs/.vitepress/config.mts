@@ -70,6 +70,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
       ["0011-integration-surface-and-packaging", "11. Integration surface and packaging"],
       ["0012-refuse-small-order-ed25519-keys", "12. Refuse small-order Ed25519 keys"],
       ["0013-offline-proofs-with-tlog-proof", "13. Offline proofs with tlog-proof"],
+      ["0014-ml-dsa-44-cosignatures", "14. ML-DSA-44 cosignatures"],
     ].map(([file, text]) => ({ text, link: `/adr/${file}` })),
   },
 ];

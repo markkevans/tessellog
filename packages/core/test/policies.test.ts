@@ -162,7 +162,7 @@ describe("rejecting invalid policies", () => {
       "witness X9 duplicates the key of another witness",
     ],
     ["the same log key twice", `log ${PETER_VKEY}\nlog ${PETER_VKEY}\nquorum none`, "log PeterNeumann is listed more than once"],
-    ["a witness key that is not a cosignature key", `witness X1 ${PETER_VKEY}\nquorum X1`, "witness X1: PeterNeumann is not an Ed25519 cosignature (0x04) key"],
+    ["a witness key that is not a cosignature key", `witness X1 ${PETER_VKEY}\nquorum X1`, "witness X1: PeterNeumann is not an Ed25519 (0x04) or ML-DSA-44 (0x06) cosignature key"],
     ["a log key that is not an Ed25519 key", `log ${W.x1.vkey}\nquorum none`, "log: unsupported key encoding for x1.example/w"],
     ["a reserved name", `witness none ${W.x1.vkey}\nquorum none`, 'name "none" is reserved'],
     ["a group with a reserved name", `witness X1 ${W.x1.vkey}\ngroup all any X1\nquorum X1`, 'name "all" is reserved'],

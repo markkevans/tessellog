@@ -43,7 +43,8 @@
   },
   "dependencies": {
     "@noble/curves": "^2.5.1",
-    "@noble/hashes": "^2.5.1"
+    "@noble/hashes": "^2.5.1",
+    "@noble/post-quantum": "~0.8.0"
   },
   "devDependencies": {
     "zod": "^4.6.7"

@@ -3,7 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
-import { parseCosignerVerifierKey, parseSignerKey, parseVerifierKey, type Result } from "@tessellog/core";
+import {
+  openNote,
+  parseCosignerKey,
+  parseCosignerVerifierKey,
+  parseSignerKey,
+  parseVerifierKey,
+  signNote,
+  type Result,
+} from "@tessellog/core";
 import { oneshot } from "@tessellog/example-posix-oneshot";
 import { describe, expect, it } from "vitest";
 import { writeKeyFiles } from "../src/index.js";
@@ -40,6 +48,26 @@ describe("generating key files", () => {
       const keys = await writeKeyFiles({ name: "example.com/witness", out: join(dir, "witness") });
       const cosigner = unwrap(parseCosignerVerifierKey(keys.cosignatureVerifierKey));
       expect(cosigner.name).toBe("example.com/witness");
+    }));
+
+  it("writes an ML-DSA-44 witness key pair whose cosignatures verify", () =>
+    withDir(async (dir) => {
+      const keys = await writeKeyFiles({ name: "pq.witness.example", out: join(dir, "witness"), mldsa: true });
+      expect((await stat(join(dir, "witness.key"))).mode & 0o777).toBe(0o600);
+      const cosigner = unwrap(parseCosignerKey((await readFile(join(dir, "witness.key"), "utf8")).trim()));
+      const verifierKey = (await readFile(join(dir, "witness.pub"), "utf8")).trim();
+      expect(keys).toEqual({
+        signerKeyFile: join(dir, "witness.key"),
+        verifierKeyFile: join(dir, "witness.pub"),
+        verifierKey,
+        cosignatureVerifierKey: verifierKey,
+      });
+      const checkpoint = "example.com/log\n0\n47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n";
+      const note = unwrap(await signNote({ text: checkpoint, signers: [cosigner] }));
+      const opened = unwrap(
+        await openNote({ message: new TextEncoder().encode(note), verifiers: [unwrap(parseCosignerVerifierKey(verifierKey))] }),
+      );
+      expect(opened.verifiedSignatures.map(({ name }) => name)).toEqual(["pq.witness.example"]);
     }));
 
   it("never overwrites an existing key", () =>

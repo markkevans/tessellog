@@ -35,7 +35,7 @@ C2SP `tlog-witness` defines how logs obtain cosignatures, `tlog-cosignature` def
 
 ## Consequences and known gaps
 
-- **No ML-DSA-44 yet.** Tessera v1.0.4 does not accept such witness keys and we have no reference vectors. It is the next witnessing step, likely via `@noble/post-quantum`, once vectors exist.
+- **No ML-DSA-44 yet.** Superseded by [ADR 14](./0014-ml-dsa-44-cosignatures.md), which adds ML-DSA-44 cosignatures.
 - **No `sign-subtree`.** It is optional in the spec.
 - **No persistent witness store.** Only `createMemoryWitnessStore` exists. A production witness needs a durable compare-and-swap store, such as POSIX or a database.
 - **Untested against a Go witness.** Our witness *client* has been exercised against our own witness but not against a Go witness implementation.

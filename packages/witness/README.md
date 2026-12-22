@@ -4,7 +4,7 @@
 
 A C2SP [tlog-witness](https://c2sp.org/tlog-witness). It:
 - checks that each new checkpoint is consistent with the last one it saw;
-- cosigns with Ed25519 `cosignature/v1`.
+- cosigns with ML-DSA-44 (post-quantum, recommended for new witnesses) or Ed25519 `cosignature/v1`, whichever key it is given.
 
 It also provides the client logs use to submit checkpoints to witnesses.
 

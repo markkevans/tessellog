@@ -1,4 +1,10 @@
-import { decodeBase64, type NoteVerifier } from "@tessellog/core";
+import {
+  decodeBase64,
+  generateCosignerKey,
+  parseCosignerKey,
+  parseCosignerVerifierKey,
+  type NoteVerifier,
+} from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createMemoryWitnessStore,
@@ -58,6 +64,22 @@ describe("submitting checkpoints to a witness", () => {
   it("returns the witness's verified cosignature", async () => {
     const result = await submit(clientFor(witnessWith()), 5);
     expect(result.ok && result.value).toMatch(/^— WitnessOne [A-Za-z0-9+/=]+\n$/);
+  });
+
+  it("returns a verified ML-DSA-44 cosignature from a post-quantum witness", async () => {
+    const keys = generateCosignerKey({ name: "pq.witness.example", algorithm: "ml-dsa-44" });
+    const cosigner = keys.ok ? parseCosignerKey(keys.value.signerKey) : keys;
+    const verifier = keys.ok ? parseCosignerVerifierKey(keys.value.verifierKey) : keys;
+    if (!cosigner.ok || !verifier.ok) throw new Error("ML-DSA-44 witness keys did not parse");
+    const witness = createWitness({
+      cosigners: [cosigner.value],
+      logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
+      store: createMemoryWitnessStore(),
+    });
+    const result = await submit(clientFor(witness, verifier.value), 5);
+    const signature = result.ok ? decodeBase64(result.value.trim().split(" ")[2] ?? "") : undefined;
+    expect(result.ok && result.value.startsWith("— pq.witness.example ")).toBe(true);
+    expect(signature?.length).toBe(4 + 8 + 2420);
   });
 
   it("posts to add-checkpoint under the submission prefix", async () => {

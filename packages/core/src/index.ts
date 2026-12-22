@@ -33,6 +33,8 @@ export {
 } from "./note-keys.js";
 export {
   cosignatureVerifierKeyFrom,
+  generateCosignerKey,
+  type CosignatureAlgorithm,
   parseCosignerKey,
   parseCosignerVerifierKey,
   type Clock,

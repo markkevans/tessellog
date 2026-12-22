@@ -38,9 +38,9 @@ tessera_oneshot() {
 }
 
 start_witness() {
-  local name="$1"
+  local name="$1" cosigner_key="${2:-$work/witness.key}" cosigner_vkey="${3:-$witness_vkey}"
   (cd "$here" && pnpm exec tsx witness-server.ts --instance "$work/$name" \
-    --log-vkey "$vkey" --cosigner-key "$work/witness.key") > "$work/$name.out" 2>&1 &
+    --log-vkey "$vkey" --cosigner-key "$cosigner_key") > "$work/$name.out" 2>&1 &
   for _ in $(seq 1 100); do
     grep -q '^listening ' "$work/$name.out" 2>/dev/null && break
     sleep 0.1
@@ -50,7 +50,7 @@ start_witness() {
     cat "$work/$name.out" >&2
     return 1
   fi
-  printf 'witness W1 %s %s\nquorum W1\n' "$witness_vkey" "$url" > "$work/$name.policy"
+  printf 'witness W1 %s %s\nquorum W1\n' "$cosigner_vkey" "$url" > "$work/$name.policy"
 }
 
 stop_witness() {
@@ -145,5 +145,23 @@ echo "== torchwood makes a tlog proof for Tessera's witnessed log, tessellog ver
   --vkey "$vkey" --origin "$origin" --index 42 --proof "$work/tessera.tlog-proof")
 tlog_proof verify "$work/tessera.tlog-proof" --verifier-key "$vkey" --origin "$origin" \
   --policy "$work/tessera-witness.policy" --entry "$work/first/entry-042"
+
+echo "== Go makes an ML-DSA-44 witness key, tessellog's witness cosigns with it, Go's formats and torchwood verify"
+(cd "$here/go" && go run ./cmd/mldsa-keygen --name pq.witness.example) > "$work/mldsa-witness.keys"
+sed -n 1p "$work/mldsa-witness.keys" > "$work/mldsa-witness.key"
+mldsa_vkey="$(sed -n 2p "$work/mldsa-witness.keys")"
+start_witness mldsa-witness "$work/mldsa-witness.key" "$mldsa_vkey"
+tessellog_oneshot "$work/mldsa-witnessed" --witness-policy "$work/mldsa-witness.policy" "$work"/first/entry-*
+cp "$work/mldsa-witnessed/checkpoint" "$work/mldsa-witnessed-previous"
+tessellog_oneshot "$work/mldsa-witnessed" --witness-policy "$work/mldsa-witness.policy" "$work"/second/entry-*
+(cd "$here/go" && go run ./cmd/verify-log \
+  --storage_dir "$work/mldsa-witnessed" --vkey "$vkey" --origin "$origin" \
+  --previous_checkpoint "$work/mldsa-witnessed-previous" --entries "$work/*/entry-*" \
+  --witness_vkey "$mldsa_vkey")
+tlog_proof make --dir "$work/mldsa-witnessed" --verifier-key "$vkey" --origin "$origin" \
+  --policy "$work/mldsa-witness.policy" --index 7 --out "$work/mldsa.tlog-proof"
+(cd "$here/go" && go run ./cmd/tlog-proof --mode verify --proof "$work/mldsa.tlog-proof" \
+  --vkey "$vkey" --origin "$origin" --witness_vkey "$mldsa_vkey" --entry "$work/first/entry-007")
+stop_witness mldsa-witness
 
 echo "interop OK"

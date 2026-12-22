@@ -8,6 +8,8 @@ pnpm --filter @tessellog/example-keygen keygen --name example.com/my-log --out .
 
 It writes `my-log.key`, the private key, with mode `0600` and never over an existing file. It writes `my-log.pub` beside it, holding the verifier key. It prints the key's **cosignature** form too, which is how a witness is named in a policy.
 
+With `--mldsa`, it writes an ML-DSA-44 witness key pair instead: post-quantum cosignatures, which C2SP recommends for new witnesses.
+
 - [`src/keygen.ts`](./src/keygen.ts): `writeKeyFiles`, built on `generateNoteKey` from `@tessellog/core`.
 - [`test/keygen.test.ts`](./test/keygen.test.ts) runs a log end to end with the generated keys.
 

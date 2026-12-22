@@ -100,7 +100,7 @@ Each one is a runnable package with tests that CI runs. See [`examples/`](./exam
 ## Not yet supported
 
 These are recorded in the [architecture decisions](./docs/adr):
-- **Witnessing:** ML-DSA-44 cosignatures, and the optional `sign-subtree` endpoint.
+- **Witnessing:** the optional `sign-subtree` endpoint.
 - **Storage:** drivers for GCP and MySQL.
 - **Mirroring.**
 - **Static CT:** RSA keys for RFC 6962 signatures.

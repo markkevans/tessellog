@@ -88,7 +88,7 @@ describe("parsing cosigner keys", () => {
   it("accepts only cosignature (0x04) verifier keys", () => {
     expect(parseCosignerVerifierKey(PETER_VKEY)).toEqual({
       ok: false,
-      error: "PeterNeumann is not an Ed25519 cosignature (0x04) key",
+      error: "PeterNeumann is not an Ed25519 (0x04) or ML-DSA-44 (0x06) cosignature key",
     });
   });
 

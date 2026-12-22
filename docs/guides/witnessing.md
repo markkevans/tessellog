@@ -24,7 +24,7 @@ group either any W1 W2
 quorum either
 ```
 
-- `witness NAME KEY [URL]`: the key is the witness's **cosignature** verifier key (type `0x04`, from `cosignatureVerifierKeyFrom` or `keygen`'s "as a witness" line). The URL is where checkpoints are submitted.
+- `witness NAME KEY [URL]`: the key is the witness's **cosignature** verifier key: ML-DSA-44 (type `0x06`) or Ed25519 (type `0x04`). See [witness keys](./keys-and-signing.md#witness-keys). The URL is where checkpoints are submitted.
 - `group NAME any|all|N MEMBERS…`: groups can contain witnesses or other groups.
 - `quorum NAME`: the witness or group that must be satisfied.
 
@@ -109,5 +109,4 @@ The [`witness-server`](../../examples/witness-server) example is a complete witn
 
 ## Not yet supported
 
-- **ML-DSA-44 cosignatures** (`0x06`), which the spec recommends for new witnesses. These wait for reference test vectors.
-- **The optional `sign-subtree` endpoint.**
+- **The optional `sign-subtree` endpoint**, and subtree cosignatures, which only ML-DSA-44 supports.

@@ -44,7 +44,7 @@ describe("documentation snippets", () => {
     },
   );
 
-  it.each(["quickstart/memory-log.ts", "core/proofs.ts", "keys/generate.ts", "client/verify-over-http.ts", "witnessing/policy.ts", "privacy/salted-commitments.ts"])(
+  it.each(["quickstart/memory-log.ts", "core/proofs.ts", "keys/generate.ts", "client/verify-over-http.ts", "witnessing/policy.ts", "privacy/salted-commitments.ts", "keys/witness-keys.ts"])(
     "runs %s without error",
     async (path) => {
       await expect(import(join(snippets, path))).resolves.toBeDefined();

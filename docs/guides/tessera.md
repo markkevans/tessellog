@@ -13,6 +13,7 @@ CI checks both directions against Tessera v1.0.4 on every push ([`interop/run.sh
 - **Witnessing.** A Tessera log is witnessed by tessellog's witness over HTTP, and tessellog's client checks the quorum. Go's `formats/note` verifies tessellog's cosignatures.
 - **Static CT.** Tessera's `ctonly` produces byte-identical `TileLeaf`s for every entry tessellog writes, and Tessera's client verifies the log. tessellog's client verifies a static-CT log written by Tessera's CT appender.
 - **Offline proofs (experimental).** Go's `transparency-dev/formats/proof` and torchwood verify a tlog proof tessellog makes for its witnessed log, and tessellog verifies one torchwood makes for Tessera's witnessed log.
+- **Post-quantum witnesses.** Go's `formats` makes an ML-DSA-44 witness key, tessellog's witness cosigns with it, and Go's `formats` and torchwood verify the cosignatures and a tlog proof that requires them. Tessera v1.0.4 does not accept ML-DSA-44 witness keys, so this is checked against `formats` and torchwood rather than Tessera.
 - **Keys.** `generateNoteKey` gives the same output as Go's `note.GenerateKey`, pinned to Go's published vector, and Tessera signs a log with a key from tessellog's `keygen`. `rfc6962VerifierKey` formats keys exactly as Go's `RFC6962VerifierString`.
 
 ## Coming from Tessera

@@ -1,0 +1,79 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"filippo.io/mldsa"
+	fnote "github.com/transparency-dev/formats/note"
+	"golang.org/x/mod/sumdb/note"
+)
+
+func keyHash(name string, key []byte) uint32 {
+	h := sha256.Sum256(append([]byte(name+"\n"), key...))
+	return binary.BigEndian.Uint32(h[:4])
+}
+
+type cosigner struct {
+	Name        string `json:"name"`
+	Seed        string `json:"seed"`
+	SignerKey   string `json:"signerKey"`
+	VerifierKey string `json:"verifierKey"`
+}
+
+func cosignerFrom(name string, seed []byte) (cosigner, note.Signer) {
+	priv, err := mldsa.NewPrivateKey(mldsa.MLDSA44(), seed)
+	must(err)
+	pub := append([]byte{0x06}, priv.PublicKey().Bytes()...)
+	h := keyHash(name, pub)
+	skey := fmt.Sprintf("PRIVATE+KEY+%s+%08x+%s", name, h, base64.StdEncoding.EncodeToString(append([]byte{0x06}, seed...)))
+	vkey := fmt.Sprintf("%s+%08x+%s", name, h, base64.StdEncoding.EncodeToString(pub))
+	signer, err := fnote.NewSignerForCosignatureV1(skey)
+	must(err)
+	verifier, err := fnote.NewVerifierForCosignatureV1(vkey)
+	must(err)
+	if verifier.KeyHash() != h || signer.KeyHash() != h {
+		panic("key hash mismatch")
+	}
+	return cosigner{name, base64.StdEncoding.EncodeToString(seed), skey, vkey}, signer
+}
+
+func main() {
+	seedA := make([]byte, 32)
+	for i := range seedA {
+		seedA[i] = byte(i)
+	}
+	seedB := make([]byte, 32)
+	for i := range seedB {
+		seedB[i] = byte(0xa0 + i)
+	}
+	a, signerA := cosignerFrom("witness.example/mldsa-a", seedA)
+	b, _ := cosignerFrom("witness.example/mldsa-b", seedB)
+	body := "example.com/log\n5\n" + base64.StdEncoding.EncodeToString(make([]byte, 32)) + "\n"
+	withExtension := body + "an extension line\n"
+	cosigned, err := note.Sign(&note.Note{Text: body}, signerA)
+	must(err)
+	cosignedExt, err := note.Sign(&note.Note{Text: withExtension}, signerA)
+	must(err)
+	out := map[string]any{
+		"cosigners":                 []cosigner{a, b},
+		"checkpoint":                body,
+		"cosignedNote":              string(cosigned),
+		"checkpointWithExtension":   withExtension,
+		"cosignedNoteWithExtension": string(cosignedExt),
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	must(enc.Encode(out))
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}

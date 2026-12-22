@@ -7,7 +7,7 @@ import { failure, success, type Result } from "./result.js";
 export const ALGORITHM_ED25519 = 0x01;
 const ED25519_KEY_BYTES = 32;
 const ED25519_SIGNATURE_BYTES = 64;
-const SIGNER_KEY_PREFIX = "PRIVATE+KEY+";
+export const SIGNER_KEY_PREFIX = "PRIVATE+KEY+";
 const KEY_ID_HEX = /^[0-9a-fA-F]{8}$/;
 const WHITESPACE = /\p{White_Space}/u;
 
