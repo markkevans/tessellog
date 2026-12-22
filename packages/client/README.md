@@ -6,7 +6,7 @@ Verifies tlog-tiles transparency logs. It checks:
 - consistency between checkpoints;
 - every streamed entry.
 
-It reads logs written by tessellog, Tessera, or anything else that follows C2SP tlog-tiles. The main entry point is browser-safe. `@tessellog/client/node` adds reading from disk.
+It reads any log that follows C2SP tlog-tiles. The main entry point is browser-safe. `@tessellog/client/node` adds reading from disk.
 
 ```sh
 npm install @tessellog/client @tessellog/core

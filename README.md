@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/markkevans/tessellog/actions/workflows/ci.yml/badge.svg)](https://github.com/markkevans/tessellog/actions/workflows/ci.yml)
 
-**Tamper-evident, append-only transparency logs in TypeScript.** It is a port of [Tessera](https://github.com/transparency-dev/tessera), and its logs interoperate with Tessera's.
+**Tamper-evident, append-only transparency logs in TypeScript.**
 
 Use tessellog when you need to prove what you published: software releases, certificates, key bindings, model cards, audit trails. Anyone can then check the proof.
 - **Entries can't be changed or removed.** Every entry has an index in a Merkle tree, and anyone can verify an inclusion proof against a signed checkpoint.
@@ -54,9 +54,10 @@ To swap memory for disk or the cloud, change the driver. To serve the log over H
 
 **[markkevans.github.io/tessellog](https://markkevans.github.io/tessellog/)** has the guides, the API reference for every package, and the architecture decisions, with search.
 
-- [Concepts](./docs/guides/concepts.md): the life of an entry, tiles, and how tessellog maps to Tessera.
+- [Concepts](./docs/guides/concepts.md): the life of an entry, tiles, and the packages.
 - [Getting started](./docs/guides/getting-started.md): a verified log over HTTP in ten minutes.
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
+- [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
 
 Every code block in the docs is a type-checked file, and CI fails if a block and its file drift apart.
 
@@ -82,22 +83,13 @@ Each one is a runnable package with tests that CI runs. See [`examples/`](./exam
 
 | Example | Shows |
 |---|---|
-| [`keygen`](./examples/keygen) | generating log and witness keys, compatible with Go's `note.GenerateKey` |
-| [`posix-oneshot`](./examples/posix-oneshot) | adding files to a log on disk, like Tessera's |
+| [`keygen`](./examples/keygen) | generating log and witness keys |
+| [`posix-oneshot`](./examples/posix-oneshot) | adding files to a log on disk, then exiting |
 | [`http-log`](./examples/http-log) | an HTTP log service on local disk |
 | [`aws-log`](./examples/aws-log) | an HTTP log service on S3 and DynamoDB, whose clients read straight from S3 |
 | [`cloudflare-worker`](./examples/cloudflare-worker) | a Worker and Durable Object over R2 and D1, also tested on workerd |
 | [`witness-server`](./examples/witness-server) | a standalone witness with persistent state |
 | [`monitor`](./examples/monitor) | watching a log, and raising an alarm on forks, rollbacks or unprovable entries |
-
-## Interoperability with Tessera
-
-CI checks both directions against Tessera v1.0.4 on every push ([`interop/run.sh`](./interop/run.sh)):
-- Tessera's Go client verifies logs tessellog writes, and tessellog's client verifies logs Tessera writes.
-- tessellog migrates in a Tessera log and appends to it, and Tessera's client verifies the result.
-- Tessera logs are witnessed by tessellog's witness, and Go's `formats/note` verifies tessellog's cosignatures.
-- Static CT works both ways, and Tessera's `ctonly` produces identical `TileLeaf`s for every entry.
-- Tessera signs with keys from tessellog's `keygen`.
 
 ## Specifications
 
@@ -127,8 +119,6 @@ The project is built test-first, with 100% coverage, strict TypeScript and no ty
 
 ## Origin and licence
 
-tessellog is a TypeScript port of [transparency-dev/tessera](https://github.com/transparency-dev/tessera), the Go library for tile-based transparency logs. It follows Tessera's concepts, lifecycle and on-disk format.
+tessellog is a TypeScript port of [Tessera](https://github.com/transparency-dev/tessera), and interoperates with it. It is an independent project, not affiliated with or endorsed by the Tessera authors. See [Tessera and Go](./docs/guides/tessera.md).
 
-Like Tessera, tessellog is licensed under the [Apache License, Version 2.0](./LICENSE). Attribution to the original Tessera authors is in [NOTICE](./NOTICE).
-
-tessellog is an independent project. It is **not** affiliated with or endorsed by the Tessera authors or the transparency-dev project. For production Go deployments, use Tessera itself.
+tessellog is licensed under the [Apache License, Version 2.0](./LICENSE). Attribution to the original Tessera authors is in [NOTICE](./NOTICE).

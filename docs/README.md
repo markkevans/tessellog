@@ -1,12 +1,12 @@
 # tessellog documentation
 
-tessellog is a TypeScript library for building **tile-based transparency logs**, ported from [Tessera](https://github.com/transparency-dev/tessera). Its logs are append-only and tamper-evident, and anyone can verify them from static files. Logs written by tessellog and by Tessera can each be read and verified by the other.
+tessellog is a TypeScript library for building **tile-based transparency logs**. Its logs are append-only and tamper-evident, and anyone can verify them from static files.
 
 The docs are published at **[markkevans.github.io/tessellog](https://markkevans.github.io/tessellog/)**, with search and an API reference for every package.
 
 ## Start here
 
-1. [Concepts](./guides/concepts.md): what a transparency log is, the life of an entry, and how tessellog maps to Tessera.
+1. [Concepts](./guides/concepts.md): what a transparency log is, the life of an entry, and the packages.
 2. [Getting started](./guides/getting-started.md): a working, verified log in about ten minutes.
 
 ## Guides
@@ -19,8 +19,9 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 | [Verifying and monitoring logs](./guides/verifying.md) | check checkpoints, inclusion and consistency, or watch a log for misbehaviour |
 | [Witnessing](./guides/witnessing.md) | get checkpoints cosigned by witnesses, or run a witness |
 | [Antispam and deduplication](./guides/antispam.md) | stop the same entry being logged twice |
-| [Operating a log](./guides/operations.md) | tune batching, shut down cleanly, collect garbage, freeze a log or migrate one from Tessera |
+| [Operating a log](./guides/operations.md) | tune batching, shut down cleanly, collect garbage, freeze a log or migrate one |
 | [Static CT](./guides/static-ct.md) | build a Certificate Transparency log in the static-ct-api format |
+| [Tessera and Go](./guides/tessera.md) | move from Tessera, or check what interoperates with it |
 
 ## Examples
 
@@ -29,7 +30,7 @@ Every example in [`examples/`](../examples) is a runnable workspace package with
 | Example | What it shows |
 |---|---|
 | [`keygen`](../examples/keygen) | generating log and witness keys |
-| [`posix-oneshot`](../examples/posix-oneshot) | adding files to a log on disk, like Tessera's `posix-oneshot` |
+| [`posix-oneshot`](../examples/posix-oneshot) | adding files to a log on disk, then exiting |
 | [`http-log`](../examples/http-log) | an HTTP log service on the POSIX driver |
 | [`aws-log`](../examples/aws-log) | an HTTP log service on S3 and DynamoDB, whose clients read tiles straight from S3 |
 | [`cloudflare-worker`](../examples/cloudflare-worker) | a log on a Cloudflare Worker and Durable Object over R2 and D1 |

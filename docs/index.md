@@ -4,7 +4,7 @@ layout: home
 hero:
   name: tessellog
   text: Transparency logs in TypeScript
-  tagline: Tamper-evident, append-only logs that anyone can verify from static files. A port of Tessera, and interoperable with it.
+  tagline: Tamper-evident, append-only logs that anyone can verify from static files.
   actions:
     - theme: brand
       text: Get started
@@ -25,8 +25,9 @@ features:
     details: The C2SP tlog-tiles layout serves from S3, R2, a CDN or nginx. The writer never handles a read.
   - title: Runs where your code runs
     details: Node, Deno, Bun, Cloudflare Workers and browsers. Drivers for local disk, AWS (S3 + DynamoDB) and Cloudflare (R2 + D1).
-  - title: Interoperates with Tessera
-    details: CI checks both directions against Tessera's Go code, covering logs, witnessing, migration and static CT.
+  - title: Interoperable
+    details: Logs, witnesses and static CT follow the C2SP specs, and CI checks them against another implementation in both directions.
+    link: /guides/tessera
   - title: Docs that can't rot
     details: Every code sample on this site is a type-checked file, and CI fails if a sample drifts.
 ---

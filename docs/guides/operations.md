@@ -70,11 +70,9 @@ To stop a log for good, for example when a CT shard reaches its end date:
 1. Shut down its appender.
 2. From then on, read it with `createLogReader({ driver })`, as `freeze` does above. A reader never writes, so the log stays exactly as published.
 
-Tessera calls this the quiescent lifecycle.
-
 ## Migrating a log
 
-`createMigrationTarget` copies a log, written by Tessera or by tessellog, into a new driver. It works from the source's entry bundles alone:
+`createMigrationTarget` copies a tlog-tiles log into a new driver. It works from the source's entry bundles alone:
 
 <!-- snippet: operations/migrate.ts -->
 ```ts
@@ -110,7 +108,7 @@ The migration target:
 - resumes where it stopped if interrupted;
 - succeeds only if the final root equals the source's root.
 
-It **publishes no checkpoint**, so there is never a moment with two canonical logs. Once it succeeds, stop the old writer and start an appender on the new driver with the same key. CI migrates a log written by Tessera's `posix-oneshot`, appends to it, and Tessera's Go client verifies the result.
+It **publishes no checkpoint**, so there is never a moment with two canonical logs. Once it succeeds, stop the old writer and start an appender on the new driver with the same key.
 
 ## Running in production
 

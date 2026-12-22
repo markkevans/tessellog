@@ -1,6 +1,6 @@
 # keygen
 
-Generates [signed-note](https://c2sp.org/signed-note) keys for a log or a witness, in the same format as Go's `note.GenerateKey`. CI has Tessera sign a log with a key generated here.
+Generates [signed-note](https://c2sp.org/signed-note) keys for a log or a witness.
 
 ```sh
 pnpm --filter @tessellog/example-keygen keygen --name example.com/my-log --out ./my-log

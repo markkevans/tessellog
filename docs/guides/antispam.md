@@ -33,7 +33,7 @@ A duplicate resolves with the original index and `isDup: true`. It is not sequen
 
 ## How it works
 
-Antispam is layered and best-effort, as in Tessera ([ADR 6](../adr/0006-layered-best-effort-antispam.md)):
+Antispam is layered and best-effort ([ADR 6](../adr/0006-layered-best-effort-antispam.md)):
 
 1. **In memory.** A bounded index of recently added entries (`inMemoryEntries`, 262,144 by default). It catches retries and bursts at no I/O cost. `antispam: {}` turns on this layer alone.
 2. **Persistent.** An optional `AntispamStore` that remembers every integrated entry. A **follower** reads newly integrated bundles in the background and records each entry's identity and index. The store only knows entries the follower has reached, so a duplicate that arrives within moments of the original may still get a new index. That is why it is best-effort.

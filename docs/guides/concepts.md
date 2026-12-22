@@ -11,7 +11,7 @@ Proofs are checked against a **checkpoint**, a small signed note that commits to
 
 ## Tiles: logs as static files
 
-tessellog follows [C2SP tlog-tiles](https://c2sp.org/tlog-tiles), the layout Tessera, Sigsum and Go's checksum database use. The whole log is a set of static files:
+tessellog follows [C2SP tlog-tiles](https://c2sp.org/tlog-tiles), the layout shared by tile-based logs such as Sigsum and the Go module checksum database. The whole log is a set of static files:
 
 ```
 checkpoint                 the latest signed checkpoint
@@ -25,7 +25,7 @@ Because full tiles never change, they can sit in object storage behind a CDN wit
 
 ## The life of an entry
 
-tessellog keeps Tessera's three stages:
+An entry passes through three stages:
 
 1. **Sequencing.** `appender.add(entry)` batches the entry with others (by default up to 256 entries, or for 250ms). It then asks the storage driver to assign the batch durable, contiguous indices. The promise resolves with `{ index, isDup }` once the index is durable. From then on the entry will be in the log even if the process crashes.
 2. **Integration.** In the background, sequenced entries are hashed into the Merkle tree. New and changed tiles and entry bundles are written to storage, and the tree state moves forward with a compare-and-swap.
@@ -35,7 +35,7 @@ Sequencing is fast and promises an index. Publication is what makes the entry pr
 
 ## Personalities and the library
 
-As in Tessera, tessellog is a library, not a server. Your application is the **personality**. It decides:
+tessellog is a library, not a server. Your application is the **personality**. It decides:
 - what an entry is;
 - who may add one;
 - how entries are validated;
@@ -59,24 +59,8 @@ tessellog does the rest: sequencing, integration, publication, storage, garbage 
 | `@tessellog/witness` | A C2SP tlog-witness, and a client for submitting checkpoints to witnesses. |
 | `@tessellog/static-ct` | The static-ct-api data layer, for Certificate Transparency logs. |
 
-## Coming from Tessera
+## Conventions
 
-| Tessera (Go) | tessellog (TypeScript) |
-|---|---|
-| `tessera.NewAppender(ctx, driver, opts)` | `createAppender({ driver, signer, ... })` |
-| `appender.Add(ctx, entry)()` | `await appender.add(entry)` returns `{ index, isDup }` |
-| `tessera.NewPublicationAwaiter` / `Await` | `await appender.awaitPublication(index)` |
-| `WithCheckpointSigner(s, additional...)` | `signer`, `additionalSigners` |
-| `WithBatching(size, age)` | `batching: { maxSize, maxAge }` |
-| `WithCheckpointInterval` | `checkpointInterval` (ms) |
-| `WithPushback(n)` | `pushback: { maxOutstanding }` |
-| `WithAntispam(n, persistent)` | `antispam: { inMemoryEntries, store }` |
-| `WithWitnesses(group, opts)` | `witnessing: { policy, timeout, failOpen }` |
-| `WithGarbageCollectionInterval` | `garbageCollection: { interval }` |
-| `WithCTLayout()` | `layout: staticCtLayout` plus the driver's `entriesPath: staticCtEntriesPath` |
-| `tessera.NewMigrationTarget` | `createMigrationTarget({ driver, antispam?, layout? })` |
-| `tessera.NewLogReader` | `createLogReader({ driver })`, or `appender.reader` |
-| `posix.New`, `aws.New`, `gcp.New` | `openPosixDriver`, `openAwsDriver`, `openCloudflareDriver` (no GCP yet) |
-| `client.NewProofBuilder`, `client.FetchCheckpoint` | `createLogClient({ fetcher, origin, logVerifier })` |
+Indices and sizes are `bigint`, because the specs make them uint64. Untrusted input comes back as `Result<T>` (`{ ok: true, value }` or `{ ok: false, error }`), never as an exception.
 
-Indices and sizes are `bigint`, because they are uint64 in Go. Untrusted input comes back as `Result<T>` (`{ ok: true, value }` or `{ ok: false, error }`), never as an exception.
+Moving from Tessera? [Tessera and Go](./tessera.md) maps its API to tessellog's.

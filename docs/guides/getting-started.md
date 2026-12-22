@@ -73,7 +73,7 @@ cd examples/keygen
 pnpm keygen --name example.com/my-log --out ../../my-log
 ```
 
-This writes `my-log.key`, the private key, with mode `0600`. Keep it secret. It also writes `my-log.pub`, the verifier key you give to anyone who checks the log. Go's `note.GenerateKey` produces the same format, so Tessera accepts these keys. More in [Keys and signing](./keys-and-signing.md).
+This writes `my-log.key`, the private key, with mode `0600`. Keep it secret. It also writes `my-log.pub`, the verifier key you give to anyone who checks the log. More in [Keys and signing](./keys-and-signing.md).
 
 ## 3. A log on disk
 

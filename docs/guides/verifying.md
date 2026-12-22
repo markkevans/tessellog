@@ -1,6 +1,6 @@
 # Verifying and monitoring logs
 
-A log is only as trustworthy as the checks people make against it. `@tessellog/client` verifies tlog-tiles logs over HTTP, from disk, or from any other source. These include logs written by Tessera, Sigsum-style logs, and Go's checksum database layout. It is browser-safe.
+A log is only as trustworthy as the checks people make against it. `@tessellog/client` verifies tlog-tiles logs over HTTP, from disk, or from any other source. That includes any log in the C2SP tlog-tiles layout. It is browser-safe.
 
 ## A client
 

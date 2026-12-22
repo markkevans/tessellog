@@ -1,6 +1,6 @@
 # Keys and signing
 
-tessellog uses C2SP [signed-note](https://c2sp.org/signed-note) keys, the same text format as Go's `golang.org/x/mod/sumdb/note` and Tessera.
+tessellog uses C2SP [signed-note](https://c2sp.org/signed-note) keys.
 
 ```
 PRIVATE+KEY+example.com/my-log+afda4ace+AY3j…   ← signer key: keep it secret
@@ -28,7 +28,7 @@ const asWitness = cosignatureVerifierKeyFrom(keys.value.verifierKey);
 if (asWitness.ok) console.log(asWitness.value);
 ```
 
-`generateNoteKey` gives the same output as Go's `note.GenerateKey`. A test pins it to Go's published vector, and CI has Tessera sign a log with a key generated here. Names may not be empty, contain `+`, or contain whitespace.
+Names may not be empty, contain `+`, or contain whitespace.
 
 The [`keygen`](../../examples/keygen) example does this from the command line. It writes the private key with mode `0600` and refuses to overwrite an existing key.
 

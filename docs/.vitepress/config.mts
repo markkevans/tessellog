@@ -47,6 +47,7 @@ const guides: DefaultTheme.SidebarItem[] = [
       { text: "Verifying and monitoring", link: "/guides/verifying" },
       { text: "Witnessing", link: "/guides/witnessing" },
       { text: "Operating a log", link: "/guides/operations" },
+      { text: "Tessera and Go", link: "/guides/tessera" },
     ],
   },
 ];
@@ -66,6 +67,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
       ["0009-garbage-collection-and-migration", "9. Garbage collection and migration"],
       ["0010-static-ct", "10. Static CT"],
       ["0011-integration-surface-and-packaging", "11. Integration surface and packaging"],
+      ["0012-refuse-small-order-ed25519-keys", "12. Refuse small-order Ed25519 keys"],
     ].map(([file, text]) => ({ text, link: `/adr/${file}` })),
   },
 ];

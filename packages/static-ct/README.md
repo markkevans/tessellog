@@ -6,8 +6,6 @@ The [static-ct-api](https://c2sp.org/static-ct-api) data layer for Certificate T
 - `MerkleTreeLeaf` hashing;
 - an `EntryLayout` for the appender, client and migration target.
 
-Its output is byte-identical to Tessera's `ctonly`.
-
 ```sh
 npm install @tessellog/static-ct @tessellog/appender @tessellog/core
 ```

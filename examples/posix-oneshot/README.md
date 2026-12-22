@@ -1,6 +1,6 @@
 # posix-oneshot
 
-Adds files to a log stored in a directory, then exits. It is the TypeScript counterpart of Tessera's `posix-oneshot`, and the two can take turns on the same log.
+Adds files to a log stored in a directory, then exits.
 
 ```sh
 pnpm --filter @tessellog/example-posix-oneshot oneshot \

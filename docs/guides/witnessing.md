@@ -64,7 +64,7 @@ export const witnessCheckingClient = (logVerifier: NoteVerifier) =>
   });
 ```
 
-At each checkpoint interval, the appender submits the new checkpoint in parallel to every witness the quorum refers to, as Tessera does (witnesses the quorum never uses, and every witness under `quorum none`, are not contacted), with a consistency proof from the size each witness last saw. Cosignatures that verify are attached, and the checkpoint is published only when the quorum is met.
+At each checkpoint interval, the appender submits the new checkpoint in parallel to every witness the quorum refers to, (witnesses the quorum never uses, and every witness under `quorum none`, are not contacted), with a consistency proof from the size each witness last saw. Cosignatures that verify are attached, and the checkpoint is published only when the quorum is met.
 
 - `timeout` (1,000ms by default) bounds each round.
 - If the quorum is not met, nothing is published, and the previous checkpoint stays current. `failOpen: true` publishes anyway, with whatever cosignatures arrived. Use it only if availability matters more than split-view protection.
@@ -107,13 +107,7 @@ The store matters. A witness that forgets what it has seen can be tricked into c
 
 The [`witness-server`](../../examples/witness-server) example is a complete witness with a CLI.
 
-## Interoperability
-
-CI checks witnessing both ways:
-- Tessera's Go `posix-oneshot` is witnessed by tessellog's witness over HTTP, and tessellog's client checks the quorum.
-- Go's `formats/note` verifies cosignatures on a tessellog-written log.
-
 ## Not yet supported
 
-- **ML-DSA-44 cosignatures** (`0x06`), which the spec recommends for new witnesses. These wait for reference vectors and Tessera support.
+- **ML-DSA-44 cosignatures** (`0x06`), which the spec recommends for new witnesses. These wait for reference test vectors.
 - **The optional `sign-subtree` endpoint.**
