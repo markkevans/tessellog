@@ -1,0 +1,279 @@
+# Tutorial: an audit log for a web app on AWS
+
+Most applications keep an audit log: who changed what, and when. Usually it is a table in the application's own database, so anyone with enough access, including an attacker, can quietly edit or delete entries. An auditor has to take it on trust.
+
+This tutorial builds an audit log that can't be quietly changed, for a small admin service where staff update customers' email addresses. It runs on AWS. When you finish:
+- every change is recorded with who made it, signed by the service;
+- the details, which include personal data, stay in a private S3 bucket. The public log holds only a fingerprint of each change;
+- an auditor can check, with no access to your systems, that no change was edited, added or removed afterwards;
+- the service can restart or redeploy and carry on the same day's record.
+
+You build and test everything on your own computer first, using an AWS emulator, then deploy to AWS. It takes about thirty minutes. It uses the same building blocks as the [AI agent audit trail tutorial](./agent-audit.md); read its "How it works" section for the idea in brief.
+
+## What this does and doesn't prove
+
+The service holds a key and signs each change it records, so the audit shows that **the service** recorded these changes, in this order, and that nothing was altered or removed afterwards, even by someone who later gains full control of your servers. Being *transparent*, the log makes that history public and fixed ([part 1](./transparency-logs.md)).
+
+It can't show that the service recorded every change truthfully when it happened: a compromised service could have skipped one. For that kind of protection, the people making changes would sign them with their own keys. Here, the member of staff is part of each record, not a signer.
+
+## Set up a project
+
+You need Node.js 24 or later, and Docker for the local emulator.
+
+```sh
+mkdir audit-service && cd audit-service
+npm init -y
+npm pkg set type=module
+npm install @tessellog/core @tessellog/appender @tessellog/client @tessellog/http @tessellog/driver-aws @tessellog/audit-trail @aws-sdk/client-s3 @aws-sdk/client-dynamodb
+npm install --save-dev tsx @tessellog/cli
+```
+
+## 1. Keys
+
+```sh
+npx tessellog keygen --name audit.acme.example/admin --out log
+npx tessellog keygen --name acme-admin --out app
+```
+
+`log.key` signs the log's checkpoints. `app.key` is the service's own key, which signs each change it records. Give the auditor the two public keys, `log.pub` and `app.pub`.
+
+## 2. AWS on your computer
+
+[Floci](https://hub.docker.com/r/floci/floci) emulates S3 and DynamoDB locally, so you can try everything without an AWS account:
+
+```sh
+docker run -d -p 4566:4566 floci/floci:2.4.0
+export AWS_ENDPOINT_URL=http://127.0.0.1:4566 AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test
+unset AWS_PROFILE
+```
+
+`AWS_ENDPOINT_URL` sends every AWS request to the emulator. `unset AWS_PROFILE` matters if you normally use AWS: a profile takes priority over the test credentials, and the code would try to sign in to your real account. Run the rest of the tutorial in this terminal.
+
+## 3. Buckets and a table
+
+The service uses:
+- **`acme-audit-log`**, an S3 bucket for the log. Its public files can be published for anyone to check. Its `.state/` folder must stay private.
+- **`acme-audit-evidence`**, a private S3 bucket for the records themselves.
+- **`acme-audit-log`**, a DynamoDB table that hands out positions in the log and makes sure only one copy of the service writes to it at a time ([Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb)).
+
+Save the shared settings as `aws.ts`:
+
+<!-- snippet: web-app-audit/aws.ts -->
+```ts
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { S3Client } from "@aws-sdk/client-s3";
+
+export const LOG_BUCKET = "acme-audit-log";
+export const EVIDENCE_BUCKET = "acme-audit-evidence";
+export const TABLE = "acme-audit-log";
+
+const emulated = process.env["AWS_ENDPOINT_URL"] !== undefined;
+
+export const s3 = new S3Client({ forcePathStyle: emulated });
+export const dynamo = new DynamoDBClient({});
+```
+
+Then save this as `prepare.ts`, and run `npx tsx prepare.ts`. It is safe to run more than once.
+
+<!-- snippet: web-app-audit/prepare.ts -->
+```ts
+import { CreateBucketCommand, HeadBucketCommand } from "@aws-sdk/client-s3";
+import { createTessellogTable } from "@tessellog/driver-aws";
+import { dynamo, EVIDENCE_BUCKET, LOG_BUCKET, s3, TABLE } from "./aws.js";
+
+const createBucket = async (bucket: string): Promise<void> => {
+  const exists = await s3.send(new HeadBucketCommand({ Bucket: bucket })).then(
+    () => true,
+    () => false,
+  );
+  if (!exists) {
+    await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+  }
+};
+
+await createBucket(LOG_BUCKET);
+await createBucket(EVIDENCE_BUCKET);
+await createTessellogTable({ client: dynamo, table: TABLE });
+console.log(`ready: buckets ${LOG_BUCKET} and ${EVIDENCE_BUCKET}, table ${TABLE}`);
+```
+
+## 4. The service
+
+Save this as `server.ts`. It is a small web service with two routes:
+- `POST /customers/<id>/email` changes a customer's email address, and records the change;
+- `GET /audit/<day>` exports that day's evidence for an auditor.
+
+<!-- snippet: web-app-audit/server.ts -->
+```ts
+import { readFile } from "node:fs/promises";
+import { createAppender } from "@tessellog/appender";
+import { createAuditRecorder, createObjectEvidenceStore, exportSession, type SessionRecorder } from "@tessellog/audit-trail";
+import { createLogClient } from "@tessellog/client";
+import { signerFromKey, verifierFromKey } from "@tessellog/core";
+import { createS3ObjectStore, openAwsDriver } from "@tessellog/driver-aws";
+import { serveNode } from "@tessellog/http/node";
+import { dynamo, EVIDENCE_BUCKET, LOG_BUCKET, s3, TABLE } from "./aws.js";
+
+const driver = await openAwsDriver({ s3, bucket: LOG_BUCKET, dynamo, table: TABLE });
+const appender = createAppender({ driver, signer: signerFromKey(await readFile("log.key", "utf8")), checkpointInterval: 1000 });
+const store = createObjectEvidenceStore({
+  objects: createS3ObjectStore({ client: s3, bucket: EVIDENCE_BUCKET }),
+  prefix: "sessions/",
+});
+const recorder = createAuditRecorder({ appender, store, signer: signerFromKey(await readFile("app.key", "utf8")) });
+const client = createLogClient({ fetcher: appender.reader, logVerifier: verifierFromKey(await readFile("log.pub", "utf8")) });
+
+let sessions: ReadonlyMap<string, Promise<SessionRecorder>> = new Map();
+const sessionFor = (day: string): Promise<SessionRecorder> => {
+  const existing = sessions.get(day);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const resumed = recorder.resumeSession(`day-${day}`);
+  sessions = new Map([...sessions, [day, resumed]]);
+  return resumed;
+};
+
+const json = (status: number, body: unknown): Response =>
+  new Response(`${JSON.stringify(body)}\n`, { status, headers: { "content-type": "application/json" } });
+
+const changeEmail = async (customer: string, request: Request): Promise<Response> => {
+  const staff = request.headers.get("x-staff");
+  const body: unknown = await request.json();
+  if (staff === null || typeof body !== "object" || body === null || !("email" in body) || typeof body.email !== "string") {
+    return json(400, { error: "send an x-staff header and a JSON body with an email" });
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const session = await sessionFor(today);
+  const recorded = await session.record("email_changed", { customer, email: body.email, staff });
+  await appender.awaitPublication(recorded.index);
+  return json(200, { session: `day-${today}`, sequence: recorded.sequence });
+};
+
+const exportDay = async (day: string): Promise<Response> => {
+  const evidence = await exportSession({ store, client, session: `day-${day}` });
+  return evidence.ok
+    ? new Response(evidence.value, { headers: { "content-type": "application/json" } })
+    : json(404, { error: evidence.error });
+};
+
+const handler = async (request: Request): Promise<Response> => {
+  const { pathname } = new URL(request.url);
+  const email = /^\/customers\/([A-Za-z0-9-]+)\/email$/.exec(pathname);
+  if (request.method === "POST" && email?.[1] !== undefined) {
+    return changeEmail(email[1], request);
+  }
+  const audit = /^\/audit\/(\d{4}-\d{2}-\d{2})$/.exec(pathname);
+  if (request.method === "GET" && audit?.[1] !== undefined) {
+    return exportDay(audit[1]);
+  }
+  return json(404, { error: "not found" });
+};
+
+const server = await serveNode({ handler, port: 3000, host: "127.0.0.1", onError: console.error });
+console.log(`admin service at ${server.url}`);
+
+const stop = async (): Promise<void> => {
+  await server.close();
+  await appender.shutdown();
+  await driver.close();
+};
+process.once("SIGINT", () => void stop());
+process.once("SIGTERM", () => void stop());
+```
+
+What it does:
+- **One session per day.** Each day's changes form one numbered session, `day-2026-12-23` for example, so an auditor can check that none is missing. `resumeSession` carries on from the last number stored, so a restart or a deploy doesn't break the sequence.
+- **Each change is recorded before the reply.** `record` seals the change, adds its fingerprint to the log and saves the record to the evidence bucket. `awaitPublication` then waits until the change is in a signed checkpoint, about a second, so the reply means the change is on the record. In your own service, update your database in the same handler.
+- **The member of staff is a stand-in.** `x-staff` is a header anyone could send. In a real service, take the person from your sign-in system, and protect `/audit/` so only auditors can reach it ([Who may add records](./personalities.md#who-may-add-records)).
+
+Start it with `npx tsx server.ts`, and in a second terminal make two changes:
+
+```sh
+curl -X POST -H 'x-staff: alice' --data '{"email":"new@example.com"}' http://127.0.0.1:3000/customers/c-1042/email
+curl -X POST -H 'x-staff: bob' --data '{"email":"other@example.com"}' http://127.0.0.1:3000/customers/c-2001/email
+```
+
+```text
+{"session":"day-2026-12-23","sequence":0}
+{"session":"day-2026-12-23","sequence":1}
+```
+
+## 5. Audit a day
+
+Export the day's evidence:
+
+```sh
+curl -s http://127.0.0.1:3000/audit/$(date -u +%F) > day.evidence.json
+```
+
+The auditor checks it with nothing but the evidence and the two public keys. Save this as `audit.ts`, and run `npx tsx audit.ts day.evidence.json`:
+
+<!-- snippet: web-app-audit/audit.ts -->
+```ts
+import { readFile } from "node:fs/promises";
+import { auditEvidence } from "@tessellog/audit-trail";
+import { verifierFromKey } from "@tessellog/core";
+
+const file = process.argv[2] ?? "";
+const report = await auditEvidence({
+  evidence: await readFile(file, "utf8"),
+  logVerifier: verifierFromKey(await readFile("log.pub", "utf8")),
+  actorVerifiers: [verifierFromKey(await readFile("app.pub", "utf8"))],
+});
+
+console.log(report.message);
+report.problems.slice(1).forEach((problem) => console.log(`  also: ${problem}`));
+process.exitCode = { verified: 0, failed: 1, incomplete: 2 }[report.verdict];
+```
+
+```text
+verified: 2 events of session day-2026-12-23 by acme-admin are in audit.acme.example/admin and match their records
+```
+
+Edit a record in the file, or remove one, and run it again: the audit fails and says which change was altered or which number is missing. The [agent tutorial](./agent-audit.md) shows both, in its "Try to cheat" step.
+
+> **Experimental.** The evidence carries offline proofs that follow a draft standard ([tlog-proof](https://c2sp.org/tlog-proof)), so its format may change in a minor release.
+
+## 6. Restart and carry on
+
+Stop the service with Ctrl-C, start it again, and make another change:
+
+```sh
+curl -X POST -H 'x-staff: alice' --data '{"email":"third@example.com"}' http://127.0.0.1:3000/customers/c-3003/email
+```
+
+```text
+{"session":"day-2026-12-23","sequence":2}
+```
+
+Export and audit again: `verified: 3 events of session day-2026-12-23 …`. The day's record continued unbroken across the restart.
+
+## 7. What is where
+
+- **`acme-audit-evidence`** holds the records: customer numbers, email addresses and staff names. Treat it like your database. It must never be public.
+- **`acme-audit-log`** holds the log. Its `checkpoint` and `tile/` files contain only signatures and fingerprints, and no email address appears anywhere in them. You can publish them, so that anyone can [monitor](./verifying.md#monitoring) that the log only ever grows. Its `.state/` folder is private working data and must never be public ([Choosing a storage driver](./drivers.md)).
+
+## 8. Deploy to AWS
+
+The same code runs on AWS. Only the setup around it changes:
+1. **Create the buckets and the table.** Run `prepare.ts` once with real AWS credentials, or create them with your infrastructure tool. `createTessellogTable` makes a table of the right shape, and is safe to run on every start.
+2. **Give the service its permissions.** It needs to read and write both buckets, and to use the table. The exact list of permissions is in [Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb).
+3. **Keep the keys secret.** Load `log.key` and `app.key` from AWS Secrets Manager rather than from files, and never put them in your code or image ([Keeping the signer key safe](./keys-and-signing.md#keeping-the-signer-key-safe)).
+4. **Run exactly one copy.** Only one program can write to a log at a time. A second copy is refused with `log is held by another writer` until the first stops ([One writer at a time](./drivers.md#one-writer-at-a-time)). Run the service as a single task, for example one ECS task, and let a replacement take over when it is redeployed. If one crashes, its successor can write once the first one's lease runs out, after about a minute.
+5. **Serve it over HTTPS,** behind a load balancer, with your real sign-in in front.
+6. **Optionally, publish the log.** Allow public reads of `checkpoint` and `tile/` in `acme-audit-log`, for example through CloudFront, and nothing else.
+
+Then point the [`tessellog monitor`](./cli.md#checking-a-log) command at the published log, so you hear about it if anything goes wrong ([Operating a log](./operations.md)).
+
+## 9. Forgetting
+
+Under data-protection rules, you may need to delete a customer's records. `store.forget(session)` deletes a whole session's records from the evidence bucket. The log keeps only fingerprints, which reveal nothing without the records, so the log itself never needs changing.
+
+With one session per day, forgetting removes everyone's changes for that day. If you need to forget one customer's records on their own, record each customer in a session of their own instead, such as `customer-c-1042`. Then `forget` removes exactly that customer's history, and every other session can still be audited.
+
+## Going further
+
+- **Independent witnesses.** Ask witnesses to countersign the log, so it can't show the auditor a different history from everyone else ([Witnessing](./witnessing.md)). The agent tutorial shows the setup.
+- **Signing by people.** For the strongest record, give each member of staff a key and record their changes with it. The audit then shows who signed each change, not just that the service recorded it.
+- **Cloudflare.** The same building blocks work on Cloudflare, with R2 for the buckets and D1 for the table ([Choosing a storage driver](./drivers.md#cloudflare-r2-and-d1)). `createR2ObjectStore` from `@tessellog/driver-cloudflare` gives the evidence store its storage.

@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { SessionIdSchema } from "./event.js";
+import type { StoredEvent } from "./store.js";
+
+const StoredEventSchema = z.strictObject({
+  sequence: z.int().nonnegative(),
+  index: z.string().regex(/^(?:0|[1-9][0-9]*)$/),
+  record: z.string(),
+  salt: z.string(),
+  attestation: z.string(),
+});
+
+export const encodeStoredEvent = (event: StoredEvent): string =>
+  `${JSON.stringify({ ...event, index: event.index.toString() }, null, 2)}\n`;
+
+export const decodeStoredEvent = (text: string): StoredEvent => {
+  const stored = StoredEventSchema.parse(JSON.parse(text));
+  return { ...stored, index: BigInt(stored.index) };
+};
+
+export const eventName = (sequence: number): string => `${String(sequence).padStart(10, "0")}.json`;
+
+export const checkedSession = (session: string): string => {
+  if (!SessionIdSchema.safeParse(session).success) {
+    throw new RangeError(`invalid session id ${session}`);
+  }
+  return session;
+};

@@ -62,6 +62,7 @@ const guides: DefaultTheme.SidebarItem[] = [
     items: [
       { text: "Release transparency", link: "/guides/release-transparency" },
       { text: "An audit trail for an AI agent", link: "/guides/agent-audit" },
+      { text: "An audit log for a web app on AWS", link: "/guides/web-app-audit" },
     ],
   },
   {

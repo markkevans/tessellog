@@ -23,9 +23,19 @@ const requestBody = (request: IncomingMessage): ReadableStream<Uint8Array> =>
     },
   });
 
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const headersOf = (request: IncomingMessage): Headers =>
+  new Headers(
+    Object.entries(request.headers).flatMap(([name, value]) =>
+      [value].flat().filter(isText).map((text): [string, string] => [name, text]),
+    ),
+  );
+
 const toRequest = (request: IncomingMessage, origin: string): Request =>
   new Request(new URL(`${request.url}`, origin), {
     method: `${request.method}`,
+    headers: headersOf(request),
     ...(request.method === "POST" ? { body: requestBody(request), duplex: "half" } : {}),
   });
 

@@ -70,6 +70,7 @@ To keep the log on disk or in the cloud instead of in memory, change the *driver
 - [Getting started](./docs/guides/getting-started.md): a log on disk, served over HTTP and checked from outside, in about fifteen minutes.
 - [Tutorial: release transparency](./docs/guides/release-transparency.md): a real-world setup, from keys to alerts.
 - [Tutorial: an audit trail for an AI agent](./docs/guides/agent-audit.md): private records, signed by the agent, that an auditor checks offline.
+- [Tutorial: an audit log for a web app on AWS](./docs/guides/web-app-audit.md): who changed what, kept private in S3, checked by an outside auditor.
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
 - [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
 

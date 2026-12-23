@@ -286,6 +286,9 @@ importers:
       '@tessellog/client':
         specifier: workspace:*
         version: link:../client
+      '@tessellog/driver-object-store':
+        specifier: workspace:*
+        version: link:../driver-object-store
 
   packages/cli:
     dependencies:

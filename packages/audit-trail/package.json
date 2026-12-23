@@ -48,7 +48,8 @@
   },
   "devDependencies": {
     "@tessellog/appender": "workspace:*",
-    "@tessellog/client": "workspace:*"
+    "@tessellog/client": "workspace:*",
+    "@tessellog/driver-object-store": "workspace:*"
   },
   "publishConfig": {
     "access": "public",

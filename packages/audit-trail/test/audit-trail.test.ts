@@ -64,6 +64,26 @@ describe("recording a session", () => {
     }));
 });
 
+describe("carrying on a session after a restart", () => {
+  it("numbers new events after the last one stored, so the audit sees one unbroken session", () =>
+    withTrail(async (trail) => {
+      const recorderFor = () => createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer });
+      const first = await recorderFor().startSession("s-1");
+      await first.record("prompt", { text: "before the restart" });
+      const resumed = await recorderFor().resumeSession("s-1");
+      const last = await resumed.record("prompt", { text: "after the restart" });
+      expect(last.sequence).toBe(1);
+      await published(trail, last.index);
+      expect((await audit(await exported(trail))).verdict).toBe("verified");
+    }));
+
+  it("starts a session that has no evidence yet", () =>
+    withTrail(async (trail) => {
+      const resumed = await createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer }).resumeSession("s-1");
+      expect((await resumed.record("prompt", { text: "first" })).sequence).toBe(0);
+    }));
+});
+
 describe("exporting and auditing a session", () => {
   it("verifies every event of an exported session offline", () =>
     withTrail(async (trail) => {

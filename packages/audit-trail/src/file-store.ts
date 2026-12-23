@@ -1,39 +1,18 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { z } from "zod";
-import { SessionIdSchema } from "./event.js";
-import type { EvidenceStore, StoredEvent } from "./store.js";
-
-const StoredEventSchema = z.strictObject({
-  sequence: z.int().nonnegative(),
-  index: z.string().regex(/^(?:0|[1-9][0-9]*)$/),
-  record: z.string(),
-  salt: z.string(),
-  attestation: z.string(),
-});
+import type { EvidenceStore } from "./store.js";
+import { checkedSession, decodeStoredEvent, encodeStoredEvent, eventName } from "./stored-event.js";
 
 const isNotFound = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 
-const fileName = (sequence: number): string => `${String(sequence).padStart(10, "0")}.json`;
-
 export const createFileEvidenceStore = ({ root }: { readonly root: string }): EvidenceStore => {
-  const directoryOf = (session: string): string => {
-    if (!SessionIdSchema.safeParse(session).success) {
-      throw new RangeError(`invalid session id ${session}`);
-    }
-    return join(root, session);
-  };
-  const readEvent = async (directory: string, name: string): Promise<StoredEvent> => {
-    const stored = StoredEventSchema.parse(JSON.parse(await readFile(join(directory, name), "utf8")));
-    return { ...stored, index: BigInt(stored.index) };
-  };
+  const directoryOf = (session: string): string => join(root, checkedSession(session));
   return {
     save: async (session, event) => {
       const directory = directoryOf(session);
       await mkdir(directory, { recursive: true });
-      const stored = { ...event, index: event.index.toString() };
-      await writeFile(join(directory, fileName(event.sequence)), `${JSON.stringify(stored, null, 2)}\n`, { flag: "wx" });
+      await writeFile(join(directory, eventName(event.sequence)), encodeStoredEvent(event), { flag: "wx" });
     },
     read: async (session) => {
       const directory = directoryOf(session);
@@ -46,8 +25,7 @@ export const createFileEvidenceStore = ({ root }: { readonly root: string }): Ev
       if (names === undefined) {
         return undefined;
       }
-      const events = await Promise.all(names.sort().map((name) => readEvent(directory, name)));
-      return events;
+      return Promise.all(names.sort().map(async (name) => decodeStoredEvent(await readFile(join(directory, name), "utf8"))));
     },
     forget: async (session) => {
       await rm(directoryOf(session), { recursive: true, force: true });

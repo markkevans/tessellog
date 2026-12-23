@@ -168,3 +168,36 @@ describe("serving a log handler with node:http", () => {
     }),
   );
 });
+
+describe("passing requests on to the handler", () => {
+  const echoing = async (test: (url: string) => Promise<void>): Promise<void> => {
+    const server = await serveNode({
+      handler: async (request) =>
+        new Response(
+          JSON.stringify({
+            authorization: request.headers.get("authorization"),
+            contentType: request.headers.get("content-type"),
+            body: request.method === "POST" ? await request.text() : null,
+          }),
+        ),
+      port: 0,
+      host: "127.0.0.1",
+      onError: console.error,
+    });
+    try {
+      await test(server.url);
+    } finally {
+      await server.close();
+    }
+  };
+
+  it("passes on the request's headers, so a wrapper can check who is asking", () =>
+    echoing(async (url) => {
+      const response = await fetch(new URL("add", url), {
+        method: "POST",
+        headers: { authorization: "Bearer s3cret", "content-type": "text/plain" },
+        body: "an entry",
+      });
+      expect(await response.json()).toEqual({ authorization: "Bearer s3cret", contentType: "text/plain", body: "an entry" });
+    }));
+});

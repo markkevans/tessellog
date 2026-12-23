@@ -15,6 +15,7 @@ export type SessionRecorder = {
 
 export type AuditRecorder = {
   readonly startSession: (session: string) => Promise<SessionRecorder>;
+  readonly resumeSession: (session: string) => Promise<SessionRecorder>;
 };
 
 export const createAuditRecorder = ({
@@ -27,12 +28,9 @@ export const createAuditRecorder = ({
   readonly store: EvidenceStore;
   readonly signer: NoteSigner;
   readonly clock?: () => Date;
-}): AuditRecorder => ({
-  startSession: async (session) => {
-    if ((await store.read(session)) !== undefined) {
-      throw new RangeError(`session ${session} already has evidence`);
-    }
-    let next = 0;
+}): AuditRecorder => {
+  const sessionFrom = (session: string, first: number): SessionRecorder => {
+    let next = first;
     return {
       record: async (kind, content) => {
         const sequence = next;
@@ -44,5 +42,17 @@ export const createAuditRecorder = ({
         return { sequence, index };
       },
     };
-  },
-});
+  };
+  return {
+    startSession: async (session) => {
+      if ((await store.read(session)) !== undefined) {
+        throw new RangeError(`session ${session} already has evidence`);
+      }
+      return sessionFrom(session, 0);
+    },
+    resumeSession: async (session) => {
+      const stored = (await store.read(session)) ?? [];
+      return sessionFrom(session, Math.max(-1, ...stored.map(({ sequence }) => sequence)) + 1);
+    },
+  };
+};

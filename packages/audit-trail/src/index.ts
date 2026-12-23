@@ -10,4 +10,5 @@ export {
   type SessionRecorder,
 } from "./recorder.js";
 export { commitmentTo, DOMAIN, openSealedEvent, sealEvent, type OpenedEvent, type SealedEvent } from "./seal.js";
+export { createObjectEvidenceStore, type EvidenceObjects } from "./object-store.js";
 export { createMemoryEvidenceStore, type EvidenceStore, type StoredEvent } from "./store.js";
