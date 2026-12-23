@@ -2,12 +2,14 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-posix/)
 
-Stores a tessellog log in a directory, at its tlog-tiles paths:
-- Writes are atomic: write, `fsync`, then rename.
-- It is restart-safe.
-- A lock file enforces a single writer.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
 
-It also provides persistent antispam and witness stores.
+Stores a tessellog log in an **ordinary folder on disk** (on Linux, macOS and other Unix-like systems, which is what POSIX means). The public files sit at the paths the standard expects, so any web server can serve the folder.
+- Files are written in full or not at all, so a crash never leaves a half-written file.
+- After a restart it carries on where it left off, without losing records.
+- A lock file stops two programs writing to the same log at once.
+
+It also provides disk-backed stores for antispam (remembering records already logged) and for a witness.
 
 ```sh
 npm install @tessellog/driver-posix @tessellog/appender

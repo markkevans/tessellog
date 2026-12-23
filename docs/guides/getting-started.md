@@ -12,7 +12,7 @@ It takes about fifteen minutes. If you'd like to understand the ideas first, rea
 ## What you need
 
 - **Node.js 24 or later.**
-- For steps 4 and 5, **Git** and **pnpm** (run `corepack enable` once to get pnpm).
+- For steps 4 and 5, **Git** and **pnpm** (run `corepack enable` once to get pnpm, using the `corepack` tool that comes with Node).
 
 ## Set up a project
 
@@ -69,7 +69,7 @@ await appender.shutdown();
 ```
 
 It prints `entry 0 is in the log`. Here is what happened:
-- **A key.** `generateNoteKey` makes a key pair. The log signs with the private half. Anyone checking the log uses the public half, called the **verifier key**.
+- **A key.** `generateNoteKey` makes a *key pair*: two matching keys, one to sign with and one to check signatures. The log signs with the private half. Anyone checking the log uses the public half, called the **verifier key**.
 - **An appender.** The **appender** is the part that adds records (called **entries**) to the log. The **driver** decides where the log is stored: here, in memory.
 - **Adding an entry.** `add` gives the entry its permanent position, its **index**. `awaitPublication` waits until the log has published a signed summary that includes it. That summary is called a **checkpoint**.
 - **Checking it.** A **client** reads the checkpoint, checks the log's signature, and asks for an **inclusion proof**: a few hashes that show the entry really is in the log. If anything had been altered, the proof would fail.
@@ -101,7 +101,7 @@ The key's name, `example.com/my-log`, becomes the log's **origin**: the name at 
 
 ## 3. A log on disk
 
-The **POSIX driver** keeps the log in an ordinary folder, as the same files a reader downloads. Save this as `disk-log.ts` and run `npx tsx disk-log.ts`:
+A *driver* decides where a log is stored. The **POSIX driver** keeps the log in an ordinary folder on your disk, as the same files a reader downloads. Save this as `disk-log.ts` and run `npx tsx disk-log.ts`:
 
 <!-- snippet: quickstart/posix-log.ts -->
 ```ts
@@ -156,7 +156,7 @@ curl http://127.0.0.1:2024/checkpoint
 
 - `POST /add` adds an entry. It answers with the entry's index once the entry is published, which takes about a second with this server's settings.
 - `GET /checkpoint` returns the latest checkpoint: the log's name, its size and a hash that covers every entry, then the log's signature.
-- Everything else the server sends is a plain file that never changes once written. That is why logs can be served from any web host or CDN ([part 5](./tiles.md)).
+- Everything else the server sends is a plain file that never changes once written. That is why logs can be served from any web host or content delivery network (CDN) ([part 5](./tiles.md)).
 
 Your three entries from step 3 are there too: the checkpoint shows a size of 4 or more.
 

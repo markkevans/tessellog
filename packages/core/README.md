@@ -2,14 +2,16 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/core/)
 
-The pure building blocks of tessellog's transparency logs:
-- RFC 6962 Merkle hashing;
-- the C2SP tlog-tiles layout;
-- signed notes and checkpoints;
-- inclusion and consistency proofs;
-- keys, cosignatures and witness policies.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
 
-It does no I/O, so it runs in Node, Deno, Bun, Cloudflare Workers and browsers.
+The shared building blocks the other tessellog packages use:
+- hashing records into a Merkle tree, the structure that lets a log prove things ([RFC 6962](https://www.rfc-editor.org/rfc/rfc6962));
+- the file layout readers download ([C2SP tlog-tiles](https://c2sp.org/tlog-tiles));
+- signed notes and checkpoints, the log's signed summaries;
+- inclusion and consistency proofs;
+- keys, witness countersignatures (*cosignatures*) and witness policies.
+
+It never reads files or uses the network itself, so it runs anywhere: Node, Deno, Bun, Cloudflare Workers and browsers. Functions that check outside data return a [`Result`](https://markkevans.github.io/tessellog/guides/concepts#conventions-in-the-api) instead of throwing.
 
 ```sh
 npm install @tessellog/core

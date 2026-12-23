@@ -2,11 +2,13 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/witness/)
 
-A C2SP [tlog-witness](https://c2sp.org/tlog-witness). It:
-- checks that each new checkpoint is consistent with the last one it saw;
-- cosigns with ML-DSA-44 (post-quantum, recommended for new witnesses) or Ed25519 `cosignature/v1`, whichever key it is given.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
 
-It also provides the client logs use to submit checkpoints to witnesses.
+Runs a **witness**: an independent service that countersigns a log's checkpoints, but only after checking that the log has only grown since the last checkpoint it saw. Clients that require witnesses' signatures know the log can't show different people different histories. [Witnesses and split views](https://markkevans.github.io/tessellog/guides/witnesses-and-split-views) explains why.
+- It countersigns with ML-DSA-44 (designed to resist future quantum computers, and recommended for new witnesses) or Ed25519 `cosignature/v1`, whichever key it is given.
+- It follows the [C2SP tlog-witness](https://c2sp.org/tlog-witness) standard, so any compatible log can use it.
+
+It also provides the client a log uses to ask witnesses for their signatures. [Witnessing](https://markkevans.github.io/tessellog/guides/witnessing) explains both.
 
 ```sh
 npm install @tessellog/witness @tessellog/core

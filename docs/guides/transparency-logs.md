@@ -27,7 +27,7 @@ For that to work, the log must make three promises that anyone can check, withou
 | **Append-only** | Today's log contains yesterday's log, unchanged, plus new entries at the end. | A *consistency proof* ([part 2](./merkle-trees-and-proofs.md)) |
 | **One history** | Everyone sees the same log, not a different version each. | *Witnesses* cosign each checkpoint ([part 4](./witnesses-and-split-views.md)) |
 
-The log's state at any moment is summarised by a small signed **checkpoint** ([part 3](./checkpoints-and-keys.md)): its size and a single hash that commits to every entry. The proofs are checked against checkpoints.
+The log's state at any moment is summarised by a small signed **checkpoint** ([part 3](./checkpoints-and-keys.md)): its size and a single *hash* that depends on every entry. A hash is a short fingerprint of some data: change the data at all and the fingerprint changes ([part 2](./merkle-trees-and-proofs.md) explains more). The proofs are checked against checkpoints.
 
 ## Who is involved
 

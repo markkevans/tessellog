@@ -34,18 +34,24 @@ Sequencing is fast, because it is one small write per batch. But a sequenced ent
 
 ## 2. Integration: the entry joins the tree
 
-In the background, the appender takes sequenced batches in order and **integrates** them: it hashes the entries into the Merkle tree, writes the new and changed tiles and entry bundles, and moves the stored tree state forward to the new size and root. The tree state only ever moves forward, and only from the size it was at (a compare-and-swap), so two writers can never integrate conflicting batches.
+In the background, the appender takes sequenced batches in order and **integrates** them: it hashes the entries into the Merkle tree, writes the new and changed tiles and entry bundles, and moves the stored tree state forward to the new size and root. The tree state only ever moves forward, and only from the size it was at (a [compare-and-swap](./glossary.md)), so two writers can never integrate conflicting batches.
 
 ## 3. Publication: the entry becomes provable
 
 Every checkpoint interval (10 seconds by default, `checkpointInterval`), if the tree has grown, the appender:
 1. signs a checkpoint for the integrated tree;
-2. if a witness policy is set, submits it to the witnesses the quorum needs, with consistency proofs, and waits for their cosignatures;
-3. writes the checkpoint file, once the quorum is met.
+2. if a [witness policy](./witnesses-and-split-views.md#policies-and-quorums) is set, sends it to every witness the quorum refers to, all at once, each with a consistency proof, and waits for their countersignatures (*cosignatures*) or a timeout;
+3. writes the checkpoint file, once enough witnesses have countersigned (the *quorum*).
 
 An unchanged checkpoint is re-signed every `checkpointRepublishInterval` (10 minutes), so readers can see the log is alive.
 
 Only now can clients prove the entry, because only now is it in a checkpoint they can check against. `appender.awaitPublication(index)` resolves at this point. A personality that hands back a proof, or a [tlog proof](./verifying.md#offline-proofs-experimental) (experimental), waits for it. `@tessellog/http`'s `POST /add` waits for it too, so its response means the entry is published.
+
+## Why three stages?
+
+Giving an entry its position is quick: one small, safe write for a whole batch. Building the tree is slower: hashing, then writing tiles and bundles. Signing and getting witnesses to countersign is slower still, and only worth doing every few seconds.
+
+Keeping the stages apart lets each run at its own pace. `add` can answer in milliseconds with a position that will never change. The tree is built from many entries at once, which costs far less than once per entry. And an application that needs a proof straight away can still wait for one with `awaitPublication`.
 
 ## When the log is busy: pushback
 
@@ -57,7 +63,7 @@ Without antispam, adding the same entry twice gives it two indices. With antispa
 
 ## The limits on an entry
 
-An entry is opaque bytes, up to 65,535 bytes long in the standard tlog-tiles format (static CT logs allow up to 256 KiB). The log never interprets it. What an entry means, who may add one, and how it is validated are decided by your application, the **personality** built on the log ([Writing a personality](./personalities.md)).
+An entry is just bytes, which the log never looks inside, up to 65,535 bytes long in the standard tlog-tiles format (static CT logs allow up to 256 KiB). What an entry means, who may add one, and how it is validated are decided by your application, the **personality** built on the log ([Writing a personality](./personalities.md)).
 
 ## Shutting down and crashing
 

@@ -4,11 +4,19 @@
 
 A transparency log can hold billions of entries, yet anyone can check that one entry is in it, or that it only grew, by downloading a few hundred bytes. That is the work of a **Merkle tree**, a tree of hashes defined by [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962#section-2.1).
 
+## Hashes
+
+A **hash** is a short, fixed-size fingerprint of some data. tessellog uses SHA-256, which turns any amount of data into 32 bytes. Two things make it useful:
+- change even one bit of the data, and the hash changes completely;
+- nobody can find two different pieces of data with the same hash, or work backwards from a hash to the data.
+
+So if you know an entry's hash, you can tell whether an entry someone shows you is the same one. Below, `SHA-256(…)` means "the hash of", and `‖` means "joined together, one after the other".
+
 ## Building the tree
 
 Every entry is hashed into a **leaf hash**, and pairs of hashes are hashed together, level by level, up to a single **root hash**:
 - a leaf hash is `SHA-256(0x00 ‖ entry)`;
-- an interior node is `SHA-256(0x01 ‖ left ‖ right)`.
+- each hash above the leaves (an *interior node*) is `SHA-256(0x01 ‖ left ‖ right)`, the hash of the two hashes below it.
 
 The different first bytes (`0x00` and `0x01`) stop an attacker passing off an interior node as an entry. When the number of entries is not a power of two, the tree splits at the largest power of two smaller than the size, so a tree of 5 is a full tree of 4 plus one more entry. The empty tree's root is the SHA-256 of nothing: `e3b0c442…b855`.
 

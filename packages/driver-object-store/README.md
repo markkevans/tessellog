@@ -2,12 +2,14 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-object-store/)
 
-Builds a full tessellog `LogDriver` from three parts:
-- an `ObjectStore` (get, put, delete, deleteMany);
-- a `Coordinator` (atomic sequencing and compare-and-swap tree state);
-- optionally, a `Lease` for a single writer.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
 
-The AWS and Cloudflare drivers are built this way, and so can drivers for other clouds and databases be.
+Builds a tessellog storage driver (a `LogDriver`) for storage tessellog doesn't support yet, from three parts:
+- an `ObjectStore`: file storage that keeps data by name, such as S3 or R2 (get, put, delete, deleteMany);
+- a `Coordinator`: a small database that hands out positions with no gaps or overlaps, and updates the tree's size only if nobody else changed it first;
+- optionally, a `Lease`: a time-limited claim that only one program may write to the log.
+
+The AWS and Cloudflare drivers are built this way, and drivers for other clouds and databases can be too. Test yours with [`@tessellog/driver-conformance`](https://www.npmjs.com/package/@tessellog/driver-conformance).
 
 ```sh
 npm install @tessellog/driver-object-store @tessellog/appender

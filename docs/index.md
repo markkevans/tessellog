@@ -3,41 +3,52 @@ layout: home
 
 hero:
   name: tessellog
-  text: Transparency logs in TypeScript
-  tagline: Tamper-evident, append-only logs that anyone can verify from static files.
+  text: Records anyone can check
+  tagline: A TypeScript library for transparency logs. Publish records that can't be changed or quietly removed, and that anyone can verify for themselves.
   image:
     light: /logo.svg
     dark: /logo-dark.svg
     alt: A Merkle tree whose leaves are tiles
   actions:
     - theme: brand
+      text: What is this?
+      link: /guides/concepts
+    - theme: alt
       text: Get started
       link: /guides/getting-started
     - theme: alt
       text: How it works
       link: /guides/transparency-logs
     - theme: alt
-      text: Tutorial
-      link: /guides/release-transparency
-    - theme: alt
       text: GitHub
       link: https://github.com/markkevans/tessellog
 
 features:
-  - title: Entries can't be changed
-    details: Every entry has an index in a Merkle tree. Anyone can check an inclusion proof against a signed checkpoint.
+  - title: Records can't be changed
+    details: Each record gets a permanent place in the log. Anyone can check that a record is there and unaltered, using a small proof.
+    link: /guides/merkle-trees-and-proofs
   - title: History can't be rewritten
-    details: Consistency proofs show each checkpoint extends the last. Witnesses cosign, so everyone sees the same log.
-  - title: Reads are static files
-    details: The C2SP tlog-tiles layout serves from S3, R2, a CDN or nginx. The writer never handles a read.
-  - title: Runs where your code runs
-    details: Node, Deno, Bun, Cloudflare Workers and browsers. Drivers for local disk, AWS (S3 + DynamoDB) and Cloudflare (R2 + D1).
-  - title: Interoperable
-    details: Logs, witnesses and static CT follow the C2SP specs, and CI checks them against another implementation in both directions.
+    details: The log can only grow. Anyone who checked it before can tell if earlier records were changed or removed.
+    link: /guides/merkle-trees-and-proofs
+  - title: Everyone sees the same log
+    details: Independent services called witnesses countersign the log's state, so it can't show different people different histories.
+    link: /guides/witnesses-and-split-views
+  - title: Cheap to serve, anywhere
+    details: Readers download plain files, so a log can be served from a folder, AWS, Cloudflare or any content delivery network (CDN).
+    link: /guides/tiles
+  - title: Built for real uses
+    details: Software releases, audit trails, AI agent records and Certificate Transparency (public logs of website certificates), with worked examples.
+    link: /guides/release-transparency
+  - title: Checked against the standard
+    details: Follows published open standards (from C2SP), and is tested against Tessera, the Go library it is ported from, in both directions.
     link: /guides/tessera
-  - title: Docs that can't rot
-    details: Every TypeScript example on this site is a type-checked file, and CI fails if an example drifts from it.
 ---
+
+## Why a transparency log?
+
+A digital signature proves who signed something. It doesn't show what else they signed. If a signing key is stolen, or a build server is compromised, the attacker's software is signed just as validly as the real thing, and nobody can tell.
+
+A transparency log fixes that by making everything public. Every record goes into a log that can only grow. People who rely on a record refuse it unless it is in the log, and anyone can watch the log. So nothing can be published in secret, and nothing can be quietly changed later. [Read more](/guides/transparency-logs).
 
 ## Thirty seconds
 
@@ -81,4 +92,4 @@ console.log(`entry ${index} is in the log`);
 await appender.shutdown();
 ```
 
-Swap the memory driver for disk or the cloud, add [`@tessellog/http`](/guides/personalities) to serve it over HTTP, and you have a production log. Next: [Getting started](/guides/getting-started).
+This keeps a log in memory, adds a record, and proves the record is there. [Getting started](/guides/getting-started) goes on to keep a log on disk, serve it over HTTP and check it from outside. Running a log for real also needs a safe place for its key, independent [witnesses](/guides/witnessing) and someone watching it: see [Operating a log](/guides/operations).

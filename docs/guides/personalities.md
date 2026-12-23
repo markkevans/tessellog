@@ -2,9 +2,19 @@
 
 A **personality** is your application around the log. It decides what an entry is, who may add one, and how clients talk to it. tessellog takes care of everything below that.
 
+## Designing your log
+
+Before writing code, it helps to answer four questions. They come from the *claimant model*, a way of designing transparent systems described on [transparency.dev](https://transparency.dev/how-to-design-a-verifiable-system/):
+- **What is being claimed?** Each entry is a statement, such as "version 1.2 of this project is the file with this hash".
+- **Who makes the claim?** Usually whoever signs the entry: here, the project's release process.
+- **Who relies on it?** The people or programs that act on the claim: here, installers that install the release.
+- **Who can check it?** Someone who can tell whether a claim is false: here, the project's maintainers, who know which releases they made.
+
+The answers decide what goes in an entry (enough for the checker to judge it), who may add entries, what a client refuses, and who must run a monitor. If nobody can check a claim, logging it proves only that it was made.
+
 ## The ready-made HTTP API
 
-`@tessellog/http` provides a fetch-style handler, `(request: Request) => Promise<Response>`, that works anywhere the Fetch API does: Node, Deno, Bun, Cloudflare Workers and service workers. `@tessellog/http/node` serves it with `node:http`:
+`@tessellog/http` provides a *fetch-style handler*: a function that takes a web request and returns a response, `(request: Request) => Promise<Response>`. That is the standard way to write a web server in Node, Deno, Bun and Cloudflare Workers. `@tessellog/http/node` serves it with `node:http`:
 
 <!-- snippet: personality/http-handler.ts -->
 ```ts
@@ -46,6 +56,42 @@ export const serveLog = async (signer: NoteSigner) => {
 
 Unexpected failures become `500 internal error`, and the error goes to `onError` rather than to the client.
 
+## Who may add records
+
+Out of the box, `createLogHandler` lets **anyone** add a record with `POST /add`. That is right for a few public logs, but most logs should only accept records from people or systems they trust. Reading the log should stay open to everyone: being publicly checkable is the point.
+
+The simplest protection is a shared secret token. This wrapper refuses `POST /add` without the right token, and passes every other request, the reads, straight through:
+
+<!-- snippet: personality/require-token.ts -->
+```ts
+import { timingSafeEqual } from "node:crypto";
+import type { LogHandler } from "@tessellog/http";
+
+const sameToken = (given: string, expected: string): boolean => {
+  const a = new TextEncoder().encode(given);
+  const b = new TextEncoder().encode(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+
+export const requireToken =
+  (handler: LogHandler, token: string): LogHandler =>
+  async (request) => {
+    const adding = new URL(request.url).pathname === "/add";
+    const given = request.headers.get("authorization") ?? "";
+    if (adding && !sameToken(given, `Bearer ${token}`)) {
+      return new Response("unauthorised\n", { status: 401, headers: { "www-authenticate": "Bearer" } });
+    }
+    return handler(request);
+  };
+```
+
+Use it as `requireToken(createLogHandler({ appender }), process.env["LOG_TOKEN"] ?? "")`, and have submitters send `Authorization: Bearer <token>`. The token is compared in constant time, so its value can't be worked out from how long a refusal takes. For anything beyond one shared token, such as per-user keys, signed requests or OAuth, check the request in the same place, before calling the handler.
+
+Some protections belong outside your code, in a front server such as nginx, a load balancer, or your cloud platform:
+- **HTTPS.** `serveNode` speaks plain HTTP. Put it behind something that handles HTTPS for it.
+- **Rate limits.** Stop one client from flooding the log. [Antispam](./antispam.md) is not rate limiting: it only spots exact duplicates.
+- **Request timeouts.** `POST /add` can take up to `publicationTimeout` (30 seconds by default) to answer, so allow at least that long.
+
 ## Your own API
 
 Most personalities validate entries and choose their own responses. Call the appender directly:
@@ -76,9 +122,9 @@ export const addRelease = async (appender: Appender, manifest: unknown): Promise
 
 Things to decide:
 - **What exactly is logged.** Log a canonical encoding (the exact bytes you want people to verify), not a structure whose serialisation might change.
-- **Whether to wait for publication.** `add` resolves when the index is durable, in milliseconds. `awaitPublication` waits for the next checkpoint, up to `checkpointInterval`. Wait when the caller needs a proof straight away, and return just the index when it doesn't.
-- **Pushback.** Once `pushback.maxOutstanding` entries (4,096 by default) have been accepted but not yet integrated, `add` throws `PushbackError`. With a persistent antispam store, `PushbackAntispamError` (a subclass) means the deduplication index has fallen more than `antispam.pushbackThreshold` entries (2,048) behind the tree. Both mean "slow down": answer 503 rather than retrying in a loop.
-- **Errors.** `EntryTooLargeError` is thrown for entries over the layout's limit. A layout's own validation (static CT, for example) throws a plain `Error` with the reason.
+- **Whether to wait for publication.** `add` returns once the record's position is safely stored, in milliseconds. `awaitPublication` waits for the next checkpoint, up to `checkpointInterval`. Wait when the caller needs a proof straight away, and return just the index when it doesn't.
+- **Pushback.** When too many entries are waiting to be added to the tree, `add` throws `PushbackError` ([what pushback is](./life-of-an-entry.md#when-the-log-is-busy-pushback); the limits are in the [tuning table](./operations.md#tuning)). With a persistent antispam store, `PushbackAntispamError` (a subclass) means the duplicate checker has fallen too far behind. Both mean "slow down": answer 503 rather than retrying in a loop.
+- **Errors.** `EntryTooLargeError` is thrown for entries over the size limit (65,535 bytes, or 256 KiB for Certificate Transparency). A layout's own validation (static CT, for example) throws a plain `Error` with the reason.
 
 ## Serving reads at scale
 

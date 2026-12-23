@@ -6,7 +6,7 @@
 
 Proofs and signatures stop a log from changing its history in front of you. They don't stop it from keeping **two histories** and showing each to different people.
 
-Suppose a malicious log wants one victim to install a backdoored release, without the maintainer noticing:
+Suppose a malicious log wants one victim to install a release with hidden malicious code (a *backdoor*), without the maintainer noticing:
 
 ```mermaid
 flowchart TB
@@ -38,7 +38,7 @@ Clients then require cosignatures from witnesses they trust. To show the victim 
 
 ## Policies and quorums
 
-Which witnesses, and how many, is set by a **witness policy** ([C2SP tlog-policy](https://c2sp.org/tlog-policy)):
+Which witnesses there are, and which combination of them must countersign (the **quorum**), is set by a **witness policy** ([C2SP tlog-policy](https://c2sp.org/tlog-policy)):
 
 ```text
 witness W1 witness1.example.com+8c42feec+BIE5dw6o… https://witness1.example.com/
@@ -48,14 +48,14 @@ group two-of-three 2 W1 W2 W3
 quorum two-of-three
 ```
 
-- **The log** uses the policy to know whom to ask. It submits each new checkpoint to the witnesses the quorum needs, and by default publishes it only once the quorum is met.
+- **The log** uses the policy to know whom to ask. It sends each new checkpoint, all at once, to every witness the quorum refers to, waits for their answers (or a timeout), and by default publishes it only once the quorum is met.
 - **Clients** use the same policy, without URLs, to decide whether a checkpoint is witnessed enough to trust.
 
 Groups can be `any`, `all`, or *N* of their members, and can contain other groups, so a policy can express "two of these three, and one of those two".
 
 ## What witnesses guarantee, and what they don't
 
-- **They guarantee** that, unless the quorum colludes, everyone who requires that quorum sees the same history.
+- **They guarantee** that, unless the witnesses in the quorum all conspire together, everyone who requires that quorum sees the same history.
 - **They don't check entries.** A witness checks consistency, not content. It cosigns a log full of backdoors happily. Finding those is the monitors' job ([part 7](./trust-model.md)).
 - **They don't make the log available.** A witness stores only the latest checkpoint per log, not the entries.
 

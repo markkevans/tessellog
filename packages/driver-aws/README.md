@@ -2,9 +2,13 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-aws/)
 
-A tessellog driver for AWS:
-- S3 holds tiles, bundles and the checkpoint.
-- DynamoDB holds sequencing, tree state, the single-writer lease and antispam.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+
+Stores a tessellog log on **AWS**:
+- **S3** (Amazon's file storage) holds the public files: the checkpoint, tiles and entry bundles. Readers can download them straight from S3 or a CDN in front of it.
+- **DynamoDB** (Amazon's database) holds the log's private state: which positions have been handed out, the tree's current size, the *lease* that lets only one writer work at a time, and the duplicate index for antispam.
+
+[Choosing a storage driver](https://markkevans.github.io/tessellog/guides/drivers) compares it with the others.
 
 ```sh
 npm install @tessellog/driver-aws @tessellog/appender @aws-sdk/client-s3 @aws-sdk/client-dynamodb

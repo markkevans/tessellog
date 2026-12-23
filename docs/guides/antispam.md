@@ -1,6 +1,6 @@
 # Antispam and deduplication
 
-Without antispam, adding the same entry twice gives it two indices. That is often fine. But for logs that anyone can write to, or whose clients retry, duplicates waste space and can be used to bloat the log. Antispam makes a repeated entry return the index it already has.
+Without antispam, adding the same entry twice gives it two positions (*indices*). That is often fine. But for logs that anyone can write to, or whose clients retry, duplicates waste space and can be used to bloat the log. Antispam makes a repeated entry return the index it already has.
 
 ## Turning it on
 

@@ -1,68 +1,92 @@
-# Concepts
+# Overview
 
-This page is a quick overview. For a step-by-step explanation of how transparency logs work, why each part is there and what it protects against, read [Understanding transparency logs](./transparency-logs.md).
+**tessellog** is a TypeScript library for running a **transparency log**: a public list of records that can only be added to, never changed or removed, and that anyone can check for themselves.
 
-## What a transparency log gives you
+You use it when people need to trust what you published without having to trust you. For example:
+- a software project publishing its releases, so users can check a download is genuine and the maintainer can spot a release they didn't make;
+- an organisation keeping an audit trail that can't be quietly edited later;
+- an AI system recording what it did, so an auditor can check the record afterwards;
+- a certificate authority (an organisation that issues the certificates websites use for HTTPS) publishing every certificate it issues.
 
-A transparency log is an append-only list of entries, such as software releases, certificates, key bindings or audit events. It is organised as a Merkle tree, so the operator can **prove** two things to anyone:
+New to transparency logs? Read [Understanding transparency logs](./transparency-logs.md) first. It explains the ideas in seven short parts, assuming no prior knowledge. Terms in **bold** below are explained there and in the [glossary](./glossary.md).
 
-- **Inclusion:** an entry is in the log at a given index.
-- **Consistency:** today's log contains yesterday's log unchanged, with only new entries added at the end.
+## What a log promises
 
-Proofs are checked against a **checkpoint**, a small signed note that commits to the tree's size and root hash. A client that remembers a checkpoint can detect a log that rewrites history. A client that compares checkpoints with others, directly or through **witnesses**, can detect a log that shows different histories to different people.
+A transparency log lets anyone check three things, without trusting the people who run it:
+- **This record is in the log**, at a fixed position. It is checked with an [inclusion proof](./merkle-trees-and-proofs.md).
+- **Nothing was changed or removed**: the log only ever grew. This is checked with a [consistency proof](./merkle-trees-and-proofs.md).
+- **Everyone sees the same log**, not a different version each. This is checked by independent [witnesses](./witnesses-and-split-views.md).
 
-## Tiles: logs as static files
+The log publishes a small signed summary of its current state, a [**checkpoint**](./checkpoints-and-keys.md), and every check is made against one.
 
-tessellog follows [C2SP tlog-tiles](https://c2sp.org/tlog-tiles), the layout shared by tile-based logs such as Sigsum and the Go module checksum database. The whole log is a set of static files:
+## The pieces
 
+```mermaid
+flowchart LR
+  App["Your application<br/>(the personality)"] -->|adds records| Appender["Appender"]
+  Appender -->|stores| Driver["Driver<br/>(disk, AWS, Cloudflare)"]
+  Witness["Witnesses"] -->|countersign| Appender
+  Driver -->|public files| Readers["Clients and monitors<br/>(check the log)"]
 ```
-checkpoint                 the latest signed checkpoint
-tile/0/000                 hashes of entries 0–255 (a full tile is never rewritten)
-tile/0/001.p/17            a partial tile: hashes of entries 256–272
-tile/1/000                 hashes of the level-0 tiles
-tile/entries/000           the entries themselves, in bundles of 256
-```
 
-Because full tiles never change, they can sit in object storage behind a CDN with long cache lifetimes. Clients fetch only the tiles they need to verify a proof. Serving reads costs about as much as serving a static website, and the log's writer never handles a read.
+- **Your application** decides what a record is and who may add one. tessellog calls it the **personality** ([Writing a personality](./personalities.md)).
+- **The appender** adds records, builds the log's structure and publishes checkpoints ([part 6](./life-of-an-entry.md)).
+- **A driver** decides where the log is stored: a folder on disk, AWS, Cloudflare, or your own storage ([Choosing a storage driver](./drivers.md)).
+- **Witnesses** are independent services that countersign each checkpoint, so the log can't show different people different histories ([Witnessing](./witnessing.md)).
+- **Clients** check records before trusting them, and **monitors** watch everything the log publishes ([Verifying and monitoring](./verifying.md)).
 
-## The life of an entry
+Anything that reads the log only reads plain files, so a log can be served from any web host, cloud storage or content delivery network (CDN) ([part 5](./tiles.md)).
 
-An entry passes through three stages:
+## Which packages you need
 
-1. **Sequencing.** `appender.add(entry)` batches the entry with others (by default up to 256 entries, or for 250ms). It then asks the storage driver to assign the batch durable, contiguous indices. The promise resolves with `{ index, isDup }` once the index is durable. From then on the entry will be in the log even if the process crashes.
-2. **Integration.** In the background, sequenced entries are hashed into the Merkle tree. New and changed tiles and entry bundles are written to storage, and the tree state moves forward with a compare-and-swap.
-3. **Publication.** Every `checkpointInterval` (10 seconds by default) the appender signs a checkpoint for the integrated tree and writes it. If you configure witnesses, it publishes only after enough of them have cosigned. Unchanged checkpoints are re-signed every `checkpointRepublishInterval` (10 minutes), so readers can see the log is alive.
-
-Sequencing is fast and promises an index. Publication is what makes the entry provable to others. A personality that must hand back a proof waits for `appender.awaitPublication(index)`.
-
-## Personalities and the library
-
-tessellog is a library, not a server. Your application is the **personality**. It decides:
-- what an entry is;
-- who may add one;
-- how entries are validated;
-- what API clients use.
-
-tessellog does the rest: sequencing, integration, publication, storage, garbage collection, antispam and witnessing. [`@tessellog/http`](../../packages/http) gives you a ready-made handler for the common case: POST entries, then serve tiles.
-
-## Packages
-
-| Package | Role |
+| To… | Install |
 |---|---|
-| `@tessellog/core` | Merkle hashing, tile layout, signed notes, checkpoints, proofs, policies. Pure and portable: Node, Deno, Bun, Workers and browsers. |
-| `@tessellog/appender` | The write path: batching, sequencing, integration, publication, pushback, antispam, witnessing, migration, garbage collection. |
-| `@tessellog/client` | The read path: verifies checkpoints, inclusion, consistency and streamed entries. Browser-safe. `@tessellog/client/node` adds reading from disk. |
-| `@tessellog/http` | A fetch-style handler for adding entries and serving tiles. `@tessellog/http/node` serves it with `node:http`. |
-| `@tessellog/driver-posix` | Stores a log in a directory. It also provides persistent antispam and witness stores. |
-| `@tessellog/driver-aws` | S3 for tiles and bundles, and DynamoDB for sequencing, tree state, the writer lease and antispam. |
-| `@tessellog/driver-cloudflare` | R2 for tiles and bundles, and D1 for sequencing, tree state, the writer lease and antispam. |
-| `@tessellog/driver-object-store` | Builds a driver from any object store plus a coordinator. The base for new cloud drivers. |
-| `@tessellog/driver-conformance` | The Vitest suites every driver and store must pass. |
-| `@tessellog/witness` | A C2SP tlog-witness, and a client for submitting checkpoints to witnesses. |
-| `@tessellog/static-ct` | The static-ct-api data layer, for Certificate Transparency logs. |
+| run a log | `@tessellog/appender`, `@tessellog/core` and a driver: `@tessellog/driver-posix` (a folder), `@tessellog/driver-aws` or `@tessellog/driver-cloudflare` |
+| let others add records over HTTP | `@tessellog/http` |
+| check a log, or someone else's | `@tessellog/client` |
+| run a witness, or have your log witnessed | `@tessellog/witness` |
+| run a Certificate Transparency log | `@tessellog/static-ct` |
+| store a log somewhere else | `@tessellog/driver-object-store`, and test your driver with `@tessellog/driver-conformance` |
 
-## Conventions
+`@tessellog/core` holds the shared building blocks (hashing, proofs, keys, checkpoints). It and the client also run in browsers, Deno, Bun and Cloudflare Workers. The [API reference](https://markkevans.github.io/tessellog/api/) lists every function.
 
-Indices and sizes are `bigint`, because the specs make them uint64. Untrusted input comes back as `Result<T>` (`{ ok: true, value }` or `{ ok: false, error }`), never as an exception.
+## Status
 
-Moving from Tessera? [Tessera and Go](./tessera.md) maps its API to tessellog's.
+tessellog is at version 0.x: usable, but its API may still change. While the version is below 1.0, a minor release (0.5 to 0.6, say) may contain breaking changes. Each one is listed in the packages' changelogs. All eleven packages share one version, so upgrade them together.
+
+What gives some assurance:
+- every line of the code is covered by tests, and *mutation testing* (deliberately breaking the code to check that a test notices) shows the tests catch mistakes;
+- on every change, automated checks confirm that its logs, proofs and witnesses work with [Tessera](./tessera.md), the Go library it is ported from, and other Go tools, in both directions;
+- the formats follow the published [C2SP specifications](https://c2sp.org).
+
+What to be aware of:
+- **It has not had an independent security audit.**
+- **Offline proofs (tlog proofs) are experimental**, because their standard is still a draft.
+- It is maintained by one person.
+
+## Is it right for you?
+
+A transparency log fits when people need to check that you published something, and that you didn't publish something else in secret. It is **not** a good fit when:
+- **records must be private or deleted later.** Everything in a log is public and permanent. You can log a fingerprint of private data instead ([Logging sensitive data](./sensitive-data.md)).
+- **records need to change.** A log only grows. To correct a record, you add a new one.
+- **you need to search the records, or look up the current value for a key.** A log is an ordered list, not a database. It can prove that a record is in it, but not that a search found every match, or that a value is the latest one. Keep a database alongside it if you need one. For lookups that must be provable, look at *verifiable maps* ([transparency.dev](https://transparency.dev/verifiable-data-structures/) explains them), which tessellog doesn't provide.
+- **nobody will watch it.** A log only exposes misbehaviour that someone looks for. Plan for a monitor ([part 7](./trust-model.md)).
+
+You may not need to run your own log at all:
+- **[Sigstore](https://www.sigstore.dev)'s Rekor** is a free public log for software signatures. If you only need to record signatures, use it.
+- **[Sigsum](https://www.sigsum.org)** runs public logs of signed checksums (hashes of files).
+- **Tessera** is the Go library tessellog is ported from. Choose it for Go services.
+
+tessellog suits you when you want your own log, in TypeScript, stored where you choose.
+
+## Conventions in the API
+
+- **Results instead of exceptions.** Functions that check data from outside, such as signatures, proofs and checkpoints, never throw for bad data. They return `{ ok: true, value }`, or `{ ok: false, error }` with the reason. Mistakes in how your code calls the library, such as an invalid option or a negative index, throw an exception instead, so you find them straight away.
+- **Big integers for positions.** Indices and sizes are `bigint`, written like `5n`, because a log can grow beyond the largest safe ordinary number.
+
+## Where to go next
+
+- **Try it:** [Getting started](./getting-started.md) takes about fifteen minutes.
+- **Understand it:** [Understanding transparency logs](./transparency-logs.md).
+- **See a complete real-world setup:** the [release transparency tutorial](./release-transparency.md).
+- **Coming from Tessera:** [Tessera and Go](./tessera.md).

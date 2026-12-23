@@ -1,6 +1,6 @@
 # Keys and signing
 
-tessellog uses C2SP [signed-note](https://c2sp.org/signed-note) keys.
+A log signs its checkpoints with a private key, the **signer key**, and anyone checks those signatures with the matching public key, the **verifier key** ([part 3](./checkpoints-and-keys.md) explains why). tessellog writes keys in the text form defined by C2SP [signed-note](https://c2sp.org/signed-note):
 
 ```
 PRIVATE+KEY+example.com/my-log+afda4ace+AY3j…   ← signer key: keep it secret
@@ -48,9 +48,11 @@ Every parser returns a `Result`, so a malformed key is an error you handle, neve
 ## Keeping the signer key safe
 
 The signer key is the log's identity. Anyone holding it can sign a different history under your name. Protect it accordingly:
-- Load it from a secret store or environment variable, never from source control. With Cloudflare, use `wrangler secret put`. With AWS, use Secrets Manager or SSM Parameter Store.
+- Load it from a secret store or environment variable, never from source control. With Cloudflare, use `wrangler secret put`. With AWS, use Secrets Manager or Systems Manager (SSM) Parameter Store.
 - Give the writer process alone access to it. Readers and witnesses never need it.
-- `NoteSigner` is an interface: a `name`, a `keyId` and an async `sign(message)`. You can implement it against a KMS or HSM, as long as it produces Ed25519 signatures.
+- `NoteSigner` is an interface: a `name`, a `keyId` and an async `sign(message)`. You can implement it with a key management service (KMS, such as AWS KMS) or a hardware security module (HSM), which sign without ever revealing the key, as long as it produces Ed25519 signatures.
+
+If the key is ever stolen or leaked, follow the steps in [When things go wrong](./operations.md#when-things-go-wrong).
 
 ## Several signers and key rotation
 

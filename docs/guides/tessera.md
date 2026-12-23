@@ -26,9 +26,10 @@ CI checks both directions against Tessera v1.0.4 on every push ([`interop/run.sh
 | `WithCheckpointSigner(s, additional...)` | `signer`, `additionalSigners` |
 | `WithBatching(size, age)` | `batching: { maxSize, maxAge }` |
 | `WithCheckpointInterval` | `checkpointInterval` (ms) |
+| `WithCheckpointRepublishInterval` | `checkpointRepublishInterval` (ms) |
 | `WithPushback(n)` | `pushback: { maxOutstanding }` |
 | `WithAntispam(n, persistent)` | `antispam: { inMemoryEntries, store }` |
-| `WithWitnesses(group, opts)` | `witnessing: { policy, timeout, failOpen }` |
+| `WithWitnessPolicy(policy, opts)` (or the deprecated `WithWitnesses`) | `witnessing: { policy, timeout, failOpen }` |
 | `WithGarbageCollectionInterval` | `garbageCollection: { interval }` |
 | `WithCTLayout()` | `layout: staticCtLayout` plus the driver's `entriesPath: staticCtEntriesPath` |
 | `tessera.NewMigrationTarget` | `createMigrationTarget({ driver, antispam?, layout? })` |
@@ -40,9 +41,10 @@ A log that is shut down and then only read is what Tessera calls the quiescent l
 
 ## Where tessellog differs
 
-tessellog behaves like Tessera and its Go dependencies, except in two ways.
+tessellog behaves like Tessera and its Go dependencies, except in these ways.
 
 - **It follows the C2SP specs where they are stricter than Go** ([ADR 1](../adr/0001-stricter-than-go-where-c2sp-is-stricter.md)). It refuses checkpoints with non-canonical sizes, root hashes that are not 32 bytes and blank extension lines, and notes with non-canonical base64. Go accepts these. tessellog never produces output that Go rejects.
+- **Only one writer at a time.** Tessera lets several copies of a writer run against one log, for availability. tessellog drivers allow exactly one, and refuse a second ([drivers](./drivers.md#one-writer-at-a-time)). If the writer crashes, another can take over once its lease runs out.
 - **It refuses Ed25519 verifier keys of small order** ([ADR 12](../adr/0012-refuse-small-order-ed25519-keys.md)), which Go accepts. No honest key is affected.
 
 Indices and sizes are `bigint`, since they are uint64 on the wire. Untrusted input comes back as `Result<T>` rather than Go's `(value, error)` pair.

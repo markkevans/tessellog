@@ -1,6 +1,6 @@
 # Verifying and monitoring logs
 
-A log is only as trustworthy as the checks people make against it. `@tessellog/client` verifies tlog-tiles logs over HTTP, from disk, or from any other source. That includes any log in the C2SP tlog-tiles layout. It is browser-safe.
+A log is only as trustworthy as the checks people make against it. `@tessellog/client` checks a log without trusting the server it comes from. It reads logs over HTTP, from a folder on disk, or from any other source, and works with any log in the standard file format ([C2SP tlog-tiles](https://c2sp.org/tlog-tiles)), not only tessellog's. It also runs in web browsers.
 
 ## A client
 
@@ -41,6 +41,13 @@ Every method returns a **result** rather than throwing: `{ ok: true, value }`, o
 | `proveInclusion({ entry, index, checkpoint })` | The entry's leaf hash is at `index` in the tree that `checkpoint` commits to. |
 | `checkConsistency(older, newer)` | `newer` extends `older` without changing it, and is not smaller. |
 | `entries({ checkpoint, from?, to? })` | Streams entries, proving **each one** against the checkpoint. It checks whole bundles: every entry in a bundle that overlaps the range must hash to the checkpoint root, so tampering just outside the range is caught too. A bundle with too many or too few entries is refused. |
+
+### Mistakes to avoid in a client
+
+Checking is only useful if a failed check stops something. Projects adding checks to installers and package managers have learned a few lessons ([transparency.dev](https://transparency.dev/application/add-tamper-checking-to-a-package-manager/) describes them):
+- **Fail closed.** When a check proves something wrong, refuse to go on. A warning that users can click past protects nobody.
+- **Never let users reset what the client trusts.** A client that remembers the last checkpoint it trusted detects a log that rewrites history. If a failure can be "fixed" by deleting that saved checkpoint, users will do it, and the protection is gone.
+- **Tell the two kinds of failure apart.** "Can't reach the log" is a reason to retry later. "The log is lying" is a security incident: report it to whoever can act on it, not only to the person who saw it.
 
 ## Fetchers
 
@@ -86,6 +93,10 @@ pnpm --filter @tessellog/example-monitor start \
 ```
 
 To catch a log that shows different histories to different people, compare checkpoints with other monitors, or require witness cosignatures. See [Witnessing](./witnessing.md).
+
+A monitor must read **every** entry, not search for the ones it cares about. A log can prove that an entry is in it, but it can't prove that a search found every matching entry. A log, or a search service in front of it, could leave the dangerous one out.
+
+Proofs show that the log is honest about *what it holds*. Only someone who understands the entries can tell whether one of them should be there: a release you didn't make, a certificate you didn't ask for. That is the monitor's job, and it only helps if it runs often enough to act before harm is done.
 
 ## Offline proofs (experimental)
 

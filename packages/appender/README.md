@@ -2,13 +2,14 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/appender/)
 
-The write path of a tessellog log:
-- batching and sequencing;
-- background integration into tiles;
-- signed checkpoint publication;
-- pushback and graceful shutdown;
-- antispam and witnessing;
-- migration and garbage collection.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+
+The part of tessellog that **adds records to a log**. For each record, it:
+- gives it a permanent position (its *index*), and stores it safely before telling you;
+- adds it to the log's tree of hashes in the background, and writes the files readers download;
+- publishes a signed summary of the log (a *checkpoint*), optionally countersigned by independent *witnesses*.
+
+It also refuses new records for a moment when it is overloaded (*pushback*), can skip records it has seen before (*antispam*), shuts down without losing anything, moves logs between storage, and deletes files that are no longer needed. [The life of an entry](https://markkevans.github.io/tessellog/guides/life-of-an-entry) explains each step. Where the log is stored is up to a *driver*, such as [`@tessellog/driver-posix`](https://www.npmjs.com/package/@tessellog/driver-posix).
 
 ```sh
 npm install @tessellog/appender @tessellog/core

@@ -2,7 +2,11 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/http/)
 
-A fetch-style HTTP handler for a tessellog log. `POST /add` adds an entry. `GET` serves the checkpoint, tiles and entry bundles, each with suitable cache headers. It runs anywhere the Fetch API does. `@tessellog/http/node` serves it with `node:http`.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+
+Serves a tessellog log over **HTTP**. `POST /add` adds a record. `GET` serves the files readers need (the checkpoint, tiles and entry bundles), with cache headers that suit each one.
+
+It is a *fetch-style handler*: a function that takes a web `Request` and returns a `Response`, the standard used by Deno, Bun, Cloudflare Workers and modern Node. `@tessellog/http/node` runs it with Node's built-in web server. [Writing a personality](https://markkevans.github.io/tessellog/guides/personalities) explains how to control who may add records.
 
 ```sh
 npm install @tessellog/http @tessellog/appender

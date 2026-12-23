@@ -2,7 +2,9 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-conformance/)
 
-The Vitest suites that every tessellog driver and store passes. Run them against your own.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+
+Ready-made automated tests, for the [Vitest](https://vitest.dev) test runner, that check a tessellog storage driver or store behaves correctly: positions are never handed out twice, nothing is lost on restart, and only one writer can work at a time. Every driver in tessellog passes them. Run them against your own. [Choosing a storage driver](https://markkevans.github.io/tessellog/guides/drivers#writing-your-own-driver) explains writing a driver.
 
 ```sh
 npm install --save-dev @tessellog/driver-conformance vitest

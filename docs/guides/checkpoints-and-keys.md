@@ -16,7 +16,7 @@ NmQuc8JUCrEh46a/lUWwokmCzYMOsT080Z3jzmwCHsE=
 
 1. **The origin** names the log. It stops a checkpoint from one log being passed off as another's.
 2. **The size** is the number of entries.
-3. **The root hash**, base64 encoded, commits to all of them ([part 2](./merkle-trees-and-proofs.md)).
+3. **The root hash**, written in *base64* (a way of writing binary data as letters, digits, `+` and `/`), which depends on all of them ([part 2](./merkle-trees-and-proofs.md)).
 
 Optional **extension lines** can follow. tessellog's appender writes none.
 
@@ -33,16 +33,16 @@ NmQuc8JUCrEh46a/lUWwokmCzYMOsT080Z3jzmwCHsE=
 — witness.example.com jEL+7AAAAABpSSAABSXxYbbaGihTlhf0xmbctVrSvrPfp7wAr75PJhl/e9IheCIOiI+n6dr0RLfSn95iKlG7JZIzkxLGoU+yPWxFBQ==
 ```
 
-Each signature line starts with an em dash, then the signer's **name**, then base64 of a 4-byte **key ID** followed by the signature. Here, the first line is the log's own signature, and the second is a witness's cosignature.
+Each signature line starts with a long dash (`—`), then the signer's **name**, then base64 of a 4-byte **key ID** followed by the signature. Here, the first line is the log's own signature, and the second is a witness's cosignature.
 
 Signed notes have three useful properties:
 - **Anyone can add a signature** without changing the text or the other signatures. That is how witnesses cosign a checkpoint the log already signed.
 - **Verifiers ignore signatures from keys they don't know.** A client that only trusts the log's key still accepts a checkpoint with extra cosignatures.
-- **The text must be exactly what was signed.** tessellog refuses notes with control characters, carriage returns, non-canonical base64, or more than 100 signatures.
+- **The text must be exactly what was signed.** tessellog refuses notes containing invisible control characters or Windows-style line endings, base64 written in a non-standard way, or more than 100 signatures. Each of these could let two different-looking notes carry the same signature.
 
 ## Keys
 
-A **verifier key** (the public key) is one line: the name, the key ID in hex, and base64 of a type byte followed by the key.
+A **verifier key** (the public key) is one line: the name, the key ID in *hex* (digits 0–9 and letters a–f), and base64 of a type byte followed by the key.
 
 ```text
 example.com/my-log+06815111+AYqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c
@@ -50,16 +50,16 @@ example.com/my-log+06815111+AYqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c
 
 The key ID is the first 4 bytes of `SHA-256(name ‖ "\n" ‖ type ‖ public key)`. It lets a verifier find the right key quickly, and it commits to the name. A **signer key** (the private key) has the same shape with a `PRIVATE+KEY+` prefix, and must be kept secret.
 
-The type byte says what kind of key it is and what it signs:
+The type byte says what kind of key it is and what it signs. Ed25519 and ECDSA P-256 are two widely used kinds of digital signature, and ML-DSA-44 is a newer kind, explained below:
 
 | Type | Key | Who uses it | What it signs |
 |---|---|---|---|
 | `0x01` | Ed25519 | logs | the note text |
 | `0x04` | Ed25519 cosignature | witnesses | a timestamp and the checkpoint |
 | `0x06` | ML-DSA-44 cosignature | witnesses | a timestamp, the cosigner's name, and the checkpoint's origin, size and root |
-| `0x05` | RFC 6962 (ECDSA P-256) | static CT logs | a Certificate Transparency tree head |
+| `0x05` | RFC 6962 (ECDSA P-256) | static CT logs | a Certificate Transparency checkpoint (CT calls it a *tree head*) |
 
-**ML-DSA-44** is a post-quantum signature algorithm. A quantum computer that could forge Ed25519 signatures could not forge these. C2SP recommends ML-DSA-44 for new witnesses. Its cosignatures are larger, about 3.2 KB each in base64, against about 100 bytes for Ed25519.
+**ML-DSA-44** is a *post-quantum* signature algorithm: one designed to stay secure against future quantum computers. A quantum computer that could forge Ed25519 signatures could not forge these. C2SP recommends ML-DSA-44 for new witnesses. Its cosignatures are larger, about 3.2 KB each in base64, against about 100 bytes for Ed25519.
 
 `generateNoteKey` makes a log key, and `generateCosignerKey` makes a witness key of either kind. The [`keygen`](../../examples/keygen) example writes them to files. See [Keys and signing](./keys-and-signing.md) for rotation and multiple signers.
 

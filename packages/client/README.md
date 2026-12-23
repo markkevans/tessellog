@@ -2,13 +2,15 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/client/)
 
-Verifies tlog-tiles transparency logs. It checks:
-- signed checkpoints, optionally with a witness quorum;
-- inclusion proofs;
-- consistency between checkpoints;
-- every streamed entry.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
 
-It reads any log that follows C2SP tlog-tiles. The main entry point is browser-safe. `@tessellog/client/node` adds reading from disk.
+Checks a transparency log **without trusting the server it comes from**. It checks:
+- that the log's signed summary (its *checkpoint*) is signed by the log's key, and optionally countersigned by enough independent witnesses;
+- that a record is in the log (an *inclusion proof*);
+- that the log only grew since you last looked (a *consistency proof*);
+- every record, when you read the whole log.
+
+It reads any log in the standard [C2SP tlog-tiles](https://c2sp.org/tlog-tiles) format, not just tessellog's, and runs in browsers. `@tessellog/client/node` adds reading a log from a folder on disk. [Verifying and monitoring](https://markkevans.github.io/tessellog/guides/verifying) explains how to use it.
 
 ```sh
 npm install @tessellog/client @tessellog/core

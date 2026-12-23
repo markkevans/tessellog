@@ -21,11 +21,11 @@ Every driver passes the same [conformance suite](#testing-a-driver).
 
 ## One writer at a time
 
-A log has exactly one writer. Two appenders sequencing into the same log would interleave their batches correctly, but integration assumes a single integrator. Each driver enforces this:
+A log has exactly one writer. Two appenders could both hand out positions safely, but building the log's tree ([integration](./life-of-an-entry.md)) must be done by one program at a time. Each driver enforces this:
 - **POSIX:** a lock file, `.state/lock`. A second `openPosixDriver` on the directory fails until the first calls `close()`. If a process crashed, delete the lock only once you are sure no writer is running.
 - **AWS and Cloudflare:** a lease row (60 seconds by default, `leaseDuration`), renewed as the writer works. A second writer fails with `log is held by another writer` until the lease is released by `close()` or expires. A crashed writer's lease simply expires.
 
-The lease is fail-fast protection. Correctness does not rest on it: sequencing uses conditional transactions, and the tree state only advances by compare-and-swap.
+The lease makes a mistake fail straight away, with a clear message. The log's safety doesn't depend on it: every update checks that nothing else changed the data first (a [compare-and-swap](./glossary.md)), so two writers can never corrupt the log.
 
 ## POSIX
 
@@ -51,7 +51,7 @@ await appender.shutdown();
 await driver.close();
 ```
 
-Files are written atomically: written to a temporary file, flushed with `fsync`, then renamed. A crash never leaves a torn tile. Serve the directory with nginx, Caddy or a CDN, but **do not serve `.state/`**. The [`http-log`](../../examples/http-log) example serves it through `@tessellog/http` instead.
+Files are written in full or not at all: each is written to a temporary file, flushed to disk, then renamed into place. A crash never leaves a half-written file. Serve the directory with nginx, Caddy or a CDN, but **do not serve `.state/`**. The [`http-log`](../../examples/http-log) example serves it through `@tessellog/http` instead.
 
 The same package provides `openPosixAntispamStore` and `openPosixWitnessStore`.
 
@@ -82,8 +82,8 @@ export const openLogOnAws = async (signer: NoteSigner) => {
 - **Table.** `createTessellogTable` creates the single DynamoDB table: string `pk`, numeric `sk`, on-demand billing. It does nothing if the table already exists, so it is safe to call every time the log starts, or you can create the table in your infrastructure code instead.
 - **Sequencing.** One `TransactWriteItems` call advances the counter and records the batch together. A crash can leave an unused batch object in S3, but never a gap in the indices.
 - **Reads.** Point clients at the bucket, or at CloudFront in front of it. Make `checkpoint` and `tile/` public and keep `.state/` private. The [`aws-log`](../../examples/aws-log) example has the service take only writes, while its clients verify straight from S3.
-- **Antispam.** `createDynamoAntispamStore({ client, table })` stores identities in the same table.
-- **IAM.** The writer needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the bucket, plus `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query` and `TransactWriteItems` on the table.
+- **Antispam.** `createDynamoAntispamStore({ client, table })` remembers the records already logged, in the same table ([Antispam](./antispam.md)).
+- **Permissions (IAM).** The writer's AWS identity needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the bucket, plus `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query` and `TransactWriteItems` on the table.
 
 ## Cloudflare: R2 and D1
 
@@ -102,7 +102,7 @@ export const openLogOnCloudflare = async (env: Env, signer: NoteSigner) => {
 ```
 
 - **Where the appender runs.** Run it in a **Durable Object**, not in a stateless Worker. The Durable Object is the natural single writer, and stays alive while requests wait for publication. The [`cloudflare-worker`](../../examples/cloudflare-worker) example has a Worker route every request to one Durable Object, which serves the log through `@tessellog/http`. The example is tested in Node and, bundled, on workerd.
-- **Lease duration.** Durable Objects can be evicted without warning. A shorter `leaseDuration` (such as 15 seconds) lets a fresh instance take over sooner.
+- **Lease duration.** Cloudflare can stop a Durable Object at any time without warning, and start a fresh one. A shorter `leaseDuration` (such as 15 seconds) lets a fresh instance take over sooner.
 - **Bindings.** The bindings are typed structurally (`R2BucketLike`, `D1DatabaseLike`), so the driver needs neither `nodejs_compat` nor `@cloudflare/workers-types`.
 - **Index range.** D1 integers cross the boundary as decimal text, so indices are exact up to 2^63 − 1.
 

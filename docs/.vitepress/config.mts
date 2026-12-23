@@ -28,7 +28,7 @@ const guides: DefaultTheme.SidebarItem[] = [
   {
     text: "Introduction",
     items: [
-      { text: "Concepts", link: "/guides/concepts" },
+      { text: "Overview", link: "/guides/concepts" },
       { text: "Getting started", link: "/guides/getting-started" },
     ],
   },

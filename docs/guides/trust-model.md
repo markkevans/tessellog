@@ -17,7 +17,7 @@ flowchart LR
 ```
 
 - **Clients trust a few keys, not servers.** A client is configured with the log's verifier key and a witness policy. Everything else, the checkpoint, tiles, bundles and proofs, can come from any server or cache, because the client checks it all.
-- **Clients trust that a quorum of witnesses won't collude.** That is what rules out a split view.
+- **Clients trust that the witnesses they require (the quorum) won't all conspire together.** That is what rules out a split view.
 - **Nobody has to trust the storage or the network.** A bad tile or bundle fails a proof, and the client reports it rather than using it.
 - **Someone has to look at the entries.** The log proves what was logged. Monitors, and the owners of the keys involved, decide whether it should have been.
 
@@ -32,7 +32,7 @@ flowchart LR
 | Different histories for different people (a split view) | Witnesses cosign only one consistent history | [Part 4](./witnesses-and-split-views.md) |
 | A statement kept out of the log | Clients refuse anything without a proof of inclusion | [Verifying](./verifying.md) |
 | A malicious statement put in the log, for example with a stolen key | Monitors and key owners see every entry | [Release transparency](./release-transparency.md) |
-| Rolling a witness back to an older state | The witness's compare-and-swap store, and consistency checks | [Witnessing](./witnessing.md) |
+| Rolling a witness back to an older state | The witness only records a new checkpoint if its last one is unchanged (a compare-and-swap), and checks consistency | [Witnessing](./witnessing.md) |
 | Quantum attacks on witness signatures | ML-DSA-44 cosignatures | [Part 3](./checkpoints-and-keys.md) |
 
 ## The three ways to check
@@ -45,8 +45,16 @@ flowchart LR
 
 - **A log can refuse or delay entries.** Transparency makes what it publishes accountable. It can't force a log to accept something. Clients that require proofs won't accept an entry the log refuses to publish, so a log that stalls is visible.
 - **A log can go offline.** Tiles are static files, so anyone can mirror them, and a migrated log keeps its history ([Operating a log](./operations.md#migrating-a-log)).
-- **A colluding quorum of witnesses can enable a split view.** Choose witnesses run by independent operators, and require more than one.
-- **Somebody must watch.** A log full of evidence nobody reads protects nobody. Run a monitor, or make sure the people whose keys are involved do.
+- **If all the witnesses in a quorum conspire, they can enable a split view.** Choose witnesses run by independent operators, and require more than one.
+- **Somebody must watch, and soon.** A log full of evidence nobody reads protects nobody. A log proves that an entry was published, not that it is true or should be there. Only someone who understands the entries can judge that, and their check only prevents harm if it happens before the harm does. Run a monitor, or make sure the people whose keys are involved do.
 - **Logged data is public, forever.** Log commitments, not secrets ([Logging sensitive data](./sensitive-data.md)).
 
-Next: put it into practice in [Getting started](./getting-started.md), or the [release transparency tutorial](./release-transparency.md).
+## Where to go next
+
+That is the end of the series. Where to go now depends on what you want to do:
+- **Try it out:** [Getting started](./getting-started.md) takes about fifteen minutes.
+- **See a complete real-world setup:** the [release transparency tutorial](./release-transparency.md).
+- **Run your own log:** [Choosing a storage driver](./drivers.md), then [Writing a personality](./personalities.md) and [Operating a log](./operations.md).
+- **Check someone else's log:** [Verifying and monitoring](./verifying.md).
+- **Run a witness for others:** [Witnessing](./witnessing.md#running-a-witness).
+- **Look up a term:** the [glossary](./glossary.md).

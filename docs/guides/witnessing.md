@@ -6,12 +6,21 @@ A signed checkpoint proves *the log* said something. It does not prove the log s
 - remembers the latest checkpoint it has seen for each log;
 - cosigns a new checkpoint only if it can verify that the new one extends the old one.
 
-A client that requires cosignatures from a quorum of independent witnesses knows that, unless all of them collude, everyone is seeing the same log.
+A client that requires countersignatures (*cosignatures*) from enough independent witnesses (the *quorum*) knows that, unless all of those witnesses conspire together, everyone is seeing the same log.
 
 tessellog implements:
-- C2SP [tlog-witness](https://c2sp.org/tlog-witness), the `add-checkpoint` protocol;
-- [tlog-cosignature](https://c2sp.org/tlog-cosignature): ML-DSA-44 (post-quantum) and Ed25519 `cosignature/v1` cosignatures;
+- C2SP [tlog-witness](https://c2sp.org/tlog-witness), how a log sends a witness a checkpoint to countersign;
+- [tlog-cosignature](https://c2sp.org/tlog-cosignature): ML-DSA-44 (designed to resist future quantum computers) and Ed25519 `cosignature/v1` cosignatures;
 - [tlog-policy](https://c2sp.org/tlog-policy), the quorum rules.
+
+## Finding witnesses
+
+Witnesses only protect anyone if they are run by people other than you, so you need to find some.
+- **The public witness network.** Independent organisations run witnesses for public logs. The ones listed at [witness-network.org](https://witness-network.org) follow the same C2SP witness standard that tessellog uses. Its [participation page](https://witness-network.org/participate) explains how to ask for a log to be witnessed. Check its current instructions before you apply.
+- **People you already work with.** Partners, customers or other projects can each run a witness for each other's logs. tessellog includes a complete witness ([Running a witness](#running-a-witness)), and the [`witness-server`](../../examples/witness-server) example runs one from the command line.
+- **Your own witnesses, as a start.** A witness you run yourself, on separate infrastructure, catches some failures, such as a compromised log server. It can't protect against you, so add independent ones when you can.
+
+**Without any witnesses,** a log still proves that records are in it and that its history only grew, for everyone who checks it. What it can't prove is that everyone is being shown the same log ([part 4](./witnesses-and-split-views.md)).
 
 ## Policies
 
@@ -64,7 +73,7 @@ export const witnessCheckingClient = (logVerifier: NoteVerifier) =>
   });
 ```
 
-At each checkpoint interval, the appender submits the new checkpoint in parallel to every witness the quorum refers to, (witnesses the quorum never uses, and every witness under `quorum none`, are not contacted), with a consistency proof from the size each witness last saw. Cosignatures that verify are attached, and the checkpoint is published only when the quorum is met.
+At each checkpoint interval, the appender sends the new checkpoint, all at once, to every witness the quorum refers to, each with a consistency proof from the size that witness last saw. Witnesses the quorum never uses are not contacted, and nor is any witness under `quorum none`. Cosignatures that verify are attached, and the checkpoint is published only when the quorum is met.
 
 - `timeout` (1,000ms by default) bounds each round.
 - If the quorum is not met, nothing is published, and the previous checkpoint stays current. `failOpen: true` publishes anyway, with whatever cosignatures arrived. Use it only if availability matters more than split-view protection.
@@ -94,18 +103,25 @@ const witness = createWitness({
 await serveNode({ handler: witness.handle, port: 2025, host: "0.0.0.0", onError: console.error });
 ```
 
-`witness.handle` is a fetch-style handler for `POST …/add-checkpoint`. It checks requests in the order the spec requires, answering with these statuses:
+`witness.handle` is a [fetch-style handler](./glossary.md) (a function from a web request to a response) for `POST …/add-checkpoint`. It checks requests in the order the spec requires, answering with these statuses:
 - `400`: the request is malformed.
 - `404`: the log is unknown.
 - `403`: the log's signature is bad.
 - `409`: the old size doesn't match. The body carries the size the witness has.
 - `422`: the consistency proof is bad.
 
-It cosigns only after an atomic compare-and-swap on its store, so two racing submissions can never both win.
+It cosigns only after updating its store with a compare-and-swap ("record this checkpoint, but only if the last one is still the one I checked against"), so two checkpoints sent at the same moment can never both be accepted.
 
 The store matters. A witness that forgets what it has seen can be tricked into cosigning a rollback. `openPosixWitnessStore` keeps each log's latest checkpoint durably and locks its directory against a second process. `createMemoryWitnessStore` is for tests only. Other stores implement `WitnessStore` (`latest` and `advance`) and should pass `describeWitnessStore` from `@tessellog/driver-conformance`.
 
 The [`witness-server`](../../examples/witness-server) example is a complete witness with a CLI.
+
+### Looking after a witness
+
+- **Its private key.** A witness signs with its own key. Keep it as safe as a log's key ([Keeping the signer key safe](./keys-and-signing.md#keeping-the-signer-key-safe)).
+- **Its store.** The store remembers the latest checkpoint it cosigned for each log. Back it up, but never restore an older copy. A witness that has forgotten what it signed can be tricked into signing a different history. If the store is lost, start again with a new key ([Backing up and restoring](./operations.md#backing-up-and-restoring)).
+- **Which logs it witnesses.** The `logs` list says which logs the witness accepts and which keys they sign with. To add a log, or a log's new key, add it to the list and restart the witness. For a log it hasn't seen before, it accepts the first checkpoint it is sent, then checks every later one against it.
+- **Who can reach it.** A witness only accepts checkpoints from the logs it knows and only signs checkpoints that check out, so it is safe to expose. Still put it behind HTTPS, and rate-limit it so a flood of requests can't take it down.
 
 ## Not yet supported
 

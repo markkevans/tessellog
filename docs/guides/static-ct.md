@@ -1,12 +1,16 @@
 # Static CT
 
-[static-ct-api](https://c2sp.org/static-ct-api) is the tile-based format that modern Certificate Transparency logs use. `@tessellog/static-ct` is its **data layer**:
+[Certificate Transparency](./glossary.md) (CT) is the system of public logs that record the certificates websites use for HTTPS, so a certificate issued wrongly for someone's site can be found. Browsers only trust certificates that have been logged. [static-ct-api](https://c2sp.org/static-ct-api) is the file-based format modern CT logs use. `@tessellog/static-ct` handles the log's data in that format:
 - certificate and precertificate entries;
 - `TileLeaf` data tiles under `tile/data/`;
 - `MerkleTreeLeaf` leaf hashing with the `leaf_index` extension;
 - RFC 6962 tree-head signatures on checkpoints.
 
-Parsing X.509 chains and serving `add-chain` belong to a CT personality built on top. So do the `issuer/` endpoint and enforcing a log's acceptance policy.
+Everything specific to certificates belongs to a CT application built on top (its *personality*):
+- checking the certificate chains it is sent (`add-chain` and `add-pre-chain`) and deciding which to accept;
+- issuing the **signed certificate timestamp (SCT)** that a CT log returns for each accepted certificate, a signed promise that the certificate will appear in the log. SCTs are signed with the log's own key, and in static CT they carry the entry's index;
+- choosing each entry's `timestamp`, the time the log accepted it, in milliseconds;
+- serving the `issuer/` endpoint.
 
 ## Writing a static-CT log
 

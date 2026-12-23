@@ -2,11 +2,15 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/static-ct/)
 
-The [static-ct-api](https://c2sp.org/static-ct-api) data layer for Certificate Transparency logs:
-- CT entries;
-- `TileLeaf` data tiles;
-- `MerkleTreeLeaf` hashing;
-- an `EntryLayout` for the appender, client and migration target.
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+
+Support for **Certificate Transparency (CT)** logs in tessellog. CT logs publicly record the certificates that websites use for HTTPS, so a certificate issued wrongly for someone's site can be found. This package implements the [static-ct-api](https://c2sp.org/static-ct-api) format, the file-based form of a CT log:
+- CT entries (certificates and precertificates, the draft form of a certificate submitted before it is issued);
+- the data tiles readers download (`TileLeaf`);
+- the way CT hashes each entry (`MerkleTreeLeaf`);
+- an `EntryLayout`, which tells the appender, client and migration to use this format.
+
+It covers the log's data only. Checking submitted certificate chains and issuing signed promises to include them (SCTs) belong to the application built on top. See [Static CT](https://markkevans.github.io/tessellog/guides/static-ct).
 
 ```sh
 npm install @tessellog/static-ct @tessellog/appender @tessellog/core

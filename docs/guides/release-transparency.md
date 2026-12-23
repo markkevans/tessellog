@@ -11,12 +11,12 @@ It uses the example tools in this repository: `keygen`, `witness-server`, `http-
 
 Signing releases stops anyone without your key from shipping a fake one. It does not help when the key itself is stolen, or when your build server is compromised and signs whatever it is given. The attacker's release is validly signed, and users install it.
 
-A transparency log closes that gap. Installers accept a release only if its signed manifest is in the log, and the log can't hide or remove entries. So any release an attacker can get installed is visible to you, and you can watch for it. Witnesses check that everyone sees the same log, so it can't show the attacker's release to some users and hide it from you.
+A transparency log closes that gap. For each release you publish a signed **manifest**, a list of the release's files with the [hash](./merkle-trees-and-proofs.md#hashes) (fingerprint) of each, and log it. Installers accept a release only if its signed manifest is in the log, and the log can't hide or remove entries. So any release an attacker can get installed is visible to you, and you can watch for it. Witnesses check that everyone sees the same log, so it can't show the attacker's release to some users and hide it from you.
 
 | Attack | What stops it |
 |---|---|
-| A download altered on a mirror or CDN | its SHA-256 doesn't match the signed manifest |
-| A release signed with a stolen key, kept out of the log | it has no valid tlog proof |
+| A download altered on a mirror or content delivery network | its hash doesn't match the one in the signed manifest |
+| A release signed with a stolen key, kept out of the log | it has no valid [tlog proof](./verifying.md#offline-proofs-experimental) |
 | A release signed with a stolen key, put in the log | your watcher raises an alert |
 | A log that shows different histories to different people | witnesses cosign only one consistent history |
 
@@ -30,7 +30,7 @@ pnpm --filter @tessellog/example-keygen keygen --name example.com/widget/release
 pnpm --filter @tessellog/example-keygen keygen --name witness.example.com --out "$PWD/witness" --mldsa
 ```
 
-`--mldsa` gives the witness a post-quantum ML-DSA-44 key, which C2SP recommends for new witnesses. In a real deployment the witness belongs to someone else: you would ask an independent witness operator to witness your log. Keep `release.key` wherever you sign releases, such as your release CI.
+`--mldsa` gives the witness a post-quantum ML-DSA-44 key, which C2SP recommends for new witnesses. In a real deployment the witness belongs to someone else: you would ask an independent witness operator to witness your log. Keep `release.key` wherever you sign releases, such as the automated build system that produces them.
 
 ## 2. A witness and the log
 
@@ -41,7 +41,7 @@ pnpm --filter @tessellog/example-witness-server start --storage-dir "$PWD/witnes
   --cosigner-key "$PWD/witness.key" --log "$(cat log.pub)" --port 2025
 ```
 
-Write a witness policy. The log uses it to collect cosignatures, and installers use it to require them:
+Write a [witness policy](./witnesses-and-split-views.md#policies-and-quorums), saying which witnesses must countersign. The log uses it to collect cosignatures, and installers use it to require them:
 
 ```sh
 printf 'witness W %s http://127.0.0.1:2025/\nquorum W\n' "$(cat witness.pub)" > witnesses.policy
@@ -110,7 +110,7 @@ It reads every new entry, proving each one, and checks that the log is consisten
 ALERT: example.com/widget 1.0.1 (log index 1) is signed with your release key, but you did not publish it
 ```
 
-Run it from cron or CI, or without `--once` to keep polling. If it ever alerts, revoke the key and warn your users. The log keeps the bad release visible, so it can't quietly disappear.
+Run it on a schedule (with cron, or your build system), or without `--once` to keep polling. If it ever alerts, stop using the key, tell your users not to trust it, and warn them about the bad release. The log keeps the bad release visible, so it can't quietly disappear.
 
 ## Going further
 

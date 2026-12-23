@@ -2,7 +2,7 @@
 
 A transparency log is public and permanent. Anyone can download every entry, and nobody, including you, can remove one. So an entry must never hold personal data, secrets or confidential content.
 
-Log a **commitment** instead: a hash that binds you to a record without revealing it. You keep the record. When someone needs to check it, you hand it over, and they can prove it was logged and has not changed.
+Log a **commitment** instead: a [hash](./merkle-trees-and-proofs.md#hashes) (a short fingerprint) of the record, which binds you to it without revealing it. You keep the record. When someone needs to check it, you hand it over, and they can prove it was logged and has not changed.
 
 ## Why a plain hash is not enough
 
@@ -12,9 +12,9 @@ A **salt** stops this. Before hashing, add 16 random bytes, fresh for every reco
 
 ## A salted commitment
 
-The entry is `SHA-256(domain ‖ salt ‖ record)`:
+The entry is `SHA-256(domain ‖ salt ‖ record)`: the hash of three things joined together, one after the other:
 - **The domain** names your application and the version of your record format, so that a commitment made for one purpose can't be passed off as one for another.
-- **The salt** is 16 bytes from a cryptographic random source, never reused.
+- **The salt** is 16 random bytes, made with a secure random generator (such as `crypto.getRandomValues`), fresh for every record.
 - **The record** is your data, encoded the same way every time.
 
 This example logs a commitment and makes an offline proof for it, a *tlog proof* ([Verifying and monitoring](./verifying.md#offline-proofs-experimental); experimental while its standard is a draft). It then shows that the record and its salt verify, and that a guess without the salt does not:
