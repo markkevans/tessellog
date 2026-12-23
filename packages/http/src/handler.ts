@@ -114,7 +114,11 @@ export const createLogHandler = ({
     return body === undefined
       ? text(404, "not found")
       : new Response(Uint8Array.from(body), {
-          headers: { "content-type": resource.contentType, "cache-control": resource.cacheControl },
+          headers: {
+            "content-type": resource.contentType,
+            "cache-control": resource.cacheControl,
+            "access-control-allow-origin": "*",
+          },
         });
   };
 

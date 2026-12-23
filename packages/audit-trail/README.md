@@ -9,7 +9,7 @@ This package keeps a **tamper-evident audit trail**: a record of what happened, 
 For each event, it:
 1. writes the event as canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), so the same event always gives the same bytes;
 2. makes a *salted commitment* to it, a hash that reveals nothing about the record ([Logging sensitive data](https://markkevans.github.io/tessellog/guides/sensitive-data));
-3. has the actor sign the commitment with their own key, so nobody can invent events in their name;
+3. has the actor (whoever took the step) sign the commitment with their own key, so nobody can invent events in their name;
 4. adds the commitment to the log, and keeps the record, salt and signature in your store.
 
 Later, `exportSession` writes an evidence file for one session, and `auditEvidence` checks it offline. It checks that every event matches its record, was signed by its actor and is in the log, that no event is missing or repeated, and, with a witness policy, that independent witnesses saw the log.
@@ -18,13 +18,15 @@ Later, `exportSession` writes an evidence file for one session, and `auditEviden
 npm install @tessellog/audit-trail @tessellog/appender @tessellog/client @tessellog/core
 ```
 
-- `createAuditRecorder({ appender, store, signer })`, then `startSession(id)` and `record(kind, content)`.
+You also need a storage driver for the log, such as `@tessellog/driver-posix` or `@tessellog/driver-aws`.
+
+- `createAuditRecorder({ appender, store, signer })`, then `startSession(id)` and `record(kind, content)`. `resumeSession(id)` carries on a session after a restart.
 - `exportSession({ store, client, session })` and `auditEvidence({ evidence, logVerifier, actorVerifiers, witnessPolicy? })`.
-- `createMemoryEvidenceStore()`, or `createFileEvidenceStore({ root })` from `@tessellog/audit-trail/node`. A store's `forget(session)` deletes a session's records, leaving only the log's commitments.
+- `createMemoryEvidenceStore()`, `createObjectEvidenceStore({ objects, prefix })` for S3 or R2, or `createFileEvidenceStore({ root })` from `@tessellog/audit-trail/node`. A store's `forget(session)` deletes a session's records, leaving only the log's commitments.
 
 The main entry runs in browsers, so an auditor can check evidence in a web page. The evidence file carries offline proofs (tlog proofs), whose format is still a draft standard, so the evidence format is **experimental** and may change in a minor release.
 
-The [AI agent audit trail tutorial](https://markkevans.github.io/tessellog/guides/agent-audit) walks through it.
+Two tutorials walk through it: [an audit trail for an AI agent](https://markkevans.github.io/tessellog/guides/agent-audit) and [an audit log for a web app on AWS](https://markkevans.github.io/tessellog/guides/web-app-audit).
 
 ## Licence
 

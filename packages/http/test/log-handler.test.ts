@@ -192,6 +192,17 @@ describe("adding entries through the log handler", () => {
 });
 
 describe("serving a log through the log handler", () => {
+  it("lets a web page on any site read the log's public files, but not add to it", () =>
+    withHandler(async (handler) => {
+      await addedIndex(handler, "alpha");
+      const checkpoint = await get(handler, "checkpoint");
+      const tile = await get(handler, "tile/0/000.p/1");
+      const bundle = await get(handler, "tile/entries/000.p/1");
+      expect([checkpoint, tile, bundle].map((response) => response.headers.get("access-control-allow-origin"))).toEqual(["*", "*", "*"]);
+      const added = await handler(new Request("http://log.example/add", { method: "POST", body: "beta" }));
+      expect(added.headers.get("access-control-allow-origin")).toBeNull();
+    }));
+
   it("serves the checkpoint as uncacheable text", () =>
     withHandler(async (handler) => {
       await addedIndex(handler, "alpha");

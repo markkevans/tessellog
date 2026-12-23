@@ -15,6 +15,8 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 - [Release transparency](./guides/release-transparency.md): publish a project's releases to a witnessed log, verify downloads before installing, and get alerted to releases you didn't make.
 - [An audit trail for an AI agent](./guides/agent-audit.md): record each step an agent takes, keep the records private, and let an auditor check them offline, including that none is missing.
 - [An audit log for a web app on AWS](./guides/web-app-audit.md): record who changed what in a web service, keep the details private in S3, and let an outside auditor check that nothing was changed afterwards. Built and tested locally first, then deployed.
+- [A public key directory](./guides/key-directory.md): publish people's public keys in a log, let anyone check a key before trusting it, and alert each person to any key published in their name.
+- [Checking records in the browser](./guides/browser.md): a web page that checks a record in the visitor's browser, and remembers what it trusted.
 
 ## Guides
 

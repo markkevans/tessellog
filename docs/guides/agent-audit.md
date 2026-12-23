@@ -54,13 +54,13 @@ A witness countersigns the log's checkpoints, so the log can't show the auditor 
 npx tessellog witness --storage-dir witness-state --cosigner-key witness.key --log log.pub
 ```
 
-Then write a witness policy, which says which witnesses must countersign:
+Then write a witness [policy](./glossary.md), which says which witnesses must countersign (here, the one witness `W` is the whole quorum):
 
 ```sh
 printf 'witness W %s http://127.0.0.1:2025/\nquorum W\n' "$(cat witness.pub)" > witnesses.policy
 ```
 
-In a real deployment, the witness belongs to someone else ([Finding witnesses](./witnessing.md#finding-witnesses)).
+For an ML-DSA witness, its public key is also the key a policy lists. For other keys, copy the `as a witness:` line that `keygen` printed. In a real deployment, the witness belongs to someone else ([Finding witnesses](./witnessing.md#finding-witnesses)).
 
 ## 3. Record a session
 
@@ -104,7 +104,7 @@ await driver.close();
 console.log(`recorded ${last.sequence + 1} events in session refund-1042`);
 ```
 
-Run it with `npx tsx record.ts`. It prints `recorded 5 events in session refund-1042`.
+The witness from step 2 must still be running: the script waits for the witness to countersign, and waits for ever if it can't reach it. Run it with `npx tsx record.ts` (`npx tsx` runs a TypeScript file directly, without a build step). It prints `recorded 5 events in session refund-1042`.
 
 Two folders now exist:
 - **`evidence/refund-1042`** holds the five events, with their salts and the agent's signatures. This is private. Keep it as safe as the data it describes.
@@ -183,7 +183,7 @@ The script exits with 0 when all of that holds, 1 when something is proven wrong
 
 ## 6. Try to cheat
 
-Keep a copy of the evidence, then change the refund in the agent's decision from 49.99 to 499.99:
+Events are numbered from 0, so the agent's decision is event 4 and the person's approval is event 3. Keep a copy of the evidence, then change the refund in the decision from 49.99 to 499.99:
 
 ```sh
 cp refund-1042.evidence.json original.json

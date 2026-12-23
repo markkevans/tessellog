@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Check a record</title>
+    <script type="module" src="check.js"></script>
+  </head>
+  <body>
+    <h1>Check a record</h1>
+    <form>
+      <p><label>Log address <input name="logUrl" value="http://127.0.0.1:2024/" size="40"></label></p>
+      <p><label>Log's verifier key <input name="logKey" size="80"></label></p>
+      <p><label>Position (index) <input name="index" value="0" size="6"></label></p>
+      <p><label>The record <textarea name="entry" rows="3" cols="60"></textarea></label></p>
+      <p><button>Check</button></p>
+    </form>
+    <p><output></output></p>
+  </body>
+</html>

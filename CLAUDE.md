@@ -46,6 +46,8 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 ## Gotchas
 
 - **Spreading large byte arrays** (`Uint8Array.of(...bytes)`) overflows the stack above about 128 KiB. Static-CT entries reach 256 KiB. Use `concatBytes` from `@noble/hashes/utils.js`.
+- **Ctrl-C under `npx` (or a package-manager script) reaches a Node process twice.** With `process.once`, the second SIGINT killed `tessellog serve` mid-shutdown and left `.state/lock` behind. Long-running commands listen with `process.on` and share one shutdown promise. pack-smoke's `cli-smoke.sh` sends Ctrl-C to the process group and checks the lock is gone.
+- **Test request handling through a real server.** `serveNode` dropped every request header for two releases, so an `Authorization` check could never work, yet a test that built `Request` objects directly passed. Wrappers and handlers get one test through `serveNode`.
 - **V8 miscounts a branch after `cond ? await a() : await b()`.** It reported the path after the ternary as never taken while tests that need it passed. Pick the arguments with the ternary and await once.
 - **Errors must never repeat a private key.** `parseSignerKey` used to echo a malformed key (a trailing newline was enough). Signer paths pass their own `malformed signer key` message to `splitKeyParts`.
 - **V8 coverage treats `a || b` as one branch.** Give each guard condition its own test, or an untested operand hides behind 100% coverage.

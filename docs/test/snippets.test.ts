@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { embeddedSnippets } from "../snippets.js";
+import { embeddedSnippets, withSnippets } from "../snippets.js";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const snippets = join(repo, "docs", "snippets");
@@ -59,8 +59,22 @@ describe("documentation snippets", () => {
   });
 
   it("embeds every snippet file somewhere", async () => {
-    const files = (await readdir(snippets, { recursive: true })).filter((name) => name.endsWith(".ts"));
+    const files = (await readdir(snippets, { recursive: true })).filter((name) => /\.(?:ts|html)$/.test(name));
     const used = new Set(embedded.map(({ path }) => path));
     expect(files.filter((file) => !used.has(file))).toEqual([]);
+  });
+});
+
+describe("syncing snippets into markdown", () => {
+  const page = "Intro\n\n<!-- snippet: web/page.html -->\n```html\n<p>old</p>\n```\n\nOutro\n";
+
+  it("finds a snippet in any language", () => {
+    expect(embeddedSnippets(page)).toEqual([{ path: "web/page.html", code: "<p>old</p>" }]);
+  });
+
+  it("replaces a snippet's code and keeps its language", () => {
+    expect(withSnippets(page, () => "<p>new</p>\n")).toBe(
+      "Intro\n\n<!-- snippet: web/page.html -->\n```html\n<p>new</p>\n```\n\nOutro\n",
+    );
   });
 });

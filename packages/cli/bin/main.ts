@@ -6,8 +6,8 @@ export const main = async (cwd: string): Promise<void> => {
     process.exit(3);
   });
   const controller = new AbortController();
-  process.once("SIGINT", () => controller.abort());
-  process.once("SIGTERM", () => controller.abort());
+  process.on("SIGINT", () => controller.abort());
+  process.on("SIGTERM", () => controller.abort());
   process.exitCode = await runCli({
     args: process.argv.slice(2),
     cwd,

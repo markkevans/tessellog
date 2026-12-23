@@ -65,9 +65,11 @@ if (values.prepare) {
 const log = await startAwsLog({ ...resources, signer: signer.value, port: Number(values.port), host: values.host });
 console.log(`serving ${signer.value.name} at ${log.url}; tiles are in s3://${bucket}/`);
 
-const stop = async (): Promise<void> => {
+const shutdown = async (): Promise<void> => {
   await log.close();
   process.exit(0);
 };
-process.once("SIGINT", () => void stop());
-process.once("SIGTERM", () => void stop());
+let stopping: Promise<void> | undefined;
+const stop = (): Promise<void> => (stopping ??= shutdown());
+process.on("SIGINT", () => void stop());
+process.on("SIGTERM", () => void stop());

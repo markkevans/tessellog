@@ -22,7 +22,7 @@ npx tessellog keygen --name example.com/my-log --out my-log
 npx tessellog serve --storage-dir my-log --private-key my-log.key
 ```
 
-Every command explains itself with `--help`. It exits with 0 when all is well, 1 when something is proven wrong (for `monitor`, the alarm), 2 when an offline proof doesn't meet the witness policy, and 3 when it couldn't run. [The tessellog command](https://markkevans.github.io/tessellog/guides/cli) describes each one.
+Every command explains itself with `--help`. It exits with 0 when all is well, 1 when something is proven wrong (for `monitor`, the alarm), 2 when `proof verify` finds a genuine proof that doesn't meet the witness policy, and 3 when it couldn't run. A *witness* is an independent service that countersigns a log, so everyone sees the same history ([glossary](https://markkevans.github.io/tessellog/guides/glossary)). [The tessellog command](https://markkevans.github.io/tessellog/guides/cli) describes each one.
 
 `serve` lets anyone who can reach it add entries, and listens only on your own computer unless you pass `--host`. Put something in front that decides who may add entries before opening it up ([Who may add records](https://markkevans.github.io/tessellog/guides/personalities#who-may-add-records)).
 

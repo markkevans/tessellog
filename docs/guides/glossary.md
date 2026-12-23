@@ -32,6 +32,8 @@ Plain-English meanings of the terms used in these docs, in alphabetical order. E
 
 **Coordinator.** In the object-store driver, the small database that hands out positions, records the tree's current size and holds the writer's lease, while the files go to file storage. [Choosing a storage driver](./drivers.md).
 
+**CORS (cross-origin resource sharing).** The rule a web server uses to say which other websites' pages may read its files. A log's public files should allow every site, so pages anywhere can check it. Here *origin* means a website's address, not a log's name. [Checking records in the browser](./browser.md).
+
 **Cosignature.** A witness's signature on a checkpoint, added alongside the log's own signature. [Part 4](./witnesses-and-split-views.md).
 
 **Driver.** The part that decides where a log is stored: a folder on disk, AWS (S3 and DynamoDB), Cloudflare (R2 and D1), or your own storage. [Choosing a storage driver](./drivers.md).
@@ -86,7 +88,7 @@ Plain-English meanings of the terms used in these docs, in alphabetical order. E
 
 **Object store.** File storage that keeps data by name, such as Amazon S3 or Cloudflare R2.
 
-**Origin.** The name of a log, which is the first line of each of its checkpoints. By convention it looks like a web address you control, such as `example.com/my-log`.
+**Origin.** The name of a log, which is the first line of each of its checkpoints. By convention it looks like a web address you control, such as `example.com/my-log`. Not to be confused with a website's origin in CORS.
 
 **Partial tile.** A tile with fewer than 256 hashes, at the growing edge of the tree. It is replaced by a full tile once 256 are available. [Part 5](./tiles.md).
 

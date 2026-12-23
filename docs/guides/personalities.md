@@ -135,6 +135,8 @@ Reads are static files, so the writer need not serve them at all:
 
 Use the cache lifetimes in the table above. Never cache `checkpoint` for long, or clients will see a stale log.
 
+To let web pages on other sites check your log in the visitor's browser, allow `GET` requests from any origin (CORS). `createLogHandler` already does, by sending `access-control-allow-origin: *` with the public files. For S3, R2 or a CDN, set the same in the bucket's or CDN's CORS settings ([Checking records in the browser](./browser.md)).
+
 ## Examples
 
 - `tessellog serve` ([The tessellog command](./cli.md#running-a-log)): the handler above on the POSIX driver, from the command line. Its source is in [`packages/cli`](../../packages/cli).

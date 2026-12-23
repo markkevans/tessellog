@@ -2,7 +2,7 @@
 
 Most applications keep an audit log: who changed what, and when. Usually it is a table in the application's own database, so anyone with enough access, including an attacker, can quietly edit or delete entries. An auditor has to take it on trust.
 
-This tutorial builds an audit log that can't be quietly changed, for a small admin service where staff update customers' email addresses. It runs on AWS. When you finish:
+This tutorial builds an audit log that can't be quietly changed, for a small admin service where staff update customers' email addresses. It runs on AWS: S3, Amazon's file storage, and DynamoDB, Amazon's database. When you finish:
 - every change is recorded with who made it, signed by the service;
 - the details, which include personal data, stay in a private S3 bucket. The public log holds only a fingerprint of each change;
 - an auditor can check, with no access to your systems, that no change was edited, added or removed afterwards;
@@ -12,13 +12,13 @@ You build and test everything on your own computer first, using an AWS emulator,
 
 ## What this does and doesn't prove
 
-The service holds a key and signs each change it records, so the audit shows that **the service** recorded these changes, in this order, and that nothing was altered or removed afterwards, even by someone who later gains full control of your servers. Being *transparent*, the log makes that history public and fixed ([part 1](./transparency-logs.md)).
+The service holds a key and signs each change it records, so the audit shows that **the service** recorded these changes, in this order, and that nothing was altered or removed afterwards, even by someone who later gains full control of your servers. Because the log is a transparency log, that history is public and can't be changed ([Understanding transparency logs](./transparency-logs.md)).
 
-It can't show that the service recorded every change truthfully when it happened: a compromised service could have skipped one. For that kind of protection, the people making changes would sign them with their own keys. Here, the member of staff is part of each record, not a signer.
+Without witnesses, the log could also show the auditor a different history from everyone else; [Going further](#going-further) shows how to add them. And it can't show that the service recorded every change truthfully when it happened: a compromised service could have skipped one. For that kind of protection, the people making changes would sign them with their own keys. Here, the member of staff is part of each record, not a signer.
 
 ## Set up a project
 
-You need Node.js 24 or later, and Docker for the local emulator.
+You need Node.js 24 or later, and [Docker](https://docs.docker.com/get-docker/) for the local emulator (a program that imitates AWS on your computer).
 
 ```sh
 mkdir audit-service && cd audit-service
@@ -47,7 +47,7 @@ export AWS_ENDPOINT_URL=http://127.0.0.1:4566 AWS_REGION=us-east-1 AWS_ACCESS_KE
 unset AWS_PROFILE
 ```
 
-`AWS_ENDPOINT_URL` sends every AWS request to the emulator. `unset AWS_PROFILE` matters if you normally use AWS: a profile takes priority over the test credentials, and the code would try to sign in to your real account. Run the rest of the tutorial in this terminal.
+`AWS_ENDPOINT_URL` sends every AWS request to the emulator. `unset AWS_PROFILE` matters if you normally use AWS: a profile takes priority over the test credentials (the keys that let a program use an AWS account), and the code would try to sign in to your real account. Run the scripts and the server in this terminal, because they need these settings. The `curl` commands can run in any terminal.
 
 ## 3. Buckets and a table
 
@@ -173,13 +173,15 @@ const handler = async (request: Request): Promise<Response> => {
 const server = await serveNode({ handler, port: 3000, host: "127.0.0.1", onError: console.error });
 console.log(`admin service at ${server.url}`);
 
-const stop = async (): Promise<void> => {
+const shutdown = async (): Promise<void> => {
   await server.close();
   await appender.shutdown();
   await driver.close();
 };
-process.once("SIGINT", () => void stop());
-process.once("SIGTERM", () => void stop());
+let stopping: Promise<void> | undefined;
+const stop = (): Promise<void> => (stopping ??= shutdown());
+process.on("SIGINT", () => void stop());
+process.on("SIGTERM", () => void stop());
 ```
 
 What it does:

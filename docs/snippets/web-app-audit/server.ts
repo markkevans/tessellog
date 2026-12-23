@@ -66,10 +66,12 @@ const handler = async (request: Request): Promise<Response> => {
 const server = await serveNode({ handler, port: 3000, host: "127.0.0.1", onError: console.error });
 console.log(`admin service at ${server.url}`);
 
-const stop = async (): Promise<void> => {
+const shutdown = async (): Promise<void> => {
   await server.close();
   await appender.shutdown();
   await driver.close();
 };
-process.once("SIGINT", () => void stop());
-process.once("SIGTERM", () => void stop());
+let stopping: Promise<void> | undefined;
+const stop = (): Promise<void> => (stopping ??= shutdown());
+process.on("SIGINT", () => void stop());
+process.on("SIGTERM", () => void stop());

@@ -19,7 +19,7 @@ Every command ends with a status code that scripts can act on:
 |---|---|
 | 0 | All is well. |
 | 1 | Something is proven wrong: a record isn't in the log, or the log rewrote its history. For `monitor`, this is the alarm. |
-| 2 | An offline proof is genuine, but doesn't carry enough witness signatures for your policy. |
+| 2 | `proof verify` only: an offline proof is genuine, but doesn't carry enough witness signatures for your policy. |
 | 3 | The command couldn't run: a missing option, a missing file or an unusable key. |
 
 ## Keys
@@ -46,9 +46,9 @@ npx tessellog append --storage-dir my-log --private-key my-log.key first.txt sec
 npx tessellog serve --storage-dir my-log --private-key my-log.key
 ```
 
-`serve` runs the log over HTTP on port 2024 until you stop it with Ctrl-C. `POST /add` adds an entry, and the log's files are served for anyone to read ([Writing a personality](./personalities.md) describes the responses).
+`serve` runs the log as a small web server on port 2024 until you stop it with Ctrl-C. A `POST /add` request adds its body as an entry, and the log's files are served for anyone to read ([Writing a personality](./personalities.md) describes the responses).
 
-It listens only on your own computer (`127.0.0.1`) unless you pass `--host`. **Anyone who can reach it can add entries**, so before opening it up, put something in front that decides who may ([Who may add records](./personalities.md#who-may-add-records)).
+It listens only on your own computer (`127.0.0.1`) unless you pass `--host` with another address, such as `0.0.0.0` for every network. **Anyone who can reach it can add entries**, so before opening it up, put something in front that decides who may ([Who may add records](./personalities.md#who-may-add-records)).
 
 Both take `--witness-policy FILE`, which publishes checkpoints only once the policy's witnesses have countersigned ([Witnessing](./witnessing.md)).
 
@@ -58,7 +58,7 @@ Both take `--witness-policy FILE`, which publishes checkpoints only once the pol
 npx tessellog witness --storage-dir witness-state --cosigner-key witness.key --log my-log.pub
 ```
 
-Runs a witness on port 2025 until stopped. It countersigns checkpoints from the logs given by `--log` (repeat it for several logs), but only if each one shows the log only grew. The `witness-state` folder remembers what it has signed. Back it up, and never restore an older copy ([Looking after a witness](./witnessing.md#looking-after-a-witness)).
+Runs a witness on port 2025 until stopped. It countersigns checkpoints from the logs given by `--log` (repeat it for several logs), but only if each one shows the log only grew. The `witness-state` folder remembers what it has signed. Back it up, and never restore an older copy, because the witness could then sign a history that goes backwards ([Looking after a witness](./witnessing.md#looking-after-a-witness)).
 
 ## Checking a log
 
@@ -74,7 +74,7 @@ npx tessellog verify --url https://log.example.com/ --log-key my-log.pub --index
 npx tessellog monitor --url https://log.example.com/ --log-key my-log.pub --state monitor.state
 ```
 
-`monitor` watches the log until stopped, proving every entry and printing its index and SHA-256 hash. If the log rewrites its history or serves anything that doesn't check out, it prints `ALARM: …` and exits 1, which makes it easy to wire into alerts. `--state FILE` makes it carry on where it left off. `--once` checks once and exits, for running from a scheduler ([Monitoring](./verifying.md#monitoring)).
+`monitor` watches the log until stopped, proving every entry and printing its index and SHA-256 hash. If the log rewrites its history or serves anything that doesn't check out, it prints `ALARM: …` and exits 1, which makes it easy to wire into alerts. `--state FILE` makes it carry on where it left off. `--once` checks once and exits, for running from a scheduler such as cron ([Monitoring](./verifying.md#monitoring)).
 
 ## Offline proofs (experimental)
 
