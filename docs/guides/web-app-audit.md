@@ -233,6 +233,10 @@ process.exitCode = { verified: 0, failed: 1, incomplete: 2 }[report.verdict];
 verified: 2 events of session day-2026-12-23 by acme-admin are in audit.acme.example/admin and match their records
 ```
 
+Without the script, `npx tessellog audit day.evidence.json --log-key log.pub --actor-key app.pub` makes the same check ([The tessellog command](./cli.md#auditing-evidence)).
+
+A day's session has no natural end, so evidence exported during the day stops at the latest change, and evidence cut short at the end would look complete too. To make a day's record provably whole, record a closing event once the day is over, such as `day_closed` with the number of changes, and have auditors expect it.
+
 Edit a record in the file, or remove one, and run it again: the audit fails and says which change was altered or which number is missing. The [agent tutorial](./agent-audit.md) shows both, in its "Try to cheat" step.
 
 > **Experimental.** The evidence carries offline proofs that follow a draft standard ([tlog-proof](https://c2sp.org/tlog-proof)), so its format may change in a minor release.

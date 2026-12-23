@@ -37,8 +37,8 @@ features:
     details: Readers download plain files, so a log can be served from a folder, AWS, Cloudflare or any content delivery network (CDN).
     link: /guides/tiles
   - title: Built for real uses
-    details: Software releases, audit trails, AI agent records and Certificate Transparency (public logs of website certificates), with worked examples.
-    link: /guides/release-transparency
+    details: Software releases, audit trails for AI agents and web apps, key directories and Certificate Transparency (public logs of website certificates), with step-by-step tutorials.
+    link: /#tutorials
   - title: Checked against the standard
     details: Follows published open standards (from C2SP), and is tested against Tessera, the Go library it is ported from, in both directions.
     link: /guides/tessera
@@ -49,6 +49,18 @@ features:
 A digital signature proves who signed something. It doesn't show what else they signed. If a signing key is stolen, or a build server is compromised, the attacker's software is signed just as validly as the real thing, and nobody can tell.
 
 A transparency log fixes that by making everything public. Every record goes into a log that can only grow. People who rely on a record refuse it unless it is in the log, and anyone can watch the log. So nothing can be published in secret, and nothing can be quietly changed later. [Read more](/guides/transparency-logs).
+
+## Tutorials
+
+Each tutorial builds one complete, real use, step by step, and was tested end to end.
+
+| If you want to… | Follow |
+|---|---|
+| let users check your software releases, and hear about releases you didn't make | [Release transparency](/guides/release-transparency) |
+| keep a record of what an AI agent did that an auditor can check | [An audit trail for an AI agent](/guides/agent-audit) |
+| keep a "who changed what" log for a web app, on AWS | [An audit log for a web app on AWS](/guides/web-app-audit) |
+| publish people's public keys, and catch keys published in their name | [A public key directory](/guides/key-directory) |
+| let visitors check a record in their own browser | [Checking records in the browser](/guides/browser) |
 
 ## Thirty seconds
 

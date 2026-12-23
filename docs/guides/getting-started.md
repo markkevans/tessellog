@@ -169,4 +169,4 @@ Every command is described in [The tessellog command](./cli.md).
 - **Decide who may add entries**, and build your own API: [Writing a personality](./personalities.md).
 - **Have independent witnesses** countersign your checkpoints, so nobody can be shown a different history: [Witnessing](./witnessing.md).
 - **Run it for real:** [Operating a log](./operations.md).
-- **See a complete real-world setup:** the [release transparency tutorial](./release-transparency.md).
+- **See a complete real-world setup:** five tutorials, each building one real use: [release transparency](./release-transparency.md), [an audit trail for an AI agent](./agent-audit.md), [an audit log for a web app on AWS](./web-app-audit.md), [a public key directory](./key-directory.md) and [checking records in the browser](./browser.md).

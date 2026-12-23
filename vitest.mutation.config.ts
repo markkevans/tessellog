@@ -21,6 +21,8 @@ export default defineConfig({
       "packages/driver-posix/test/**/*.test.ts",
       "packages/driver-object-store/test/**/*.test.ts",
       "packages/driver-conformance/test/**/*.test.ts",
+      "packages/audit-trail/test/**/*.test.ts",
+      "packages/cli/test/**/*.test.ts",
     ],
   },
 });

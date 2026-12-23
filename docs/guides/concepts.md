@@ -89,5 +89,13 @@ tessellog suits you when you want your own log, in TypeScript, stored where you 
 
 - **Try it:** [Getting started](./getting-started.md) takes about fifteen minutes.
 - **Understand it:** [Understanding transparency logs](./transparency-logs.md).
-- **See a complete real-world setup:** the [release transparency tutorial](./release-transparency.md).
+- **See a complete real-world setup:** pick the tutorial closest to what you want to build.
+
+| If you want to… | Follow |
+|---|---|
+| let users check your software releases, and hear about releases you didn't make | [Release transparency](./release-transparency.md) |
+| keep a record of what an AI agent did that an auditor can check | [An audit trail for an AI agent](./agent-audit.md) |
+| keep a "who changed what" log for a web app, on AWS | [An audit log for a web app on AWS](./web-app-audit.md) |
+| publish people's public keys, and catch keys published in their name | [A public key directory](./key-directory.md) |
+| let visitors check a record in their own browser | [Checking records in the browser](./browser.md) |
 - **Coming from Tessera:** [Tessera and Go](./tessera.md).

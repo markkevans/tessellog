@@ -54,7 +54,8 @@ Everything clients and monitors read is a static file. Reads never reach the log
 - **Go's checksum database.** The Go toolchain checks every module download against a log of module hashes, so a module can't be swapped after publication.
 - **Sigstore.** Software signatures are recorded in a transparency log, so signing events are public and auditable.
 - **Software releases.** Projects log their release manifests so users can check downloads and maintainers can spot releases they didn't make ([tutorial](./release-transparency.md)).
-- **Audit trails.** Systems log commitments to what they did, so the record can't be quietly edited later. The [`agent-audit`](../../examples/agent-audit) example does this for an AI agent.
+- **Audit trails.** Systems log commitments to what they did, so the record can't be quietly edited later. There are tutorials for [an AI agent](./agent-audit.md) and [a web app](./web-app-audit.md).
+- **Key directories.** Services publish their users' public keys, so a key handed out under someone's name can be checked, and its owner can spot one they didn't publish ([tutorial](./key-directory.md)).
 
 ## What a transparency log does not do
 

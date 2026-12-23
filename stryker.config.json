@@ -11,6 +11,8 @@
     "packages/witness/src/**/*.ts",
     "packages/static-ct/src/**/*.ts",
     "packages/http/src/**/*.ts",
+    "packages/audit-trail/src/**/*.ts",
+    "packages/cli/src/**/*.ts",
     "!packages/*/src/index.ts",
     "!packages/*/src/node.ts"
   ],

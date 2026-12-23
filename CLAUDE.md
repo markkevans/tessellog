@@ -35,7 +35,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - Run `docker compose up -d` first. The AWS tests need Floci on :4566 and do not skip without it.
 - `pnpm test`, `pnpm test:coverage` (fails below 100% on any metric), `pnpm typecheck` (the whole workspace, plus `tsconfig.browser.json`, which has no Node types).
 - `pnpm build` (`tsc -p tsconfig.build.json` per package), then `bash scripts/pack-smoke/run.sh`.
-- `pnpm mutate` runs Stryker over `core`, `client`, `witness`, `static-ct` and `http` (15–35 minutes depending on load, report in `reports/mutation/`). `stryker.config.json` lists the mutated packages, and `vitest.mutation.config.ts` lists the tests that run. Narrow a run with `pnpm mutate --mutate <files>`. It is not a CI gate.
+- `pnpm mutate` runs Stryker over `core`, `client`, `witness`, `static-ct`, `http`, `audit-trail` and `cli` (15–35 minutes depending on load, report in `reports/mutation/`). `stryker.config.json` lists the mutated packages, and `vitest.mutation.config.ts` lists the tests that run. Narrow a run with `pnpm mutate --mutate <files>`; give several patterns comma-separated in one `--mutate`, because a second `--mutate` replaces the first. It is not a CI gate.
 
 ## Working rules for this repo
 

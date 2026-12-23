@@ -295,6 +295,9 @@ importers:
       '@tessellog/appender':
         specifier: workspace:*
         version: link:../appender
+      '@tessellog/audit-trail':
+        specifier: workspace:*
+        version: link:../audit-trail
       '@tessellog/client':
         specifier: workspace:*
         version: link:../client

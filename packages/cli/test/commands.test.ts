@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tessellog, withFolder } from "./run.js";
 
-const COMMANDS = ["keygen", "append", "serve", "witness", "monitor", "verify", "proof"] as const;
+const COMMANDS = ["keygen", "append", "serve", "witness", "monitor", "verify", "proof", "audit"] as const;
 
 describe("finding your way around the tessellog command", () => {
   it("lists its commands, and exits 3, when run without one", () =>

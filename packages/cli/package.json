@@ -46,6 +46,7 @@
   },
   "dependencies": {
     "@tessellog/appender": "workspace:*",
+    "@tessellog/audit-trail": "workspace:*",
     "@tessellog/client": "workspace:*",
     "@tessellog/core": "workspace:*",
     "@tessellog/driver-posix": "workspace:*",

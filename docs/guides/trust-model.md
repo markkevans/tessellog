@@ -53,7 +53,7 @@ flowchart LR
 
 That is the end of the series. Where to go now depends on what you want to do:
 - **Try it out:** [Getting started](./getting-started.md) takes about fifteen minutes.
-- **See a complete real-world setup:** the [release transparency tutorial](./release-transparency.md).
+- **See a complete real-world setup:** a tutorial: [release transparency](./release-transparency.md), [an AI agent audit trail](./agent-audit.md), [a web app audit log](./web-app-audit.md), [a public key directory](./key-directory.md) or [checking records in the browser](./browser.md).
 - **Run your own log:** [Choosing a storage driver](./drivers.md), then [Writing a personality](./personalities.md) and [Operating a log](./operations.md).
 - **Check someone else's log:** [Verifying and monitoring](./verifying.md).
 - **Run a witness for others:** [Witnessing](./witnessing.md#running-a-witness).

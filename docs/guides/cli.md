@@ -19,7 +19,7 @@ Every command ends with a status code that scripts can act on:
 |---|---|
 | 0 | All is well. |
 | 1 | Something is proven wrong: a record isn't in the log, or the log rewrote its history. For `monitor`, this is the alarm. |
-| 2 | `proof verify` only: an offline proof is genuine, but doesn't carry enough witness signatures for your policy. |
+| 2 | `proof verify` and `audit` only: the evidence is genuine, but doesn't carry enough witness signatures for your policy. |
 | 3 | The command couldn't run: a missing option, a missing file or an unusable key. |
 
 ## Keys
@@ -84,6 +84,14 @@ npx tessellog proof verify entry.tlog-proof --log-key my-log.pub --entry entry.t
 ```
 
 An offline proof is one file showing that an entry is in a log, which anyone can check with no network. `proof verify` exits 0, 1 or 2 as in the table above. The format is a draft standard, so it may change in a minor release ([Offline proofs](./verifying.md#offline-proofs-experimental)).
+
+## Auditing evidence
+
+```sh
+npx tessellog audit evidence.json --log-key log.pub --actor-key agent.pub --policy witnesses.policy
+```
+
+Checks an evidence file exported from an audit trail ([`@tessellog/audit-trail`](./agent-audit.md)), with no network: that every event matches its record, was signed by its actor and is in the log, and that no event is missing or repeated. Give `--actor-key` once for each actor whose events the file holds. It exits 0 when everything checks out, 1 when something is proven wrong (and lists every problem), 2 when the witness policy isn't met, and 3 when it couldn't run. The evidence relies on offline proofs, so it is experimental like them.
 
 ## When you outgrow it
 

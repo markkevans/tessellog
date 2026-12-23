@@ -1,4 +1,5 @@
 import { append } from "./append.js";
+import { audit } from "./audit.js";
 import { contextFor, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { keygen } from "./keygen.js";
@@ -17,7 +18,7 @@ export type CliOptions = {
   readonly signal: AbortSignal;
 };
 
-const COMMANDS: readonly Command[] = [keygen, append, serve, witness, monitor, verify, proof];
+const COMMANDS: readonly Command[] = [keygen, append, serve, witness, monitor, verify, proof, audit];
 
 const OVERVIEW = [
   "usage: tessellog <command> [options]",

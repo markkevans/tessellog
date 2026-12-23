@@ -179,7 +179,15 @@ That one line means:
 - every event's commitment is in the log, in a checkpoint the witness countersigned;
 - the session has every event from the first to the last, with none missing or repeated.
 
+One thing the numbering can't show is events left off the **end**: evidence holding events 0 to 2 of a five-event session looks complete. So end each session with a closing event, such as `session.record("session_closed", { events: 6 })`, and have auditors expect it. Evidence without its closing event is incomplete.
+
 The script exits with 0 when all of that holds, 1 when something is proven wrong, and 2 when the evidence is genuine but the witness policy isn't met.
+
+An auditor who doesn't write code can make the same check with the `tessellog` command:
+
+```sh
+npx tessellog audit refund-1042.evidence.json --log-key log.pub --actor-key agent.pub --policy witnesses.policy
+```
 
 ## 6. Try to cheat
 
