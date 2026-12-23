@@ -1,5 +1,13 @@
 # @tessellog/driver-cloudflare
 
+## 0.7.0
+
+### Patch Changes
+
+- @tessellog/appender@0.7.0
+  - @tessellog/core@0.7.0
+  - @tessellog/driver-object-store@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
