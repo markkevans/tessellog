@@ -109,8 +109,18 @@ describe("a log service on S3 and DynamoDB", () => {
       });
     }));
 
-  it("reports any other failure to prepare", () =>
+  it("reports a table it cannot create", () =>
     withResources(async (resources) => {
       await expect(prepareAwsLog({ ...resources, table: "!" })).rejects.toMatchObject({ name: "ValidationException" });
+    }));
+
+  it("reports a bucket it cannot check, such as when S3 is unreachable", () =>
+    withResources(async (resources) => {
+      const unreachable = new S3Client({ ...config, endpoint: "http://127.0.0.1:1", forcePathStyle: true, maxAttempts: 1 });
+      try {
+        await expect(prepareAwsLog({ ...resources, s3: unreachable })).rejects.toThrow(/ECONNREFUSED/);
+      } finally {
+        unreachable.destroy();
+      }
     }));
 });

@@ -4,6 +4,13 @@ import { join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { claudeIsConfigured, REFUND_CONVERSATION, runDemo, scriptedClaude, SUPPORT_MODEL_ID } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const live = claudeIsConfigured(process.env);
 console.log(
   live

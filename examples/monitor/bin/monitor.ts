@@ -7,6 +7,13 @@ import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { formatCheckpoint, parseCheckpoint, parseVerifierKey, type Checkpoint } from "@tessellog/core";
 import { createMonitor } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE = `usage: monitor --url URL --verifier-key VKEY [--origin ORIGIN]
                [--state FILE] [--interval-ms 5000] [--once]
 

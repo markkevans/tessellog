@@ -1,5 +1,5 @@
 import type { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { CreateBucketCommand, type S3Client } from "@aws-sdk/client-s3";
+import { CreateBucketCommand, HeadBucketCommand, NotFound, type S3Client } from "@aws-sdk/client-s3";
 import { createAppender, type AppenderOptions } from "@tessellog/appender";
 import type { NoteSigner } from "@tessellog/core";
 import { createTessellogTable, openAwsDriver } from "@tessellog/driver-aws";
@@ -28,17 +28,22 @@ export type AwsLog = {
 
 const DEFAULT_PORT = 2024;
 const DEFAULT_HOST = "127.0.0.1";
-const ALREADY_EXISTS = new Set(["BucketAlreadyOwnedByYou", "ResourceInUseException"]);
-
-const unlessAlreadyExists = (error: unknown): void => {
-  if (!(error instanceof Error && ALREADY_EXISTS.has(error.name))) {
-    throw error;
-  }
-};
+const bucketExists = (s3: S3Client, bucket: string): Promise<boolean> =>
+  s3.send(new HeadBucketCommand({ Bucket: bucket })).then(
+    () => true,
+    (error: unknown) => {
+      if (error instanceof NotFound) {
+        return false;
+      }
+      throw error;
+    },
+  );
 
 export const prepareAwsLog = async ({ s3, dynamo, bucket, table }: AwsResources): Promise<void> => {
-  await s3.send(new CreateBucketCommand({ Bucket: bucket })).catch(unlessAlreadyExists);
-  await createTessellogTable({ client: dynamo, table }).catch(unlessAlreadyExists);
+  if (!(await bucketExists(s3, bucket))) {
+    await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+  }
+  await createTessellogTable({ client: dynamo, table });
 };
 
 export const startAwsLog = async ({

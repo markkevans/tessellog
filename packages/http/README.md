@@ -39,7 +39,7 @@ export const serveLog = async (signer: NoteSigner) => {
 
 | Request | Response |
 |---|---|
-| `POST /add` | `200` with the index, once a published checkpoint covers it. `413` over `maxEntryBytes` (the body is not read in full). `503` with `Retry-After` on pushback. |
+| `POST /add` | `200` with the index, once a published checkpoint includes it. `202` with the index and `Retry-After: 10` if it isn't published within `publicationTimeout` (30 s). `413` over `maxEntryBytes` (65,535 by default) or the log's own limit. `503` with `Retry-After: 1` when the log is too busy. |
 | `GET /checkpoint` | `Cache-Control: no-cache` |
 | full tiles and bundles | `Cache-Control: public, max-age=31536000, immutable` |
 | partial tiles and bundles | `Cache-Control: public, max-age=3600` |
@@ -47,7 +47,7 @@ export const serveLog = async (signer: NoteSigner) => {
 
 ## API
 
-- `createLogHandler({ appender, maxEntryBytes?, onError? })` returns a `(request: Request) => Promise<Response>` handler.
+- `createLogHandler({ appender, maxEntryBytes?, publicationTimeout?, onError? })` returns a `(request: Request) => Promise<Response>` handler.
 - `serveNode({ handler, port, host, onError })` from `@tessellog/http/node` resolves with `{ url, close }`. It accepts any fetch-style handler, including a witness's.
 
 Guide: [writing a personality](https://github.com/markkevans/tessellog/blob/main/docs/guides/personalities.md).

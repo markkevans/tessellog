@@ -20,7 +20,7 @@
 
 **Driver.** The storage behind a log: POSIX directories, AWS (S3 and DynamoDB), Cloudflare (R2 and D1), or any object store with a coordinator. [Choosing a storage driver](./drivers.md).
 
-**Entry.** Opaque bytes added to a log, up to 65,535 bytes. The log never interprets them.
+**Entry.** A record added to a log: any bytes, up to 65,535 bytes long (256 KiB in a static CT log). The log never interprets them.
 
 **Entry bundle.** A file of up to 256 entries, published beside the level-0 tile for the same entries.
 

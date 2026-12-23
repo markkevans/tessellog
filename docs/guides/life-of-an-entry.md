@@ -45,7 +45,7 @@ Every checkpoint interval (10 seconds by default, `checkpointInterval`), if the 
 
 An unchanged checkpoint is re-signed every `checkpointRepublishInterval` (10 minutes), so readers can see the log is alive.
 
-Only now can clients prove the entry, because only now is it in a checkpoint they can check against. `appender.awaitPublication(index)` resolves at this point. A personality that hands back a proof, or a [tlog proof](./verifying.md#offline-proofs-experimental), waits for it. `@tessellog/http`'s `POST /add` waits for it too, so its response means the entry is published.
+Only now can clients prove the entry, because only now is it in a checkpoint they can check against. `appender.awaitPublication(index)` resolves at this point. A personality that hands back a proof, or a [tlog proof](./verifying.md#offline-proofs-experimental) (experimental), waits for it. `@tessellog/http`'s `POST /add` waits for it too, so its response means the entry is published.
 
 ## When the log is busy: pushback
 
@@ -57,7 +57,7 @@ Without antispam, adding the same entry twice gives it two indices. With antispa
 
 ## The limits on an entry
 
-An entry is opaque bytes, up to 65,535 bytes long. The log never interprets it. What an entry means, who may add one, and how it is validated are decided by your application, the **personality** built on the log ([Writing a personality](./personalities.md)).
+An entry is opaque bytes, up to 65,535 bytes long in the standard tlog-tiles format (static CT logs allow up to 256 KiB). The log never interprets it. What an entry means, who may add one, and how it is validated are decided by your application, the **personality** built on the log ([Writing a personality](./personalities.md)).
 
 ## Shutting down and crashing
 

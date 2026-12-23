@@ -109,6 +109,43 @@ describe("awaiting publication of an entry", () => {
     );
   });
 
+  it("stops waiting when its signal aborts, with the signal's reason", async () => {
+    vi.useFakeTimers();
+    const appender = appenderWith();
+    const { index } = await appender.add(entry("a"));
+    const controller = new AbortController();
+    const awaited = tracked(appender.awaitPublication(index, { signal: controller.signal }));
+    controller.abort(new Error("gave up waiting"));
+    await expect(awaited.outcome).rejects.toThrow("gave up waiting");
+    await vi.advanceTimersByTimeAsync(CHECKPOINT_INTERVAL_MS);
+    expect(await appender.awaitPublication(index)).toEqual(await appender.reader.readCheckpoint());
+  });
+
+  it("stops at once for a signal that has already aborted", async () => {
+    const appender = appenderWith();
+    await expect(appender.awaitPublication(0n, { signal: AbortSignal.abort(new Error("too late")) })).rejects.toThrow(
+      "too late",
+    );
+    await appender.shutdown();
+  });
+
+  it("forgets an abandoned wait, so shutdown does not reject it again", async () => {
+    const appender = appenderWith();
+    const controller = new AbortController();
+    const awaited = appender.awaitPublication(5n, { signal: controller.signal });
+    controller.abort(new Error("abandoned"));
+    await expect(awaited).rejects.toThrow("abandoned");
+    await appender.shutdown();
+  });
+
+  it("still resolves a wait whose signal never aborts", async () => {
+    const appender = appenderWith();
+    const { index } = await appender.add(entry("a"));
+    const awaited = appender.awaitPublication(index, { signal: new AbortController().signal });
+    await appender.shutdown();
+    expect((await checkpointIn(await awaited)).size).toBe(1n);
+  });
+
   it("rejects a negative index", async () => {
     const appender = appenderWith();
     await expect(appender.awaitPublication(-1n)).rejects.toThrow(new RangeError("index must not be negative, got -1"));

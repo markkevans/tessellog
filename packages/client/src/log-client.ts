@@ -70,8 +70,18 @@ export const createLogClient = ({
   witnessPolicy,
   layout = tlogTilesClientLayout,
 }: LogClientOptions): LogClient => {
+  const readCheckpoint = (): Promise<Result<Uint8Array | undefined>> =>
+    fetcher.readCheckpoint().then(
+      (message) => ({ ok: true, value: message }),
+      (error: Error) => ({ ok: false, error: `cannot read the checkpoint: ${error.message}` }),
+    );
+
   const readLatest = async (): Promise<Result<LatestCheckpoint>> => {
-    const message = await fetcher.readCheckpoint();
+    const read = await readCheckpoint();
+    if (!read.ok) {
+      return read;
+    }
+    const message = read.value;
     if (message === undefined) {
       return { ok: false, error: "log has no published checkpoint" };
     }

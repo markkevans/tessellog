@@ -50,13 +50,15 @@ const createPublisher = ({
 export type Publishing = {
   readonly stop: () => Promise<void>;
   readonly publishedSize: () => bigint | undefined;
-  readonly awaitPublication: (index: bigint) => Promise<Uint8Array>;
+  readonly awaitPublication: (index: bigint, options?: AwaitOptions) => Promise<Uint8Array>;
 };
+
+export type AwaitOptions = { readonly signal?: AbortSignal };
 
 type Waiter = {
   readonly index: bigint;
   readonly resolve: (checkpoint: Uint8Array) => void;
-  readonly reject: (error: Error) => void;
+  readonly reject: (reason: unknown) => void;
 };
 
 const unpublished = (index: bigint): Error => new Error(`appender shut down before index ${index} was published`);
@@ -105,7 +107,7 @@ export const startPublishing = ({
       waiters = [];
     },
     publishedSize: () => latest()?.size,
-    awaitPublication: (index) => {
+    awaitPublication: (index, { signal } = {}) => {
       if (index < 0n) {
         return Promise.reject(new RangeError(`index must not be negative, got ${index}`));
       }
@@ -116,8 +118,20 @@ export const startPublishing = ({
       if (stopped) {
         return Promise.reject(unpublished(index));
       }
+      if (signal?.aborted) {
+        return Promise.reject(signal.reason);
+      }
       return new Promise((resolve, reject) => {
-        waiters = [...waiters, { index, resolve, reject }];
+        const waiter: Waiter = { index, resolve, reject };
+        waiters = [...waiters, waiter];
+        signal?.addEventListener(
+          "abort",
+          () => {
+            waiters = waiters.filter((candidate) => candidate !== waiter);
+            reject(signal.reason);
+          },
+          { once: true },
+        );
       });
     },
   };

@@ -35,9 +35,10 @@ export const serveLog = async (signer: NoteSigner) => {
 
 | Request | Response |
 |---|---|
-| `POST /add` with the entry as the body | `200` with the index as text, once a published checkpoint covers it |
-| | `413` if the body exceeds the layout's limit (65,535 bytes, or `maxEntryBytes`). The body is not read in full. |
-| | `503` with `Retry-After: 1` when the log pushes back |
+| `POST /add` with the entry as the body | `200` with the entry's index as text, once a published checkpoint includes it |
+| | `202` with the index and `Retry-After: 10` if the entry is not published within `publicationTimeout` (30 seconds by default). The entry has its place in the log; it just isn't provable yet. This happens when, for example, the witnesses the log needs can't be reached. |
+| | `413` if the body is larger than `maxEntryBytes` (65,535 by default; the body is not read in full), or larger than the log's own limit, such as 256 KiB for a static CT log |
+| | `503` with `Retry-After: 1` when the log is too busy ([pushback](./life-of-an-entry.md#when-the-log-is-busy-pushback)) |
 | `GET /checkpoint` | the signed checkpoint, with `Cache-Control: no-cache` |
 | `GET /tile/<L>/<N>` and `GET /tile/entries/<N>` | full tiles and bundles, with `Cache-Control: public, max-age=31536000, immutable` |
 | `GET /tile/<L>/<N>.p/<W>` and `GET /tile/entries/<N>.p/<W>` | partial tiles and bundles, with `Cache-Control: public, max-age=3600` |
@@ -84,7 +85,7 @@ Things to decide:
 Reads are static files, so the writer need not serve them at all:
 - **POSIX:** serve the directory, except `.state/`, from nginx or a CDN.
 - **AWS:** make `checkpoint` and `tile/` readable from the bucket or CloudFront, as the [`aws-log`](../../examples/aws-log) example does.
-- **Cloudflare:** put a custom domain on the R2 bucket for public reads.
+- **Cloudflare:** serve reads through your Worker with `createLogHandler`, which only ever serves public files. If you put a custom domain on the R2 bucket instead, add a rule that blocks paths starting with `.state/`, because a custom domain otherwise exposes the whole bucket.
 
 Use the cache lifetimes in the table above. Never cache `checkpoint` for long, or clients will see a stale log.
 

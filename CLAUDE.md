@@ -59,6 +59,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **Keep interop fixtures out of other scenarios' globs.** `$work/*/entry-*` matched a new fixture directory and doubled a count.
 - **Never delete the batch that anchors the next index** (POSIX garbage collection).
 - **Push only after GREEN.** CI runs on the latest pushed commit, so pushing a RED commit on its own turns `main` red.
+- **Example CLIs run from `examples/<name>/` under `pnpm --filter`.** Each one calls `process.chdir(process.env["INIT_CWD"] ?? process.cwd())` so relative paths mean the caller's folder, and a `process.on("uncaughtException")` handler exits with 3 ("cannot run"), so a missing file never looks like a verification failure (exit 1). Keep both in any new CLI.
 - **Workspace TypeScript can't run under plain Node.** Imports use `.js` specifiers that map to `.ts` files, so CLIs and scripts run through `tsx`.
 
 - **D1 binds JS numbers as doubles.** Even `next + ?` with a small count rounds above 2^53. Indices go in as `CAST(? AS INTEGER)` with string bindings, and come out as `CAST(… AS TEXT)`.

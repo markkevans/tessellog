@@ -18,7 +18,7 @@ import {
   type AppenderOptions,
   type ResolvedAppenderOptions,
 } from "./options.js";
-import { startPublishing } from "./publishing.js";
+import { startPublishing, type AwaitOptions } from "./publishing.js";
 import { createPushback } from "./pushback.js";
 import { witnessedPublication } from "./witnessing.js";
 
@@ -31,7 +31,7 @@ export type LogReader = {
 
 export type Appender = {
   readonly add: (entry: Uint8Array) => Promise<AddResult>;
-  readonly awaitPublication: (index: bigint) => Promise<Uint8Array>;
+  readonly awaitPublication: (index: bigint, options?: AwaitOptions) => Promise<Uint8Array>;
   readonly shutdown: () => Promise<void>;
   readonly reader: LogReader;
 };

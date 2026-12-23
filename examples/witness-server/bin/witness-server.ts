@@ -3,14 +3,21 @@ import { parseArgs } from "node:util";
 import { parseCosignerKey, parseVerifierKey } from "@tessellog/core";
 import { startWitnessServer } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE = `usage: witness-server --storage-dir DIR --cosigner-key FILE --log VKEY [--log VKEY]...
                       [--port 2025] [--host 127.0.0.1]
 
 Each --log is a log's verifier key; its name is the log's origin. Logs list
 this witness in their policy by its cosignature verifier key (see keygen).`;
-const USAGE_EXIT_CODE = 2;
+const USAGE_EXIT_CODE = 3;
 
-const exitWith: (message: string, code?: number) => never = (message, code = 1) => {
+const exitWith: (message: string, code?: number) => never = (message, code = 3) => {
   console.error(message);
   process.exit(code);
 };

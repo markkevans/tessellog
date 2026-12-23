@@ -38,7 +38,7 @@ flowchart LR
 ## The three ways to check
 
 - **Online, with a client.** `createLogClient` fetches the checkpoint, checks the signatures and the witness quorum, and proves inclusion or consistency from the tiles. Use it in services and installers that can reach the log.
-- **Offline, with a tlog proof.** A [tlog proof](./verifying.md#offline-proofs-experimental) is one file: an entry's inclusion proof plus the cosigned checkpoint. Anyone with the log's key and a witness policy can check it with no network. Use it for downloads, audits and archives.
+- **Offline, with a tlog proof (experimental).** A [tlog proof](./verifying.md#offline-proofs-experimental) is one file: an entry's inclusion proof plus the cosigned checkpoint. Anyone with the log's key and a witness policy can check it with no network. Use it for downloads, audits and archives.
 - **Continuously, with a monitor.** A monitor remembers the last checkpoint it trusted, checks each new one is consistent with it, and proves and inspects every new entry. Use it to watch for entries that shouldn't be there, such as releases you didn't make ([`monitor`](../../examples/monitor), [release transparency](./release-transparency.md)).
 
 ## What remains

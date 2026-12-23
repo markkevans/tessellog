@@ -17,7 +17,7 @@ The entry is `SHA-256(domain ‖ salt ‖ record)`:
 - **The salt** is 16 bytes from a cryptographic random source, never reused.
 - **The record** is your data, encoded the same way every time.
 
-This example logs a commitment and makes an offline proof for it ([Verifying and monitoring](./verifying.md#offline-proofs-experimental)). It then shows that the record and its salt verify, and that a guess without the salt does not:
+This example logs a commitment and makes an offline proof for it, a *tlog proof* ([Verifying and monitoring](./verifying.md#offline-proofs-experimental); experimental while its standard is a draft). It then shows that the record and its salt verify, and that a guess without the salt does not:
 
 <!-- snippet: privacy/salted-commitments.ts -->
 ```ts
@@ -72,7 +72,7 @@ await appender.shutdown();
 
 ## Revealing a record
 
-To prove a record was logged, hand over three things: the record, its salt and a tlog proof. The checker:
+To prove a record was logged, hand over three things: the record, its salt and a tlog proof (experimental). The checker:
 1. recomputes the commitment from the domain, salt and record;
 2. checks the proof against it with `verifyTlogProof`, the log's key and, ideally, a witness policy.
 

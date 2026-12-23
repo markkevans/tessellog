@@ -38,8 +38,8 @@ The [`keygen`](../../examples/keygen) example does this from the command line. I
 |---|---|---|
 | a log's signer key | `parseSignerKey` | a `NoteSigner` for `createAppender({ signer })` |
 | a log's verifier key | `parseVerifierKey` | a `NoteVerifier` for `createLogClient({ logVerifier })` |
-| a witness's signer key | `parseCosignerKey` | a `NoteSigner` that makes `cosignature/v1` signatures |
-| a witness's cosignature key | `parseCosignerVerifierKey` | a `NoteVerifier` for cosignatures |
+| a witness's signer key | `parseCosignerKey` | a `NoteSigner` that makes ML-DSA-44 or Ed25519 cosignatures, depending on the key |
+| a witness's cosignature verifier key | `parseCosignerVerifierKey` | a `NoteVerifier` that checks that witness's cosignatures |
 | a static-CT P-256 private key | `createRFC6962Signer` | a `NoteSigner` making RFC 6962 tree-head signatures |
 | a static-CT verifier key | `parseRFC6962VerifierKey` | a `NoteVerifier` for RFC 6962 signatures |
 

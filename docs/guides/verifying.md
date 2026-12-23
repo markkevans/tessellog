@@ -31,7 +31,9 @@ export const checkEntry = async (entry: Uint8Array, index: bigint, previous?: Ch
 };
 ```
 
-Every method returns a `Result`. A log that serves bad data produces `{ ok: false, error }`, never an exception, so you can treat a failure as evidence.
+Every method returns a **result** rather than throwing: `{ ok: true, value }`, or `{ ok: false, error }` with the reason. There are two kinds of failure, and they mean different things:
+- **The log served something that doesn't check out**, such as a bad signature, a proof that doesn't match, or a history that changed. This is evidence that the log, or someone between you and it, misbehaved. Keep it.
+- **The client couldn't reach the log**, for example a server error or a network failure. The message says what couldn't be read, such as `cannot read the checkpoint: fetch failed` or `GET …/tile/0/000 failed with status 503`. This says nothing about the log's honesty: try again later.
 
 | Method | Checks |
 |---|---|

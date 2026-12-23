@@ -105,6 +105,32 @@ describe("adding entries through the log handler", () => {
       { maxEntryBytes: 5 },
     ));
 
+  it("answers 202 with the index when the entry is not published within the publication timeout", () =>
+    withHandler(
+      async (handler) => {
+        const response = await post(handler, "alpha");
+        expect(response.status).toBe(202);
+        expect(await response.text()).toBe("0\n");
+        expect(response.headers.get("retry-after")).toBe("10");
+      },
+      { appender: appenderWith({ checkpointInterval: 60_000 }), publicationTimeout: 20 },
+    ));
+
+  it("waits up to 30 seconds by default before answering 202", () =>
+    withHandler(async (handler) => {
+      expect((await post(handler, "alpha")).status).toBe(200);
+    }));
+
+  it("answers 413 when the appender refuses an entry as too large for its layout", () =>
+    withHandler(
+      async (handler) => {
+        const response = await post(handler, new Uint8Array(70_000));
+        expect(response.status).toBe(413);
+        expect(await response.text()).toBe("entry of 70000 bytes exceeds the 65535-byte limit\n");
+      },
+      { maxEntryBytes: 100_000 },
+    ));
+
   it("asks clients to retry later when the log pushes back", () =>
     withHandler(
       async (handler) => {
@@ -118,6 +144,28 @@ describe("adding entries through the log handler", () => {
       },
       { appender: appenderWith({ pushback: { maxOutstanding: 1 } }) },
     ));
+
+  it("reports a publication failure as a server error, not as a pending entry", async () => {
+    const appender = appenderWith();
+    const reported: unknown[] = [];
+    await withHandler(
+      async (handler) => {
+        const response = await post(handler, "a");
+        expect(response.status).toBe(500);
+        expect(reported).toEqual([new Error("publisher broke")]);
+      },
+      {
+        appender: {
+          ...appender,
+          awaitPublication: async () => {
+            throw new Error("publisher broke");
+          },
+          shutdown: appender.shutdown,
+        },
+        onError: (error) => reported.push(error),
+      },
+    );
+  });
 
   it("reports an unexpected failure as a server error without leaking it", async () => {
     const appender = appenderWith();

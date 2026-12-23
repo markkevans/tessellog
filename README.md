@@ -68,7 +68,7 @@ To swap memory for disk or the cloud, change the driver. To serve the log over H
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
 - [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
 
-Every code block in the docs is a type-checked file, and CI fails if a block and its file drift apart.
+Every TypeScript example in the docs is a type-checked file, and CI fails if an example and its file drift apart.
 
 ## Packages
 
@@ -121,7 +121,7 @@ These are recorded in the [architecture decisions](./docs/adr):
 pnpm install
 docker compose up -d   # Floci (S3 + DynamoDB) for the AWS tests
 pnpm test              # or pnpm test:coverage, which requires 100%
-pnpm typecheck         # the workspace, plus browser-safety for core, client, http and edge drivers
+pnpm typecheck         # the workspace, plus a browser-safety check of the packages that must run outside Node
 pnpm build             # compiles every package to dist/
 bash scripts/pack-smoke/run.sh   # installs the packed tarballs into a fresh project
 bash interop/run.sh    # checks against Tessera; needs Go

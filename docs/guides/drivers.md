@@ -1,17 +1,21 @@
 # Choosing a storage driver
 
-A driver is where a log lives. Every driver stores the public files (checkpoint, tiles, entry bundles) at their tlog-tiles paths. It also keeps a little private state:
-- sequenced batches that have not been integrated yet;
-- the tree state;
-- for cloud drivers, a single-writer lease.
+A **driver** decides where a log is stored. Every driver stores two kinds of data:
+- **Public files**, which anyone may read: the checkpoint, the tiles and the entry bundles ([part 5](./tiles.md)).
+- **Private state**, which only the log's writer uses and which must never be public:
+  - entries that have been given an index but not yet added to the tree (*sequenced batches*);
+  - the current size and root of the tree (the *tree state*);
+  - for cloud drivers, a *lease* that makes sure only one writer is active.
+
+The public files can be rebuilt from the entries, but the private state can't be rebuilt from anything. Back it up and keep it private.
 
 | Driver | Package | Public files | Private state | Good for |
 |---|---|---|---|---|
 | Memory | `@tessellog/appender` (`createMemoryDriver`) | in memory | in memory | tests, demos |
 | POSIX | `@tessellog/driver-posix` | a directory | `.state/` in that directory | one machine; serve with any web server |
-| AWS | `@tessellog/driver-aws` | S3 | DynamoDB | production on AWS, reads from S3 or CloudFront |
-| Cloudflare | `@tessellog/driver-cloudflare` | R2 | D1 | Workers and Durable Objects, reads from R2 |
-| Your own | `@tessellog/driver-object-store` | any object store | any coordinator | other clouds and databases |
+| AWS | `@tessellog/driver-aws` | S3 | `.state/` in the S3 bucket, plus a DynamoDB table | production on AWS, reads from S3 or CloudFront |
+| Cloudflare | `@tessellog/driver-cloudflare` | R2 | `.state/` in the R2 bucket, plus a D1 database | Workers and Durable Objects |
+| Your own | `@tessellog/driver-object-store` | any object store | `.state/` in the object store, plus your coordinator | other clouds and databases |
 
 Every driver passes the same [conformance suite](#testing-a-driver).
 
@@ -32,7 +36,7 @@ import { createAppender } from "@tessellog/appender";
 import { parseSignerKey } from "@tessellog/core";
 import { openPosixDriver } from "@tessellog/driver-posix";
 
-const signer = parseSignerKey((await readFile("log.key", "utf8")).trim());
+const signer = parseSignerKey((await readFile("my-log.key", "utf8")).trim());
 if (!signer.ok) throw new Error(signer.error);
 
 const driver = await openPosixDriver({ root: "./my-log" });
@@ -75,7 +79,7 @@ export const openLogOnAws = async (signer: NoteSigner) => {
 };
 ```
 
-- **Table.** `createTessellogTable` creates the single DynamoDB table: string `pk`, numeric `sk`, on-demand billing. Create it once, ideally in your infrastructure code. It fails if the table already exists.
+- **Table.** `createTessellogTable` creates the single DynamoDB table: string `pk`, numeric `sk`, on-demand billing. It does nothing if the table already exists, so it is safe to call every time the log starts, or you can create the table in your infrastructure code instead.
 - **Sequencing.** One `TransactWriteItems` call advances the counter and records the batch together. A crash can leave an unused batch object in S3, but never a gap in the indices.
 - **Reads.** Point clients at the bucket, or at CloudFront in front of it. Make `checkpoint` and `tile/` public and keep `.state/` private. The [`aws-log`](../../examples/aws-log) example has the service take only writes, while its clients verify straight from S3.
 - **Antispam.** `createDynamoAntispamStore({ client, table })` stores identities in the same table.

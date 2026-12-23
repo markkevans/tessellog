@@ -21,7 +21,7 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 | [Keys and signing](./guides/keys-and-signing.md) | generate keys, rotate them, or sign with more than one key |
 | [Choosing a storage driver](./guides/drivers.md) | run on disk, on AWS (S3 + DynamoDB), on Cloudflare (R2 + D1), or on your own storage |
 | [Writing a personality](./guides/personalities.md) | put an HTTP API in front of a log and serve it to clients |
-| [Verifying and monitoring logs](./guides/verifying.md) | check checkpoints, inclusion and consistency, hand out offline proofs, or watch a log for misbehaviour |
+| [Verifying and monitoring logs](./guides/verifying.md) | check checkpoints, inclusion and consistency, hand out offline proofs (experimental), or watch a log for misbehaviour |
 | [Witnessing](./guides/witnessing.md) | get checkpoints cosigned by witnesses, or run a witness |
 | [Antispam and deduplication](./guides/antispam.md) | stop the same entry being logged twice |
 | [Logging sensitive data](./guides/sensitive-data.md) | log records that must stay private, with salted commitments you can reveal or delete |
@@ -54,4 +54,4 @@ Every example in [`examples/`](../examples) is a runnable workspace package with
 
 ## Keeping these docs honest
 
-Every code block in these guides and in the package READMEs comes from a file in [`docs/snippets`](./snippets). Those files are type-checked with the rest of the workspace, the self-contained ones are run in CI, and a test fails if a code block and its file disagree. After editing a snippet, run `pnpm --filter @tessellog/docs sync` to update the markdown.
+Every TypeScript example in these guides and in the package READMEs comes from a file in [`docs/snippets`](./snippets). Those files are type-checked with the rest of the workspace, the self-contained ones are run in CI, and a test fails if a code block and its file disagree. After editing a snippet, run `pnpm --filter @tessellog/docs sync` to update the markdown.

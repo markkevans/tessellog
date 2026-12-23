@@ -6,6 +6,13 @@ import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { formatCheckpoint, parseCheckpoint, parsePolicy, parseSignerKey, parseVerifierKey } from "@tessellog/core";
 import { createReleaseWatcher, EXIT_CODES, publishFiles, runVerifyCommand } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE = `usage:
   release-transparency publish FILE... --project NAME --version VERSION --url LOG_URL
                        --log-key VKEY --signer-key FILE [--out DIR]

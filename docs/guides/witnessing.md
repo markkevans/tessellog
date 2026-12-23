@@ -10,7 +10,7 @@ A client that requires cosignatures from a quorum of independent witnesses knows
 
 tessellog implements:
 - C2SP [tlog-witness](https://c2sp.org/tlog-witness), the `add-checkpoint` protocol;
-- [tlog-cosignature](https://c2sp.org/tlog-cosignature), Ed25519 `cosignature/v1`;
+- [tlog-cosignature](https://c2sp.org/tlog-cosignature): ML-DSA-44 (post-quantum) and Ed25519 `cosignature/v1` cosignatures;
 - [tlog-policy](https://c2sp.org/tlog-policy), the quorum rules.
 
 ## Policies

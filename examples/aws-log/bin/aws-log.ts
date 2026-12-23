@@ -5,6 +5,13 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { parseSignerKey } from "@tessellog/core";
 import { prepareAwsLog, startAwsLog } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE = `usage: aws-log --bucket NAME --table NAME --private-key FILE
                [--port 2024] [--host 127.0.0.1] [--region us-east-1]
                [--endpoint http://127.0.0.1:4566] [--prepare]
@@ -12,7 +19,7 @@ const USAGE = `usage: aws-log --bucket NAME --table NAME --private-key FILE
 Credentials come from the usual AWS chain (environment, profile, instance role).
 --endpoint points at an S3/DynamoDB emulator such as Floci; --prepare creates
 the bucket and table if they do not exist.`;
-const USAGE_EXIT_CODE = 2;
+const USAGE_EXIT_CODE = 3;
 
 const { values } = parseArgs({
   options: {
@@ -37,7 +44,7 @@ if (bucket === undefined || table === undefined || privateKeyFile === undefined)
 const signer = parseSignerKey((await readFile(privateKeyFile, "utf8")).trim());
 if (!signer.ok) {
   console.error(`invalid private key in ${privateKeyFile}: ${signer.error}`);
-  process.exit(1);
+  process.exit(USAGE_EXIT_CODE);
 }
 
 const clientConfig = {

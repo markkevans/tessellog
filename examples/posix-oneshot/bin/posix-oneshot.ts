@@ -1,9 +1,16 @@
 import { parseArgs } from "node:util";
 import { oneshot } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE =
   "usage: posix-oneshot --storage-dir DIR --private-key FILE [--witness-policy FILE] FILE...";
-const USAGE_EXIT_CODE = 2;
+const USAGE_EXIT_CODE = 3;
 
 const { values, positionals } = parseArgs({
   options: {

@@ -2,6 +2,13 @@ import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { EXIT_CODES, runAuditCommand } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE = `usage: agent-audit verify EVIDENCE --log-key VKEY --agent-key VKEY [--agent-key VKEY ...]
                           [--policy FILE] [--origin ORIGIN]
 

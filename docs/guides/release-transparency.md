@@ -68,6 +68,8 @@ This hashes each file and signs a manifest listing them. It logs the manifest, w
 - `widget-1.0.0.manifest`: the signed manifest.
 - `widget-1.0.0.tlog-proof`: an offline proof that the manifest is in the log, in the C2SP [tlog-proof](https://c2sp.org/tlog-proof) format.
 
+> **Experimental.** The tlog-proof format is still a draft standard. Until it is finalised, the format, and the code that reads and writes it, may change in a minor release. Proofs you publish now may need to be regenerated after an upgrade. See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md).
+
 Upload both alongside the release files.
 
 ## 4. Verify before installing

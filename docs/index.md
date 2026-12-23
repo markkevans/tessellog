@@ -36,7 +36,7 @@ features:
     details: Logs, witnesses and static CT follow the C2SP specs, and CI checks them against another implementation in both directions.
     link: /guides/tessera
   - title: Docs that can't rot
-    details: Every code sample on this site is a type-checked file, and CI fails if a sample drifts.
+    details: Every TypeScript example on this site is a type-checked file, and CI fails if an example drifts from it.
 ---
 
 ## Thirty seconds

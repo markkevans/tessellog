@@ -140,7 +140,7 @@ describe("running posix-oneshot from the command line", () => {
         (error: unknown) => error,
       );
       expect(failure).toMatchObject({
-        code: 2,
+        code: 3,
         stderr: expect.stringContaining(
           "usage: posix-oneshot --storage-dir DIR --private-key FILE [--witness-policy FILE] FILE...",
         ),

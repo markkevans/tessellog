@@ -5,6 +5,13 @@ import { createFileFetcher } from "@tessellog/client/node";
 import { parsePolicy, parseVerifierKey } from "@tessellog/core";
 import { EXIT_CODES, verifyProof } from "../src/index.js";
 
+process.on("uncaughtException", (error) => {
+  console.error(`cannot run: ${error.message}`);
+  process.exit(3);
+});
+
+process.chdir(process.env["INIT_CWD"] ?? process.cwd());
+
 const USAGE = `usage: tlog-proof make   (--url URL | --dir DIR) --verifier-key VKEY --index N
                         [--origin ORIGIN] [--policy FILE] [--extra-file FILE] [--out FILE]
        tlog-proof verify PROOF --verifier-key VKEY (--entry FILE | --leaf-hash HEX)

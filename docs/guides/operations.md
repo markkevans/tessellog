@@ -110,10 +110,29 @@ The migration target:
 
 It **publishes no checkpoint**, so there is never a moment with two canonical logs. Once it succeeds, stop the old writer and start an appender on the new driver with the same key.
 
+## Backing up and restoring
+
+**What to back up.** A log has public files and private state ([drivers](./drivers.md)). Back up both:
+- the public files: the checkpoint, the tiles and the entry bundles;
+- the private state: the POSIX `.state/` folder, or for AWS and Cloudflare the bucket's `.state/` folder plus the DynamoDB table or D1 database.
+
+**Taking a consistent copy.** The simplest way is to shut the appender down, copy everything, and start it again. A copy taken while the log is writing may catch the private state halfway through an update. Your cloud's own recovery features, such as DynamoDB point-in-time recovery or D1 Time Travel, are useful too, but only within the rule below.
+
+**The one rule for restoring: never go back in time.** Never restore a log to a state older than its last published checkpoint. Here is why. Suppose the log published entries up to index 100, and you restore a backup from when it had 80. The log would hand out indices 80 to 100 again, to different entries. To everyone who saw the original entries, the log has now rewritten its history:
+- witnesses refuse to cosign it;
+- monitors raise an alarm;
+- clients holding the newer checkpoint can't prove the log only grew.
+
+The published history can't be taken back, so the restored log can't be trusted.
+
+**If your private state is lost or too old,** rebuild from the public files instead. Entry bundles never change once written, so every published entry is still there. Open a new driver and run a [migration](#migrating-a-log) from the existing public files into it. That recovers every published entry at its original index, without rewinding anything. Entries that were sequenced but never published are lost. Their submitters never received a published proof, so they can add them again.
+
+**The same rule applies to witnesses.** A witness that is restored to an older state has forgotten checkpoints it already cosigned. It could then be tricked into cosigning a different history ([part 4](./witnesses-and-split-views.md)). Back up a witness's store, but if you lose it, start a new witness with a new key rather than restoring an old copy.
+
 ## Running in production
 
 - **One writer.** Run one appender per log. Drivers refuse a second writer (see [drivers](./drivers.md#one-writer-at-a-time)).
-- **Back up the private state.** The public files can be rebuilt from bundles. The POSIX `.state/`, or the DynamoDB or D1 tables, hold sequenced entries that are not yet integrated.
+- **Back up the private state.** The public files can be rebuilt from the entry bundles, but the private state can't. For POSIX it is the `.state/` folder. For AWS and Cloudflare it is the bucket's `.state/` folder, which holds entries not yet added to the tree, plus the DynamoDB table or D1 database. See [Backing up and restoring](#backing-up-and-restoring).
 - **Monitor your own log.** Run the [`monitor`](../../examples/monitor) against your public URL. It is the cheapest way to learn that your log serves something unverifiable.
 - **Watch `onError`.** Repeated failures mean the log is not advancing, even though `add` may still succeed until pushback starts.
 - **Serve reads from storage or a CDN**, not from the writer. See [personalities](./personalities.md#serving-reads-at-scale).
