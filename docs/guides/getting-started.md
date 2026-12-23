@@ -36,17 +36,14 @@ The quickest way to see the whole cycle is a log that lives only in memory. Save
 ```ts
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
 import { createLogClient } from "@tessellog/client";
-import { generateNoteKey, parseSignerKey, parseVerifierKey } from "@tessellog/core";
+import { generateNoteKey, signerFromKey, verifierFromKey } from "@tessellog/core";
 
 const keys = generateNoteKey({ name: "example.com/my-log" });
 if (!keys.ok) throw new Error(keys.error);
-const signer = parseSignerKey(keys.value.signerKey);
-const verifier = parseVerifierKey(keys.value.verifierKey);
-if (!signer.ok || !verifier.ok) throw new Error("generated keys did not parse");
 
 const appender = createAppender({
   driver: createMemoryDriver(),
-  signer: signer.value,
+  signer: signerFromKey(keys.value.signerKey),
   checkpointInterval: 100,
 });
 
@@ -56,13 +53,10 @@ await appender.awaitPublication(index);
 
 const client = createLogClient({
   fetcher: appender.reader,
-  origin: "example.com/my-log",
-  logVerifier: verifier.value,
+  logVerifier: verifierFromKey(keys.value.verifierKey),
 });
-const latest = await client.latestCheckpoint();
-if (!latest.ok) throw new Error(latest.error);
-const proved = await client.proveInclusion({ entry, index, checkpoint: latest.value.checkpoint });
-if (!proved.ok) throw new Error(proved.error);
+const verified = await client.verifyEntry({ entry, index });
+if (!verified.ok) throw new Error(verified.error);
 console.log(`entry ${index} is in the log`);
 
 await appender.shutdown();
@@ -72,7 +66,7 @@ It prints `entry 0 is in the log`. Here is what happened:
 - **A key.** `generateNoteKey` makes a *key pair*: two matching keys, one to sign with and one to check signatures. The log signs with the private half. Anyone checking the log uses the public half, called the **verifier key**.
 - **An appender.** The **appender** is the part that adds records (called **entries**) to the log. The **driver** decides where the log is stored: here, in memory.
 - **Adding an entry.** `add` gives the entry its permanent position, its **index**. `awaitPublication` waits until the log has published a signed summary that includes it. That summary is called a **checkpoint**.
-- **Checking it.** A **client** reads the checkpoint, checks the log's signature, and asks for an **inclusion proof**: a few hashes that show the entry really is in the log. If anything had been altered, the proof would fail.
+- **Checking it.** A **client** checks the entry with `verifyEntry`. It reads the checkpoint, checks the log's signature, and asks for an **inclusion proof**: a few hashes that show the entry really is in the log. If anything had been altered, the proof would fail.
 
 Functions that check untrusted data, like the client's, return a **result** rather than throwing: `{ ok: true, value }` when all is well, or `{ ok: false, error }` with the reason. That is why the code checks `.ok`.
 
@@ -107,14 +101,11 @@ A *driver* decides where a log is stored. The **POSIX driver** keeps the log in 
 ```ts
 import { readFile } from "node:fs/promises";
 import { createAppender } from "@tessellog/appender";
-import { parseSignerKey } from "@tessellog/core";
+import { signerFromKey } from "@tessellog/core";
 import { openPosixDriver } from "@tessellog/driver-posix";
 
-const signer = parseSignerKey((await readFile("my-log.key", "utf8")).trim());
-if (!signer.ok) throw new Error(signer.error);
-
 const driver = await openPosixDriver({ root: "./my-log" });
-const appender = createAppender({ driver, signer: signer.value });
+const appender = createAppender({ driver, signer: signerFromKey(await readFile("my-log.key", "utf8")) });
 
 const added = await Promise.all(
   ["first", "second", "third"].map((text) => appender.add(new TextEncoder().encode(text))),

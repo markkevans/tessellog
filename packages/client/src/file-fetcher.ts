@@ -3,10 +3,8 @@ import { join } from "node:path";
 import { tilePath } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
 import { tlogTilesClientLayout, type BundleLayout } from "./layouts.js";
+import { isNotFound } from "./not-found.js";
 import { withFullTileFallback } from "./partial-fallback.js";
-
-const isNotFound = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 
 export const createFileFetcher = ({
   root,

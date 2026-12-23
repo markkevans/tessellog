@@ -44,6 +44,8 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 ## Gotchas
 
 - **Spreading large byte arrays** (`Uint8Array.of(...bytes)`) overflows the stack above about 128 KiB. Static-CT entries reach 256 KiB. Use `concatBytes` from `@noble/hashes/utils.js`.
+- **V8 miscounts a branch after `cond ? await a() : await b()`.** It reported the path after the ternary as never taken while tests that need it passed. Pick the arguments with the ternary and await once.
+- **Errors must never repeat a private key.** `parseSignerKey` used to echo a malformed key (a trailing newline was enough). Signer paths pass their own `malformed signer key` message to `splitKeyParts`.
 - **V8 coverage treats `a || b` as one branch.** Give each guard condition its own test, or an untested operand hides behind 100% coverage.
 - **An uncovered `??` fallback is a clue.** One hid data loss: a missing partial bundle was decoded as empty and then rewritten without its earlier entries. A missing partial tile or bundle must be an error.
 - **Upstream vectors miss paths.** The transparency-dev/merkle consistency probes never rebuild an old root through a left sibling. The RFC 6962 example 3→8 does.

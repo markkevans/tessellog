@@ -36,14 +36,14 @@ The [`keygen`](../../examples/keygen) example does this from the command line. I
 
 | You have | Parse it with | You get |
 |---|---|---|
-| a log's signer key | `parseSignerKey` | a `NoteSigner` for `createAppender({ signer })` |
-| a log's verifier key | `parseVerifierKey` | a `NoteVerifier` for `createLogClient({ logVerifier })` |
+| a log's signer key | `signerFromKey` or `parseSignerKey` | a `NoteSigner` for `createAppender({ signer })` |
+| a log's verifier key | `verifierFromKey` or `parseVerifierKey` | a `NoteVerifier` for `createLogClient({ logVerifier })` |
 | a witness's signer key | `parseCosignerKey` | a `NoteSigner` that makes ML-DSA-44 or Ed25519 cosignatures, depending on the key |
 | a witness's cosignature verifier key | `parseCosignerVerifierKey` | a `NoteVerifier` that checks that witness's cosignatures |
 | a static-CT P-256 private key | `createRFC6962Signer` | a `NoteSigner` making RFC 6962 tree-head signatures |
 | a static-CT verifier key | `parseRFC6962VerifierKey` | a `NoteVerifier` for RFC 6962 signatures |
 
-Every parser returns a `Result`, so a malformed key is an error you handle, never an exception.
+Every `parse…` function returns a `Result`, so a malformed key is an error you handle, never an exception. Use those for keys that come from someone else. For your own keys, read from a file or an environment variable, `signerFromKey` and `verifierFromKey` are shorter: they ignore surrounding whitespace, such as a file's final newline, and throw a `RangeError` if the key is unusable. No error ever repeats a private key, so it is safe to log.
 
 ## Keeping the signer key safe
 
@@ -61,18 +61,12 @@ A checkpoint may carry several signatures. `additionalSigners` adds them. They m
 <!-- snippet: keys/signers.ts -->
 ```ts
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
-import { parseSignerKey, type NoteSigner } from "@tessellog/core";
-
-const signerFrom = (key: string | undefined): NoteSigner => {
-  const parsed = parseSignerKey(key ?? "");
-  if (!parsed.ok) throw new Error(parsed.error);
-  return parsed.value;
-};
+import { signerFromKey } from "@tessellog/core";
 
 const appender = createAppender({
   driver: createMemoryDriver(),
-  signer: signerFrom(process.env["LOG_PRIVATE_KEY"]),
-  additionalSigners: [signerFrom(process.env["LOG_NEXT_PRIVATE_KEY"])],
+  signer: signerFromKey(process.env["LOG_PRIVATE_KEY"] ?? ""),
+  additionalSigners: [signerFromKey(process.env["LOG_NEXT_PRIVATE_KEY"] ?? "")],
 });
 await appender.shutdown();
 ```

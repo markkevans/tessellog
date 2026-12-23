@@ -84,17 +84,13 @@ Clients only need the public files, so a frozen log can be served as plain files
 ```ts
 import { createMigrationTarget } from "@tessellog/appender";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
-import { parseVerifierKey } from "@tessellog/core";
+import { verifierFromKey } from "@tessellog/core";
 import { openPosixDriver } from "@tessellog/driver-posix";
-
-const verifier = parseVerifierKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB");
-if (!verifier.ok) throw new Error(verifier.error);
 
 const source = createHttpFetcher({ baseUrl: "https://old-log.example.com/" });
 const latest = await createLogClient({
   fetcher: source,
-  origin: "example.com/my-log",
-  logVerifier: verifier.value,
+  logVerifier: verifierFromKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB"),
 }).latestCheckpoint();
 if (!latest.ok) throw new Error(latest.error);
 

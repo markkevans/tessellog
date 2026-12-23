@@ -17,14 +17,16 @@ import { proveInclusionWith, type InclusionClaim } from "./inclusion.js";
 import { tlogTilesClientLayout, type ClientLayout } from "./layouts.js";
 import { streamEntries, type EntryRange, type StreamedEntry } from "./streaming.js";
 import { failureFrom, requireTile } from "./tiles.js";
+import { checkAgainstTrust, type CheckpointStore } from "./trust.js";
 
 export type LogClientOptions = {
   readonly fetcher: LogFetcher;
-  readonly origin: string;
+  readonly origin?: string;
   readonly logVerifier: NoteVerifier;
   readonly otherVerifiers?: readonly NoteVerifier[];
   readonly witnessPolicy?: Policy;
   readonly layout?: ClientLayout;
+  readonly trustStore?: CheckpointStore;
 };
 
 export type LogClient = {
@@ -33,6 +35,12 @@ export type LogClient = {
   readonly checkConsistency: (older: Checkpoint, newer: Checkpoint) => Promise<Result<void>>;
   readonly entries: (range: EntryRange) => AsyncIterable<Result<StreamedEntry>>;
   readonly tlogProof: (request: TlogProofRequest) => Promise<Result<Uint8Array>>;
+  readonly verifyEntry: (claim: EntryClaim) => Promise<Result<Checkpoint>>;
+};
+
+export type EntryClaim = {
+  readonly entry: Uint8Array;
+  readonly index: bigint;
 };
 
 export type TlogProofRequest = {
@@ -64,12 +72,16 @@ const meetsPolicy = (
 
 export const createLogClient = ({
   fetcher,
-  origin,
   logVerifier,
+  origin = logVerifier.name,
   otherVerifiers = [],
   witnessPolicy,
   layout = tlogTilesClientLayout,
+  trustStore,
 }: LogClientOptions): LogClient => {
+  const checkConsistency = checkConsistencyWith(fetcher);
+  const proveInclusion = proveInclusionWith(fetcher, layout);
+  const trusts = checkAgainstTrust(trustStore, checkConsistency);
   const readCheckpoint = (): Promise<Result<Uint8Array | undefined>> =>
     fetcher.readCheckpoint().then(
       (message) => ({ ok: true, value: message }),
@@ -93,15 +105,19 @@ export const createLogClient = ({
       otherVerifiers: [...otherVerifiers, ...witnessVerifiers],
     });
     const checked = opened.ok ? meetsPolicy(opened.value, witnessPolicy, logVerifier) : opened;
-    return checked.ok ? { ok: true, value: { message, opened: checked.value } } : checked;
+    if (!checked.ok) {
+      return checked;
+    }
+    const trusted = await trusts(checked.value.checkpoint);
+    return trusted.ok ? { ok: true, value: { message, opened: checked.value } } : trusted;
   };
   return {
     latestCheckpoint: async () => {
       const latest = await readLatest();
       return latest.ok ? { ok: true, value: latest.value.opened } : latest;
     },
-    proveInclusion: proveInclusionWith(fetcher, layout),
-    checkConsistency: checkConsistencyWith(fetcher),
+    proveInclusion,
+    checkConsistency,
     entries: (range) => streamEntries(fetcher, layout, range),
     tlogProof: async ({ index, extra }) => {
       const latest = await readLatest();
@@ -120,6 +136,15 @@ export const createLogClient = ({
         }),
         failureFrom,
       );
+    },
+    verifyEntry: async ({ entry, index }) => {
+      const latest = await readLatest();
+      if (!latest.ok) {
+        return latest;
+      }
+      const { checkpoint } = latest.value.opened;
+      const proven = await proveInclusion({ entry, index, checkpoint });
+      return proven.ok ? { ok: true, value: checkpoint } : proven;
     },
   };
 };

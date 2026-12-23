@@ -18,6 +18,7 @@
   "exclude": [
     "packages/client/src/node.ts",
     "packages/client/src/file-fetcher.ts",
+    "packages/client/src/file-trust-store.ts",
     "packages/http/src/node.ts",
     "packages/http/src/node-server.ts"
   ]

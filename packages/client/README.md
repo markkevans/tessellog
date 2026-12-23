@@ -19,33 +19,22 @@ npm install @tessellog/client @tessellog/core
 <!-- snippet: client/verify-over-http.ts -->
 ```ts
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
-import { parseVerifierKey, type Checkpoint } from "@tessellog/core";
-
-const verifier = parseVerifierKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB");
-if (!verifier.ok) throw new Error(verifier.error);
+import { createFileCheckpointStore } from "@tessellog/client/node";
+import { verifierFromKey } from "@tessellog/core";
 
 const client = createLogClient({
   fetcher: createHttpFetcher({ baseUrl: "https://log.example.com/" }),
-  origin: "example.com/my-log",
-  logVerifier: verifier.value,
+  logVerifier: verifierFromKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB"),
+  trustStore: createFileCheckpointStore({ path: "trusted-checkpoint" }),
 });
 
-export const checkEntry = async (entry: Uint8Array, index: bigint, previous?: Checkpoint) => {
-  const latest = await client.latestCheckpoint();
-  if (!latest.ok) return latest;
-  const { checkpoint } = latest.value;
-
-  if (previous !== undefined) {
-    const consistent = await client.checkConsistency(previous, checkpoint);
-    if (!consistent.ok) return consistent;
-  }
-  return client.proveInclusion({ entry, index, checkpoint });
-};
+export const checkEntry = (entry: Uint8Array, index: bigint) => client.verifyEntry({ entry, index });
 ```
 
 ## API
 
-- `createLogClient({ fetcher, origin, logVerifier, otherVerifiers?, witnessPolicy?, layout? })` returns these methods:
+- `createLogClient({ fetcher, logVerifier, origin?, otherVerifiers?, witnessPolicy?, layout?, trustStore? })` returns these methods. `origin` defaults to the verifier key's name.
+  - `verifyEntry({ entry, index })`, every check in one call: the latest checkpoint, then that the entry is at that index
   - `latestCheckpoint()`
   - `proveInclusion({ entry, index, checkpoint })`
   - `checkConsistency(older, newer)`
@@ -53,6 +42,7 @@ export const checkEntry = async (entry: Uint8Array, index: bigint, previous?: Ch
   - `tlogProof({ index, extra? })`, an offline [tlog proof](https://c2sp.org/tlog-proof) for an entry in the latest checkpoint (experimental: the spec is a draft, so this may change in a minor release)
 - `createHttpFetcher({ baseUrl, fetch?, layout? })` fetches over HTTP.
 - `createFileFetcher({ root, layout? })` from `@tessellog/client/node` reads a directory.
+- `trustStore` remembers the last checkpoint the client trusted, and refuses any later checkpoint that rewrites its history. Use `createFileCheckpointStore({ path })` from `@tessellog/client/node`, `createMemoryCheckpointStore()`, or your own `{ load, save }`. See [Remembering what you trusted](https://markkevans.github.io/tessellog/guides/verifying#remembering-what-you-trusted).
 - `tlogTilesClientLayout` is the default layout. Pass `staticCtLayout` from `@tessellog/static-ct` to read static-CT logs.
 
 Every method returns a `Result`, so a misbehaving log produces evidence, not an exception. Both fetchers fall back to full tiles when partial tiles have been garbage-collected.

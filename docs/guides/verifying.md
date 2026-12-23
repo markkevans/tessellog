@@ -7,29 +7,38 @@ A log is only as trustworthy as the checks people make against it. `@tessellog/c
 <!-- snippet: client/verify-over-http.ts -->
 ```ts
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
-import { parseVerifierKey, type Checkpoint } from "@tessellog/core";
-
-const verifier = parseVerifierKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB");
-if (!verifier.ok) throw new Error(verifier.error);
+import { createFileCheckpointStore } from "@tessellog/client/node";
+import { verifierFromKey } from "@tessellog/core";
 
 const client = createLogClient({
   fetcher: createHttpFetcher({ baseUrl: "https://log.example.com/" }),
-  origin: "example.com/my-log",
-  logVerifier: verifier.value,
+  logVerifier: verifierFromKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB"),
+  trustStore: createFileCheckpointStore({ path: "trusted-checkpoint" }),
 });
 
-export const checkEntry = async (entry: Uint8Array, index: bigint, previous?: Checkpoint) => {
-  const latest = await client.latestCheckpoint();
-  if (!latest.ok) return latest;
-  const { checkpoint } = latest.value;
-
-  if (previous !== undefined) {
-    const consistent = await client.checkConsistency(previous, checkpoint);
-    if (!consistent.ok) return consistent;
-  }
-  return client.proveInclusion({ entry, index, checkpoint });
-};
+export const checkEntry = (entry: Uint8Array, index: bigint) => client.verifyEntry({ entry, index });
 ```
+
+`verifyEntry` makes every check in one call. It reads the latest checkpoint, checks the log's signature (and the witnesses', if you give a `witnessPolicy`), and proves that `entry` is at `index`. It returns the checkpoint it checked against. The client takes the log's name, its *origin*, from the verifier key. Pass `origin` only if the two differ.
+
+### Remembering what you trusted
+
+A single check proves that an entry is in the log *as the server shows it today*. It can't tell whether the log has quietly rewritten its history since you last looked. To catch that, a client has to remember the last checkpoint it trusted, and check that each new one extends it.
+
+`trustStore` does this for you. With a store, every time the client reads a checkpoint, it:
+1. loads the checkpoint it trusted last time;
+2. proves that the new one is consistent with it, and refuses the new one if not: `log is inconsistent with the trusted checkpoint of size …`;
+3. saves the new one as trusted.
+
+A checkpoint *older* than the trusted one, as a cache can serve for a few seconds, is accepted if it is consistent, but it doesn't move the trust backwards.
+
+| Store | Keeps the trusted checkpoint |
+|---|---|
+| `createFileCheckpointStore({ path })` from `@tessellog/client/node` | in a file, so it survives restarts |
+| `createMemoryCheckpointStore()` | in memory, for a long-running service or a web page |
+| your own `{ load, save }` | anywhere else, such as a database or the browser's `localStorage` |
+
+Don't let users delete the store to make an error go away. An inconsistency is exactly what it exists to catch ([Mistakes to avoid](#mistakes-to-avoid-in-a-client)).
 
 Every method returns a **result** rather than throwing: `{ ok: true, value }`, or `{ ok: false, error }` with the reason. There are two kinds of failure, and they mean different things:
 - **The log served something that doesn't check out**, such as a bad signature, a proof that doesn't match, or a history that changed. This is evidence that the log, or someone between you and it, misbehaved. Keep it.
@@ -37,7 +46,8 @@ Every method returns a **result** rather than throwing: `{ ok: true, value }`, o
 
 | Method | Checks |
 |---|---|
-| `latestCheckpoint()` | The checkpoint is well-formed and has the expected origin. The log key signed it. With `witnessPolicy`, the policy's quorum cosigned it. |
+| `verifyEntry({ entry, index })` | Everything `latestCheckpoint` checks, then that `entry` is at `index`. Returns the checkpoint. |
+| `latestCheckpoint()` | The checkpoint is well-formed and has the expected origin. The log key signed it. With `witnessPolicy`, the policy's quorum cosigned it. With `trustStore`, it is consistent with the trusted checkpoint. |
 | `proveInclusion({ entry, index, checkpoint })` | The entry's leaf hash is at `index` in the tree that `checkpoint` commits to. |
 | `checkConsistency(older, newer)` | `newer` extends `older` without changing it, and is not smaller. |
 | `entries({ checkpoint, from?, to? })` | Streams entries, proving **each one** against the checkpoint. It checks whole bundles: every entry in a bundle that overlaps the range must hash to the checkpoint root, so tampering just outside the range is caught too. A bundle with too many or too few entries is refused. |
