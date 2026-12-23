@@ -1,5 +1,19 @@
 # @tessellog/cli
 
+## 0.8.0
+
+### Patch Changes
+
+- dcefa47: Ctrl-C no longer leaves a log locked. Under `npx`, a terminal's Ctrl-C reaches the command twice, and the second signal stopped `serve` before it released the log's lock, so the next `serve` refused to start. Repeated signals now just wait for the clean shutdown.
+- Updated dependencies [dcefa47]
+- Updated dependencies [36538a0]
+  - @tessellog/http@0.8.0
+  - @tessellog/appender@0.8.0
+  - @tessellog/client@0.8.0
+  - @tessellog/core@0.8.0
+  - @tessellog/driver-posix@0.8.0
+  - @tessellog/witness@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

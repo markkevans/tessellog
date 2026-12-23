@@ -1,5 +1,17 @@
 # @tessellog/http
 
+## 0.8.0
+
+### Minor Changes
+
+- dcefa47: The log handler lets web pages on any site read the log's public files (`access-control-allow-origin: *` on the checkpoint, tiles and entry bundles), so a page can check records in the visitor's browser. Adding entries is unchanged.
+
+### Patch Changes
+
+- 36538a0: `serveNode` now passes the request's headers on to the handler. It used to drop them, so a wrapper that checked an `Authorization` header, as in the guide's "Who may add records", never saw it.
+- @tessellog/appender@0.8.0
+  - @tessellog/core@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

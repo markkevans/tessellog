@@ -1,5 +1,15 @@
 # @tessellog/audit-trail
 
+## 0.8.0
+
+### Minor Changes
+
+- 36538a0: `createObjectEvidenceStore({ objects, prefix })` keeps evidence in object storage, such as S3 (`createS3ObjectStore`) or R2 (`createR2ObjectStore`), one object per event. `resumeSession(id)` carries on a session after a restart, numbering new events after the last one stored, so a long-running service keeps one unbroken session.
+
+### Patch Changes
+
+- @tessellog/core@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

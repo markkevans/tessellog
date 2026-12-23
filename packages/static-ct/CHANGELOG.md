@@ -1,5 +1,12 @@
 # @tessellog/static-ct
 
+## 0.8.0
+
+### Patch Changes
+
+- @tessellog/appender@0.8.0
+  - @tessellog/core@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
