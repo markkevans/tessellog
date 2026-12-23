@@ -1,5 +1,13 @@
 # @tessellog/driver-posix
 
+## 0.9.0
+
+### Patch Changes
+
+- @tessellog/appender@0.9.0
+  - @tessellog/core@0.9.0
+  - @tessellog/witness@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

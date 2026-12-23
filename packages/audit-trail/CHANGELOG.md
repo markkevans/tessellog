@@ -1,5 +1,12 @@
 # @tessellog/audit-trail
 
+## 0.9.0
+
+### Patch Changes
+
+- dda608f: More tests, found by mutation testing, and a documented limit: an audit can't tell that events were left off the end of a session, so close each session with a final event.
+- @tessellog/core@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

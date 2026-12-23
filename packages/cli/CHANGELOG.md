@@ -1,5 +1,23 @@
 # @tessellog/cli
 
+## 0.9.0
+
+### Minor Changes
+
+- dda608f: New command: `tessellog audit EVIDENCE --log-key KEY --actor-key KEY`, which checks an audit trail's evidence file offline, as `auditEvidence` does, and exits 0, 1, 2 or 3. Auditors no longer need to write a script.
+
+### Patch Changes
+
+- dda608f: More tests, found by mutation testing, and a documented limit: an audit can't tell that events were left off the end of a session, so close each session with a final event.
+- Updated dependencies [dda608f]
+  - @tessellog/audit-trail@0.9.0
+  - @tessellog/appender@0.9.0
+  - @tessellog/client@0.9.0
+  - @tessellog/core@0.9.0
+  - @tessellog/driver-posix@0.9.0
+  - @tessellog/http@0.9.0
+  - @tessellog/witness@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes
