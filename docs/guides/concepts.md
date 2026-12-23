@@ -62,7 +62,6 @@ What gives some assurance:
 What to be aware of:
 - **It has not had an independent security audit.**
 - **Offline proofs (tlog proofs) are experimental**, because their standard is still a draft.
-- It is maintained by one person.
 
 ## Is it right for you?
 

@@ -11,3 +11,4 @@ overrides:
   "vitepress>vite": ^6.4.6
   "@vitejs/plugin-vue>vite": ^6.4.6
   "mermaid>katex": ^0.18.11
+  "@stryker-mutator/core>minimatch": ^11.0.8
