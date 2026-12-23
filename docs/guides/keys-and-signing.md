@@ -30,7 +30,7 @@ if (asWitness.ok) console.log(asWitness.value);
 
 Names may not be empty, contain `+`, or contain whitespace.
 
-The [`keygen`](../../examples/keygen) example does this from the command line. It writes the private key with mode `0600` and refuses to overwrite an existing key.
+`tessellog keygen` does this from the command line ([The tessellog command](./cli.md#keys)). It writes the private key readable by you alone (file mode `0600`) and refuses to overwrite an existing key.
 
 ## Using keys
 
@@ -85,7 +85,7 @@ A witness signs **cosignatures**, not ordinary note signatures. There are two ki
 - **ML-DSA-44** (key type `0x06`) is post-quantum, and C2SP recommends it for new witnesses. Each cosignature adds about 3.2 KB to a checkpoint.
 - **Ed25519** (`cosignature/v1`, key type `0x04`) is compact and widely deployed, and is what Tessera v1.0.4 accepts.
 
-`generateCosignerKey({ name, algorithm })` makes either kind, and `keygen --mldsa` writes an ML-DSA-44 pair to files. A witness parses its signer key with `parseCosignerKey`. Policies and clients name the witness by its **cosignature verifier key**, which `parseCosignerVerifierKey` reads. For an Ed25519 witness that started from an ordinary note key, `cosignatureVerifierKeyFrom(verifierKey)` derives it, and `keygen` prints it as "as a witness".
+`generateCosignerKey({ name, algorithm })` makes either kind, and `tessellog keygen --mldsa` writes an ML-DSA-44 pair to files. A witness parses its signer key with `parseCosignerKey`. Policies and clients name the witness by its **cosignature verifier key**, which `parseCosignerVerifierKey` reads. For an Ed25519 witness that started from an ordinary note key, `cosignatureVerifierKeyFrom(verifierKey)` derives it, and `keygen` prints it as "as a witness".
 
 <!-- snippet: keys/witness-keys.ts -->
 ```ts

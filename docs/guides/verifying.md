@@ -95,11 +95,12 @@ A **monitor** watches a log over time:
 - It checks every new checkpoint is consistent with it.
 - It proves every new entry.
 
-This is how a log's misbehaviour gets noticed, whether a fork, a rollback or an entry that shouldn't be there. The [`monitor`](../../examples/monitor) example does it in about seventy lines. It persists the trusted checkpoint to a file, prints each new entry's hash, and exits with status 1 on an alarm so it can drive alerting (3 means it could not start):
+This is how a log's misbehaviour gets noticed, whether a fork, a rollback or an entry that shouldn't be there. `createMonitor` in `@tessellog/client` does it: give it a client, a function to call with each new entry, and optionally a `trustStore` so it carries on where it left off after a restart. Each `poll()` checks the latest checkpoint and reports the new entries, and it only moves its trust forward once every new entry has been proven and handled.
+
+The `tessellog monitor` command runs one from the command line. It prints each new entry's hash, and exits with status 1 on an alarm, so it can drive alerting ([The tessellog command](./cli.md)):
 
 ```sh
-pnpm --filter @tessellog/example-monitor start \
-  --url https://log.example.com/ --verifier-key "$(cat my-log.pub)" --state ./monitor.state
+npx tessellog monitor --url https://log.example.com/ --log-key my-log.pub --state monitor.state
 ```
 
 To catch a log that shows different histories to different people, compare checkpoints with other monitors, or require witness cosignatures. See [Witnessing](./witnessing.md).
@@ -156,13 +157,11 @@ export const checkProof = async (
 - **`failed`:** something is proven wrong, such as a bad signature, the wrong origin, or an inclusion proof that does not lead to the checkpoint's root.
 - **`incomplete`:** nothing is wrong, but the cosignatures do not meet the witness policy.
 
-The [`tlog-proof`](../../examples/tlog-proof) example is a command-line tool that makes and verifies proofs. `verify` exits with 0, 1 or 2 for those verdicts, and 3 if it could not run:
+The `tessellog proof` command makes and verifies proofs. `proof verify` exits with 0, 1 or 2 for those verdicts, and 3 if it could not run:
 
 ```sh
-pnpm --filter @tessellog/example-tlog-proof tlog-proof make --url https://log.example.com/ \
-  --verifier-key "$(cat my-log.pub)" --index 42 --out release.tlog-proof
-pnpm --filter @tessellog/example-tlog-proof tlog-proof verify release.tlog-proof \
-  --verifier-key "$(cat my-log.pub)" --policy witnesses.policy --entry release.tar.gz
+npx tessellog proof make --url https://log.example.com/ --log-key my-log.pub --index 42 --out release.tlog-proof
+npx tessellog proof verify release.tlog-proof --log-key my-log.pub --policy witnesses.policy --entry release.tar.gz
 ```
 
 A proof shows the entry is in one checkpoint. To show that checkpoint is part of the history everyone else sees, require witnesses in the policy.

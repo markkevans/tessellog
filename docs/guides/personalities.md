@@ -137,6 +137,6 @@ Use the cache lifetimes in the table above. Never cache `checkpoint` for long, o
 
 ## Examples
 
-- [`http-log`](../../examples/http-log): the handler above on the POSIX driver, with a CLI.
+- `tessellog serve` ([The tessellog command](./cli.md#running-a-log)): the handler above on the POSIX driver, from the command line. Its source is in [`packages/cli`](../../packages/cli).
 - [`aws-log`](../../examples/aws-log): the handler on S3 and DynamoDB. Clients read from S3.
 - [`cloudflare-worker`](../../examples/cloudflare-worker): a Worker and Durable Object over R2 and D1.

@@ -12,7 +12,7 @@ It takes about fifteen minutes. If you'd like to understand the ideas first, rea
 ## What you need
 
 - **Node.js 24 or later.**
-- For steps 4 and 5, **Git** and **pnpm** (run `corepack enable` once to get pnpm, using the `corepack` tool that comes with Node).
+- For step 4, **curl**, which most systems already have.
 
 ## Set up a project
 
@@ -23,10 +23,10 @@ mkdir my-log-project && cd my-log-project
 npm init -y
 npm pkg set type=module
 npm install @tessellog/core @tessellog/appender @tessellog/client @tessellog/driver-posix
-npm install --save-dev tsx
+npm install --save-dev tsx @tessellog/cli
 ```
 
-`npm pkg set type=module` tells Node to treat your files as modern JavaScript modules, which the examples need. For each step below, save the code in a file with the name given, and run it with `npx tsx <file>`.
+`npm pkg set type=module` tells Node to treat your files as modern JavaScript modules, which the examples need. For each step below, save the code in a file with the name given, and run it with `npx tsx <file>`. `@tessellog/cli` is the `tessellog` command, which steps 4 and 5 use, run as `npx tessellog`.
 
 ## 1. A log in memory
 
@@ -91,7 +91,7 @@ It writes two files:
 - `my-log.key`, the private key. Only the log should be able to read it, so the file is created readable by you alone. Keep it secret and back it up.
 - `my-log.pub`, the verifier key. Give it to anyone who wants to check your log.
 
-The key's name, `example.com/my-log`, becomes the log's **origin**: the name at the top of every checkpoint. Use a name you control, in the style of a web address. The repository's [`keygen`](../../examples/keygen) tool does the same thing from the command line. More in [Keys and signing](./keys-and-signing.md).
+The key's name, `example.com/my-log`, becomes the log's **origin**: the name at the top of every checkpoint. Use a name you control, in the style of a web address. `npx tessellog keygen --name example.com/my-log --out my-log` does the same thing from the command line. More in [Keys and signing](./keys-and-signing.md).
 
 ## 3. A log on disk
 
@@ -122,21 +122,13 @@ It adds three entries and prints their indices, `[ 0n, 1n, 2n ]` (the `n` means 
 
 ## 4. Serve it over HTTP
 
-To let other people add entries and read the log, you serve it over HTTP. The repository has a ready-made server, the [`http-log`](../../examples/http-log) example. Clone the repository somewhere outside your project:
+To let other people add entries and read the log, you serve it over HTTP. The `tessellog` command has a ready-made server. Serve the log from step 3:
 
 ```sh
-export PROJECT="$PWD"
-git clone https://github.com/markkevans/tessellog.git ~/tessellog
-cd ~/tessellog
-pnpm install
+npx tessellog serve --storage-dir my-log --private-key my-log.key
 ```
 
-`PROJECT` remembers your project folder, so the commands below can find your key and your log. Now serve the log from step 3:
-
-```sh
-pnpm --filter @tessellog/example-http-log start \
-  --storage-dir "$PROJECT/my-log" --private-key "$PROJECT/my-log.key" --port 2024
-```
+It listens on port 2024, and only on your own computer (`127.0.0.1`). Anyone who can reach it can add entries, so before you open it to others, decide who may add them ([Writing a personality](./personalities.md#who-may-add-records)).
 
 Leave it running, and in another terminal try it:
 
@@ -153,15 +145,22 @@ Your three entries from step 3 are there too: the checkpoint shows a size of 4 o
 
 ## 5. Check it from outside
 
-Anyone with your verifier key can now check the log without trusting your server. The [`monitor`](../../examples/monitor) example does what an independent checker would. Each time it looks, it confirms that the log has only grown (nothing was changed or removed), and proves every new entry is in it:
+Anyone with your verifier key can now check the log without trusting your server. `tessellog monitor` does what an independent checker would. Each time it looks, it confirms that the log has only grown (nothing was changed or removed), and proves every new entry is in it. In another terminal, in your project folder:
 
 ```sh
-cd ~/tessellog
-pnpm --filter @tessellog/example-monitor start \
-  --url http://127.0.0.1:2024/ --verifier-key "$(cat "$PROJECT/my-log.pub")" --state "$PROJECT/monitor.state"
+npx tessellog monitor --url http://127.0.0.1:2024/ --log-key my-log.pub --state monitor.state
 ```
 
-It prints each entry's index and a hash of its contents, after proving it. Add more entries with `curl` and watch them appear. If the log ever rewrote its history, the monitor would stop with an alarm.
+It prints each entry's index and a hash of its contents, after proving it. Add more entries with `curl` and watch them appear. `--state` makes it remember what it has checked, so it carries on from there next time. If the log ever rewrote its history, the monitor would stop with an alarm (`ALARM: …`) and exit with status 1.
+
+To check a single entry, save it to a file and use `verify`:
+
+```sh
+printf 'my fourth entry' > fourth.txt
+npx tessellog verify --url http://127.0.0.1:2024/ --log-key my-log.pub --index 3 fourth.txt
+```
+
+Every command is described in [The tessellog command](./cli.md).
 
 ## Next steps
 

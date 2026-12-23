@@ -11,3 +11,4 @@ export {
 export { createMemoryCheckpointStore, type CheckpointStore } from "./trust.js";
 export type { EntryRange, StreamedEntry } from "./streaming.js";
 export { tlogTilesClientLayout, type BundleLayout, type ClientLayout } from "./layouts.js";
+export { createMonitor, type Monitor, type MonitorOptions, type Poll } from "./monitor.js";

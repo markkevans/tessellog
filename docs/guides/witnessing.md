@@ -17,7 +17,7 @@ tessellog implements:
 
 Witnesses only protect anyone if they are run by people other than you, so you need to find some.
 - **The public witness network.** Independent organisations run witnesses for public logs. The ones listed at [witness-network.org](https://witness-network.org) follow the same C2SP witness standard that tessellog uses. Its [participation page](https://witness-network.org/participate) explains how to ask for a log to be witnessed. Check its current instructions before you apply.
-- **People you already work with.** Partners, customers or other projects can each run a witness for each other's logs. tessellog includes a complete witness ([Running a witness](#running-a-witness)), and the [`witness-server`](../../examples/witness-server) example runs one from the command line.
+- **People you already work with.** Partners, customers or other projects can each run a witness for each other's logs. tessellog includes a complete witness ([Running a witness](#running-a-witness)), and [`tessellog witness`](./cli.md#running-a-witness) runs one from the command line.
 - **Your own witnesses, as a start.** A witness you run yourself, on separate infrastructure, catches some failures, such as a compromised log server. It can't protect against you, so add independent ones when you can.
 
 **Without any witnesses,** a log still proves that records are in it and that its history only grew, for everyone who checks it. What it can't prove is that everyone is being shown the same log ([part 4](./witnesses-and-split-views.md)).
@@ -114,7 +114,7 @@ It cosigns only after updating its store with a compare-and-swap ("record this c
 
 The store matters. A witness that forgets what it has seen can be tricked into cosigning a rollback. `openPosixWitnessStore` keeps each log's latest checkpoint durably and locks its directory against a second process. `createMemoryWitnessStore` is for tests only. Other stores implement `WitnessStore` (`latest` and `advance`) and should pass `describeWitnessStore` from `@tessellog/driver-conformance`.
 
-The [`witness-server`](../../examples/witness-server) example is a complete witness with a CLI.
+The `tessellog witness` command runs a complete witness from the command line ([The tessellog command](./cli.md#running-a-witness)).
 
 ### Looking after a witness
 

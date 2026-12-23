@@ -135,14 +135,14 @@ The published history can't be taken back, so the restored log can't be trusted.
 
 - **One writer.** Run one appender per log. Drivers refuse a second writer (see [drivers](./drivers.md#one-writer-at-a-time)).
 - **Back up the private state.** The public files can be rebuilt from the entry bundles, but the private state can't. For POSIX it is the `.state/` folder. For AWS and Cloudflare it is the bucket's `.state/` folder, which holds entries not yet added to the tree, plus the DynamoDB table or D1 database. See [Backing up and restoring](#backing-up-and-restoring).
-- **Monitor your own log.** Run the [`monitor`](../../examples/monitor) against your public URL. It is the cheapest way to learn that your log serves something unverifiable.
+- **Monitor your own log.** Run [`tessellog monitor`](./cli.md#checking-a-log) against your public URL. It is the cheapest way to learn that your log serves something unverifiable.
 - **Watch `onError`.** Repeated failures mean the log is not advancing, even though `add` may still succeed until pushback starts.
 - **Serve reads from storage or a CDN**, not from the writer. See [personalities](./personalities.md#serving-reads-at-scale).
 
 ## What to watch
 
 A log can look fine to the people adding records while it is quietly stuck. Watch these:
-- **Checkpoint age.** If the checkpoint stops changing while records are being added, the log isn't publishing. Your [monitor](../../examples/monitor) sees this directly: alert when the size hasn't grown for several checkpoint intervals.
+- **Checkpoint age.** If the checkpoint stops changing while records are being added, the log isn't publishing. Your [monitor](./cli.md#checking-a-log) sees this directly: alert when the size hasn't grown for several checkpoint intervals.
 - **`onError`.** Background work (adding entries to the tree, publishing, clean-up) reports its failures here. An occasional failure may be a passing network problem. Repeated failures mean the log isn't moving forward.
 - **`202` and `503` responses** from `POST /add`. A `202` means an entry wasn't published in time, often because witnesses aren't answering. A `503` means the log is too busy and is pushing back.
 - **Your monitor's alarms.** An alarm means the log served something that doesn't check out. Treat it as an incident.
@@ -165,7 +165,7 @@ A log can look fine to the people adding records while it is quietly stuck. Watc
 
 ## Upgrading
 
-- **Upgrade all the packages together.** All eleven `@tessellog/*` packages share one version number, and are tested together at that version.
+- **Upgrade all the packages together.** All twelve `@tessellog/*` packages share one version number, and are tested together at that version.
 - **Read the changelogs first.** Each package's `CHANGELOG.md`, in its folder on [GitHub](https://github.com/markkevans/tessellog/tree/main/packages) and in the installed package, lists every change. While tessellog is below version 1.0, a minor release (such as 0.5 to 0.6) may change the API in ways that need code changes. The changelog says what to change.
 - **Your published log is safe across upgrades.** The public files follow the C2SP tlog-tiles standard, so they don't change between versions. If a release ever changes how private state is stored, its changelog will say so and explain what to do.
 - **Shut down cleanly before upgrading** (`appender.shutdown()`), then start the new version on the same storage.

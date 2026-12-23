@@ -49,7 +49,7 @@ The inclusion proof is checked whatever the witnesses say, so a bad proof is alw
 **Client**
 - `LogClient.tlogProof({ index, extra? })` reads the latest checkpoint, checks it as `latestCheckpoint` does (signature, origin, witness policy), reads the tiles it needs, and returns a proof. A personality can hand that proof to whoever added the entry.
 
-**CLI (`examples/tlog-proof`)**
+**CLI (`examples/tlog-proof`, now `tessellog proof` in `packages/cli`)**
 - `make` writes a `.tlog-proof` for an index of a log.
 - `verify` checks one, given the entry file (or `--leaf-hash`), the log's verifier key and an optional `tlog-policy` file.
 - `verify` exits with **0** for verified, **1** for failed, **2** for incomplete and **3** if it could not run (bad arguments, an unreadable file, an invalid key or policy). These codes are tessellog's own convention, because no standard defines any. The monitor example adopts the same codes.

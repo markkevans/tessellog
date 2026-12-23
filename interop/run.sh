@@ -22,11 +22,14 @@ mkdir -p "$work/first" "$work/second"
 for i in $(seq -w 0 149); do printf 'interop entry %s\n' "$i" > "$work/first/entry-$i"; done
 for i in $(seq -w 150 299); do printf 'interop entry %s\n' "$i" > "$work/second/entry-$i"; done
 
+tessellog_cli() {
+  (cd "$repo/packages/cli" && pnpm exec tsx bin/tessellog.ts "$@")
+}
+
 tessellog_oneshot() {
   local log="$1"
   shift
-  (cd "$repo/examples/posix-oneshot" &&
-    pnpm exec tsx bin/posix-oneshot.ts --storage-dir "$log" --private-key "$work/log.key" "$@") > /dev/null
+  tessellog_cli append --storage-dir "$log" --private-key "$work/log.key" "$@" > /dev/null
 }
 
 tessera_oneshot() {
@@ -119,7 +122,7 @@ echo "== Tessera writes a static-CT log, tessellog's client verifies it"
   --storage-dir "$work/tessera-ct" --vkey "$vkey" --origin "$origin" --count 300)
 
 echo "== Tessera's posix-oneshot signs with a key from tessellog's keygen, tessellog's client verifies it"
-(cd "$repo/examples/keygen" && pnpm exec tsx bin/keygen.ts --name example.com/keygen --out "$work/keygen") > /dev/null
+tessellog_cli keygen --name example.com/keygen --out "$work/keygen" > /dev/null
 keygen_oneshot() {
   (cd "$here/go" && go run github.com/transparency-dev/tessera/cmd/examples/posix-oneshot \
     --storage_dir "$work/keygen-log" --private_key "$work/keygen.key" --entries "$1")
@@ -133,9 +136,9 @@ keygen_oneshot "$work/second/entry-*"
 
 echo "== tessellog makes a tlog proof for its witnessed log, Go's formats/proof and torchwood verify it"
 tlog_proof() {
-  (cd "$repo/examples/tlog-proof" && pnpm exec tsx bin/tlog-proof.ts "$@")
+  tessellog_cli proof "$@"
 }
-tlog_proof make --dir "$work/tessellog-witnessed" --verifier-key "$vkey" --origin "$origin" \
+tlog_proof make --dir "$work/tessellog-witnessed" --log-key "$vkey" --origin "$origin" \
   --policy "$work/tessellog-witness.policy" --index 200 --out "$work/tessellog.tlog-proof"
 (cd "$here/go" && go run ./cmd/tlog-proof --mode verify --proof "$work/tessellog.tlog-proof" \
   --vkey "$vkey" --origin "$origin" --witness_vkey "$witness_vkey" --entry "$work/second/entry-200")
@@ -143,7 +146,7 @@ tlog_proof make --dir "$work/tessellog-witnessed" --verifier-key "$vkey" --origi
 echo "== torchwood makes a tlog proof for Tessera's witnessed log, tessellog verifies it"
 (cd "$here/go" && go run ./cmd/tlog-proof --mode make --storage_dir "$work/tessera-witnessed" \
   --vkey "$vkey" --origin "$origin" --index 42 --proof "$work/tessera.tlog-proof")
-tlog_proof verify "$work/tessera.tlog-proof" --verifier-key "$vkey" --origin "$origin" \
+tlog_proof verify "$work/tessera.tlog-proof" --log-key "$vkey" --origin "$origin" \
   --policy "$work/tessera-witness.policy" --entry "$work/first/entry-042"
 
 echo "== Go makes an ML-DSA-44 witness key, tessellog's witness cosigns with it, Go's formats and torchwood verify"
@@ -158,7 +161,7 @@ tessellog_oneshot "$work/mldsa-witnessed" --witness-policy "$work/mldsa-witness.
   --storage_dir "$work/mldsa-witnessed" --vkey "$vkey" --origin "$origin" \
   --previous_checkpoint "$work/mldsa-witnessed-previous" --entries "$work/*/entry-*" \
   --witness_vkey "$mldsa_vkey")
-tlog_proof make --dir "$work/mldsa-witnessed" --verifier-key "$vkey" --origin "$origin" \
+tlog_proof make --dir "$work/mldsa-witnessed" --log-key "$vkey" --origin "$origin" \
   --policy "$work/mldsa-witness.policy" --index 7 --out "$work/mldsa.tlog-proof"
 (cd "$here/go" && go run ./cmd/tlog-proof --mode verify --proof "$work/mldsa.tlog-proof" \
   --vkey "$vkey" --origin "$origin" --witness_vkey "$mldsa_vkey" --entry "$work/first/entry-007")

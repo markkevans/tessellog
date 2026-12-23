@@ -1,4 +1,5 @@
-import { signNote, type Checkpoint, type NoteSigner } from "@tessellog/core";
+import { createMemoryCheckpointStore, type CheckpointStore } from "@tessellog/client";
+import { signNote, type NoteSigner } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createReleaseWatcher, formatManifest, publishRelease, type ReleaseWatcher } from "../src/index.js";
 import { LOG_URL, maintainer, releaseOf, thief, withReleaseLog, type ReleaseLog } from "./fixtures/project.js";
@@ -13,13 +14,13 @@ const addRaw = async (log: ReleaseLog, text: string): Promise<void> => {
   await log.fetch(new URL("add", LOG_URL), { method: "POST", body: new TextEncoder().encode(text) });
 };
 
-const watcherFor = (log: ReleaseLog, published: ReadonlySet<string>, trusted?: Checkpoint): ReleaseWatcher =>
+const watcherFor = (log: ReleaseLog, published: ReadonlySet<string>, trustStore?: CheckpointStore): ReleaseWatcher =>
   createReleaseWatcher({
     client: log.client,
     publisher: maintainer.verifier,
     project: "example.com/widget",
     wasPublished: (manifest) => published.has(manifest),
-    ...(trusted === undefined ? {} : { trusted }),
+    ...(trustStore === undefined ? {} : { trustStore }),
   });
 
 const alertsOf = async (watcher: ReleaseWatcher) => {
@@ -74,10 +75,10 @@ describe("watching the log for releases you did not make", () => {
 
   it("resumes from a checkpoint it trusted before", () =>
     withReleaseLog(async (log) => {
-      const first = watcherFor(log, new Set());
+      const trustStore = createMemoryCheckpointStore();
       await publish(log, "3.0.0");
-      await alertsOf(first);
-      const resumed = watcherFor(log, new Set(), first.trusted());
+      await alertsOf(watcherFor(log, new Set(), trustStore));
+      const resumed = watcherFor(log, new Set(), trustStore);
       await publish(log, "3.0.1");
       expect((await alertsOf(resumed)).map(({ version }) => version)).toEqual(["3.0.1"]);
     }));

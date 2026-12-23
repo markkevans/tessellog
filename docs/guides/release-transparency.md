@@ -5,7 +5,7 @@ This tutorial sets up **release transparency** for a project called `example.com
 - anyone can check a download before installing it, offline;
 - you are alerted if anyone releases software under your key without you.
 
-It uses the example tools in this repository: `keygen`, `witness-server`, `http-log` and `release-transparency`. Each command below is run from the repository root, after `pnpm install`. The [`release-transparency`](../../examples/release-transparency) example has the library code behind the commands.
+It uses the [`tessellog` command](./cli.md) for the keys, the witness and the log, and the example `release-transparency` tool for releases. Each command below is run from the root of this repository, after `pnpm install`, where `pnpm tessellog` runs the command. The [`release-transparency`](../../examples/release-transparency) example has the library code behind the commands.
 
 ## Why a log?
 
@@ -25,9 +25,9 @@ A transparency log closes that gap. For each release you publish a signed **mani
 You need three key pairs: one for the log, one for signing releases and one for a witness.
 
 ```sh
-pnpm --filter @tessellog/example-keygen keygen --name releases.example.com --out "$PWD/log"
-pnpm --filter @tessellog/example-keygen keygen --name example.com/widget/releases --out "$PWD/release"
-pnpm --filter @tessellog/example-keygen keygen --name witness.example.com --out "$PWD/witness" --mldsa
+pnpm tessellog keygen --name releases.example.com --out "$PWD/log"
+pnpm tessellog keygen --name example.com/widget/releases --out "$PWD/release"
+pnpm tessellog keygen --name witness.example.com --out "$PWD/witness" --mldsa
 ```
 
 `--mldsa` gives the witness a post-quantum ML-DSA-44 key, which C2SP recommends for new witnesses. In a real deployment the witness belongs to someone else: you would ask an independent witness operator to witness your log. Keep `release.key` wherever you sign releases, such as the automated build system that produces them.
@@ -37,7 +37,7 @@ pnpm --filter @tessellog/example-keygen keygen --name witness.example.com --out 
 Start the witness, telling it which log it witnesses:
 
 ```sh
-pnpm --filter @tessellog/example-witness-server start --storage-dir "$PWD/witness-state" \
+pnpm tessellog witness --storage-dir "$PWD/witness-state" \
   --cosigner-key "$PWD/witness.key" --log "$(cat log.pub)" --port 2025
 ```
 
@@ -50,7 +50,7 @@ printf 'witness W %s http://127.0.0.1:2025/\nquorum W\n' "$(cat witness.pub)" > 
 Then start the log, which publishes a checkpoint only once the witness has cosigned it:
 
 ```sh
-pnpm --filter @tessellog/example-http-log start --storage-dir "$PWD/log-dir" \
+pnpm tessellog serve --storage-dir "$PWD/log-dir" \
   --private-key "$PWD/log.key" --port 2024 --witness-policy "$PWD/witnesses.policy"
 ```
 

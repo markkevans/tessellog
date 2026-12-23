@@ -47,12 +47,13 @@ Anything that reads the log only reads plain files, so a log can be served from 
 | run a witness, or have your log witnessed | `@tessellog/witness` |
 | run a Certificate Transparency log | `@tessellog/static-ct` |
 | store a log somewhere else | `@tessellog/driver-object-store`, and test your driver with `@tessellog/driver-conformance` |
+| do the everyday jobs from the command line | `@tessellog/cli`, the [`tessellog` command](./cli.md) |
 
 `@tessellog/core` holds the shared building blocks (hashing, proofs, keys, checkpoints). It and the client also run in browsers, Deno, Bun and Cloudflare Workers. The [API reference](https://markkevans.github.io/tessellog/api/) lists every function.
 
 ## Status
 
-tessellog is at version 0.x: usable, but its API may still change. While the version is below 1.0, a minor release (0.5 to 0.6, say) may contain breaking changes. Each one is listed in the packages' changelogs. All eleven packages share one version, so upgrade them together.
+tessellog is at version 0.x: usable, but its API may still change. While the version is below 1.0, a minor release (0.5 to 0.6, say) may contain breaking changes. Each one is listed in the packages' changelogs. All twelve packages share one version, so upgrade them together.
 
 What gives some assurance:
 - every line of the code is covered by tests, and *mutation testing* (deliberately breaking the code to check that a test notices) shows the tests catch mistakes;

@@ -1,9 +1,10 @@
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
-import { formatCheckpoint, parseCheckpoint, parsePolicy, parseSignerKey, parseVerifierKey } from "@tessellog/core";
+import { createFileCheckpointStore } from "@tessellog/client/node";
+import { parsePolicy, parseSignerKey, parseVerifierKey } from "@tessellog/core";
 import { createReleaseWatcher, EXIT_CODES, publishFiles, runVerifyCommand } from "../src/index.js";
 
 process.on("uncaughtException", (error) => {
@@ -121,14 +122,12 @@ const watch = async (): Promise<never> => {
   const published = new Set(
     await Promise.all(manifests.filter((name) => name.endsWith(".manifest")).map((name) => readFile(join(directory, name), "utf8"))),
   );
-  const saved = values.state === undefined ? undefined : await readFile(values.state, "utf8").catch(() => undefined);
-  const trusted = saved === undefined ? undefined : parseCheckpoint(saved);
   const watcher = createReleaseWatcher({
     client: logClient(),
     publisher: publisher.value,
     project: required(values.project),
     wasPublished: (manifest) => published.has(manifest),
-    ...(trusted?.ok ? { trusted: trusted.value } : {}),
+    ...(values.state === undefined ? {} : { trustStore: createFileCheckpointStore({ path: values.state }) }),
   });
   const loop = async (): Promise<never> => {
     const polled = await watcher.poll();
@@ -136,9 +135,6 @@ const watch = async (): Promise<never> => {
       return exitWith(`ALARM: ${polled.error}`, EXIT_CODES.failed);
     }
     polled.value.alerts.forEach(({ message }) => console.error(`ALERT: ${message}`));
-    if (values.state !== undefined) {
-      await writeFile(values.state, formatCheckpoint(polled.value.checkpoint));
-    }
     if (polled.value.alerts.length > 0) {
       return process.exit(EXIT_CODES.failed);
     }

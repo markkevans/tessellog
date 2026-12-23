@@ -30,6 +30,7 @@ const guides: DefaultTheme.SidebarItem[] = [
     items: [
       { text: "Overview", link: "/guides/concepts" },
       { text: "Getting started", link: "/guides/getting-started" },
+      { text: "The tessellog command", link: "/guides/cli" },
     ],
   },
   {

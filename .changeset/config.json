@@ -18,7 +18,8 @@
       "@tessellog/driver-posix",
       "@tessellog/driver-aws",
       "@tessellog/driver-cloudflare",
-      "@tessellog/driver-conformance"
+      "@tessellog/driver-conformance",
+      "@tessellog/cli"
     ]
   ],
   "linked": [],

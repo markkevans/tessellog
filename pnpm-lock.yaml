@@ -194,85 +194,6 @@ importers:
         specifier: ^5.20261216.0
         version: 5.20261216.0(@types/node@24.19.5)
 
-  examples/http-log:
-    dependencies:
-      '@tessellog/appender':
-        specifier: workspace:*
-        version: link:../../packages/appender
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@tessellog/driver-posix':
-        specifier: workspace:*
-        version: link:../../packages/driver-posix
-      '@tessellog/http':
-        specifier: workspace:*
-        version: link:../../packages/http
-    devDependencies:
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
-  examples/keygen:
-    dependencies:
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-    devDependencies:
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@tessellog/example-posix-oneshot':
-        specifier: workspace:*
-        version: link:../posix-oneshot
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
-  examples/monitor:
-    dependencies:
-      '@noble/hashes':
-        specifier: ^2.5.1
-        version: 2.5.1
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-    devDependencies:
-      '@tessellog/appender':
-        specifier: workspace:*
-        version: link:../../packages/appender
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
-  examples/posix-oneshot:
-    dependencies:
-      '@tessellog/appender':
-        specifier: workspace:*
-        version: link:../../packages/appender
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@tessellog/driver-posix':
-        specifier: workspace:*
-        version: link:../../packages/driver-posix
-    devDependencies:
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@tessellog/witness':
-        specifier: workspace:*
-        version: link:../../packages/witness
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
   examples/release-transparency:
     dependencies:
       '@noble/hashes':
@@ -290,9 +211,6 @@ importers:
       '@tessellog/driver-posix':
         specifier: workspace:*
         version: link:../../packages/driver-posix
-      '@tessellog/example-monitor':
-        specifier: workspace:*
-        version: link:../monitor
       '@tessellog/http':
         specifier: workspace:*
         version: link:../../packages/http
@@ -300,47 +218,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/witness
     devDependencies:
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
-  examples/tlog-proof:
-    dependencies:
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-    devDependencies:
-      '@tessellog/appender':
-        specifier: workspace:*
-        version: link:../../packages/appender
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
-  examples/witness-server:
-    dependencies:
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@tessellog/driver-posix':
-        specifier: workspace:*
-        version: link:../../packages/driver-posix
-      '@tessellog/http':
-        specifier: workspace:*
-        version: link:../../packages/http
-      '@tessellog/witness':
-        specifier: workspace:*
-        version: link:../../packages/witness
-    devDependencies:
-      '@tessellog/appender':
-        specifier: workspace:*
-        version: link:../../packages/appender
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -384,6 +261,31 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/cli:
+    dependencies:
+      '@tessellog/appender':
+        specifier: workspace:*
+        version: link:../appender
+      '@tessellog/client':
+        specifier: workspace:*
+        version: link:../client
+      '@tessellog/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tessellog/driver-posix':
+        specifier: workspace:*
+        version: link:../driver-posix
+      '@tessellog/http':
+        specifier: workspace:*
+        version: link:../http
+      '@tessellog/witness':
+        specifier: workspace:*
+        version: link:../witness
+    devDependencies:
+      '@noble/hashes':
+        specifier: ^2.5.1
+        version: 2.5.1
 
   packages/client:
     dependencies:

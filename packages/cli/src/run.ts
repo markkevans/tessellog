@@ -1,0 +1,59 @@
+import { append } from "./append.js";
+import { contextFor, type Command } from "./context.js";
+import { EXIT_CODES } from "./exit-codes.js";
+import { keygen } from "./keygen.js";
+import { monitor } from "./monitor.js";
+import { proof } from "./proof.js";
+import { serve } from "./serve.js";
+import { verify } from "./verify.js";
+import { witness } from "./witness.js";
+
+export type CliOptions = {
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly out: (line: string) => void;
+  readonly err: (line: string) => void;
+  readonly write: (bytes: Uint8Array) => void;
+  readonly signal: AbortSignal;
+};
+
+const COMMANDS: readonly Command[] = [keygen, append, serve, witness, monitor, verify, proof];
+
+const OVERVIEW = [
+  "usage: tessellog <command> [options]",
+  "",
+  "Commands:",
+  ...COMMANDS.map(({ name, summary }) => `  ${name.padEnd(9)} ${summary}`),
+  "",
+  'Run "tessellog <command> --help" for its options. Exit codes: 0 all is well,',
+  "1 something is proven wrong, 2 a proof doesn't meet the witness policy,",
+  "3 the command could not run.",
+].join("\n");
+
+const HELP = new Set(["--help", "-h"]);
+
+export const runCli = async (options: CliOptions): Promise<number> => {
+  const [name, ...rest] = options.args;
+  if (name === undefined) {
+    options.err(OVERVIEW);
+    return EXIT_CODES.cannotRun;
+  }
+  if (HELP.has(name)) {
+    options.out(OVERVIEW);
+    return EXIT_CODES.ok;
+  }
+  const command = COMMANDS.find((candidate) => candidate.name === name);
+  if (command === undefined) {
+    options.err(`unknown command: ${name}`);
+    options.err(OVERVIEW);
+    return EXIT_CODES.cannotRun;
+  }
+  if (rest.some((arg) => HELP.has(arg))) {
+    options.out(command.usage);
+    return EXIT_CODES.ok;
+  }
+  return command.run(rest, contextFor(options)).catch((error: Error) => {
+    options.err(`cannot run: ${error.message}`);
+    return EXIT_CODES.cannotRun;
+  });
+};

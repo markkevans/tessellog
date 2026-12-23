@@ -8,6 +8,7 @@
     "packages/*/src",
     "packages/*/test",
     "packages/*/bench",
+    "packages/*/bin",
     "examples/*/src",
     "examples/*/bin",
     "examples/*/test",

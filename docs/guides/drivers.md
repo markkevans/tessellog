@@ -48,7 +48,7 @@ await appender.shutdown();
 await driver.close();
 ```
 
-Files are written in full or not at all: each is written to a temporary file, flushed to disk, then renamed into place. A crash never leaves a half-written file. Serve the directory with nginx, Caddy or a CDN, but **do not serve `.state/`**. The [`http-log`](../../examples/http-log) example serves it through `@tessellog/http` instead.
+Files are written in full or not at all: each is written to a temporary file, flushed to disk, then renamed into place. A crash never leaves a half-written file. Serve the directory with nginx, Caddy or a CDN, but **do not serve `.state/`**. `tessellog serve` serves it through `@tessellog/http` instead, which never serves `.state/`.
 
 The same package provides `openPosixAntispamStore` and `openPosixWitnessStore`.
 

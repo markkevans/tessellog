@@ -1,6 +1,5 @@
-import type { LogClient, StreamedEntry } from "@tessellog/client";
+import { createMonitor, type CheckpointStore, type LogClient, type StreamedEntry } from "@tessellog/client";
 import { openNote, type Checkpoint, type NoteVerifier, type Result } from "@tessellog/core";
-import { createMonitor } from "@tessellog/example-monitor";
 import { parseManifest } from "./manifest.js";
 
 export type ReleaseAlert = {
@@ -17,7 +16,6 @@ export type WatchedPoll = {
 
 export type ReleaseWatcher = {
   readonly poll: () => Promise<Result<WatchedPoll>>;
-  readonly trusted: () => Checkpoint | undefined;
 };
 
 export const createReleaseWatcher = ({
@@ -25,13 +23,13 @@ export const createReleaseWatcher = ({
   publisher,
   project,
   wasPublished,
-  trusted,
+  trustStore,
 }: {
   readonly client: LogClient;
   readonly publisher: NoteVerifier;
   readonly project: string;
   readonly wasPublished: (signedManifest: string) => boolean;
-  readonly trusted?: Checkpoint;
+  readonly trustStore?: CheckpointStore;
 }): ReleaseWatcher => {
   let alerts: readonly ReleaseAlert[] = [];
 
@@ -54,7 +52,7 @@ export const createReleaseWatcher = ({
     }
   };
 
-  const monitor = createMonitor({ client, onEntry: inspect, ...(trusted === undefined ? {} : { trusted }) });
+  const monitor = createMonitor({ client, onEntry: inspect, ...(trustStore === undefined ? {} : { trustStore }) });
 
   return {
     poll: async () => {
@@ -62,6 +60,5 @@ export const createReleaseWatcher = ({
       const polled = await monitor.poll();
       return polled.ok ? { ok: true, value: { ...polled.value, alerts } } : polled;
     },
-    trusted: monitor.trusted,
   };
 };

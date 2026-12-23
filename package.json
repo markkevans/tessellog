@@ -13,7 +13,8 @@
     "changeset": "changeset",
     "release": "pnpm build && changeset publish",
     "bench": "tsx packages/client/bench/streaming.ts",
-    "mutate": "stryker run"
+    "mutate": "stryker run",
+    "tessellog": "pnpm --filter @tessellog/cli tessellog"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

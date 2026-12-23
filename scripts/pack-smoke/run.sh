@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-packages=(core appender client witness http static-ct driver-object-store driver-posix driver-aws driver-cloudflare driver-conformance)
+packages=(core appender client witness http static-ct driver-object-store driver-posix driver-aws driver-cloudflare driver-conformance cli)
 
 pnpm --dir "$root" build
 mkdir -p "$work/tarballs" "$work/app"
@@ -18,4 +18,5 @@ cp "$root/scripts/pack-smoke/smoke.mjs" "$root/scripts/pack-smoke/smoke-types.ts
 (cd "$work/app" && npm install --no-audit --no-fund --silent)
 (cd "$work/app" && node smoke.mjs)
 (cd "$work/app" && node "$root/node_modules/typescript/bin/tsc" -p tsconfig.json)
+(cd "$work/app" && bash "$root/scripts/pack-smoke/cli-smoke.sh")
 echo "pack smoke test passed"

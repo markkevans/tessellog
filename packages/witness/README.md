@@ -42,7 +42,7 @@ await serveNode({ handler: witness.handle, port: 2025, host: "0.0.0.0", onError:
 
 The witness cosigns only after an atomic compare-and-swap on its store, so racing submissions can't both win.
 
-Guide: [witnessing](https://github.com/markkevans/tessellog/blob/main/docs/guides/witnessing.md). Example: [`witness-server`](https://github.com/markkevans/tessellog/tree/main/examples/witness-server).
+Guide: [witnessing](https://github.com/markkevans/tessellog/blob/main/docs/guides/witnessing.md). Command line: [`tessellog witness`](https://markkevans.github.io/tessellog/guides/cli#running-a-witness).
 
 ## Licence
 

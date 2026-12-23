@@ -12,7 +12,8 @@
     "../packages/driver-posix",
     "../packages/driver-aws",
     "../packages/driver-cloudflare",
-    "../packages/driver-conformance"
+    "../packages/driver-conformance",
+    "../packages/cli"
   ],
   "packageOptions": {
     "entryPoints": [

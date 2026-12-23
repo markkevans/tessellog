@@ -19,7 +19,6 @@
     "@tessellog/client": "workspace:*",
     "@tessellog/core": "workspace:*",
     "@tessellog/driver-posix": "workspace:*",
-    "@tessellog/example-monitor": "workspace:*",
     "@tessellog/http": "workspace:*",
     "@tessellog/witness": "workspace:*"
   },

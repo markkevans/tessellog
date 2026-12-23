@@ -89,8 +89,9 @@ Every TypeScript example in the docs is a type-checked file, and CI fails if an 
 | [`@tessellog/driver-conformance`](./packages/driver-conformance) | Test suites that every driver must pass, to check your own. |
 | [`@tessellog/witness`](./packages/witness) | Runs a witness, and lets a log ask witnesses to countersign it. |
 | [`@tessellog/static-ct`](./packages/static-ct) | Support for Certificate Transparency logs in the static-ct format. |
+| [`@tessellog/cli`](./packages/cli) | The `tessellog` command: make keys, run a log or a witness, and verify and monitor logs. |
 
-All eleven packages share one version number, so install and upgrade them together.
+All twelve packages share one version number, so install and upgrade them together.
 
 ## Examples
 
@@ -98,7 +99,9 @@ Runnable examples, each tested in CI, are in [`examples/`](./examples). Two show
 - [`release-transparency`](./examples/release-transparency): publish a project's releases to a witnessed log, check downloads before installing, and get alerted to releases you didn't make. There is a [step-by-step tutorial](./docs/guides/release-transparency.md).
 - [`agent-audit`](./examples/agent-audit): a tamper-evident record of what an AI agent did, which an auditor can check offline.
 
-The others show the building blocks: making keys, serving a log over HTTP, AWS and Cloudflare deployments, running a witness, monitoring a log, and offline proofs. See the [list of examples](./examples/README.md).
+Two more deploy a log to AWS and to Cloudflare. See the [list of examples](./examples/README.md).
+
+For the everyday jobs, there is the [`tessellog` command](./docs/guides/cli.md): make keys, run a log in a folder or a witness, and verify or monitor any log, without writing code.
 
 ## Status
 

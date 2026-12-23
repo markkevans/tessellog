@@ -61,7 +61,7 @@ The type byte says what kind of key it is and what it signs. Ed25519 and ECDSA P
 
 **ML-DSA-44** is a *post-quantum* signature algorithm: one designed to stay secure against future quantum computers. A quantum computer that could forge Ed25519 signatures could not forge these. C2SP recommends ML-DSA-44 for new witnesses. Its cosignatures are larger, about 3.2 KB each in base64, against about 100 bytes for Ed25519.
 
-`generateNoteKey` makes a log key, and `generateCosignerKey` makes a witness key of either kind. The [`keygen`](../../examples/keygen) example writes them to files. See [Keys and signing](./keys-and-signing.md) for rotation and multiple signers.
+`generateNoteKey` makes a log key, and `generateCosignerKey` makes a witness key of either kind. The [`tessellog keygen`](./cli.md#keys) command writes them to files. See [Keys and signing](./keys-and-signing.md) for rotation and multiple signers.
 
 ## Try it
 

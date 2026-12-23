@@ -18,6 +18,7 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 
 | Guide | Read it when you want to… |
 |---|---|
+| [The tessellog command](./guides/cli.md) | make keys, run a log or a witness, and check logs from the command line |
 | [Keys and signing](./guides/keys-and-signing.md) | make the keys a log or witness signs with, and replace them safely |
 | [Choosing a storage driver](./guides/drivers.md) | choose where a log is stored: a folder, AWS, Cloudflare or your own storage |
 | [Writing a personality](./guides/personalities.md) | decide who may add records and what they contain, and serve the log over HTTP |
