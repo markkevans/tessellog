@@ -1,6 +1,6 @@
 # Getting started
 
-This guide takes you from nothing to a running log that you add entries to over HTTP and verify independently. You need Node.js 22 or later.
+This guide takes you from nothing to a running log that you add entries to over HTTP and verify independently. You need Node.js 24 or later.
 
 ## Install
 

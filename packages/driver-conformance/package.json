@@ -22,7 +22,7 @@
     "directory": "packages/driver-conformance"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "type": "module",
   "sideEffects": false,
