@@ -26,7 +26,7 @@ The tlog-proof test cases in packages/core/test/vectors/tlog-proof are
 adapted from transparency-dev/formats (https://github.com/transparency-dev/formats),
 Copyright Google LLC, licensed under the Apache License, Version 2.0.
 
-The RFC 8785 (JCS) test data in examples/agent-audit/test/vectors/jcs is
+The RFC 8785 (JCS) test data in packages/audit-trail/test/vectors/jcs is
 copied from cyberphone/json-canonicalization
 (https://github.com/cyberphone/json-canonicalization), Copyright 2018
 Anders Rundgren, licensed under the Apache License, Version 2.0.

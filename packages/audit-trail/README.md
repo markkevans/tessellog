@@ -1,0 +1,31 @@
+# @tessellog/audit-trail
+
+[Documentation](https://markkevans.github.io/tessellog/guides/agent-audit) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/audit-trail/)
+
+tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+
+This package keeps a **tamper-evident audit trail**: a record of what happened, such as each step an AI agent took or each change a person made, that an auditor can check later without trusting you. **Nothing private goes into the public log.** The records stay in your own store, and the log holds only a fingerprint of each one.
+
+For each event, it:
+1. writes the event as canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), so the same event always gives the same bytes;
+2. makes a *salted commitment* to it, a hash that reveals nothing about the record ([Logging sensitive data](https://markkevans.github.io/tessellog/guides/sensitive-data));
+3. has the actor sign the commitment with their own key, so nobody can invent events in their name;
+4. adds the commitment to the log, and keeps the record, salt and signature in your store.
+
+Later, `exportSession` writes an evidence file for one session, and `auditEvidence` checks it offline. It checks that every event matches its record, was signed by its actor and is in the log, that no event is missing or repeated, and, with a witness policy, that independent witnesses saw the log.
+
+```sh
+npm install @tessellog/audit-trail @tessellog/appender @tessellog/client @tessellog/core
+```
+
+- `createAuditRecorder({ appender, store, signer })`, then `startSession(id)` and `record(kind, content)`.
+- `exportSession({ store, client, session })` and `auditEvidence({ evidence, logVerifier, actorVerifiers, witnessPolicy? })`.
+- `createMemoryEvidenceStore()`, or `createFileEvidenceStore({ root })` from `@tessellog/audit-trail/node`. A store's `forget(session)` deletes a session's records, leaving only the log's commitments.
+
+The main entry runs in browsers, so an auditor can check evidence in a web page. The evidence file carries offline proofs (tlog proofs), whose format is still a draft standard, so the evidence format is **experimental** and may change in a minor release.
+
+The [AI agent audit trail tutorial](https://markkevans.github.io/tessellog/guides/agent-audit) walks through it.
+
+## Licence
+
+Apache-2.0. Part of [tessellog](https://github.com/markkevans/tessellog), a TypeScript port of [Tessera](https://github.com/transparency-dev/tessera). The RFC 8785 test vectors come from [cyberphone/json-canonicalization](https://github.com/cyberphone/json-canonicalization) (Apache-2.0). See NOTICE for attribution.

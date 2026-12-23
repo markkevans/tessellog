@@ -1,9 +1,12 @@
-import type { LogClient } from "@tessellog/client";
 import type { Result } from "@tessellog/core";
 import { z } from "zod";
 import type { EvidenceStore } from "./store.js";
 
-export const EVIDENCE_FORMAT = "tessellog.example/agent-audit/evidence/v1";
+export const EVIDENCE_FORMAT = "tessellog/audit-trail/evidence/v1";
+
+export type ProofMaker = {
+  readonly tlogProof: (request: { readonly index: bigint }) => Promise<Result<Uint8Array>>;
+};
 
 export const EvidenceBundleSchema = z.strictObject({
   format: z.literal(EVIDENCE_FORMAT),
@@ -28,7 +31,7 @@ export const exportSession = async ({
   session,
 }: {
   readonly store: EvidenceStore;
-  readonly client: Pick<LogClient, "tlogProof">;
+  readonly client: ProofMaker;
   readonly session: string;
 }): Promise<Result<string>> => {
   const stored = await store.read(session);

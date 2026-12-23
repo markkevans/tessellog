@@ -11,12 +11,12 @@ export type AuditReport = {
 };
 
 type EventCheck =
-  | { readonly kind: "verified"; readonly sequence: number; readonly agent: string }
+  | { readonly kind: "verified"; readonly sequence: number; readonly actor: string }
   | { readonly kind: "failed" | "incomplete"; readonly problem: string };
 
-type AuditOptions = {
+export type AuditOptions = {
   readonly logVerifier: NoteVerifier;
-  readonly agentVerifiers: readonly NoteVerifier[];
+  readonly actorVerifiers: readonly NoteVerifier[];
   readonly origin?: string;
   readonly witnessPolicy?: Policy;
 };
@@ -44,7 +44,7 @@ const parseBundle = (evidence: string): EvidenceBundle | AuditReport => {
   const bundle = EvidenceBundleSchema.safeParse(json.value);
   if (!bundle.success) {
     const issues = bundle.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
-    return failedWith(`evidence is not an agent-audit evidence bundle: ${issues.join("; ")}`);
+    return failedWith(`evidence is not an audit-trail evidence bundle: ${issues.join("; ")}`);
   }
   return bundle.data;
 };
@@ -53,9 +53,9 @@ const checkEvent = async (
   bundle: EvidenceBundle,
   evidence: EvidenceBundle["events"][number],
   position: number,
-  { logVerifier, agentVerifiers, origin = logVerifier.name, witnessPolicy }: AuditOptions,
+  { logVerifier, actorVerifiers, origin = logVerifier.name, witnessPolicy }: AuditOptions,
 ): Promise<EventCheck> => {
-  const opened = await openSealedEvent({ sealed: evidence, agentVerifiers });
+  const opened = await openSealedEvent({ sealed: evidence, verifiers: actorVerifiers });
   if (!opened.ok) {
     return { kind: "failed", problem: `event ${position}: ${opened.error}` };
   }
@@ -71,7 +71,7 @@ const checkEvent = async (
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
   return verdict.kind === "verified"
-    ? { kind: "verified", sequence: event.sequence, agent: event.agent }
+    ? { kind: "verified", sequence: event.sequence, actor: event.actor }
     : { kind: verdict.kind, problem: `event ${position}: ${verdict.error}` };
 };
 
@@ -102,11 +102,11 @@ export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { r
   const problems = [...failed, ...gaps, ...incomplete];
   const [first] = problems;
   if (first === undefined) {
-    const agents = [...new Set(verified.map(({ agent }) => agent))].sort().join(", ");
+    const actors = [...new Set(verified.map(({ actor }) => actor))].sort().join(", ");
     const origin = options.origin ?? options.logVerifier.name;
     return {
       verdict: "verified",
-      message: `verified: ${verified.length} events of session ${bundle.session} by ${agents} are in ${origin} and match their records`,
+      message: `verified: ${verified.length} events of session ${bundle.session} by ${actors} are in ${origin} and match their records`,
       problems: [],
     };
   }

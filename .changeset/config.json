@@ -19,7 +19,8 @@
       "@tessellog/driver-aws",
       "@tessellog/driver-cloudflare",
       "@tessellog/driver-conformance",
-      "@tessellog/cli"
+      "@tessellog/cli",
+      "@tessellog/audit-trail"
     ]
   ],
   "linked": [],

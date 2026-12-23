@@ -13,7 +13,8 @@
     "../packages/driver-aws",
     "../packages/driver-cloudflare",
     "../packages/driver-conformance",
-    "../packages/cli"
+    "../packages/cli",
+    "../packages/audit-trail"
   ],
   "packageOptions": {
     "entryPoints": [

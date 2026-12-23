@@ -2,8 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { Agent, BeforeToolCallEvent, MessageAddedEvent, ModelMessageEvent, tool, type ContentBlock, type Message } from "@strands-agents/sdk";
 import { AnthropicModel } from "@strands-agents/sdk/models/anthropic";
 import { z } from "zod";
-import { JsonValueSchema, type JsonValue } from "./canonical-json.js";
-import type { SessionRecorder } from "./recorder.js";
+import { JsonValueSchema, type JsonValue, type SessionRecorder } from "@tessellog/audit-trail";
 
 export const SUPPORT_MODEL_ID = "claude-sonnet-5-5";
 

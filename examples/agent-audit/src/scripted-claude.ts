@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import type { JsonValue } from "./canonical-json.js";
+import type { JsonValue } from "@tessellog/audit-trail";
 
 export type ScriptedBlock =
   | { readonly thinking: string }

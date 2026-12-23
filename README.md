@@ -69,6 +69,7 @@ To keep the log on disk or in the cloud instead of in memory, change the *driver
 - [Understanding transparency logs](./docs/guides/transparency-logs.md): how it all works, in seven short parts, with a [glossary](./docs/guides/glossary.md).
 - [Getting started](./docs/guides/getting-started.md): a log on disk, served over HTTP and checked from outside, in about fifteen minutes.
 - [Tutorial: release transparency](./docs/guides/release-transparency.md): a real-world setup, from keys to alerts.
+- [Tutorial: an audit trail for an AI agent](./docs/guides/agent-audit.md): private records, signed by the agent, that an auditor checks offline.
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
 - [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
 
@@ -89,9 +90,10 @@ Every TypeScript example in the docs is a type-checked file, and CI fails if an 
 | [`@tessellog/driver-conformance`](./packages/driver-conformance) | Test suites that every driver must pass, to check your own. |
 | [`@tessellog/witness`](./packages/witness) | Runs a witness, and lets a log ask witnesses to countersign it. |
 | [`@tessellog/static-ct`](./packages/static-ct) | Support for Certificate Transparency logs in the static-ct format. |
+| [`@tessellog/audit-trail`](./packages/audit-trail) | A tamper-evident audit trail: records stay private, the log holds signed commitments, and an auditor checks the evidence offline. |
 | [`@tessellog/cli`](./packages/cli) | The `tessellog` command: make keys, run a log or a witness, and verify and monitor logs. |
 
-All twelve packages share one version number, so install and upgrade them together.
+All thirteen packages share one version number, so install and upgrade them together.
 
 ## Examples
 

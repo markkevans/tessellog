@@ -1,5 +1,5 @@
 import { parsePolicy, parseVerifierKey, type NoteVerifier, type Policy } from "@tessellog/core";
-import { auditEvidence } from "./audit.js";
+import { auditEvidence } from "@tessellog/audit-trail";
 
 export const EXIT_CODES = { verified: 0, failed: 1, incomplete: 2, couldNotRun: 3 } as const;
 
@@ -56,7 +56,7 @@ export const runAuditCommand = async ({ evidence, logKey, agentKeys, policy, ori
   const report = await auditEvidence({
     evidence,
     logVerifier: logVerifier.value,
-    agentVerifiers: agentVerifiers.value,
+    actorVerifiers: agentVerifiers.value,
     ...(origin === undefined ? {} : { origin }),
     ...(witnessPolicy.value === undefined ? {} : { witnessPolicy: witnessPolicy.value }),
   });

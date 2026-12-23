@@ -12,7 +12,8 @@ import {
   type NoteVerifier,
   type Policy,
 } from "@tessellog/core";
-import { createAuditRecorder, createEvidenceStore, exportSession, type EvidenceStore } from "../../src/index.js";
+import { createAuditRecorder, exportSession, type EvidenceStore } from "@tessellog/audit-trail";
+import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 
 export const LOG = "audit.example/agents";
 export const UNUSED_WITNESS_VKEY = "x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu";
@@ -59,7 +60,7 @@ export const withTrail = async (
     checkpointInterval,
   });
   try {
-    await test({ appender, store: createEvidenceStore({ root }), root });
+    await test({ appender, store: createFileEvidenceStore({ root }), root });
   } finally {
     await appender.shutdown();
     await rm(root, { recursive: true, force: true });
@@ -72,7 +73,7 @@ const clock = (): (() => Date) => {
 };
 
 export const recordRefund = async ({ appender, store }: Trail, session = "s-1"): Promise<bigint> => {
-  const recorder = createAuditRecorder({ appender, store, agentSigner: agentKeys.signer, clock: clock() });
+  const recorder = createAuditRecorder({ appender, store, signer: agentKeys.signer, clock: clock() });
   const trail = await recorder.startSession(session);
   await trail.record("prompt", { text: "Order 1042 arrived broken. Can I get a refund?" });
   await trail.record("tool_call", { tool: "lookup_order", input: { orderId: "1042" } });

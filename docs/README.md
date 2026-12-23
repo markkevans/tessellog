@@ -13,6 +13,7 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 ## Tutorials
 
 - [Release transparency](./guides/release-transparency.md): publish a project's releases to a witnessed log, verify downloads before installing, and get alerted to releases you didn't make.
+- [An audit trail for an AI agent](./guides/agent-audit.md): record each step an agent takes, keep the records private, and let an auditor check them offline, including that none is missing.
 
 ## Guides
 

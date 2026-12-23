@@ -28,7 +28,7 @@ pnpm --filter @tessellog/example-agent-audit agent-audit verify refund-1042.evid
 ## How a step is recorded
 
 For each step, the recorder:
-1. builds an event: agent, session, sequence number, time, kind and JSON content, checked by a Zod schema;
+1. builds an event: the actor (here, the agent), session, sequence number, time, kind and JSON content, checked by a Zod schema;
 2. encodes it as canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), so the same event always gives the same bytes;
 3. commits to it: `SHA-256(domain ‖ salt ‖ record)`, with a fresh 16-byte salt;
 4. has the agent sign the commitment with its own key, as a signed note, so the operator can't invent steps in the agent's name;
@@ -47,13 +47,12 @@ The sequence numbers let an auditor see that a session is complete. Exporting a 
 - **Approval gate:** `BeforeToolCallEvent` puts a person in front of every `issue_refund` call. Their decision is recorded as a `human_approval` event, and a refusal cancels the tool call. Approval can't be skipped, and it shows in the audit trail between Claude's request and the refund.
 - **Thinking:** Claude's thinking blocks are not recorded. Claude Sonnet 5.5 returns them empty by default.
 
-To audit your own agent, start a session with `createAuditRecorder({ appender, store, agentSigner }).startSession(id)` and call the session's `record(kind, content)` from the agent's hooks, as `createSupportAgent` does.
+The recording, sealing, export and audit come from [`@tessellog/audit-trail`](../../packages/audit-trail). To audit your own agent, start a session with `createAuditRecorder({ appender, store, signer }).startSession(id)` and call the session's `record(kind, content)` from the agent's hooks, as `createSupportAgent` does. The [AI agent audit trail tutorial](../../docs/guides/agent-audit.md) walks through it.
 
 ## Files
 
-- [`src/recorder.ts`](./src/recorder.ts), [`src/seal.ts`](./src/seal.ts) and [`src/store.ts`](./src/store.ts): recording, sealing and keeping events.
-- [`src/evidence.ts`](./src/evidence.ts) and [`src/audit.ts`](./src/audit.ts): exporting a session and auditing it offline.
-- [`src/canonical-json.ts`](./src/canonical-json.ts): RFC 8785, checked against the reference implementation's test data.
+- [`src/kinds.ts`](./src/kinds.ts): the kinds of event this agent records.
+- [`src/audit-command.ts`](./src/audit-command.ts): the `verify` command.
 - [`src/strands-agent.ts`](./src/strands-agent.ts) and [`src/scripted-claude.ts`](./src/scripted-claude.ts): the Strands agent, and the scripted Claude conversation that replays Messages API streams for tests and offline runs.
 - [`src/demo.ts`](./src/demo.ts): the end-to-end demo, which the tests also run.
 

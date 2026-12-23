@@ -165,7 +165,7 @@ A log can look fine to the people adding records while it is quietly stuck. Watc
 
 ## Upgrading
 
-- **Upgrade all the packages together.** All twelve `@tessellog/*` packages share one version number, and are tested together at that version.
+- **Upgrade all the packages together.** All thirteen `@tessellog/*` packages share one version number, and are tested together at that version.
 - **Read the changelogs first.** Each package's `CHANGELOG.md`, in its folder on [GitHub](https://github.com/markkevans/tessellog/tree/main/packages) and in the installed package, lists every change. While tessellog is below version 1.0, a minor release (such as 0.5 to 0.6) may change the API in ways that need code changes. The changelog says what to change.
 - **Your published log is safe across upgrades.** The public files follow the C2SP tlog-tiles standard, so they don't change between versions. If a release ever changes how private state is stored, its changelog will say so and explain what to do.
 - **Shut down cleanly before upgrading** (`appender.shutdown()`), then start the new version on the same storage.

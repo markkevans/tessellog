@@ -10,9 +10,9 @@ import {
   type Result,
 } from "@tessellog/core";
 import { canonicalJson } from "./canonical-json.js";
-import { AgentEventSchema, type AgentEvent } from "./event.js";
+import { AuditEventSchema, type AuditEvent } from "./event.js";
 
-export const DOMAIN = "tessellog.example/agent-audit/v1";
+export const DOMAIN = "tessellog/audit-trail/v1";
 const DOMAIN_BYTES = new TextEncoder().encode(`${DOMAIN}\0`);
 const SALT_BYTES = 16;
 
@@ -24,7 +24,7 @@ export type SealedEvent = {
 };
 
 export type OpenedEvent = {
-  readonly event: AgentEvent;
+  readonly event: AuditEvent;
   readonly commitment: Uint8Array;
 };
 
@@ -35,19 +35,19 @@ const attestationText = (commitment: Uint8Array): string => `${DOMAIN}\n${encode
 
 export const sealEvent = async ({
   event,
-  agentSigner,
+  signer,
   salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES)),
 }: {
-  readonly event: AgentEvent;
-  readonly agentSigner: NoteSigner;
+  readonly event: AuditEvent;
+  readonly signer: NoteSigner;
   readonly salt?: Uint8Array;
 }): Promise<SealedEvent> => {
-  if (agentSigner.name !== event.agent) {
-    throw new RangeError(`${agentSigner.name} cannot seal an event for ${event.agent}`);
+  if (signer.name !== event.actor) {
+    throw new RangeError(`${signer.name} cannot seal an event for ${event.actor}`);
   }
-  const record = canonicalJson(AgentEventSchema.parse(event));
+  const record = canonicalJson(AuditEventSchema.parse(event));
   const commitment = commitmentTo(record, salt);
-  const attestation = await signNote({ text: attestationText(commitment), signers: [agentSigner] });
+  const attestation = await signNote({ text: attestationText(commitment), signers: [signer] });
   if (!attestation.ok) {
     throw new RangeError(attestation.error);
   }
@@ -62,25 +62,25 @@ const parseJson = (text: string): Result<unknown> => {
   }
 };
 
-const readEvent = (record: string): Result<AgentEvent> => {
+const readEvent = (record: string): Result<AuditEvent> => {
   const json = parseJson(record);
   if (!json.ok) {
     return json;
   }
-  const event = AgentEventSchema.safeParse(json.value);
+  const event = AuditEventSchema.safeParse(json.value);
   if (!event.success) {
     const issues = event.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
-    return { ok: false, error: `record is not an agent event: ${issues.join("; ")}` };
+    return { ok: false, error: `record is not an audit event: ${issues.join("; ")}` };
   }
   return canonicalJson(event.data) === record ? { ok: true, value: event.data } : { ok: false, error: "record is not canonical JSON" };
 };
 
 export const openSealedEvent = async ({
   sealed,
-  agentVerifiers,
+  verifiers,
 }: {
   readonly sealed: Pick<SealedEvent, "record" | "salt" | "attestation">;
-  readonly agentVerifiers: readonly NoteVerifier[];
+  readonly verifiers: readonly NoteVerifier[];
 }): Promise<Result<OpenedEvent>> => {
   const event = readEvent(sealed.record);
   if (!event.ok) {
@@ -90,17 +90,17 @@ export const openSealedEvent = async ({
   if (salt === undefined || salt.length !== SALT_BYTES) {
     return { ok: false, error: `salt must be ${SALT_BYTES} bytes of canonical base64` };
   }
-  const { agent } = event.value;
-  const verifier = agentVerifiers.find(({ name }) => name === agent);
+  const { actor } = event.value;
+  const verifier = verifiers.find(({ name }) => name === actor);
   if (verifier === undefined) {
-    return { ok: false, error: `no verifier key for agent ${agent}` };
+    return { ok: false, error: `no verifier key for ${actor}` };
   }
   const opened = await openNote({ message: new TextEncoder().encode(sealed.attestation), verifiers: [verifier] });
   if (!opened.ok) {
-    return { ok: false, error: `attestation is not signed by ${agent}: ${opened.error}` };
+    return { ok: false, error: `attestation is not signed by ${actor}: ${opened.error}` };
   }
   const commitment = commitmentTo(sealed.record, salt);
   return opened.value.text === attestationText(commitment)
     ? { ok: true, value: { event: event.value, commitment } }
-    : { ok: false, error: `${agent} did not attest this record` };
+    : { ok: false, error: `${actor} did not attest this record` };
 };

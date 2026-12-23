@@ -17,10 +17,8 @@ import { openPosixDriver } from "@tessellog/driver-posix";
 import { createLogHandler } from "@tessellog/http";
 import { serveNode } from "@tessellog/http/node";
 import { createMemoryWitnessStore, createWitness } from "@tessellog/witness";
-import { auditEvidence, type AuditVerdict } from "./audit.js";
-import { exportSession } from "./evidence.js";
-import { createAuditRecorder } from "./recorder.js";
-import { createEvidenceStore } from "./store.js";
+import { auditEvidence, createAuditRecorder, exportSession, type AuditVerdict } from "@tessellog/audit-trail";
+import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 import { createSupportAgent, type Order, type Refund } from "./strands-agent.js";
 
 export type DemoAudit = { readonly scenario: string; readonly verdict: AuditVerdict };
@@ -98,11 +96,11 @@ export const runDemo = async ({
   print(`log ${origin} served at ${log.url}`);
 
   try {
-    const store = createEvidenceStore({ root: join(root, "evidence") });
+    const store = createFileEvidenceStore({ root: join(root, "evidence") });
     const recorder = createAuditRecorder({
       appender,
       store,
-      agentSigner: valueOf(parseSignerKey(agentKeys.signerKey)),
+      signer: valueOf(parseSignerKey(agentKeys.signerKey)),
     });
     const session = await recorder.startSession(SESSION);
     let lastIndex = 0n;
@@ -151,7 +149,7 @@ export const runDemo = async ({
 
     const agentVerifier = valueOf(parseVerifierKey(agentKeys.verifierKey));
     const audit = async (scenario: string, bundle: string, policy: Policy = witnessPolicy): Promise<DemoAudit> => {
-      const report = await auditEvidence({ evidence: bundle, logVerifier, agentVerifiers: [agentVerifier], witnessPolicy: policy });
+      const report = await auditEvidence({ evidence: bundle, logVerifier, actorVerifiers: [agentVerifier], witnessPolicy: policy });
       print(`audit of ${scenario}: ${report.message}`);
       return { scenario, verdict: report.verdict };
     };

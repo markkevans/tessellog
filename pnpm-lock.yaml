@@ -51,6 +51,9 @@ importers:
       '@tessellog/appender':
         specifier: workspace:*
         version: link:../packages/appender
+      '@tessellog/audit-trail':
+        specifier: workspace:*
+        version: link:../packages/audit-trail
       '@tessellog/client':
         specifier: workspace:*
         version: link:../packages/client
@@ -118,6 +121,9 @@ importers:
       '@tessellog/appender':
         specifier: workspace:*
         version: link:../../packages/appender
+      '@tessellog/audit-trail':
+        specifier: workspace:*
+        version: link:../../packages/audit-trail
       '@tessellog/client':
         specifier: workspace:*
         version: link:../../packages/client
@@ -261,6 +267,25 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/audit-trail:
+    dependencies:
+      '@noble/hashes':
+        specifier: ^2.5.1
+        version: 2.5.1
+      '@tessellog/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@tessellog/appender':
+        specifier: workspace:*
+        version: link:../appender
+      '@tessellog/client':
+        specifier: workspace:*
+        version: link:../client
 
   packages/cli:
     dependencies:

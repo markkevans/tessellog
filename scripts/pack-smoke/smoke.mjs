@@ -33,6 +33,9 @@ const entryPoints = {
   "@tessellog/driver-posix": "openPosixDriver",
   "@tessellog/driver-aws": "openAwsDriver",
   "@tessellog/driver-cloudflare": "openCloudflareDriver",
+  "@tessellog/audit-trail": "createAuditRecorder",
+  "@tessellog/audit-trail/node": "createFileEvidenceStore",
+  "@tessellog/cli": "runCli",
 };
 
 for (const [specifier, name] of Object.entries(entryPoints)) {
@@ -82,4 +85,27 @@ try {
   assert.equal((await verify(new TextEncoder().encode("something else"))).kind, "failed");
 } finally {
   await rm(directory, { recursive: true, force: true });
+}
+
+{
+  const { auditEvidence, createAuditRecorder, createMemoryEvidenceStore, exportSession } = await import("@tessellog/audit-trail");
+  const { createMemoryDriver } = await import("@tessellog/appender");
+  const logKeys = unwrap(generateNoteKey({ name: "example.com/audit-smoke" }));
+  const actorKeys = unwrap(generateNoteKey({ name: "smoke-actor" }));
+  const appender = createAppender({
+    driver: createMemoryDriver(),
+    signer: unwrap(parseSignerKey(logKeys.signerKey)),
+    batching: { maxSize: 1 },
+    checkpointInterval: 10,
+  });
+  const store = createMemoryEvidenceStore();
+  const session = await createAuditRecorder({ appender, store, signer: unwrap(parseSignerKey(actorKeys.signerKey)) }).startSession("smoke");
+  const { index } = await session.record("note", { text: "packed and installed" });
+  await appender.awaitPublication(index);
+  const logVerifier = unwrap(parseVerifierKey(logKeys.verifierKey));
+  const client = createLogClient({ fetcher: appender.reader, logVerifier });
+  const evidence = unwrap(await exportSession({ store, client, session: "smoke" }));
+  const report = await auditEvidence({ evidence, logVerifier, actorVerifiers: [unwrap(parseVerifierKey(actorKeys.verifierKey))] });
+  assert.equal(report.verdict, "verified", report.message);
+  await appender.shutdown();
 }

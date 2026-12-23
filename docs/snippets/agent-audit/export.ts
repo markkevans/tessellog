@@ -1,0 +1,20 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { exportSession } from "@tessellog/audit-trail";
+import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
+import { createLogClient } from "@tessellog/client";
+import { createFileFetcher } from "@tessellog/client/node";
+import { verifierFromKey } from "@tessellog/core";
+
+const client = createLogClient({
+  fetcher: createFileFetcher({ root: "agent-log" }),
+  logVerifier: verifierFromKey(await readFile("log.pub", "utf8")),
+});
+const evidence = await exportSession({
+  store: createFileEvidenceStore({ root: "evidence" }),
+  client,
+  session: "refund-1042",
+});
+if (!evidence.ok) throw new Error(evidence.error);
+
+await writeFile("refund-1042.evidence.json", evidence.value);
+console.log("wrote refund-1042.evidence.json");
