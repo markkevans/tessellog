@@ -5,6 +5,10 @@ hero:
   name: tessellog
   text: Transparency logs in TypeScript
   tagline: Tamper-evident, append-only logs that anyone can verify from static files.
+  image:
+    light: /logo.svg
+    dark: /logo-dark.svg
+    alt: A Merkle tree whose leaves are tiles
   actions:
     - theme: brand
       text: Get started

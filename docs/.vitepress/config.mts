@@ -100,7 +100,10 @@ export default withMermaid(defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   srcExclude: ["README.md", "snippets/**", "test/**"],
-  head: [["meta", { name: "theme-color", content: "#3c6e71" }]],
+  head: [
+    ["meta", { name: "theme-color", content: "#3c6e71" }],
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/tessellog/favicon.svg" }],
+  ],
   markdown: {
     config: (md) => {
       const render = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
@@ -116,6 +119,7 @@ export default withMermaid(defineConfig({
     },
   },
   themeConfig: {
+    logo: { light: "/logo.svg", dark: "/logo-dark.svg", alt: "" },
     nav: [
       { text: "Guide", link: "/guides/getting-started", activeMatch: "/guides/" },
       { text: "API", link: "/api/", activeMatch: "/api/" },

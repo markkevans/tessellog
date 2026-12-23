@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/public/logo-dark.svg">
+    <img src="./docs/public/logo.svg" alt="" width="96" height="96">
+  </picture>
+</p>
+
 # tessellog
 
 [![CI](https://github.com/markkevans/tessellog/actions/workflows/ci.yml/badge.svg)](https://github.com/markkevans/tessellog/actions/workflows/ci.yml)
