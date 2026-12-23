@@ -1,5 +1,28 @@
 # @tessellog/client
 
+## 0.6.0
+
+### Minor Changes
+
+- 6c8c4df: New package: `@tessellog/cli`, the `tessellog` command. It makes keys (`keygen`), runs a log in a folder (`append`, `serve`) or a witness (`witness`), and checks logs (`verify`, `monitor`, and the experimental `proof make` and `proof verify`).
+  
+  `@tessellog/client` gains `createMonitor`, which watches a log: each `poll()` proves every new entry, hands it to `onEntry`, and only then trusts the new checkpoint. It takes a `trustStore` to carry on after a restart, and treats an out-of-date checkpoint with the same history as stale rather than as an alarm.
+- 1ae0d90: `latestCheckpoint()` and `tlogProof()` now return `{ ok: false, error: "cannot read the checkpoint: …" }` when the checkpoint can't be fetched, for example on a server error or a network failure, instead of throwing. Every client method now reports failures as a `Result`.
+- 7539255: Node.js 24 is now the minimum (`engines: >=24`). Node.js 22 reaches end of life on 30 April 2027, and CI now tests on Node.js 24 and 26. Browsers and Cloudflare Workers are unaffected.
+- 0dc5981: Simpler integration.
+  
+  - `createLogClient` takes the log's origin from its verifier key when `origin` is left out.
+  - `verifyEntry({ entry, index })` checks the latest checkpoint and proves an entry in one call.
+  - `trustStore` remembers the last checkpoint a client trusted, and refuses any checkpoint that rewrites its history. `createMemoryCheckpointStore` keeps it in memory, and `createFileCheckpointStore` (from `@tessellog/client/node`) in a file.
+  - `signerFromKey` and `verifierFromKey` load keys from configuration, ignoring surrounding whitespace, and throw a `RangeError` for an unusable key.
+
+### Patch Changes
+
+- Updated dependencies [7539255]
+- Updated dependencies [0dc5981]
+- Updated dependencies [0dc5981]
+  - @tessellog/core@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes

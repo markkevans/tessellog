@@ -1,5 +1,21 @@
 # @tessellog/core
 
+## 0.6.0
+
+### Minor Changes
+
+- 7539255: Node.js 24 is now the minimum (`engines: >=24`). Node.js 22 reaches end of life on 30 April 2027, and CI now tests on Node.js 24 and 26. Browsers and Cloudflare Workers are unaffected.
+- 0dc5981: Simpler integration.
+  
+  - `createLogClient` takes the log's origin from its verifier key when `origin` is left out.
+  - `verifyEntry({ entry, index })` checks the latest checkpoint and proves an entry in one call.
+  - `trustStore` remembers the last checkpoint a client trusted, and refuses any checkpoint that rewrites its history. `createMemoryCheckpointStore` keeps it in memory, and `createFileCheckpointStore` (from `@tessellog/client/node`) in a file.
+  - `signerFromKey` and `verifierFromKey` load keys from configuration, ignoring surrounding whitespace, and throw a `RangeError` for an unusable key.
+
+### Patch Changes
+
+- 0dc5981: Errors from `parseSignerKey` and `parseCosignerKey` no longer repeat a malformed private key, so they are safe to log. They now say `malformed signer key`.
+
 ## 0.5.0
 
 ### Minor Changes

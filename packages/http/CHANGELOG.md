@@ -1,5 +1,21 @@
 # @tessellog/http
 
+## 0.6.0
+
+### Minor Changes
+
+- 7539255: Node.js 24 is now the minimum (`engines: >=24`). Node.js 22 reaches end of life on 30 April 2027, and CI now tests on Node.js 24 and 26. Browsers and Cloudflare Workers are unaffected.
+- 1ae0d90: `POST /add` no longer waits forever when an entry can't be published, for example while the witnesses needed for publication are unreachable. After `publicationTimeout` (default 30 seconds) the handler answers `202 Accepted` with the entry's index and `Retry-After: 10`: the entry has its place in the log but is not yet published. To support this, `appender.awaitPublication(index, { signal })` accepts an `AbortSignal` and stops waiting when it aborts. The handler also answers `413` instead of `500` when the appender refuses an entry as too large for its layout.
+
+### Patch Changes
+
+- Updated dependencies [7539255]
+- Updated dependencies [0dc5981]
+- Updated dependencies [1ae0d90]
+- Updated dependencies [0dc5981]
+  - @tessellog/core@0.6.0
+  - @tessellog/appender@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes

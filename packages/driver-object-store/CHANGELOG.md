@@ -1,5 +1,20 @@
 # @tessellog/driver-object-store
 
+## 0.6.0
+
+### Minor Changes
+
+- 7539255: Node.js 24 is now the minimum (`engines: >=24`). Node.js 22 reaches end of life on 30 April 2027, and CI now tests on Node.js 24 and 26. Browsers and Cloudflare Workers are unaffected.
+
+### Patch Changes
+
+- Updated dependencies [7539255]
+- Updated dependencies [0dc5981]
+- Updated dependencies [1ae0d90]
+- Updated dependencies [0dc5981]
+  - @tessellog/core@0.6.0
+  - @tessellog/appender@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
