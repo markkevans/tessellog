@@ -80,7 +80,7 @@ export const openLogOnAws = async (signer: NoteSigner) => {
 
 `createTessellogTable` creates the one DynamoDB table the driver needs. It has a string `pk`, a numeric `sk` and on-demand billing. If the table already exists, it does nothing, so you can call it every time the log starts. You can also create the table in your infrastructure code instead.
 
-Sequencing is a single `TransactWriteItems` call, which advances the counter and records the batch together. A crash can leave an unused batch object in S3, but never a gap in the indices.
+Sequencing is a single `TransactWriteItems` call, which advances the counter and records the batch together. A crash can leave an unused batch object in S3, but never a gap in the indices. If the transaction loses a race with another writer, or DynamoDB throttles it, the coordinator tries again up to eight times, waiting longer each time, then fails with a clear error (`reserveAttempts` and `reserveBackoffMs` on `createDynamoCoordinator`).
 
 For reads, point clients at the bucket, or at CloudFront in front of it. Make `checkpoint` and `tile/` public and keep `.state/` private. In the [`aws-log`](../../examples/aws-log) example the service only takes writes, and its clients verify straight from S3.
 

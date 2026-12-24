@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 1.6 of phase 1: conditional checkpoint writes.
+Step 1.7 of phase 1: bounded DynamoDB reservation retries.
 
 ## Status
 
-⏸️ WAITING - step 1.6 awaiting commit approval
+⏸️ WAITING - step 1.7 awaiting commit approval
 
 ## Completed
 
@@ -17,7 +17,8 @@ Step 1.6 of phase 1: conditional checkpoint writes.
 - [x] Step 1.3: fromSize in IntegrationUpdate; memory, POSIX and object-store drivers refuse stale updates (reproduction A). Committed 62588d3.
 - [x] Step 1.4: core rootFromTiles; integrator refuses tiles that don't reproduce the recorded root (reproduction F on POSIX). Committed 7ed7e28.
 - [x] Step 1.5: published.ts (storedCheckpoint, requireNotBehind, requireConsistent); publisher checks consistency before every signature; integrator checks the tree isn't behind the stored checkpoint before its first run; requireTile moved to tile-reading.ts. Committed a7711c0.
-- [x] Step 1.6: ObjectStore.replace (memory, S3 If-Match/If-None-Match, R2 onlyIf etagMatches/etagDoesNotMatch *); writeCheckpoint(checkpoint, replaces) refuses a changed checkpoint on every driver; publisher passes what it last saw.
+- [x] Step 1.6: ObjectStore.replace (memory, S3 If-Match/If-None-Match, R2 onlyIf etagMatches/etagDoesNotMatch *); writeCheckpoint(checkpoint, replaces) refuses a changed checkpoint on every driver; publisher passes what it last saw. Committed b1cea68.
+- [x] Step 1.7: DynamoDB reserve retries at most reserveAttempts (8) times with doubling backoff from reserveBackoffMs (20 ms, capped at 1 s).
 
 ## Blockers
 
@@ -25,4 +26,4 @@ None.
 
 ## Next action
 
-Commit step 1.6, then step 1.7: bounded DynamoDB reservation retries with backoff.
+Commit step 1.7, then step 1.8: POSIX syncs parent directories.

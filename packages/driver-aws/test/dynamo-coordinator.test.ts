@@ -65,6 +65,23 @@ describePayloadCoordinator("the DynamoDB coordinator on Floci", async () => {
   };
 });
 
+const losingRaces = (dynamo: DynamoDBClient, times: number): (() => number) => {
+  let attempts = 0;
+  dynamo.middlewareStack.add(
+    (next) => async (args) => {
+      if (typeof args.input === "object" && args.input !== null && "TransactItems" in args.input) {
+        attempts += 1;
+        if (attempts <= times) {
+          throw Object.assign(new Error("Transaction cancelled"), { name: "TransactionCanceledException" });
+        }
+      }
+      return next(args);
+    },
+    { step: "initialize" },
+  );
+  return () => attempts;
+};
+
 describe("reading DynamoDB coordination state", () => {
   it("reads sequenced batches across result pages", () =>
     withStores(async ({ dynamo, table, payloads }) => {
@@ -115,6 +132,32 @@ describe("refusing damaged DynamoDB sequencing state", () => {
       );
       await expect(coordinator.sequence([bytes("a")])).rejects.toThrow("Rate exceeded");
       expect(transactions).toHaveLength(1);
+    }));
+
+  it("retries a lost race, and succeeds once the transaction goes through", () =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads, reserveBackoffMs: 0 });
+      losingRaces(dynamo, 2);
+      expect(await coordinator.sequence([bytes("a")])).toBe(0n);
+    }));
+
+  it("gives up after a bounded number of lost races, with a clear error", () =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads, reserveAttempts: 3, reserveBackoffMs: 0 });
+      const attempts = losingRaces(dynamo, Number.POSITIVE_INFINITY);
+      await expect(coordinator.sequence([bytes("a")])).rejects.toThrow(
+        "could not reserve indices after 3 attempts: another writer keeps winning, or DynamoDB is throttling",
+      );
+      expect(attempts()).toBe(3);
+    }));
+
+  it("waits longer after each lost race", () =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads, reserveAttempts: 4, reserveBackoffMs: 25 });
+      losingRaces(dynamo, Number.POSITIVE_INFINITY);
+      const started = performance.now();
+      await expect(coordinator.sequence([bytes("a")])).rejects.toThrow("could not reserve indices after 4 attempts");
+      expect(performance.now() - started).toBeGreaterThanOrEqual(25 + 50 + 100);
     }));
 
   it("passes on errors other than a lost race when sequencing and advancing", () =>

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   DeleteItemCommand,
   GetItemCommand,
@@ -35,6 +36,9 @@ const BatchItems = z.array(BatchItem);
 type Batch = z.output<typeof BatchItem>;
 
 const DEFAULT_PAGE_SIZE = 100;
+const DEFAULT_RESERVE_ATTEMPTS = 8;
+const DEFAULT_RESERVE_BACKOFF_MS = 20;
+const MAX_RESERVE_BACKOFF_MS = 1000;
 const COUNTER = { pk: { S: "counter" }, sk: { N: "0" } };
 const STATE = { pk: { S: "state" }, sk: { N: "0" } };
 
@@ -43,11 +47,15 @@ export const createDynamoCoordinator = async ({
   table,
   payloads,
   pageSize = DEFAULT_PAGE_SIZE,
+  reserveAttempts = DEFAULT_RESERVE_ATTEMPTS,
+  reserveBackoffMs = DEFAULT_RESERVE_BACKOFF_MS,
 }: {
   readonly client: DynamoDBClient;
   readonly table: string;
   readonly payloads: ObjectStore;
   readonly pageSize?: number;
+  readonly reserveAttempts?: number;
+  readonly reserveBackoffMs?: number;
 }): Promise<Coordinator> => {
   const createIfAbsent = (item: Item) =>
     client
@@ -59,7 +67,7 @@ export const createDynamoCoordinator = async ({
   const read = async (key: Item): Promise<Item | undefined> =>
     (await client.send(new GetItemCommand({ TableName: table, Key: key, ConsistentRead: true }))).Item;
 
-  const reserve = async (count: number, key: string): Promise<bigint> => {
+  const reserve = async (count: number, key: string, attempt = 1): Promise<bigint> => {
     const first = CounterItem.parse(await read(COUNTER)).next;
     const committed = await client
       .send(
@@ -102,7 +110,16 @@ export const createDynamoCoordinator = async ({
           throw error;
         },
       );
-    return committed ? first : reserve(count, key);
+    if (committed) {
+      return first;
+    }
+    if (attempt >= reserveAttempts) {
+      throw new Error(
+        `could not reserve indices after ${reserveAttempts} attempts: another writer keeps winning, or DynamoDB is throttling`,
+      );
+    }
+    await sleep(Math.min(reserveBackoffMs * 2 ** (attempt - 1), MAX_RESERVE_BACKOFF_MS));
+    return reserve(count, key, attempt + 1);
   };
 
   const queryBatches = async (
