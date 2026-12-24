@@ -38,6 +38,17 @@ describeLogDriver("my driver", async () => {
 
 Each `setup` returns a fresh, empty subject and a `cleanup` function. The last five also take the backend's own error messages, and a way to open a second instance over the same storage. `vitest` is a peer dependency.
 
+## Fault injection and invariants
+
+`faultyDriver(driver, faults)` wraps a `LogDriver` and makes a chosen call fail. A fault names the method, which call of it (counting from 1) and its kind. A `"fail"` fault fails that one call. A `"crash"` fault fails that call and every later one, as if the process had died, so you can reopen the storage and check what survived.
+
+`checkLogInvariants({ driver, origin, logVerifier, acknowledged, checkpoints })` checks the three things a log must never get wrong, and returns a list of problems (empty when all is well):
+- every entry you were told was added verifies at the index you were given, in the latest checkpoint;
+- every published checkpoint is consistent with the one before it;
+- the published size never goes down.
+
+Use them together: inject a fault, let the appender carry on or restart it, then check the invariants.
+
 Guide: [choosing a storage driver](https://github.com/markkevans/tessellog/blob/main/docs/guides/drivers.md#testing-a-driver).
 
 ## Licence

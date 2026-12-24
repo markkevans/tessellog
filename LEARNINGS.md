@@ -1,0 +1,23 @@
+# Learnings: act on the review
+
+## Gotchas
+
+### 100% coverage hid seven write-path defects
+- **Context**: every reproduced finding sat in code at 100% line and branch coverage.
+- **Issue**: tests asserted outputs the authors thought of, not the invariants the product exists for, and never injected storage faults.
+- **Solution**: invariant checks and fault injection (phase 1).
+
+### The object-store compare-and-swap was never exercised
+- **Context**: its only test stubbed `advanceTreeState` to return false.
+- **Issue**: the driver re-read the size at write time, so a stale update passed.
+- **Solution**: test with real interleaved writers, never a stubbed compare-and-swap.
+
+## Decisions made
+
+### Break the driver contract in 0.10
+- **Options considered**: a clean break vs optional fields with fallbacks.
+- **Decision**: clean break (Mark, 2026-12-24).
+- **Rationale**: 0.x, and fallbacks would keep the weaknesses in old drivers.
+
+### Include an AWS KMS signer package
+- **Decision**: include `@tessellog/signer-aws-kms` (Mark, 2026-12-24); needs a placeholder publish and trusted-publisher setup.

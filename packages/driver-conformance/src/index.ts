@@ -32,3 +32,4 @@ export {
   type SharedHarness,
   type SharedSetup,
 } from "./shared-suites.js";
+export { checkLogInvariants, faultyDriver, type Acknowledged, type Fault } from "./fault-injection.js";
