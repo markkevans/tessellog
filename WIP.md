@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.4 of phase 3: property-based tests for untrusted parsers.
+Step 3.5 of phase 3: witness network limits.
 
 ## Status
 
-⏸️ WAITING - step 3.4 awaiting commit approval
+⏸️ WAITING - step 3.5 awaiting commit approval
 
 ## Completed
 
@@ -35,7 +35,8 @@ Step 3.4 of phase 3: property-based tests for untrusted parsers.
 - [x] Step 3.2: parseTlogProof finds the blank line in one scan and decodes the hash lines together; refuses more than 63 (reproduction E). Committed 3c5cf53.
 - [x] Step 3.3: core splitLengthPrefixed (generator, no recursion) shared by decodeBundle, POSIX decodeBatch and object-store decodeEntries. Committed 19a2bdb.
 - [x] Step 3.3b: readCapped copies into one buffer (65,535 one-byte chunks: 8.9 s → well under 3 s); object evidence store and DynamoDB queryBatches read in loops. Committed 2a63465.
-- [x] Step 3.4: fast-check 5.0.1; never-throws and round-trip properties for core parsers, witness requests, static-CT tiles and audit evidence. Found and fixed parsePolicy on prototype-named keywords.
+- [x] Step 3.4: fast-check 5.0.1; never-throws and round-trip properties for core parsers, witness requests, static-CT tiles and audit evidence. Found and fixed parsePolicy on prototype-named keywords. Committed e6bc556.
+- [x] Step 3.5: witness maxRequestBytes (413); client maxReplyBytes and abort signal; appender cancels at its timeout. Path matching left as "ends with /add-checkpoint" on purpose (prefix mounting).
 
 ## To do at the end of phase 1
 
@@ -47,4 +48,4 @@ None.
 
 ## Next action
 
-Commit step 3.4, then step 3.5: witness caps request bodies and matches its path exactly; witness client caps replies and cancels on timeout.
+Commit step 3.5, then step 3.6: HTTP fetcher timeout and size cap.

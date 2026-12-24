@@ -277,3 +277,19 @@ describe("storing witnessed checkpoints", () => {
     expect(await store.latest(ORIGIN)).toBeUndefined();
   });
 });
+
+describe("refusing oversized requests", () => {
+  it("refuses a body larger than its limit with 413, without reading it all", async () => {
+    const witness = createWitness({
+      cosigners: [witnessCosigner()],
+      logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
+      store: createMemoryWitnessStore(),
+      maxRequestBytes: 64,
+    });
+    await expectRefusal(await submit(witness, await addCheckpointBody(0, { size: 1 })), 413, "request body is larger than 64 bytes");
+  });
+
+  it("refuses a body larger than a mebibyte by default", async () => {
+    await expectRefusal(await submit(newWitness(), "x".repeat(1024 * 1024 + 1)), 413, "request body is larger than 1048576 bytes");
+  });
+});

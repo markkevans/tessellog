@@ -36,8 +36,8 @@ await serveNode({ handler: witness.handle, port: 2025, host: "0.0.0.0", onError:
 
 ## API
 
-- `createWitness({ cosigners, logs, store, onError? })` returns `{ handle }`, a fetch-style handler for `POST …/add-checkpoint`. It answers 400, 404, 403, 409 or 422 exactly as the spec orders. If it cannot cosign, it answers 500 `internal error` and passes the cause to `onError` (default `console.error`).
-- `createWitnessClient({ url, verifier, fetch? })` submits checkpoints with consistency proofs, retries once after a 409, and returns only verified cosignatures.
+- `createWitness({ cosigners, logs, store, onError?, maxRequestBytes? })` returns `{ handle }`, a fetch-style handler for `POST …/add-checkpoint`. It answers 400, 404, 403, 409 or 422 exactly as the spec orders, and 413 for a body larger than `maxRequestBytes` (1 MiB by default). If it cannot cosign, it answers 500 `internal error` and passes the cause to `onError` (default `console.error`).
+- `createWitnessClient({ url, verifier, fetch?, maxReplyBytes? })` submits checkpoints with consistency proofs, retries once after a 409, and returns only verified cosignatures. It refuses a reply larger than `maxReplyBytes` (256 KiB by default), and `addCheckpoint(submission, { signal })` cancels the request when the signal fires. The appender passes a signal that fires at its witness timeout.
 - `createMemoryWitnessStore()` is for tests. For production, use `openPosixWitnessStore` from `@tessellog/driver-posix`, or your own `WitnessStore` checked with `describeWitnessStore`.
 
 The witness cosigns only after an atomic compare-and-swap on its store, so racing submissions can't both win.

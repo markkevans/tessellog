@@ -1,3 +1,4 @@
+import { readCapped } from "./capped-body.js";
 import {
   openNote,
   parseCheckpoint,
@@ -22,7 +23,10 @@ export type WitnessOptions = {
   readonly logs: readonly WitnessedLog[];
   readonly store: WitnessStore;
   readonly onError?: (error: unknown) => void;
+  readonly maxRequestBytes?: number;
 };
+
+const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
 export type Witness = {
   readonly handle: (request: Request) => Promise<Response>;
@@ -123,6 +127,8 @@ export const createWitness = (options: WitnessOptions): Witness => ({
     if (request.method !== "POST") {
       return respond(405, "add-checkpoint requires POST");
     }
-    return addCheckpoint(options, new Uint8Array(await request.arrayBuffer()));
+    const limit = options.maxRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
+    const body = await readCapped(request.body, limit);
+    return body === undefined ? respond(413, `request body is larger than ${limit} bytes`) : addCheckpoint(options, body);
   },
 });

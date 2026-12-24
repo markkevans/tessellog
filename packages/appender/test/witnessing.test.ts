@@ -7,7 +7,7 @@ import {
   type Policy,
 } from "@tessellog/core";
 import { createMemoryWitnessStore, createWitness, type Witness } from "@tessellog/witness";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createAppender,
   createMemoryDriver,
@@ -207,6 +207,27 @@ describe("withholding unwitnessed checkpoints", () => {
     });
     await appender.shutdown();
     expect(await cosignersOfPublished(appender)).toEqual(["WitnessOne"]);
+  });
+
+  it("cancels the request to a witness that doesn't answer within the timeout", async () => {
+    const cancelled: boolean[] = [];
+    const appender = appenderWith({
+      checkpointInterval: 10,
+      witnessing: {
+        policy: oneWitnessPolicy(),
+        timeout: 50,
+        fetch: (_, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              cancelled.push(true);
+              reject(new Error("cancelled"));
+            });
+          }),
+      },
+      onError: () => undefined,
+    });
+    await vi.waitFor(() => expect(cancelled.length).toBeGreaterThan(0));
+    await appender.shutdown();
   });
 
   it("counts a witness whose response breaks off as not cosigning", async () => {

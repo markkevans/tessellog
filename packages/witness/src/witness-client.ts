@@ -1,3 +1,4 @@
+import { readCapped } from "./capped-body.js";
 import { encodeBase64, openNote, type NoteVerifier, type Result } from "@tessellog/core";
 
 const CONFLICT = 409;
@@ -10,7 +11,7 @@ export type CheckpointSubmission = {
 };
 
 export type WitnessClient = {
-  readonly addCheckpoint: (submission: CheckpointSubmission) => Promise<Result<string>>;
+  readonly addCheckpoint: (submission: CheckpointSubmission, options?: { readonly signal?: AbortSignal }) => Promise<Result<string>>;
 };
 
 type Attempt =
@@ -41,28 +42,37 @@ const verifiedLines = async (
     : undefined;
 };
 
+const DEFAULT_MAX_REPLY_BYTES = 256 * 1024;
+
 export const createWitnessClient = ({
   url,
   verifier,
   fetch: fetchImpl = (input, init) => globalThis.fetch(input, init),
+  maxReplyBytes = DEFAULT_MAX_REPLY_BYTES,
 }: {
   readonly url: string;
   readonly verifier: NoteVerifier;
   readonly fetch?: typeof fetch | undefined;
+  readonly maxReplyBytes?: number;
 }): WitnessClient => {
   const endpoint = new URL("add-checkpoint", withTrailingSlash(url)).toString();
   const name = verifier.name;
   let knownSize = 0n;
 
-  const attempt = async (oldSize: bigint, submission: CheckpointSubmission): Promise<Attempt> => {
+  const attempt = async (oldSize: bigint, submission: CheckpointSubmission, signal: AbortSignal | undefined): Promise<Attempt> => {
     const response = await fetchImpl(endpoint, {
       method: "POST",
       body: await requestBody(oldSize, submission),
+      ...(signal === undefined ? {} : { signal }),
     }).catch((error: Error) => error);
     if (response instanceof Error) {
       return { kind: "failed", error: `witness ${name} is unreachable: ${response.message}` };
     }
-    const body = await response.text();
+    const reply = await readCapped(response.body, maxReplyBytes);
+    if (reply === undefined) {
+      return { kind: "failed", error: `witness ${name} sent a reply larger than ${maxReplyBytes} bytes` };
+    }
+    const body = new TextDecoder().decode(reply);
     if (response.status === CONFLICT) {
       const size = body.trim();
       return DECIMAL_SIZE.test(size)
@@ -90,8 +100,8 @@ export const createWitnessClient = ({
   };
 
   return {
-    addCheckpoint: async (submission) => {
-      const first = await attempt(knownSize, submission);
+    addCheckpoint: async (submission, { signal } = {}) => {
+      const first = await attempt(knownSize, submission, signal);
       if (first.kind !== "conflict") {
         return resolve(first, submission);
       }
@@ -102,7 +112,7 @@ export const createWitnessClient = ({
         };
       }
       knownSize = first.size;
-      return resolve(await attempt(first.size, submission), submission);
+      return resolve(await attempt(first.size, submission, signal), submission);
     },
   };
 };

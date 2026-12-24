@@ -39,14 +39,17 @@ const withinTimeout = <T>(work: Promise<T>, timeout: number, fallback: T): Promi
 const ask = async (
   client: WitnessClient,
   verifier: NoteVerifier,
-  { checkpoint, size, driver }: { readonly checkpoint: string; readonly size: bigint; readonly driver: LogDriver },
+  { checkpoint, size, driver, signal }: { readonly checkpoint: string; readonly size: bigint; readonly driver: LogDriver; readonly signal: AbortSignal },
 ): Promise<Cosigned> => {
   const result = await client
-    .addCheckpoint({
-      checkpoint,
-      size,
-      proof: (oldSize) => consistencyProofFromTiles({ oldSize, newSize: size, readTile: requireTile(driver) }),
-    })
+    .addCheckpoint(
+      {
+        checkpoint,
+        size,
+        proof: (oldSize) => consistencyProofFromTiles({ oldSize, newSize: size, readTile: requireTile(driver) }),
+      },
+      { signal },
+    )
     .catch((error: Error): Result<string> => ({ ok: false, error: error.message }));
   return { verifier, lines: result.ok ? result.value : undefined };
 };
@@ -59,7 +62,7 @@ export const witnessedPublication = (settings: WitnessingSettings, driver: LogDr
   return async (checkpoint, size) => {
     const cosigned = await Promise.all(
       clients.map(({ client, verifier }) =>
-        withinTimeout(ask(client, verifier, { checkpoint, size, driver }), settings.timeout, {
+        withinTimeout(ask(client, verifier, { checkpoint, size, driver, signal: AbortSignal.timeout(settings.timeout) }), settings.timeout, {
           verifier,
           lines: undefined,
         }),

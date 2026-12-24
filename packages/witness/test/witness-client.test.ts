@@ -200,3 +200,35 @@ describe("failing to obtain a cosignature", () => {
     });
   });
 });
+
+describe("talking to a witness that misbehaves", () => {
+  const submission = async () => ({ checkpoint: await signedCheckpoint({ size: 1 }), size: 1n, proof: async () => [] });
+
+  it("refuses a reply larger than its limit", async () => {
+    const client = createWitnessClient({
+      url: PREFIX,
+      verifier: witnessVerifier(),
+      maxReplyBytes: 1024,
+      fetch: async () => new Response("x".repeat(2048)),
+    });
+    expect(await client.addCheckpoint(await submission())).toEqual({
+      ok: false,
+      error: `witness ${witnessVerifier().name} sent a reply larger than 1024 bytes`,
+    });
+  });
+
+  it("passes the caller's abort signal to the request, so a timeout cancels it", async () => {
+    const seen: (AbortSignal | null | undefined)[] = [];
+    const client = createWitnessClient({
+      url: PREFIX,
+      verifier: witnessVerifier(),
+      fetch: async (_, init) => {
+        seen.push(init?.signal);
+        throw new Error("cancelled");
+      },
+    });
+    const controller = new AbortController();
+    await client.addCheckpoint(await submission(), { signal: controller.signal });
+    expect(seen).toEqual([controller.signal]);
+  });
+});
