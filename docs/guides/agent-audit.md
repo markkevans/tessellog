@@ -18,7 +18,9 @@ For each step the agent takes, the audit trail does four things:
 3. The agent **signs** the commitment with its own key, so nobody can invent steps in the agent's name.
 4. It adds the commitment to the **log**, and keeps the event, salt and signature in your **evidence store**.
 
-The numbers let an auditor see that no step is missing. Because the commitments are in the log, nobody can change or remove a step later without the auditor noticing.
+The numbers let an auditor see that no step is missing, and a closing event shows that none were left off the end. Because the commitments are in the log, nobody can change or remove a step later without the auditor noticing.
+
+There are limits to what the audit shows. It checks the sessions it is given, so it can't show that you haven't held back a whole session. And if the same team runs the log, holds the agent's key and hands over the evidence, that team could rebuild the whole log. Independent witnesses prevent that, which is why this tutorial uses one, and an auditor who keeps a checkpoint from an earlier audit can check that the log has only grown since.
 
 ## Set up a project
 
@@ -96,7 +98,8 @@ await session.record("prompt", { text: "Order 1042 arrived broken. Can I have a 
 await session.record("tool_call", { tool: "lookup_order", input: { orderId: "1042" } });
 await session.record("tool_result", { tool: "lookup_order", output: { status: "delivered", amount: 49.99 } });
 await session.record("human_approval", { approver: "support lead", approved: true });
-const last = await session.record("decision", { action: "refund", orderId: "1042", amount: 49.99 });
+await session.record("decision", { action: "refund", orderId: "1042", amount: 49.99 });
+const last = await session.close();
 
 await appender.awaitPublication(last.index);
 await appender.shutdown();
@@ -104,10 +107,10 @@ await driver.close();
 console.log(`recorded ${last.sequence + 1} events in session refund-1042`);
 ```
 
-The witness from step 2 must still be running. The script waits for the witness to countersign, and it will wait indefinitely if it can't reach the witness. Run it with `npx tsx record.ts`. The `npx tsx` command runs a TypeScript file directly, without a build step. The script prints `recorded 5 events in session refund-1042`.
+The witness from step 2 must still be running. The script waits for the witness to countersign, and it will wait indefinitely if it can't reach the witness. Run it with `npx tsx record.ts`. The `npx tsx` command runs a TypeScript file directly, without a build step. The last line, `session.close()`, records a final event that counts the session's events, so an auditor can tell nothing was left off the end. The script prints `recorded 6 events in session refund-1042`.
 
 Two folders now exist:
-- `evidence/refund-1042` holds the five events, with their salts and the agent's signatures. It's private, so keep it as safe as the data it describes.
+- `evidence/refund-1042` holds the six events, with their salts and the agent's signatures. It's private, so keep it as safe as the data it describes.
 - `agent-log` is the public log. Each entry is a 32-byte commitment and nothing else. The order number, the amount and the customer's words appear nowhere in it.
 
 In a real agent, you call `session.record` from the agent framework's hooks as each step happens: when the model replies, before and after each tool call, and when a person approves something. You choose the event kinds. The [`agent-audit`](../../examples/agent-audit) example shows the hooks for AWS Strands. One of them makes a person approve every refund before it happens.
@@ -162,6 +165,7 @@ const report = await auditEvidence({
   logVerifier: verifierFromKey(await readFile("log.pub", "utf8")),
   actorVerifiers: [verifierFromKey(await readFile("agent.pub", "utf8"))],
   witnessPolicy: policy.value,
+  requireClosed: true,
 });
 
 console.log(report.message);
@@ -170,23 +174,24 @@ process.exitCode = { verified: 0, failed: 1, incomplete: 2 }[report.verdict];
 ```
 
 ```text
-verified: 5 events of session refund-1042 by support-agent are in audit.example.com/agents and match their records
+verified: 6 events of session refund-1042 by support-agent are in audit.example.com/agents and match their records
 ```
 
 That one line tells the auditor four things:
 - every event matches the record it claims to be;
 - the agent signed every event;
 - every event's commitment is in the log, in a checkpoint the witness countersigned;
-- the session has every event from the first to the last, with none missing or repeated.
+- the session has every event from the first to the last, with none missing or repeated;
+- the session ends with its closing event, so none were left off the end.
 
-The numbering can't show events left off the end. Evidence holding events 0 to 2 of a five-event session looks complete. So end each session with a closing event, such as `session.record("session_closed", { events: 6 })`, and have auditors expect it. Evidence without its closing event is incomplete.
+The numbering alone can't show events left off the end, because evidence holding events 0 to 2 would look complete. That's what the closing event is for. The audit passes `requireClosed: true`, so evidence without its closing event fails.
 
 The script exits with 0 when all of that holds, 1 when something is proven wrong, and 2 when the evidence is genuine but the witness policy isn't met.
 
 An auditor who doesn't write code can run the same check with the `tessellog` command:
 
 ```sh
-npx tessellog audit refund-1042.evidence.json --log-key log.pub --actor-key agent.pub --policy witnesses.policy
+npx tessellog audit refund-1042.evidence.json --log-key log.pub --actor-key agent.pub --policy witnesses.policy --require-closed
 ```
 
 ## 6. Try to cheat
@@ -235,7 +240,7 @@ Records about people can't be kept forever. To forget a session, delete its reco
 rm -r evidence/refund-1042 refund-1042.evidence.json original.json
 ```
 
-The log keeps its five commitments. Without the records and salts they reveal nothing, and nobody can work out what they were. They still show that five events happened in the log's history. So the log stays consistent, and every other session can still be audited.
+The log keeps its six commitments. Without the records and salts they reveal nothing, and nobody can work out what they were. They still show that six events happened in the log's history. So the log stays consistent, and every other session can still be audited.
 
 ## Going further
 

@@ -26,11 +26,12 @@ describe("the agent audit demo", () => {
           { scenario: "the exported evidence", verdict: "verified" },
           { scenario: "a record edited after the fact", verdict: "failed" },
           { scenario: "an event left out of the evidence", verdict: "failed" },
+          { scenario: "the last events left off the end", verdict: "failed" },
           { scenario: "a policy that also requires a witness who never saw the log", verdict: "incomplete" },
         ]);
         expect(result.afterForgetting).toEqual({
           export: { ok: false, error: "no evidence for session refund-1042" },
-          logSize: 9n,
+          logSize: 10n,
         });
         const read = (name: string): Promise<string> => readFile(join(root, name), "utf8");
         expect(
@@ -42,7 +43,7 @@ describe("the agent audit demo", () => {
           }),
         ).toEqual({
           exitCode: 0,
-          lines: ["verified: 9 events of session refund-1042 by support-agent are in audit.example/agents and match their records"],
+          lines: ["verified: 10 events of session refund-1042 by support-agent are in audit.example/agents and match their records"],
         });
       }),
     DEMO_TIMEOUT_MS,

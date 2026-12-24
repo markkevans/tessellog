@@ -10,6 +10,7 @@ const report = await auditEvidence({
   logVerifier: verifierFromKey(await readFile("log.pub", "utf8")),
   actorVerifiers: [verifierFromKey(await readFile("agent.pub", "utf8"))],
   witnessPolicy: policy.value,
+  requireClosed: true,
 });
 
 console.log(report.message);

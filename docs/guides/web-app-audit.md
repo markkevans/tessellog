@@ -14,7 +14,7 @@ You'll build and test everything on your own computer first, using an AWS emulat
 
 The service holds a key and signs each change it records. So the audit shows that **the service** recorded these changes, in this order. It also shows that nothing was altered or removed afterwards, even by someone who later gains full control of your servers. The changes go into a [transparency log](./transparency-logs.md), so that history is public.
 
-There are limits. Without witnesses, the log could show the auditor a different history from everyone else. [Going further](#going-further) shows how to add them. The audit also can't show that the service recorded every change truthfully when it happened. A compromised service could have skipped one. To guard against that, the people making changes would sign them with their own keys. In this tutorial the member of staff is named in each record but doesn't sign it.
+There are limits. Without witnesses, the log could show the auditor a different history from everyone else. [Going further](#going-further) shows how to add them. The audit also can't show that the service recorded every change truthfully when it happened. A compromised service could have skipped one. Nor can the audit show that you haven't held back a whole day's session, since it only checks the evidence it is given. To guard against that, the people making changes would sign them with their own keys. In this tutorial the member of staff is named in each record but doesn't sign it.
 
 ## Set up a project
 
@@ -236,7 +236,7 @@ verified: 2 events of session day-2026-12-23 by acme-admin are in audit.acme.exa
 
 You can make the same check without the script, using `npx tessellog audit day.evidence.json --log-key log.pub --actor-key app.pub` ([The tessellog command](./cli.md#auditing-evidence)).
 
-A day's session has no natural end. Evidence exported during the day stops at the latest change. Evidence with its last changes cut off would look complete too. To prove a day's record is whole, record a closing event once the day is over, such as `day_closed` with the number of changes. Then have auditors expect it.
+A day's session has no natural end. Evidence exported during the day stops at the latest change. Evidence with its last changes cut off would look complete too. To prove a day's record is whole, call `close()` on the day's session once the day is over, from a scheduled job, say. It records a closing event that counts the day's changes. Then audit with `requireClosed: true`, or `--require-closed` on the command line, so evidence without its closing event fails.
 
 Now edit a record in the file, or remove one, and run the audit again. It fails, and says which change was altered or which number is missing. The "Try to cheat" step of the [agent tutorial](./agent-audit.md) shows both.
 

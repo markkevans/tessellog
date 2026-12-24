@@ -26,7 +26,8 @@ await session.record("prompt", { text: "Order 1042 arrived broken. Can I have a 
 await session.record("tool_call", { tool: "lookup_order", input: { orderId: "1042" } });
 await session.record("tool_result", { tool: "lookup_order", output: { status: "delivered", amount: 49.99 } });
 await session.record("human_approval", { approver: "support lead", approved: true });
-const last = await session.record("decision", { action: "refund", orderId: "1042", amount: 49.99 });
+await session.record("decision", { action: "refund", orderId: "1042", amount: 49.99 });
+const last = await session.close();
 
 await appender.awaitPublication(last.index);
 await appender.shutdown();

@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 2.5 of phase 2: one checkpoint per evidence file.
+Step 2.6 of phase 2: audit warning and docs.
 
 ## Status
 
-⏸️ WAITING - step 2.5 awaiting commit approval
+⏸️ WAITING - step 2.6 awaiting commit approval
 
 ## Completed
 
@@ -28,7 +28,8 @@ Step 2.5 of phase 2: one checkpoint per evidence file.
 - [x] Step 2.2: EvidenceStore pending slot (memory, file, object); recorder saves pending, adds, saves, clears; resumeSession finishes an interrupted event. Committed a04b0b7.
 - [x] Step 2.3: SessionRecorder.close() records session_closed with the event count; closed sessions refuse record, close and resume; the kind is reserved. Agent example's createSupportAgent takes EventRecorder (Pick<SessionRecorder, "record">). Committed 2a4931b.
 - [x] Step 2.4: auditEvidence requireClosed; a closing event's count and position always checked; tessellog audit --require-closed (reproduction D). Committed 2d1e3e1.
-- [x] Step 2.5: client tlogProofs (one checkpoint, shared proofAgainst helper); exportSession uses it; auditEvidence fails events proven against different checkpoints.
+- [x] Step 2.5: client tlogProofs (one checkpoint, shared proofAgainst helper); exportSession uses it; auditEvidence fails events proven against different checkpoints. Committed d466dbe.
+- [x] Step 2.6: tessellog audit warns on a verified audit without --policy; agent demo closes its session and audits with requireClosed (new truncation scenario); agent and web-app tutorials use close() and --require-closed, and explain withheld sessions and the one-team risk.
 
 ## To do at the end of phase 1
 
@@ -40,4 +41,4 @@ None.
 
 ## Next action
 
-Commit step 2.5, then step 2.6: tessellog audit warns without a witness policy; docs on closing, withheld sessions and the one-team threat; demo and tutorials use close().
+Commit step 2.6, then step 2.7: release 0.10.0 once CI is green and Mark approves.

@@ -52,6 +52,11 @@ and 3 if it could not run. Prints every problem it finds.
     const print = report.verdict === "verified" ? context.out : context.err;
     print(report.message);
     report.problems.slice(1).forEach((problem) => print(`  also: ${problem}`));
+    if (report.verdict === "verified" && witnessPolicy === undefined) {
+      context.err(
+        "warning: no witness policy was given (--policy), so nothing shows that the log showed everyone the same history. Whoever runs the log could have rebuilt it.",
+      );
+    }
     return VERDICT_CODES[report.verdict];
   },
 };

@@ -103,15 +103,11 @@ export const runDemo = async ({
       signer: valueOf(parseSignerKey(agentKeys.signerKey)),
     });
     const session = await recorder.startSession(SESSION);
-    let lastIndex = 0n;
-    let recordedEvents = 0;
     const support = createSupportAgent({
       client: claude,
       session: {
         record: async (kind, content) => {
           const recorded = await session.record(kind, content);
-          lastIndex = recorded.index;
-          recordedEvents = recorded.sequence + 1;
           print(`  recorded ${kind} as event ${recorded.sequence} (log index ${recorded.index})`);
           return recorded;
         },
@@ -126,8 +122,10 @@ export const runDemo = async ({
     await support.handle(CUSTOMER_MESSAGE);
     const refunds = support.refunds();
     print(`agent finished session ${SESSION}: ${refunds.length} refund(s) issued`);
+    const closing = await session.close();
+    print(`  closed the session with event ${closing.sequence} (log index ${closing.index})`);
 
-    await appender.awaitPublication(lastIndex);
+    await appender.awaitPublication(closing.index);
 
     const client = createLogClient({
       fetcher: createHttpFetcher({ baseUrl: log.url }),
@@ -141,7 +139,7 @@ export const runDemo = async ({
     await writeFile(join(root, "log.pub"), `${logKeys.verifierKey}\n`);
     await writeFile(join(root, "support-agent.pub"), `${agentKeys.verifierKey}\n`);
     await writeFile(join(root, "witnesses.policy"), `witness W1 ${witnessVkey}\nquorum W1\n`);
-    print(`exported ${recordedEvents} events to ${evidenceFile}`);
+    print(`exported ${closing.sequence + 1} events to ${evidenceFile}`);
     print(
       `verify it yourself: pnpm --filter @tessellog/example-agent-audit agent-audit verify ${evidenceFile} --log-key "$(cat ${join(root, "log.pub")})" ` +
         `--agent-key "$(cat ${join(root, "support-agent.pub")})" --policy ${join(root, "witnesses.policy")}`,
@@ -149,7 +147,7 @@ export const runDemo = async ({
 
     const agentVerifier = valueOf(parseVerifierKey(agentKeys.verifierKey));
     const audit = async (scenario: string, bundle: string, policy: Policy = witnessPolicy): Promise<DemoAudit> => {
-      const report = await auditEvidence({ evidence: bundle, logVerifier, actorVerifiers: [agentVerifier], witnessPolicy: policy });
+      const report = await auditEvidence({ evidence: bundle, logVerifier, actorVerifiers: [agentVerifier], witnessPolicy: policy, requireClosed: true });
       print(`audit of ${scenario}: ${report.message}`);
       return { scenario, verdict: report.verdict };
     };
@@ -160,6 +158,10 @@ export const runDemo = async ({
       await audit(
         "an event left out of the evidence",
         editBundle(evidence, (bundle) => ({ ...bundle, events: bundle.events.filter((_, position) => position !== 1) })),
+      ),
+      await audit(
+        "the last events left off the end",
+        editBundle(evidence, (bundle) => ({ ...bundle, events: bundle.events.slice(0, -2) })),
       ),
       await audit(
         "a policy that also requires a witness who never saw the log",

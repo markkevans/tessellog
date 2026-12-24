@@ -51,6 +51,15 @@ describe("auditing evidence from the command line", () => {
       ]);
     }));
 
+  it("warns, when the evidence verifies without a witness policy, that nothing shows the log kept one history", () =>
+    withFolder(async (cwd) => {
+      await evidenceIn(cwd);
+      const ran = await audit(cwd);
+      expect(ran.err).toEqual([
+        "warning: no witness policy was given (--policy), so nothing shows that the log showed everyone the same history. Whoever runs the log could have rebuilt it.",
+      ]);
+    }));
+
   it("exits 1, and lists every problem, when records were changed", () =>
     withFolder(async (cwd) => {
       await evidenceIn(cwd);
