@@ -24,12 +24,15 @@ export const createObjectEvidenceStore = ({
 }): EvidenceStore => {
   const keyOf = (session: string, sequence: number): string => `${prefix}${checkedSession(session)}/${eventName(sequence)}`;
   const pendingKeyOf = (session: string): string => `${prefix}${checkedSession(session)}/${PENDING_NAME}`;
-  const readFrom = async (session: string, sequence: number): Promise<readonly StoredEvent[]> => {
-    const data = await objects.get(keyOf(session, sequence));
-    if (data === undefined) {
-      return [];
+  const readAll = async (session: string): Promise<readonly StoredEvent[]> => {
+    const events: StoredEvent[] = [];
+    for (let sequence = 0; ; sequence += 1) {
+      const data = await objects.get(keyOf(session, sequence));
+      if (data === undefined) {
+        return events;
+      }
+      events.push(decodeStoredEvent(new TextDecoder().decode(data)));
     }
-    return [decodeStoredEvent(new TextDecoder().decode(data)), ...(await readFrom(session, sequence + 1))];
   };
   return {
     save: async (session, event) => {
@@ -40,11 +43,11 @@ export const createObjectEvidenceStore = ({
       await objects.put(key, new TextEncoder().encode(encodeStoredEvent(event)));
     },
     read: async (session) => {
-      const events = await readFrom(session, 0);
+      const events = await readAll(session);
       return events.length === 0 ? undefined : events;
     },
     forget: async (session) => {
-      const events = await readFrom(session, 0);
+      const events = await readAll(session);
       await objects.deleteMany([...events.map(({ sequence }) => keyOf(session, sequence)), pendingKeyOf(session)]);
     },
     savePending: async (session, event) => {

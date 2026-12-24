@@ -1,4 +1,3 @@
-import { concatBytes } from "@noble/hashes/utils.js";
 import { EntryTooLargeError, PushbackError, tlogTilesLayout, type Appender, type LogReader } from "@tessellog/appender";
 import { entriesPath, TILE_WIDTH, tilePath } from "@tessellog/core";
 
@@ -62,18 +61,20 @@ const resourceAt = (path: string): Resource | undefined => (path === "checkpoint
 
 const readCapped = async (body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array | undefined> => {
   const reader = (body ?? new Blob([]).stream()).getReader();
-  const next = async (chunks: readonly Uint8Array[], total: number): Promise<Uint8Array | undefined> => {
+  const buffer = new Uint8Array(limit);
+  let total = 0;
+  for (;;) {
     const { done, value } = await reader.read();
     if (done) {
-      return concatBytes(...chunks);
+      return buffer.slice(0, total);
     }
     if (total + value.length > limit) {
       await reader.cancel();
       return undefined;
     }
-    return next([...chunks, value], total + value.length);
-  };
-  return next([], 0);
+    buffer.set(value, total);
+    total += value.length;
+  }
 };
 
 export const createLogHandler = ({

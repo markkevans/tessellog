@@ -122,29 +122,29 @@ export const createDynamoCoordinator = async ({
     return reserve(count, key, attempt + 1);
   };
 
-  const queryBatches = async (
-    condition: string,
-    values: Item,
-    forward: boolean,
-    limit: number | undefined,
-    start?: Item,
-  ): Promise<readonly Batch[]> => {
-    const page = await client.send(
-      new QueryCommand({
-        TableName: table,
-        KeyConditionExpression: `pk = :batch AND ${condition}`,
-        ExpressionAttributeValues: { ":batch": { S: "batch" }, ...values },
-        ScanIndexForward: forward,
-        Limit: limit ?? pageSize,
-        ConsistentRead: true,
-        ...(start === undefined ? {} : { ExclusiveStartKey: start }),
-      }),
-    );
-    const batches = BatchItems.parse(page.Items);
-    return limit !== undefined || page.LastEvaluatedKey === undefined
-      ? batches
-      : [...batches, ...(await queryBatches(condition, values, forward, limit, page.LastEvaluatedKey))];
+  const queryBatches = async (condition: string, values: Item, forward: boolean, limit: number | undefined): Promise<readonly Batch[]> => {
+    const batches: Batch[] = [];
+    let start: Item | undefined;
+    for (;;) {
+      const page = await client.send(
+        new QueryCommand({
+          TableName: table,
+          KeyConditionExpression: `pk = :batch AND ${condition}`,
+          ExpressionAttributeValues: { ":batch": { S: "batch" }, ...values },
+          ScanIndexForward: forward,
+          Limit: limit ?? pageSize,
+          ConsistentRead: true,
+          ...(start === undefined ? {} : { ExclusiveStartKey: start }),
+        }),
+      );
+      batches.push(...BatchItems.parse(page.Items));
+      if (limit !== undefined || page.LastEvaluatedKey === undefined) {
+        return batches;
+      }
+      start = page.LastEvaluatedKey;
+    }
   };
+
 
   const batchOf = async ({ firstIndex, key }: Batch): Promise<SequencedBatch> => {
     const stored = await payloads.get(key);

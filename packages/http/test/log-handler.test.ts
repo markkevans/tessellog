@@ -277,3 +277,26 @@ describe("serving a log through the log handler", () => {
     }),
   );
 });
+
+describe("reading a request body that arrives in tiny pieces", () => {
+  it("handles a full-size entry sent one byte at a time in reasonable time", () =>
+    withHandler(async (handler) => {
+      const size = 65_535;
+      const sent = { count: 0 };
+      const body = new ReadableStream<Uint8Array>({
+        pull: (controller) => {
+          if (sent.count === size) {
+            controller.close();
+            return;
+          }
+          sent.count += 1;
+          controller.enqueue(Uint8Array.of(97));
+        },
+      });
+      const started = performance.now();
+      const streaming = { method: "POST", body, duplex: "half" };
+      const response = await handler(new Request(new URL("add", BASE), streaming));
+      expect(response.status).toBe(200);
+      expect(performance.now() - started).toBeLessThan(3_000);
+    }), 30_000);
+});

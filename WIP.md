@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.3 of phase 3: byte decoders without recursion.
+Step 3.3b of phase 3: linear request-body, evidence and DynamoDB reads.
 
 ## Status
 
-⏸️ WAITING - step 3.3 awaiting commit approval
+⏸️ WAITING - step 3.3b awaiting commit approval
 
 ## Completed
 
@@ -33,7 +33,8 @@ Step 3.3 of phase 3: byte decoders without recursion.
 - [x] Step 2.7: released 0.10.0 (06464b1); all 13 packages on npm. **Phase 2 complete.**
 - [x] Step 3.1: pushback counts in-flight adds plus own acknowledged indices not yet integrated; integration reports the new tree size (reproduction B). Committed 41e42df.
 - [x] Step 3.2: parseTlogProof finds the blank line in one scan and decodes the hash lines together; refuses more than 63 (reproduction E). Committed 3c5cf53.
-- [x] Step 3.3: core splitLengthPrefixed (generator, no recursion) shared by decodeBundle, POSIX decodeBatch and object-store decodeEntries.
+- [x] Step 3.3: core splitLengthPrefixed (generator, no recursion) shared by decodeBundle, POSIX decodeBatch and object-store decodeEntries. Committed 19a2bdb.
+- [x] Step 3.3b: readCapped copies into one buffer (65,535 one-byte chunks: 8.9 s → well under 3 s); object evidence store and DynamoDB queryBatches read in loops.
 
 ## To do at the end of phase 1
 
@@ -45,4 +46,4 @@ None.
 
 ## Next action
 
-Commit step 3.3, then step 3.3b (plan addition): HTTP readCapped, the object evidence store's readFrom and DynamoDB queryBatches without recursion.
+Commit step 3.3b, then step 3.4: property-based tests (fast-check) for every untrusted parser.
