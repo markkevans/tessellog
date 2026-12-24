@@ -5,6 +5,18 @@ import { dirname, join } from "node:path";
 const isNotFound = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 
+const syncDirectory = async (directory: string): Promise<void> => {
+  const handle = await open(directory, "r");
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+};
+
+const directoriesUpTo = (directory: string, last: string): readonly string[] =>
+  directory === last ? [directory] : [directory, ...directoriesUpTo(dirname(directory), last)];
+
 export type LogFiles = {
   readonly read: (relativePath: string) => Promise<Uint8Array | undefined>;
   readonly readExisting: (relativePath: string) => Promise<Uint8Array>;
@@ -27,7 +39,8 @@ export const logFiles = (root: string): LogFiles => ({
   readExisting: async (relativePath) => new Uint8Array(await readFile(join(root, relativePath))),
   write: async (relativePath, data) => {
     const target = join(root, relativePath);
-    await mkdir(dirname(target), { recursive: true });
+    const directory = dirname(target);
+    const created = await mkdir(directory, { recursive: true });
     const temporary = `${target}.tmp-${randomUUID()}`;
     const handle = await open(temporary, "w");
     try {
@@ -37,6 +50,7 @@ export const logFiles = (root: string): LogFiles => ({
       await handle.close();
     }
     await rename(temporary, target);
+    await Promise.all(directoriesUpTo(directory, created === undefined ? directory : dirname(created)).map(syncDirectory));
   },
   remove: (relativePath) => rm(join(root, relativePath), { recursive: true, force: true }),
   list: async (relativeDirectory) => {

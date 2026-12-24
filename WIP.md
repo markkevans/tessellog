@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 1.7 of phase 1: bounded DynamoDB reservation retries.
+Step 1.8 of phase 1: POSIX syncs parent directories.
 
 ## Status
 
-⏸️ WAITING - step 1.7 awaiting commit approval
+⏸️ WAITING - step 1.8 awaiting commit approval
 
 ## Completed
 
@@ -18,7 +18,12 @@ Step 1.7 of phase 1: bounded DynamoDB reservation retries.
 - [x] Step 1.4: core rootFromTiles; integrator refuses tiles that don't reproduce the recorded root (reproduction F on POSIX). Committed 7ed7e28.
 - [x] Step 1.5: published.ts (storedCheckpoint, requireNotBehind, requireConsistent); publisher checks consistency before every signature; integrator checks the tree isn't behind the stored checkpoint before its first run; requireTile moved to tile-reading.ts. Committed a7711c0.
 - [x] Step 1.6: ObjectStore.replace (memory, S3 If-Match/If-None-Match, R2 onlyIf etagMatches/etagDoesNotMatch *); writeCheckpoint(checkpoint, replaces) refuses a changed checkpoint on every driver; publisher passes what it last saw. Committed b1cea68.
-- [x] Step 1.7: DynamoDB reserve retries at most reserveAttempts (8) times with doubling backoff from reserveBackoffMs (20 ms, capped at 1 s).
+- [x] Step 1.7: DynamoDB reserve retries at most reserveAttempts (8) times with doubling backoff from reserveBackoffMs (20 ms, capped at 1 s). Committed e8529ed.
+- [x] Step 1.8: POSIX files.write syncs the file's directory and the parents of any directories it created, after the rename and before acknowledging.
+
+## To do at the end of phase 1
+
+- Refresh docs/guides/performance.md: POSIX appends fell from ~10.5–12.8k to ~7k entries/s after directory syncs (step 1.8).
 
 ## Blockers
 
@@ -26,4 +31,4 @@ None.
 
 ## Next action
 
-Commit step 1.7, then step 1.8: POSIX syncs parent directories.
+Commit step 1.8, then step 1.9: POSIX writes full tiles and bundles create-only.
