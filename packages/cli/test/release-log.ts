@@ -2,7 +2,7 @@ import { createAppender, createMemoryDriver, type Appender } from "@tessellog/ap
 import { createHttpFetcher, createLogClient, type LogClient } from "@tessellog/client";
 import { generateNoteKey, parseSignerKey, parseVerifierKey, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import { createLogHandler } from "@tessellog/http";
-import { describeArtifact, type ReleaseManifest } from "../../src/index.js";
+import { describeArtifact, type ReleaseManifest } from "../src/index.js";
 
 export const LOG_ORIGIN = "releases.example";
 export const LOG_URL = "https://releases.example/";

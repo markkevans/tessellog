@@ -200,34 +200,6 @@ importers:
         specifier: ^5.20261216.0
         version: 5.20261216.0(@types/node@24.19.5)
 
-  examples/release-transparency:
-    dependencies:
-      '@noble/hashes':
-        specifier: ^2.5.1
-        version: 2.5.1
-      '@tessellog/appender':
-        specifier: workspace:*
-        version: link:../../packages/appender
-      '@tessellog/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@tessellog/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@tessellog/driver-posix':
-        specifier: workspace:*
-        version: link:../../packages/driver-posix
-      '@tessellog/http':
-        specifier: workspace:*
-        version: link:../../packages/http
-      '@tessellog/witness':
-        specifier: workspace:*
-        version: link:../../packages/witness
-    devDependencies:
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-
   interop:
     dependencies:
       '@tessellog/appender':

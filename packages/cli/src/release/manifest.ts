@@ -1,8 +1,7 @@
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
+import { createHash } from "node:crypto";
 import type { Result } from "@tessellog/core";
 
-export const MANIFEST_FORMAT = "tessellog.example/release/v1";
+export const MANIFEST_FORMAT = "tessellog/release/v1";
 
 export type ReleaseArtifact = {
   readonly name: string;
@@ -26,7 +25,7 @@ const ARTIFACT_LINE = /^artifact ([0-9a-f]{64}) ([0-9]+) (\S+)$/;
 
 export const describeArtifact = (name: string, bytes: Uint8Array): ReleaseArtifact => ({
   name,
-  sha256: bytesToHex(sha256(bytes)),
+  sha256: createHash("sha256").update(bytes).digest("hex"),
   size: bytes.length,
 });
 

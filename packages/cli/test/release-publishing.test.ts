@@ -10,7 +10,7 @@ import {
   thief,
   withReleaseLog,
   type ReleaseLog,
-} from "./fixtures/project.js";
+} from "./release-log.js";
 
 const UNUSED_WITNESS_VKEY = "x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu";
 
@@ -47,7 +47,7 @@ describe("publishing a release", () => {
     withReleaseLog(async (log) => {
       const release = await published(log);
       expect(release.index).toBe(0n);
-      expect(release.manifest).toMatch(/^tessellog\.example\/release\/v1\nproject example\.com\/widget\nversion 1\.2\.0\n/);
+      expect(release.manifest).toMatch(/^tessellog\/release\/v1\nproject example\.com\/widget\nversion 1\.2\.0\n/);
       expect(release.manifest).toContain("\n\n— example.com/widget/releases ");
       const proof = parseTlogProof(release.proof);
       expect(proof.ok && proof.value.index).toBe(0n);
@@ -139,7 +139,7 @@ describe("verifying a download before installing it", () => {
       const note = await signNote({ text: "lunch at noon\n", signers: [maintainer.signer] });
       expect(await verify({ ...release, manifest: note.ok ? note.value : "" })).toEqual({
         verdict: "failed",
-        message: "failed: release manifest is not a tessellog.example/release/v1 manifest",
+        message: "failed: release manifest is not a tessellog/release/v1 manifest",
       });
     }));
 

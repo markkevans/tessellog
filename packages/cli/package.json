@@ -1,14 +1,15 @@
 {
   "name": "@tessellog/cli",
   "version": "0.9.0",
-  "description": "The tessellog command: make keys, run a transparency log or a witness, and verify and monitor logs.",
+  "description": "The tessellog command: make keys, run a transparency log or a witness, verify and monitor logs, and publish and check software releases.",
   "keywords": [
     "transparency-log",
     "tlog-tiles",
     "tessera",
     "cli",
     "witness",
-    "monitor"
+    "monitor",
+    "release-transparency"
   ],
   "license": "Apache-2.0",
   "author": "Mark Evans",

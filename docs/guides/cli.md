@@ -1,6 +1,6 @@
 # The tessellog command
 
-`tessellog` is a command-line tool for the common jobs: making keys, running a log or a witness, and checking a log from outside. It is the `@tessellog/cli` package. You can use a log without writing any code, and switch to the library later for anything it doesn't cover.
+`tessellog` is a command-line tool for the common jobs: making keys, running a log or a witness, checking a log from outside, and publishing software releases that users can check. It is the `@tessellog/cli` package. You can use a log without writing any code, and switch to the library later for anything it doesn't cover.
 
 Install it in a project and run it with `npx`:
 
@@ -19,7 +19,7 @@ Every command ends with a status code that scripts can act on:
 |---|---|
 | 0 | All is well. |
 | 1 | Something is proven wrong: a record isn't in the log, or the log rewrote its history. For `monitor`, this is the alarm. |
-| 2 | `proof verify` and `audit` only: the evidence is genuine, but doesn't carry enough witness signatures for your policy. |
+| 2 | `proof verify`, `audit` and `release verify` only: the evidence is genuine, but doesn't carry enough witness signatures for your policy. |
 | 3 | The command couldn't run: a missing option, a missing file or an unusable key. |
 
 ## Keys
@@ -92,6 +92,19 @@ npx tessellog audit evidence.json --log-key log.pub --actor-key agent.pub --poli
 ```
 
 Checks an evidence file exported from an audit trail ([`@tessellog/audit-trail`](./agent-audit.md)), with no network: that every event matches its record, was signed by its actor and is in the log, and that no event is missing or repeated. Give `--actor-key` once for each actor whose events the file holds. It exits 0 when everything checks out, 1 when something is proven wrong (and lists every problem), 2 when the witness policy isn't met, and 3 when it couldn't run. The evidence relies on offline proofs, so it is experimental like them.
+
+## Software releases (experimental)
+
+```sh
+npx tessellog release publish dist/widget-1.0.0.tar.gz --project example.com/widget --version 1.0.0 \
+  --url https://log.example.com/ --log-key log.pub --signer-key release.key --out dist
+npx tessellog release verify widget-1.0.0.tar.gz --manifest widget-1.0.0.manifest \
+  --proof widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --policy witnesses.policy
+npx tessellog release watch --url https://log.example.com/ --log-key log.pub --publisher-key release.pub \
+  --project example.com/widget --published dist --state watch.state --once
+```
+
+`publish` signs a *manifest*, a list of the release's files with the SHA-256 hash of each, adds it to the log, and writes the manifest and an offline proof of it next to the files. `verify` checks a download before it is installed, with no network, and exits 0, 1, 2 or 3 as in the table above. `watch` reads the log and prints `ALERT: …` and exits 1 for any release signed with your key that isn't among the manifests you published. [Tutorial: release transparency](./release-transparency.md) walks through all three.
 
 ## When you outgrow it
 

@@ -5,7 +5,12 @@ This tutorial sets up **release transparency** for a project called `example.com
 - anyone can check a download before installing it, offline;
 - you are alerted if anyone releases software under your key without you.
 
-It uses the [`tessellog` command](./cli.md) for the keys, the witness and the log, and the example `release-transparency` tool for releases. Each command below is run from the root of this repository, after `pnpm install`, where `pnpm tessellog` runs the command. The [`release-transparency`](../../examples/release-transparency) example has the library code behind the commands.
+Everything is done with the [`tessellog` command](./cli.md). You need Node.js 24 or later. Make an empty folder, install the command, and run every step below from that folder:
+
+```sh
+mkdir widget-releases && cd widget-releases
+npm init -y && npm install --save-dev @tessellog/cli
+```
 
 ## Why a log?
 
@@ -25,20 +30,19 @@ A transparency log closes that gap. For each release you publish a signed **mani
 You need three key pairs: one for the log, one for signing releases and one for a witness.
 
 ```sh
-pnpm tessellog keygen --name releases.example.com --out "$PWD/log"
-pnpm tessellog keygen --name example.com/widget/releases --out "$PWD/release"
-pnpm tessellog keygen --name witness.example.com --out "$PWD/witness" --mldsa
+npx tessellog keygen --name releases.example.com --out log
+npx tessellog keygen --name example.com/widget/releases --out release
+npx tessellog keygen --name witness.example.com --out witness --mldsa
 ```
 
 `--mldsa` gives the witness a post-quantum ML-DSA-44 key, which C2SP recommends for new witnesses. In a real deployment the witness belongs to someone else: you would ask an independent witness operator to witness your log. Keep `release.key` wherever you sign releases, such as the automated build system that produces them.
 
 ## 2. A witness and the log
 
-Start the witness, telling it which log it witnesses:
+Start the witness in a terminal of its own, telling it which log it witnesses. It runs until you stop it with Ctrl-C:
 
 ```sh
-pnpm tessellog witness --storage-dir "$PWD/witness-state" \
-  --cosigner-key "$PWD/witness.key" --log "$(cat log.pub)" --port 2025
+npx tessellog witness --storage-dir witness-state --cosigner-key witness.key --log log.pub --port 2025
 ```
 
 Write a [witness policy](./witnesses-and-split-views.md#policies-and-quorums), saying which witnesses must countersign. The log uses it to collect cosignatures, and installers use it to require them:
@@ -47,21 +51,29 @@ Write a [witness policy](./witnesses-and-split-views.md#policies-and-quorums), s
 printf 'witness W %s http://127.0.0.1:2025/\nquorum W\n' "$(cat witness.pub)" > witnesses.policy
 ```
 
-Then start the log, which publishes a checkpoint only once the witness has cosigned it:
+Then start the log in another terminal. It publishes a checkpoint only once the witness has cosigned it:
 
 ```sh
-pnpm tessellog serve --storage-dir "$PWD/log-dir" \
-  --private-key "$PWD/log.key" --port 2024 --witness-policy "$PWD/witnesses.policy"
+npx tessellog serve --storage-dir log-dir --private-key log.key --port 2024 --witness-policy witnesses.policy
 ```
 
 ## 3. Publish a release
 
-Build your release files, then publish them:
+Build your release files. To follow along, make a stand-in:
 
 ```sh
-pnpm --filter @tessellog/example-release-transparency release-transparency publish "$PWD/dist/widget-1.0.0.tar.gz" \
-  --project example.com/widget --version 1.0.0 --url http://127.0.0.1:2024/ \
-  --log-key "$(cat log.pub)" --signer-key "$PWD/release.key" --out "$PWD/dist"
+mkdir dist && echo "widget 1.0.0" > dist/widget-1.0.0.tar.gz
+```
+
+Then publish them, naming every file in the release:
+
+```sh
+npx tessellog release publish dist/widget-1.0.0.tar.gz --project example.com/widget --version 1.0.0 \
+  --url http://127.0.0.1:2024/ --log-key log.pub --signer-key release.key --out dist
+```
+
+```text
+logged at index 0: dist/widget-1.0.0.manifest and dist/widget-1.0.0.tlog-proof
 ```
 
 This hashes each file and signs a manifest listing them. It logs the manifest, waits until a witnessed checkpoint includes it, and writes two files next to the release:
@@ -77,9 +89,8 @@ Upload both alongside the release files.
 Your installer, package manager or users check a download before using it:
 
 ```sh
-pnpm --filter @tessellog/example-release-transparency release-transparency verify "$PWD/dist/widget-1.0.0.tar.gz" \
-  --manifest "$PWD/dist/widget-1.0.0.manifest" --proof "$PWD/dist/widget-1.0.0.tlog-proof" \
-  --publisher-key "$(cat release.pub)" --log-key "$(cat log.pub)" --policy "$PWD/witnesses.policy"
+npx tessellog release verify dist/widget-1.0.0.tar.gz --manifest dist/widget-1.0.0.manifest \
+  --proof dist/widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --policy witnesses.policy
 ```
 
 ```text
@@ -92,19 +103,42 @@ It needs no network access. The keys and the policy are all it trusts, so ship t
 - 2 when the witness policy isn't met;
 - 3 when it could not run.
 
-Refuse to install on anything but 0.
+Refuse to install on anything but 0. To see it catch a tampered download, change the file and verify again:
+
+```sh
+echo "backdoored" > dist/widget-1.0.0.tar.gz
+npx tessellog release verify dist/widget-1.0.0.tar.gz --manifest dist/widget-1.0.0.manifest \
+  --proof dist/widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --policy witnesses.policy
+```
+
+```text
+failed: widget-1.0.0.tar.gz does not match the manifest
+```
+
+Put the original back (`echo "widget 1.0.0" > dist/widget-1.0.0.tar.gz`) before going on.
 
 ## 5. Watch for releases you didn't make
 
 Keep every manifest you publish (here, in `dist`). Then watch the log:
 
 ```sh
-pnpm --filter @tessellog/example-release-transparency release-transparency watch --url http://127.0.0.1:2024/ \
-  --log-key "$(cat log.pub)" --publisher-key "$(cat release.pub)" --project example.com/widget \
-  --published "$PWD/dist" --state "$PWD/watch.state" --once
+npx tessellog release watch --url http://127.0.0.1:2024/ --log-key log.pub --publisher-key release.pub \
+  --project example.com/widget --published dist --state watch.state --once
 ```
 
-It reads every new entry, proving each one, and checks that the log is consistent with the last checkpoint it trusted. If an entry is a manifest signed with your key that isn't among your published manifests, it prints an alert and exits with 1:
+```text
+checked releases.example.com up to size 1: no releases you didn't publish
+```
+
+It reads every new entry, proving each one, and checks that the log is consistent with the last checkpoint it trusted. If an entry is a manifest signed with your key that isn't among your published manifests, it prints an alert and exits with 1. To see one, play the attacker: publish a release with your key, but keep its manifest out of `dist`:
+
+```sh
+mkdir stolen && echo "backdoored" > stolen/widget-1.0.1.tar.gz
+npx tessellog release publish stolen/widget-1.0.1.tar.gz --project example.com/widget --version 1.0.1 \
+  --url http://127.0.0.1:2024/ --log-key log.pub --signer-key release.key --out stolen
+npx tessellog release watch --url http://127.0.0.1:2024/ --log-key log.pub --publisher-key release.pub \
+  --project example.com/widget --published dist --state watch.state --once
+```
 
 ```text
 ALERT: example.com/widget 1.0.1 (log index 1) is signed with your release key, but you did not publish it
@@ -114,7 +148,7 @@ Run it on a schedule (with cron, or your build system), or without `--once` to k
 
 ## Going further
 
-- **Your own tooling.** The commands are thin wrappers around the example's library: `publishRelease`, `verifyDownload` and `createReleaseWatcher`. See [`examples/release-transparency`](../../examples/release-transparency).
+- **Your own tooling.** The commands are thin wrappers around functions you can import from `@tessellog/cli`: `publishRelease`, `verifyDownload` and `createReleaseWatcher`, plus `formatManifest` and `parseManifest` for the manifest format. An installer written in TypeScript can call `verifyDownload` directly.
 - **Production storage.** Serve the log from S3 or R2 rather than a directory. See [Choosing a storage driver](./drivers.md).
 - **More witnesses.** Ask several independent witnesses and require, say, two of three. See [Witnessing](./witnessing.md).
 - **Monitoring.** Anyone can run a general [monitor](./verifying.md#monitoring) against your log, not just you.

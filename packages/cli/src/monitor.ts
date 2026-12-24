@@ -1,22 +1,9 @@
 import { createHash } from "node:crypto";
-import { setTimeout as sleep } from "node:timers/promises";
-import { createMonitor, type Monitor } from "@tessellog/client";
-import { parse, usageError, wholeNumber, type Command, type Context } from "./context.js";
+import { createMonitor } from "@tessellog/client";
+import { parse, usageError, wholeNumber, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { clientFor, fetcherFor, LOG_OPTIONS, trustStoreFor } from "./logs.js";
-
-const watch = async (watched: Monitor, context: Context, { once, interval }: { readonly once: boolean; readonly interval: number }): Promise<number> => {
-  const polled = await watched.poll();
-  if (!polled.ok) {
-    context.err(`ALARM: ${polled.error}`);
-    return EXIT_CODES.failed;
-  }
-  if (once) {
-    return EXIT_CODES.ok;
-  }
-  await sleep(interval, undefined, { signal: context.signal }).catch(() => undefined);
-  return context.signal.aborted ? EXIT_CODES.ok : watch(watched, context, { once, interval });
-};
+import { keepPolling } from "./polling.js";
 
 export const monitor: Command = {
   name: "monitor",
@@ -55,6 +42,17 @@ it prints "ALARM: ..." and exits 1.
         context.out(`${index}\t${createHash("sha256").update(entry).digest("hex")}`);
       },
     });
-    return watch(watched, context, { once: values.once, interval });
+    return keepPolling(
+      async () => {
+        const polled = await watched.poll();
+        if (polled.ok) {
+          return undefined;
+        }
+        context.err(`ALARM: ${polled.error}`);
+        return EXIT_CODES.failed;
+      },
+      context,
+      { once: values.once, interval },
+    );
   },
 };

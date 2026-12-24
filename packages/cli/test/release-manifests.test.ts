@@ -19,7 +19,7 @@ const aManifest = (overrides?: Partial<ReleaseManifest>): ReleaseManifest => ({
 });
 
 const MANIFEST_TEXT = [
-  "tessellog.example/release/v1",
+  "tessellog/release/v1",
   "project example.com/widget",
   "version 1.2.0",
   `artifact ${sha256Hex(BINARY)} ${BINARY.length} widget-1.2.0-linux-amd64`,
@@ -88,7 +88,7 @@ describe("parsing release manifests from the log", () => {
   const withLines = (...replaced: readonly string[]): string => replaced.join("\n");
 
   it.each([
-    ["another format", withLines("example/other/v1", ...lines.slice(1)), "release manifest is not a tessellog.example/release/v1 manifest"],
+    ["another format", withLines("example/other/v1", ...lines.slice(1)), "release manifest is not a tessellog/release/v1 manifest"],
     ["no project line", withLines(lines[0] ?? "", ...lines.slice(2)), "release manifest must name a project, then a version"],
     ["no version line", withLines(...lines.slice(0, 2), ...lines.slice(3)), "release manifest must name a project, then a version"],
     ["a malformed artifact line", withLines(...lines.slice(0, 3), "artifact nonsense", ""), "release manifest has a malformed artifact line"],

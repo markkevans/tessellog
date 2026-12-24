@@ -16,6 +16,7 @@ This package is the **`tessellog` command**. It does the everyday jobs without a
 | `verify` | checks that a file is in a log |
 | `proof` | makes or checks an offline proof (experimental) |
 | `audit` | checks an audit trail's evidence file offline (experimental) |
+| `release` | publishes software releases to a log, checks downloads before installing, and watches for releases you didn't make (experimental) |
 
 ```sh
 npm install --save-dev @tessellog/cli
@@ -23,7 +24,7 @@ npx tessellog keygen --name example.com/my-log --out my-log
 npx tessellog serve --storage-dir my-log --private-key my-log.key
 ```
 
-Every command explains itself with `--help`. It exits with 0 when all is well, 1 when something is proven wrong (for `monitor`, the alarm), 2 when `proof verify` or `audit` finds genuine evidence that doesn't meet the witness policy, and 3 when it couldn't run. A *witness* is an independent service that countersigns a log, so everyone sees the same history ([glossary](https://markkevans.github.io/tessellog/guides/glossary)). [The tessellog command](https://markkevans.github.io/tessellog/guides/cli) describes each one.
+Every command explains itself with `--help`. It exits with 0 when all is well, 1 when something is proven wrong (for `monitor`, the alarm), 2 when `proof verify`, `audit` or `release verify` finds genuine evidence that doesn't meet the witness policy, and 3 when it couldn't run. A *witness* is an independent service that countersigns a log, so everyone sees the same history ([glossary](https://markkevans.github.io/tessellog/guides/glossary)). [The tessellog command](https://markkevans.github.io/tessellog/guides/cli) describes each one.
 
 `serve` lets anyone who can reach it add entries, and listens only on your own computer unless you pass `--host`. Put something in front that decides who may add entries before opening it up ([Who may add records](https://markkevans.github.io/tessellog/guides/personalities#who-may-add-records)).
 

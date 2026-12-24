@@ -5,6 +5,7 @@ import { EXIT_CODES } from "./exit-codes.js";
 import { keygen } from "./keygen.js";
 import { monitor } from "./monitor.js";
 import { proof } from "./proof.js";
+import { release } from "./release.js";
 import { serve } from "./serve.js";
 import { verify } from "./verify.js";
 import { witness } from "./witness.js";
@@ -18,7 +19,7 @@ export type CliOptions = {
   readonly signal: AbortSignal;
 };
 
-const COMMANDS: readonly Command[] = [keygen, append, serve, witness, monitor, verify, proof, audit];
+const COMMANDS: readonly Command[] = [keygen, append, serve, witness, monitor, verify, proof, audit, release];
 
 const OVERVIEW = [
   "usage: tessellog <command> [options]",

@@ -94,19 +94,15 @@ Every TypeScript example in the docs is a type-checked file, and CI fails if an 
 | [`@tessellog/witness`](./packages/witness) | Runs a witness, and lets a log ask witnesses to countersign it. |
 | [`@tessellog/static-ct`](./packages/static-ct) | Support for Certificate Transparency logs in the static-ct format. |
 | [`@tessellog/audit-trail`](./packages/audit-trail) | A tamper-evident audit trail: records stay private, the log holds signed commitments, and an auditor checks the evidence offline. |
-| [`@tessellog/cli`](./packages/cli) | The `tessellog` command: make keys, run a log or a witness, and verify and monitor logs. |
+| [`@tessellog/cli`](./packages/cli) | The `tessellog` command: make keys, run a log or a witness, verify and monitor logs, and publish and check software releases. |
 
 All thirteen packages share one version number, so install and upgrade them together.
 
 ## Examples
 
-Runnable examples, each tested in CI, are in [`examples/`](./examples). Two show complete real-world uses:
-- [`release-transparency`](./examples/release-transparency): publish a project's releases to a witnessed log, check downloads before installing, and get alerted to releases you didn't make. There is a [step-by-step tutorial](./docs/guides/release-transparency.md).
-- [`agent-audit`](./examples/agent-audit): a tamper-evident record of what an AI agent did, which an auditor can check offline.
+Runnable examples, each tested in CI, are in [`examples/`](./examples). [`agent-audit`](./examples/agent-audit) shows a complete real-world use: a tamper-evident record of what an AI agent did, which an auditor can check offline. Two more deploy a log to AWS and to Cloudflare. See the [list of examples](./examples/README.md).
 
-Two more deploy a log to AWS and to Cloudflare. See the [list of examples](./examples/README.md).
-
-For the everyday jobs, there is the [`tessellog` command](./docs/guides/cli.md): make keys, run a log in a folder or a witness, and verify or monitor any log, without writing code.
+For the everyday jobs, there is the [`tessellog` command](./docs/guides/cli.md): make keys, run a log in a folder or a witness, verify or monitor any log, and publish software releases that users can check before installing, without writing code.
 
 ## Status
 

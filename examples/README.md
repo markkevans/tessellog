@@ -4,11 +4,10 @@ Each example is a small runnable project inside this repository, with tests that
 
 | Example | Shows |
 |---|---|
-| [`release-transparency`](./release-transparency) | release transparency for a software project: a signed list of each release's files (a *manifest*) in a witnessed log, checking downloads before installing, and alerts on releases you didn't make |
 | [`agent-audit`](./agent-audit) | a tamper-evident record of what an AI agent did (built with AWS's Strands framework on Claude): the records stay private, the log holds their [salted commitments](../docs/guides/sensitive-data.md), and an auditor can check the evidence offline |
 | [`aws-log`](./aws-log) | an HTTP log service on S3 and DynamoDB, whose clients read from S3 |
 | [`cloudflare-worker`](./cloudflare-worker) | a Worker and Durable Object over R2 and D1 |
 
-For the everyday jobs (making keys, running a log on disk or a witness, verifying and monitoring a log, and offline proofs) use the [`tessellog` command](../docs/guides/cli.md) from [`packages/cli`](../packages/cli), which replaced the examples that used to do them.
+For the everyday jobs (making keys, running a log on disk or a witness, verifying and monitoring a log, offline proofs, and publishing and checking software releases) use the [`tessellog` command](../docs/guides/cli.md) from [`packages/cli`](../packages/cli), which replaced the examples that used to do them.
 
-Run the examples from the repository root after `pnpm install`, for example `pnpm --filter @tessellog/example-release-transparency release-transparency`. File paths you pass are relative to the folder you run the command from. A tool run without arguments prints its usage. Every tool exits with 3 when it can't run (bad arguments, a missing file or an invalid key). The checking tools exit with 1 when something is proven wrong.
+Run the examples from the repository root after `pnpm install`, for example `pnpm --filter @tessellog/example-agent-audit demo`. File paths you pass are relative to the folder you run the command from. A tool run without arguments prints its usage. Every tool exits with 3 when it can't run (bad arguments, a missing file or an invalid key). The checking tools exit with 1 when something is proven wrong.
