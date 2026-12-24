@@ -1,8 +1,8 @@
 # Tutorial: checking records in the browser
 
-A transparency log only protects people who check it. Often the person who most needs to check is a visitor to a web page: someone downloading a release, reading a published document or looking up a key. This tutorial builds a web page that checks a record itself, in the visitor's browser, so they don't have to trust your server's word for it.
+A transparency log only protects the people who check it. Often the person who most needs to check is a visitor to a web page. They might be downloading a release, reading a published document or looking up a key. In this tutorial you'll build a web page that checks a record itself, in the visitor's browser. The visitor doesn't have to take your server's word for it.
 
-When you finish, you will have a page that:
+When you finish, you'll have a page that:
 - downloads only the few small files it needs from the log;
 - checks the log's signature and proves the record is in it;
 - remembers the last state of the log it trusted, and refuses a log that later rewrites that history.
@@ -11,7 +11,7 @@ It takes about fifteen minutes. If transparency logs are new to you, read [Under
 
 ## Why check in the browser?
 
-If your server checks a record and tells the page "verified", the visitor is still trusting your server. If the page checks the record itself, using code the visitor's browser runs and only the log's public files, a server that lies is caught. `@tessellog/client` runs in any modern browser for exactly this reason.
+If your server checks a record and tells the page "verified", the visitor still has to trust your server. If the page checks the record itself, the visitor's browser runs the code and reads only the log's public files. If your server lies, the page catches it. `@tessellog/client` runs in any modern browser for this reason.
 
 ## Set up a project
 
@@ -26,7 +26,7 @@ npm install --save-dev esbuild @tessellog/cli
 mkdir public
 ```
 
-[esbuild](https://esbuild.github.io) bundles the page's code (combines it, with the libraries it uses, into one file a browser can load), and serves the page while you try it.
+[esbuild](https://esbuild.github.io) bundles the page's code. Bundling combines your code and the libraries it uses into one file a browser can load. esbuild also serves the page while you try it.
 
 ## 1. A log to check
 
@@ -39,9 +39,9 @@ npx tessellog append --storage-dir my-log --private-key log.key hello.txt
 npx tessellog serve --storage-dir my-log --private-key log.key
 ```
 
-Leave the log running on port 2024, and use a second terminal, in the same folder, for the rest.
+Leave the log running on port 2024. Open a second terminal in the same folder for the rest.
 
-The page will be on a different address (port 8080), and browsers only let a page read files from another address if that server allows it. `tessellog serve` and [`@tessellog/http`](./personalities.md) allow any page to read a log's public files, but not to add to it. This permission is called CORS (cross-origin resource sharing): the rule a server uses to say which other websites' pages may read its files. If you serve a log from S3, R2 or a content delivery network (CDN), allow reads (`GET` requests) from any website in its CORS settings in the same way.
+The page will be on a different address, port 8080. A browser only lets a page read files from another address if that server allows it. A server says which other websites' pages may read its files through a rule called **CORS** (cross-origin resource sharing). `tessellog serve` and [`@tessellog/http`](./personalities.md) let any page read a log's public files, but not add to the log. If you serve a log from S3, R2 or a content delivery network (CDN), do the same in its CORS settings. Allow reads (`GET` requests) from any website.
 
 ## 2. The page
 
@@ -70,7 +70,7 @@ Save this as `public/index.html`:
 </html>
 ```
 
-A real page wouldn't ask the visitor for the log's key: you would build the key in, and fill in the record from what the visitor is looking at. The form makes it easy to experiment.
+A real page wouldn't ask the visitor for the log's key. You'd build the key in, and fill in the record from what the visitor is looking at. The form makes it easy to experiment.
 
 ## 3. The code that checks
 
@@ -129,9 +129,9 @@ form?.addEventListener("submit", (event) => {
 });
 ```
 
-What it does:
-- **`verifyEntry`** makes every check in one call: it downloads the log's latest signed summary (its [checkpoint](./glossary.md)), checks the log's signature on it, and proves the record is at that position ([Verifying and monitoring](./verifying.md)).
-- **`browserTrustStore`** keeps the last checkpoint the page trusted in the browser's `localStorage`. Each later check proves that the log has only grown since then, so a log that rewrote its history is refused, even one that serves perfectly valid-looking files ([Remembering what you trusted](./verifying.md#remembering-what-you-trusted)). Any `{ load, save }` works as a trust store, so this one is only a few lines.
+`verifyEntry` makes every check in one call. It downloads the log's latest signed summary, which is called its [checkpoint](./glossary.md). It checks the log's signature on that checkpoint. Then it proves the record is at the position you gave. [Verifying and monitoring](./verifying.md) covers this in more depth.
+
+`browserTrustStore` keeps the last checkpoint the page trusted in the browser's `localStorage`. Each later check proves that the log has only grown since then. If the log has rewritten its history, the page refuses it, even if every file it serves looks valid. See [Remembering what you trusted](./verifying.md#remembering-what-you-trusted). Any object with `load` and `save` works as a trust store, which is why this one is only a few lines.
 
 In the second terminal, in the `browser-check` folder, bundle it and serve the page:
 
@@ -142,7 +142,7 @@ npx esbuild --servedir=public --serve=127.0.0.1:8080
 
 ## 4. Check a record
 
-Open http://127.0.0.1:8080 in your browser. Paste the log's key, which is the contents of `log.pub`, into the second box, and type `hello from the log` as the record. Click **Check**:
+Open http://127.0.0.1:8080 in your browser. Paste the log's key into the second box. The key is the contents of `log.pub`. Type `hello from the log` as the record, then click **Check**:
 
 ```text
 verified: entry 0 is in example.com/browser-log (checkpoint size 1)
@@ -154,18 +154,18 @@ Change one letter of the record and check again:
 not verified: calculated root does not match expected root
 ```
 
-The page recomputed the log's fingerprint (its root hash) from your text, and it didn't match the one the log signed.
+The page worked out the log's fingerprint from your text. This fingerprint is called the root hash. It didn't match the one the log signed.
 
-The page downloaded the log's files and did all the work itself. Your server only handed out files, and couldn't have changed the answer.
+The page downloaded the log's files and did all the work itself. Your server only handed out files. It had no way to change the answer.
 
 ## 5. What the browser remembered
 
-Open your browser's developer tools and look at local storage for the page (in Chrome: right-click the page, choose **Inspect**, then **Application**, then **Local storage**). Under `tessellog:example.com/browser-log` is the checkpoint the page last trusted: the log's name, its size and its root hash. Next time, even after a restart, the page checks that the log is consistent with it before trusting anything new.
+Open your browser's developer tools and look at the page's local storage. In Chrome, right-click the page and choose **Inspect**, then **Application**, then **Local storage**. Under `tessellog:example.com/browser-log` you'll find the checkpoint the page last trusted. It holds the log's name, its size and its root hash. Next time, even after a restart, the page checks that the log is consistent with this checkpoint before it trusts anything new.
 
-That catches a log that rewrites history after the visitor's first check. It can't catch a log that showed this visitor a different history from the start. For that, require independent [witnesses](./witnesses-and-split-views.md), services that countersign the log so everyone sees the same history: pass `witnessPolicy` to `createLogClient`, and the page only trusts checkpoints the policy's witnesses have countersigned ([Witnessing](./witnessing.md)).
+That catches a log that rewrites history after the visitor's first check. It won't catch a log that showed this visitor a different history from the start. For that, you need independent [witnesses](./witnesses-and-split-views.md). Witnesses are services that countersign the log so everyone sees the same history. Pass `witnessPolicy` to `createLogClient`, and the page will only trust checkpoints the policy's witnesses have countersigned. [Witnessing](./witnessing.md) explains how to set this up.
 
 ## Going further
 
-- **Offline proofs.** Instead of the page fetching from the log, you can hand the visitor a single proof file with the record, and the page checks it with `verifyTlogProof` from `@tessellog/core`, with no network at all ([Offline proofs](./verifying.md#offline-proofs-experimental), experimental).
-- **Check evidence from an audit trail.** `auditEvidence` from `@tessellog/audit-trail` also runs in the browser, so an auditor can check an evidence file in a web page ([An audit trail for an AI agent](./agent-audit.md)).
-- **Serve the log from storage.** Put the log's public files in S3 or R2 behind a CDN, and allow reads from any website in its CORS settings. The page works the same ([Serving reads at scale](./personalities.md#serving-reads-at-scale)).
+- Hand the visitor a single proof file with the record, instead of having the page fetch from the log. The page checks it with `verifyTlogProof` from `@tessellog/core`, with no network at all. See [Offline proofs](./verifying.md#offline-proofs-experimental). This feature is experimental.
+- Check evidence from an audit trail. `auditEvidence` from `@tessellog/audit-trail` also runs in the browser, so an auditor can check an evidence file in a web page. See [An audit trail for an AI agent](./agent-audit.md).
+- Serve the log from storage. Put the log's public files in S3 or R2 behind a CDN, and allow reads from any website in its CORS settings. The page works the same. See [Serving reads at scale](./personalities.md#serving-reads-at-scale).

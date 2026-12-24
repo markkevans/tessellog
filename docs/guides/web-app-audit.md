@@ -1,24 +1,24 @@
 # Tutorial: an audit log for a web app on AWS
 
-Most applications keep an audit log: who changed what, and when. Usually it is a table in the application's own database, so anyone with enough access, including an attacker, can quietly edit or delete entries. An auditor has to take it on trust.
+Most applications keep an audit log of who changed what, and when. It's usually a table in the application's own database. Anyone with enough access can quietly edit or delete entries, and that includes an attacker. An auditor has to take the log on trust.
 
-This tutorial builds an audit log that can't be quietly changed, for a small admin service where staff update customers' email addresses. It runs on AWS: S3, Amazon's file storage, and DynamoDB, Amazon's database. When you finish:
-- every change is recorded with who made it, signed by the service;
-- the details, which include personal data, stay in a private S3 bucket. The public log holds only a fingerprint of each change;
-- an auditor can check, with no access to your systems, that no change was edited, added or removed afterwards;
+In this tutorial you'll build an audit log that can't be quietly changed. It's for a small admin service where staff update customers' email addresses. It runs on AWS, using S3 for file storage and DynamoDB as the database. When you finish:
+- the service signs a record of every change, including who made it;
+- the details stay in a private S3 bucket, because they include personal data. The public log holds only a fingerprint of each change;
+- an auditor can check that no change was edited, added or removed afterwards, without any access to your systems;
 - the service can restart or redeploy and carry on the same day's record.
 
-You build and test everything on your own computer first, using an AWS emulator, then deploy to AWS. It takes about thirty minutes. It uses the same building blocks as the [AI agent audit trail tutorial](./agent-audit.md); read its "How it works" section for the idea in brief.
+You'll build and test everything on your own computer first, using an AWS emulator, and then deploy to AWS. It takes about thirty minutes. It uses the same building blocks as the [AI agent audit trail tutorial](./agent-audit.md). Its "How it works" section explains the idea in brief.
 
 ## What this does and doesn't prove
 
-The service holds a key and signs each change it records, so the audit shows that **the service** recorded these changes, in this order, and that nothing was altered or removed afterwards, even by someone who later gains full control of your servers. Because the log is a transparency log, that history is public and can't be changed ([Understanding transparency logs](./transparency-logs.md)).
+The service holds a key and signs each change it records. So the audit shows that **the service** recorded these changes, in this order. It also shows that nothing was altered or removed afterwards, even by someone who later gains full control of your servers. The changes go into a [transparency log](./transparency-logs.md), so that history is public.
 
-Without witnesses, the log could also show the auditor a different history from everyone else; [Going further](#going-further) shows how to add them. And it can't show that the service recorded every change truthfully when it happened: a compromised service could have skipped one. For that kind of protection, the people making changes would sign them with their own keys. Here, the member of staff is part of each record, not a signer.
+There are limits. Without witnesses, the log could show the auditor a different history from everyone else. [Going further](#going-further) shows how to add them. The audit also can't show that the service recorded every change truthfully when it happened. A compromised service could have skipped one. To guard against that, the people making changes would sign them with their own keys. In this tutorial the member of staff is named in each record but doesn't sign it.
 
 ## Set up a project
 
-You need Node.js 24 or later, and [Docker](https://docs.docker.com/get-docker/) for the local emulator (a program that imitates AWS on your computer).
+You need Node.js 24 or later. You also need [Docker](https://docs.docker.com/get-docker/) to run the emulator, a program that imitates AWS on your computer.
 
 ```sh
 mkdir audit-service && cd audit-service
@@ -35,11 +35,11 @@ npx tessellog keygen --name audit.acme.example/admin --out log
 npx tessellog keygen --name acme-admin --out app
 ```
 
-`log.key` signs the log's checkpoints. `app.key` is the service's own key, which signs each change it records. Give the auditor the two public keys, `log.pub` and `app.pub`.
+`log.key` signs the log's **checkpoints**. A checkpoint is a short signed statement of the log's size and contents. `app.key` is the service's own key, and it signs each change the service records. Give the auditor the two public keys, `log.pub` and `app.pub`.
 
 ## 2. AWS on your computer
 
-[Floci](https://hub.docker.com/r/floci/floci) emulates S3 and DynamoDB locally, so you can try everything without an AWS account:
+[Floci](https://hub.docker.com/r/floci/floci) emulates S3 and DynamoDB on your computer. You can try everything without an AWS account.
 
 ```sh
 docker run -d -p 4566:4566 floci/floci:2.4.0
@@ -47,14 +47,14 @@ export AWS_ENDPOINT_URL=http://127.0.0.1:4566 AWS_REGION=us-east-1 AWS_ACCESS_KE
 unset AWS_PROFILE
 ```
 
-`AWS_ENDPOINT_URL` sends every AWS request to the emulator. `unset AWS_PROFILE` matters if you normally use AWS: a profile takes priority over the test credentials (the keys that let a program use an AWS account), and the code would try to sign in to your real account. Run the scripts and the server in this terminal, because they need these settings. The `curl` commands can run in any terminal.
+`AWS_ENDPOINT_URL` sends every AWS request to the emulator. The other settings are test credentials. Credentials are the keys that let a program use an AWS account. If you normally use AWS, `unset AWS_PROFILE` matters. A profile takes priority over the test credentials, so the code would try to sign in to your real account. Run the scripts and the server in this terminal, because they need these settings. The `curl` commands can run in any terminal.
 
 ## 3. Buckets and a table
 
-The service uses:
-- **`acme-audit-log`**, an S3 bucket for the log. Its public files can be published for anyone to check. Its `.state/` folder must stay private.
-- **`acme-audit-evidence`**, a private S3 bucket for the records themselves.
-- **`acme-audit-log`**, a DynamoDB table that hands out positions in the log and makes sure only one copy of the service writes to it at a time ([Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb)).
+The service uses two S3 buckets and a DynamoDB table:
+- `acme-audit-log` is the bucket for the log. You can publish its public files for anyone to check, but its `.state/` folder must stay private.
+- `acme-audit-evidence` is a private bucket for the records themselves.
+- `acme-audit-log` is also the name of the table. It hands out positions in the log, and makes sure only one copy of the service writes to it at a time ([Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb)).
 
 Save the shared settings as `aws.ts`:
 
@@ -73,7 +73,7 @@ export const s3 = new S3Client({ forcePathStyle: emulated });
 export const dynamo = new DynamoDBClient({});
 ```
 
-Then save this as `prepare.ts`, and run `npx tsx prepare.ts`. It is safe to run more than once.
+Then save this as `prepare.ts` and run `npx tsx prepare.ts`. It's safe to run more than once.
 
 <!-- snippet: web-app-audit/prepare.ts -->
 ```ts
@@ -99,7 +99,7 @@ console.log(`ready: buckets ${LOG_BUCKET} and ${EVIDENCE_BUCKET}, table ${TABLE}
 
 ## 4. The service
 
-Save this as `server.ts`. It is a small web service with two routes:
+Save this as `server.ts`. It's a small web service with two routes:
 - `POST /customers/<id>/email` changes a customer's email address, and records the change;
 - `GET /audit/<day>` exports that day's evidence for an auditor.
 
@@ -184,12 +184,13 @@ process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 ```
 
-What it does:
-- **One session per day.** Each day's changes form one numbered session, `day-2026-12-23` for example, so an auditor can check that none is missing. `resumeSession` carries on from the last number stored, so a restart or a deploy doesn't break the sequence.
-- **Each change is recorded before the reply.** `record` seals the change, adds its fingerprint to the log and saves the record to the evidence bucket. `awaitPublication` then waits until the change is in a signed checkpoint, about a second, so the reply means the change is on the record. In your own service, update your database in the same handler.
-- **The member of staff is a stand-in.** `x-staff` is a header anyone could send. In a real service, take the person from your sign-in system, and protect `/audit/` so only auditors can reach it ([Who may add records](./personalities.md#who-may-add-records)).
+Each day's changes form one **session**, such as `day-2026-12-23`. A session is a numbered sequence of events, so an auditor can check that none is missing. `resumeSession` carries on from the last number stored. A restart or a deploy doesn't break the sequence.
 
-Start it with `npx tsx server.ts`, and in a second terminal make two changes:
+The service records each change before it replies. `record` seals the change, adds its fingerprint to the log and saves the record to the evidence bucket. `awaitPublication` then waits until the change is in a signed checkpoint, which takes about a second. When the reply arrives, the change is on the record. In your own service, update your database in the same handler.
+
+The member of staff is a stand-in. Anyone could send an `x-staff` header. In a real service, take the person from your sign-in system, and protect `/audit/` so only auditors can reach it ([Who may add records](./personalities.md#who-may-add-records)).
+
+Start the service with `npx tsx server.ts`. In a second terminal, make two changes:
 
 ```sh
 curl -X POST -H 'x-staff: alice' --data '{"email":"new@example.com"}' http://127.0.0.1:3000/customers/c-1042/email
@@ -209,7 +210,7 @@ Export the day's evidence:
 curl -s http://127.0.0.1:3000/audit/$(date -u +%F) > day.evidence.json
 ```
 
-The auditor checks it with nothing but the evidence and the two public keys. Save this as `audit.ts`, and run `npx tsx audit.ts day.evidence.json`:
+The auditor needs only the evidence and the two public keys. Save this as `audit.ts` and run `npx tsx audit.ts day.evidence.json`:
 
 <!-- snippet: web-app-audit/audit.ts -->
 ```ts
@@ -233,13 +234,13 @@ process.exitCode = { verified: 0, failed: 1, incomplete: 2 }[report.verdict];
 verified: 2 events of session day-2026-12-23 by acme-admin are in audit.acme.example/admin and match their records
 ```
 
-Without the script, `npx tessellog audit day.evidence.json --log-key log.pub --actor-key app.pub` makes the same check ([The tessellog command](./cli.md#auditing-evidence)).
+You can make the same check without the script, using `npx tessellog audit day.evidence.json --log-key log.pub --actor-key app.pub` ([The tessellog command](./cli.md#auditing-evidence)).
 
-A day's session has no natural end, so evidence exported during the day stops at the latest change, and evidence cut short at the end would look complete too. To make a day's record provably whole, record a closing event once the day is over, such as `day_closed` with the number of changes, and have auditors expect it.
+A day's session has no natural end. Evidence exported during the day stops at the latest change. Evidence with its last changes cut off would look complete too. To prove a day's record is whole, record a closing event once the day is over, such as `day_closed` with the number of changes. Then have auditors expect it.
 
-Edit a record in the file, or remove one, and run it again: the audit fails and says which change was altered or which number is missing. The [agent tutorial](./agent-audit.md) shows both, in its "Try to cheat" step.
+Now edit a record in the file, or remove one, and run the audit again. It fails, and says which change was altered or which number is missing. The "Try to cheat" step of the [agent tutorial](./agent-audit.md) shows both.
 
-> **Experimental.** The evidence carries offline proofs that follow a draft standard ([tlog-proof](https://c2sp.org/tlog-proof)), so its format may change in a minor release.
+> **Experimental.** The evidence carries offline proofs that follow a draft standard, [tlog-proof](https://c2sp.org/tlog-proof). Its format may change in a minor release.
 
 ## 6. Restart and carry on
 
@@ -253,33 +254,36 @@ curl -X POST -H 'x-staff: alice' --data '{"email":"third@example.com"}' http://1
 {"session":"day-2026-12-23","sequence":2}
 ```
 
-Export and audit again: `verified: 3 events of session day-2026-12-23 …`. The day's record continued unbroken across the restart.
+Export and audit again, and you'll see `verified: 3 events of session day-2026-12-23 …`. The day's record carried on across the restart.
 
 ## 7. What is where
 
-- **`acme-audit-evidence`** holds the records: customer numbers, email addresses and staff names. Treat it like your database. It must never be public.
-- **`acme-audit-log`** holds the log. Its `checkpoint` and `tile/` files contain only signatures and fingerprints, and no email address appears anywhere in them. You can publish them, so that anyone can [monitor](./verifying.md#monitoring) that the log only ever grows. Its `.state/` folder is private working data and must never be public ([Choosing a storage driver](./drivers.md)).
+The `acme-audit-evidence` bucket holds the records, with customer numbers, email addresses and staff names. Treat it like your database. It must never be public.
+
+The `acme-audit-log` bucket holds the log. Its `checkpoint` and `tile/` files contain only signatures and fingerprints. No email address appears anywhere in them. You can publish them, so that anyone can [monitor](./verifying.md#monitoring) that the log only ever grows. Its `.state/` folder is private working data, and must never be public ([Choosing a storage driver](./drivers.md)).
 
 ## 8. Deploy to AWS
 
 The same code runs on AWS. Only the setup around it changes:
-1. **Create the buckets and the table.** Run `prepare.ts` once with real AWS credentials, or create them with your infrastructure tool. `createTessellogTable` makes a table of the right shape, and is safe to run on every start.
-2. **Give the service its permissions.** It needs to read and write both buckets, and to use the table. The exact list of permissions is in [Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb).
-3. **Keep the keys secret.** Load `log.key` and `app.key` from AWS Secrets Manager rather than from files, and never put them in your code or image ([Keeping the signer key safe](./keys-and-signing.md#keeping-the-signer-key-safe)).
-4. **Run exactly one copy.** Only one program can write to a log at a time. A second copy is refused with `log is held by another writer` until the first stops ([One writer at a time](./drivers.md#one-writer-at-a-time)). Run the service as a single task, for example one ECS task, and let a replacement take over when it is redeployed. If one crashes, its successor can write once the first one's lease runs out, after about a minute.
-5. **Serve it over HTTPS,** behind a load balancer, with your real sign-in in front.
-6. **Optionally, publish the log.** Allow public reads of `checkpoint` and `tile/` in `acme-audit-log`, for example through CloudFront, and nothing else.
+1. Create the buckets and the table. Run `prepare.ts` once with real AWS credentials, or use your infrastructure tool. `createTessellogTable` makes a table of the right shape, and it's safe to run on every start.
+2. Give the service its permissions. It needs to read and write both buckets, and to use the table. [Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb) has the exact list.
+3. Keep the keys secret. Load `log.key` and `app.key` from AWS Secrets Manager rather than from files. Never put them in your code or image ([Keeping the signer key safe](./keys-and-signing.md#keeping-the-signer-key-safe)).
+4. Run exactly one copy. Only one program can write to a log at a time. A second copy is refused with `log is held by another writer` until the first stops ([One writer at a time](./drivers.md#one-writer-at-a-time)). Run the service as a single task, such as one ECS task, and let a replacement take over when you redeploy. If a copy crashes, its successor can write once the old copy's lease runs out, after about a minute.
+5. Serve it over HTTPS, behind a load balancer, with your real sign-in in front.
+6. If you like, publish the log. Allow public reads of `checkpoint` and `tile/` in `acme-audit-log`, for example through CloudFront, and nothing else.
 
-Then point the [`tessellog monitor`](./cli.md#checking-a-log) command at the published log, so you hear about it if anything goes wrong ([Operating a log](./operations.md)).
+Then point the [`tessellog monitor`](./cli.md#checking-a-log) command at the published log. It tells you if anything goes wrong ([Operating a log](./operations.md)).
 
 ## 9. Forgetting
 
-Under data-protection rules, you may need to delete a customer's records. `store.forget(session)` deletes a whole session's records from the evidence bucket. The log keeps only fingerprints, which reveal nothing without the records, so the log itself never needs changing.
+Data-protection rules may require you to delete a customer's records. `store.forget(session)` deletes a whole session's records from the evidence bucket. The log keeps only fingerprints, and they reveal nothing without the records. So the log itself never needs changing.
 
-With one session per day, forgetting removes everyone's changes for that day. If you need to forget one customer's records on their own, record each customer in a session of their own instead, such as `customer-c-1042`. Then `forget` removes exactly that customer's history, and every other session can still be audited.
+With one session per day, forgetting removes everyone's changes for that day. You may need to forget one customer's records on their own. In that case, give each customer a session of their own, such as `customer-c-1042`. Then `forget` removes exactly that customer's history, and you can still audit every other session.
 
 ## Going further
 
-- **Independent witnesses.** Ask witnesses to countersign the log, so it can't show the auditor a different history from everyone else ([Witnessing](./witnessing.md)). The agent tutorial shows the setup.
-- **Signing by people.** For the strongest record, give each member of staff a key and record their changes with it. The audit then shows who signed each change, not just that the service recorded it.
-- **Cloudflare.** The same building blocks work on Cloudflare, with R2 for the buckets and D1 for the table ([Choosing a storage driver](./drivers.md#cloudflare-r2-and-d1)). `createR2ObjectStore` from `@tessellog/driver-cloudflare` gives the evidence store its storage.
+Add independent **witnesses**. A witness countersigns the log's checkpoints, so the log can't show the auditor a different history from everyone else ([Witnessing](./witnessing.md)). The agent tutorial shows the setup.
+
+Have people sign their own changes. Give each member of staff a key and record their changes with it. The audit then shows who signed each change, as well as that the service recorded it.
+
+Run it on Cloudflare. The same building blocks work there, with R2 for the buckets and D1 for the table ([Choosing a storage driver](./drivers.md#cloudflare-r2-and-d1)). `createR2ObjectStore` from `@tessellog/driver-cloudflare` provides the storage for the evidence store.
