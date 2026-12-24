@@ -151,6 +151,9 @@ describe("rejecting invalid policies", () => {
     ["a non-decimal threshold", `witness X1 ${W.x1.vkey}\ngroup G two X1\nquorum G`, "group G threshold must be between 1 and 1"],
     ["a group with no members", "group G any\nquorum none", "group G must list at least one member"],
     ["an unknown keyword", "mirror M\nquorum none", 'unknown keyword "mirror"'],
+    ...["valueOf", "toString", "constructor", "__proto__", "hasOwnProperty"].map(
+      (keyword): [string, string, string] => [`a keyword named like an object property, ${keyword}`, `${keyword}\nquorum none`, `unknown keyword "${keyword}"`],
+    ),
     [
       "a name defined twice",
       `witness X1 ${W.x1.vkey}\nwitness X1 ${W.x2.vkey}\nquorum X1`,

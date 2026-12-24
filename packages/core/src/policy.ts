@@ -134,12 +134,12 @@ const parseQuorum = (state: ParseState, fields: readonly string[]): Result<Parse
     : success({ ...state, quorum: rule });
 };
 
-const PARSERS: Readonly<Record<string, (state: ParseState, fields: readonly string[]) => Result<ParseState>>> = {
-  log: parseLog,
-  witness: parseWitness,
-  group: parseGroup,
-  quorum: parseQuorum,
-};
+const PARSERS: ReadonlyMap<string, (state: ParseState, fields: readonly string[]) => Result<ParseState>> = new Map([
+  ["log", parseLog],
+  ["witness", parseWitness],
+  ["group", parseGroup],
+  ["quorum", parseQuorum],
+]);
 
 const parseLine = (state: ParseState, line: string): Result<ParseState> => {
   const fields = line.trim().split(/[ \t]+/);
@@ -147,7 +147,7 @@ const parseLine = (state: ParseState, line: string): Result<ParseState> => {
   if (keyword === "" || keyword.startsWith("#")) {
     return success(state);
   }
-  const parse = PARSERS[keyword];
+  const parse = PARSERS.get(keyword);
   return parse === undefined ? failure(`unknown keyword "${keyword}"`) : parse(state, fields);
 };
 
