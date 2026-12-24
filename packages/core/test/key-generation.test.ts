@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeBase64, generateNoteKey, openNote, signNote } from "../src/index.js";
-import { PETER_SKEY, PETER_VKEY, signerFor, verifierFor } from "./fixtures/keys.js";
+import { decodeBase64, ed25519VerifierKey, generateNoteKey, openNote, signNote } from "../src/index.js";
+import { ENOCH_VKEY, PETER_SKEY, PETER_VKEY, signerFor, verifierFor, WITNESS_VKEY } from "./fixtures/keys.js";
 
 const seedOf = (skey: string): Uint8Array => {
   const material = decodeBase64(skey.split("+").slice(4).join("+"));
@@ -53,6 +53,34 @@ describe("generating note keys", () => {
     expect(generateNoteKey({ name: "PeterNeumann", seed: new Uint8Array(31) })).toEqual({
       ok: false,
       error: "seed must be 32 bytes",
+    });
+  });
+});
+
+describe("formatting a verifier key from an Ed25519 public key", () => {
+  const rawPublicKey = (vkey: string): Uint8Array => {
+    const material = decodeBase64(vkey.split("+").slice(2).join("+"));
+    if (material === undefined) {
+      throw new Error("fixture key is not base64");
+    }
+    return material.slice(1);
+  };
+
+  it.each([PETER_VKEY, ENOCH_VKEY, WITNESS_VKEY])("rebuilds %s from its name and public key", (vkey) => {
+    expect(ed25519VerifierKey({ name: vkey.split("+")[0] ?? "", publicKey: rawPublicKey(vkey) })).toEqual({ ok: true, value: vkey });
+  });
+
+  it("refuses an invalid name", () => {
+    expect(ed25519VerifierKey({ name: "two words", publicKey: rawPublicKey(PETER_VKEY) })).toEqual({
+      ok: false,
+      error: 'invalid key name "two words"',
+    });
+  });
+
+  it("refuses a public key of the wrong length", () => {
+    expect(ed25519VerifierKey({ name: "PeterNeumann", publicKey: new Uint8Array(31) })).toEqual({
+      ok: false,
+      error: "an Ed25519 public key is 32 bytes, got 31",
     });
   });
 });

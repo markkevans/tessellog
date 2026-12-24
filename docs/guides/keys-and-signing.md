@@ -52,9 +52,36 @@ For your own keys, read from a file or an environment variable, `signerFromKey` 
 The signer key is the log's identity. Anyone who holds it can sign a different history under your name, so protect it:
 - Load it from a secret store or an environment variable. Never keep it in source control. With Cloudflare, use `wrangler secret put`. With AWS, use Secrets Manager or Systems Manager (SSM) Parameter Store.
 - Only the writer process should be able to read it. Readers and witnesses never need it.
-- You can use a key management service (KMS), such as AWS KMS, or a hardware security module (HSM), which signs without ever revealing the key. `NoteSigner` is a small interface, with a `name`, a `keyId` and an async `sign(message)`, so you can implement it with either, as long as it produces Ed25519 signatures.
+- You can use a key management service (KMS) or a hardware security module (HSM), which signs without ever revealing the key. For AWS KMS, use `@tessellog/signer-aws-kms` ([below](#keeping-the-key-in-aws-kms)). For anything else, implement `NoteSigner`: a small interface with a `name`, a `keyId` and an async `sign(message)` that returns an Ed25519 signature.
 
 If the key is ever stolen or leaked, follow the steps in [When things go wrong](./operations.md#when-things-go-wrong).
+
+### Keeping the key in AWS KMS
+
+`@tessellog/signer-aws-kms` signs checkpoints with an Ed25519 key that never leaves AWS KMS. Create the key with key spec `ECC_NIST_EDWARDS25519` and key usage `SIGN_VERIFY`, and allow the writer to call `kms:GetPublicKey` and `kms:Sign` on it. Nothing else needs access.
+
+```sh
+npm install @tessellog/signer-aws-kms @aws-sdk/client-kms
+```
+
+<!-- snippet: keys/kms.ts -->
+```ts
+import { KMSClient } from "@aws-sdk/client-kms";
+import { createAppender, type LogDriver } from "@tessellog/appender";
+import { createKmsSigner } from "@tessellog/signer-aws-kms";
+
+export const appenderSigningWithKms = async (driver: LogDriver) => {
+  const signer = await createKmsSigner({
+    client: new KMSClient({ region: "eu-west-2" }),
+    keyId: "alias/my-log",
+    name: "example.com/my-log",
+  });
+  console.log(`give clients this verifier key: ${signer.verifierKey}`);
+  return createAppender({ driver, signer });
+};
+```
+
+`createKmsSigner` reads the public key once, and refuses a key of any other type. `verifierKey` is the public half, in the same format as `tessellog keygen`'s `.pub` file: give it to clients, monitors and witnesses. The signer checks every signature KMS returns before using it. Each checkpoint costs one KMS request. With the default intervals, a busy log signs at most once every 10 seconds, about 263,000 requests a month, and an idle one every 10 minutes, about 4,400 a month.
 
 ## Several signers and key rotation
 

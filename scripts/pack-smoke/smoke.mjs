@@ -33,6 +33,7 @@ const entryPoints = {
   "@tessellog/driver-posix": "openPosixDriver",
   "@tessellog/driver-aws": "openAwsDriver",
   "@tessellog/driver-cloudflare": "openCloudflareDriver",
+  "@tessellog/signer-aws-kms": "createKmsSigner",
   "@tessellog/audit-trail": "createAuditRecorder",
   "@tessellog/audit-trail/node": "createFileEvidenceStore",
   "@tessellog/cli": "runCli",

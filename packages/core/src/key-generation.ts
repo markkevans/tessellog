@@ -6,6 +6,7 @@ import { ALGORITHM_ED25519, computeKeyId, ed25519PublicKey, isValidKeyName } fro
 import { failure, success, type Result } from "./result.js";
 
 const SEED_BYTES = 32;
+const PUBLIC_KEY_BYTES = 32;
 
 export type NoteKeyPair = {
   readonly signerKey: string;
@@ -31,4 +32,21 @@ export const generateNoteKey = ({
     signerKey: `PRIVATE+KEY+${label}+${encodeBase64(concatBytes(Uint8Array.of(ALGORITHM_ED25519), seed))}`,
     verifierKey: `${label}+${encodeBase64(publicKey)}`,
   });
+};
+
+export const ed25519VerifierKey = ({
+  name,
+  publicKey,
+}: {
+  readonly name: string;
+  readonly publicKey: Uint8Array;
+}): Result<string> => {
+  if (!isValidKeyName(name)) {
+    return failure(`invalid key name ${JSON.stringify(name)}`);
+  }
+  if (publicKey.length !== PUBLIC_KEY_BYTES) {
+    return failure(`an Ed25519 public key is ${PUBLIC_KEY_BYTES} bytes, got ${publicKey.length}`);
+  }
+  const keyMaterial = ed25519PublicKey(publicKey);
+  return success(`${keyLabel({ name, keyId: computeKeyId(name, keyMaterial) })}+${encodeBase64(keyMaterial)}`);
 };

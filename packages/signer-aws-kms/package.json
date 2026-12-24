@@ -1,0 +1,57 @@
+{
+  "name": "@tessellog/signer-aws-kms",
+  "version": "0.10.0",
+  "description": "Signs tessellog checkpoints with a key held in AWS KMS.",
+  "keywords": [
+    "transparency-log",
+    "tlog-checkpoint",
+    "signed-note",
+    "tessera",
+    "aws",
+    "kms",
+    "signer"
+  ],
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "homepage": "https://markkevans.github.io/tessellog/",
+  "bugs": {
+    "url": "https://github.com/markkevans/tessellog/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markkevans/tessellog.git",
+    "directory": "packages/signer-aws-kms"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@aws-sdk/client-kms": "^3.1194.0",
+    "@tessellog/core": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  }
+}

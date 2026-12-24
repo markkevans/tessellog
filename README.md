@@ -85,6 +85,7 @@ To keep your log on disk or in the cloud, use a different *driver* ([Choosing a 
 | [`@tessellog/driver-posix`](./packages/driver-posix) | Stores a log in a folder on disk. |
 | [`@tessellog/driver-aws`](./packages/driver-aws) | Stores a log on AWS, in S3 and DynamoDB. |
 | [`@tessellog/driver-cloudflare`](./packages/driver-cloudflare) | Stores a log on Cloudflare, in R2 and D1. |
+| [`@tessellog/signer-aws-kms`](./packages/signer-aws-kms) | Signs a log's checkpoints with a key held in AWS KMS. |
 | [`@tessellog/driver-object-store`](./packages/driver-object-store) | Builds a driver for other storage, from any object store plus a small coordinating database. |
 | [`@tessellog/driver-conformance`](./packages/driver-conformance) | Test suites that every driver must pass, to check your own. |
 | [`@tessellog/witness`](./packages/witness) | Runs a witness, and lets a log ask witnesses to countersign it. |
@@ -92,7 +93,7 @@ To keep your log on disk or in the cloud, use a different *driver* ([Choosing a 
 | [`@tessellog/audit-trail`](./packages/audit-trail) | A tamper-evident audit trail: records stay private, the log holds signed commitments, and an auditor checks the evidence offline. |
 | [`@tessellog/cli`](./packages/cli) | The `tessellog` command: make keys, run a log or a witness, verify and monitor logs, and publish and check software releases. |
 
-All thirteen packages share one version number, so install and upgrade them together.
+All fourteen packages share one version number, so install and upgrade them together.
 
 ## Examples
 

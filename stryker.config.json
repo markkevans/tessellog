@@ -18,6 +18,7 @@
     "packages/driver-object-store/src/**/*.ts",
     "packages/driver-aws/src/**/*.ts",
     "packages/driver-cloudflare/src/**/*.ts",
+    "packages/signer-aws-kms/src/**/*.ts",
     "!packages/*/src/index.ts",
     "!packages/*/src/node.ts"
   ],

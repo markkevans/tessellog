@@ -96,7 +96,8 @@ Make tessellog's write path refuse to sign anything it hasn't verified, close th
 
 ### Step 4.1: Mutation testing covers the appender and drivers, and a scheduled workflow runs it weekly.
 ### Step 4.2: `appender.status()` reports integrated size, published size, the lag between them, time since the last checkpoint and the last background failure.
-### Step 4.3: `@tessellog/signer-aws-kms`: a `NoteSigner` backed by AWS KMS (needs your npm placeholder publish and trusted-publisher setup before release).
+### Step 4.3a: `@tessellog/signer-aws-kms`: an Ed25519 `NoteSigner` backed by an AWS KMS `ECC_NIST_EDWARDS25519` key (needs your npm placeholder publish and trusted-publisher setup before release).
+### Step 4.3b: the same package gains an RFC 6962 ECDSA P-256 signer backed by an `ECC_NIST_P256` key, for static-CT logs (added 2026-12-24, Mark).
 ### Step 4.4: Docs: S3 Object Lock and versioning, R2 bucket locks, and a writer that can't rewrite its own storage.
 ### Step 4.5: `SECURITY.md`, and every action in the workflows pinned by commit.
 ### Step 4.6: ESLint with typescript-eslint (including no-floating-promises) in CI, and its findings fixed.

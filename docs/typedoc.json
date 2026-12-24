@@ -12,6 +12,7 @@
     "../packages/driver-posix",
     "../packages/driver-aws",
     "../packages/driver-cloudflare",
+    "../packages/signer-aws-kms",
     "../packages/driver-conformance",
     "../packages/cli",
     "../packages/audit-trail"

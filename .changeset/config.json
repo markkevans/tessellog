@@ -18,6 +18,7 @@
       "@tessellog/driver-posix",
       "@tessellog/driver-aws",
       "@tessellog/driver-cloudflare",
+      "@tessellog/signer-aws-kms",
       "@tessellog/driver-conformance",
       "@tessellog/cli",
       "@tessellog/audit-trail"
