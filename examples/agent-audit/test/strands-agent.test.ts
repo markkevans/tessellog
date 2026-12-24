@@ -5,14 +5,15 @@ import {
   REFUND_CONVERSATION,
   scriptedClaude,
   SUPPORT_MODEL_ID,
+  type EventRecorder,
   type Order,
   type ScriptedTurn,
 } from "../src/index.js";
-import type { JsonValue, SessionRecorder } from "@tessellog/audit-trail";
+import type { JsonValue } from "@tessellog/audit-trail";
 
 type Recorded = { readonly kind: string; readonly content: JsonValue };
 
-const recording = (): { readonly session: SessionRecorder; readonly recorded: () => readonly Recorded[] } => {
+const recording = (): { readonly session: EventRecorder; readonly recorded: () => readonly Recorded[] } => {
   let recorded: readonly Recorded[] = [];
   return {
     session: {

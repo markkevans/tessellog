@@ -14,6 +14,7 @@ export {
   createSupportAgent,
   SUPPORT_MODEL_ID,
   type Approval,
+  type EventRecorder,
   type Order,
   type Refund,
   type SupportAgent,

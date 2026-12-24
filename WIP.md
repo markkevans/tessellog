@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 2.2 of phase 2: evidence saved as pending before add; resume finishes it.
+Step 2.3 of phase 2: closeSession.
 
 ## Status
 
-⏸️ WAITING - step 2.2 awaiting commit approval
+⏸️ WAITING - step 2.3 awaiting commit approval
 
 ## Completed
 
@@ -25,7 +25,8 @@ Step 2.2 of phase 2: evidence saved as pending before add; resume finishes it.
 - [x] Step 1.11: driver-posix/test/model.test.ts, 10 memory + 4 POSIX seeds run concurrently (~7 s); verified it fails (11/14) when the tamper defences are disabled. Fixed checkLogInvariants for an empty first checkpoint, which the model found. Committed 4b86e88.
 - [x] Step 1.12: ADR 15 (amends 5 and 8), operations "When things go wrong" for each refusal, breaking changeset, performance refresh (POSIX ~7,500/s, add ~11 ms), CLAUDE.md. Committed b44c21f. **Phase 1 complete.**
 - [x] Step 2.1: a session's records run in turn; the sequence advances only after add and save succeed (reproduction C). Committed 39d8470.
-- [x] Step 2.2: EvidenceStore pending slot (memory, file, object); recorder saves pending, adds, saves, clears; resumeSession finishes an interrupted event.
+- [x] Step 2.2: EvidenceStore pending slot (memory, file, object); recorder saves pending, adds, saves, clears; resumeSession finishes an interrupted event. Committed a04b0b7.
+- [x] Step 2.3: SessionRecorder.close() records session_closed with the event count; closed sessions refuse record, close and resume; the kind is reserved. Agent example's createSupportAgent takes EventRecorder (Pick<SessionRecorder, "record">).
 
 ## To do at the end of phase 1
 
@@ -37,4 +38,4 @@ None.
 
 ## Next action
 
-Commit step 2.2, then step 2.3: closeSession records a closing event and refuses further records.
+Commit step 2.3, then step 2.4: auditEvidence requireClosed and tessellog audit --require-closed (reproduction D). Then switch the demo and tutorials to close() in 2.6.

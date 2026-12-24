@@ -4,6 +4,7 @@ export { AuditEventSchema, SessionIdSchema, type AuditEvent } from "./event.js";
 export { EVIDENCE_FORMAT, EvidenceBundleSchema, exportSession, type EvidenceBundle, type ProofMaker } from "./evidence.js";
 export {
   createAuditRecorder,
+  SESSION_CLOSED,
   type AuditRecorder,
   type EntryAdder,
   type RecordedEvent,

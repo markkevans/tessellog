@@ -4,6 +4,8 @@ import { AnthropicModel } from "@strands-agents/sdk/models/anthropic";
 import { z } from "zod";
 import { JsonValueSchema, type JsonValue, type SessionRecorder } from "@tessellog/audit-trail";
 
+export type EventRecorder = Pick<SessionRecorder, "record">;
+
 export const SUPPORT_MODEL_ID = "claude-sonnet-5-5";
 
 export type Order = {
@@ -29,7 +31,7 @@ export type SupportAgent = {
 
 const asJson = (value: unknown): JsonValue => JsonValueSchema.parse(JSON.parse(JSON.stringify(value)));
 
-const recordBlock = async (session: SessionRecorder, role: string, block: ContentBlock): Promise<void> => {
+const recordBlock = async (session: EventRecorder, role: string, block: ContentBlock): Promise<void> => {
   switch (block.type) {
     case "textBlock":
       await session.record(
@@ -62,7 +64,7 @@ export const createSupportAgent = ({
   approve,
 }: {
   readonly client: Anthropic;
-  readonly session: SessionRecorder;
+  readonly session: EventRecorder;
   readonly orders: ReadonlyMap<string, Order>;
   readonly approve: (refund: Refund) => Promise<Approval>;
 }): SupportAgent => {
