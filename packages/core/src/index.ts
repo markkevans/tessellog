@@ -20,6 +20,7 @@ export {
 } from "./tiles.js";
 export {
   integrate,
+  rootFromTiles,
   type Integration,
   type Tile,
   type TileReader,

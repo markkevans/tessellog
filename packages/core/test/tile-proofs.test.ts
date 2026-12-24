@@ -6,6 +6,7 @@ import {
   inclusionProofFromTiles,
   integrate,
   leafHash,
+  rootFromTiles,
   rootFromTilesAndLeaves,
   tilePath,
   type TileAddress,
@@ -209,5 +210,19 @@ describe("computing a tree's root from tiles and a run of known leaves", () => {
     await expect(
       rootFromTilesAndLeaves({ treeSize: 3n, start, leafHashes: leafHashes.slice(0, count), readTile: await tileReaderFor(leafHashes) }),
     ).rejects.toThrow(new RangeError(message));
+  });
+});
+
+describe("computing a tree's root from its tiles alone", () => {
+  it.each([1, 2, 3, 127, 255, 256, 257, 300, 511, 512, 513, 600])("gives the recorded RFC 6962 root of a %i-leaf tree", async (size) => {
+    const readTile = await tileReaderFor(leafHashesFor(size));
+    expect(await rootFromTiles({ treeSize: BigInt(size), readTile })).toEqual(syntheticRoot(size));
+  });
+
+  it("gives the empty tree's root without reading a tile", async () => {
+    const readTile = async (): Promise<Uint8Array> => {
+      throw new Error("an empty tree has no tiles");
+    };
+    expect(await rootFromTiles({ treeSize: 0n, readTile })).toEqual(syntheticRoot(0));
   });
 });

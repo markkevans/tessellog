@@ -1,4 +1,4 @@
-import { integrate, tilePath, type TileAddress } from "@tessellog/core";
+import { integrate, rootFromTiles, tilePath, toHex, type TileAddress } from "@tessellog/core";
 import { bundleEntries } from "./bundling.js";
 import type { LogDriver, SequencedBatch } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
@@ -27,10 +27,13 @@ const contiguousFrom = (fromSize: bigint, batches: readonly SequencedBatch[]): r
 };
 
 export const integrateOutstanding = async (driver: LogDriver, layout: EntryLayout): Promise<bigint> => {
-  const { size: fromSize } = await driver.readTreeState();
+  const { size: fromSize, rootHash: recordedRoot } = await driver.readTreeState();
   const entries = contiguousFrom(fromSize, await driver.readSequenced(fromSize));
   if (entries.length === 0) {
     return 0n;
+  }
+  if (toHex(await rootFromTiles({ treeSize: fromSize, readTile: requireTile(driver) })) !== toHex(recordedRoot)) {
+    throw new Error(`the stored tiles don't reproduce the tree's recorded root at size ${fromSize}: has storage been altered?`);
   }
   const { size, rootHash, tiles } = await integrate({
     fromSize,

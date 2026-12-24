@@ -56,8 +56,8 @@ const extendLevel = async (
   ];
 };
 
-const rootFromTiles = (size: bigint, readTile: TileReader): Promise<Uint8Array> =>
-  size === 0n ? Promise.resolve(rootHash([])) : subtreeHasher(size, readTile)(0n, size);
+export const rootFromTiles = ({ treeSize, readTile }: { readonly treeSize: bigint; readonly readTile: TileReader }): Promise<Uint8Array> =>
+  treeSize === 0n ? Promise.resolve(rootHash([])) : subtreeHasher(treeSize, readTile)(0n, treeSize);
 
 const preferringWritten =
   (written: readonly Tile[], readTile: TileReader): TileReader =>
@@ -77,7 +77,7 @@ export const integrate = async ({
   const tiles = await extendLevel(0, fromSize, leafHashes, readTile);
   return {
     size,
-    rootHash: await rootFromTiles(size, preferringWritten(tiles, readTile)),
+    rootHash: await rootFromTiles({ treeSize: size, readTile: preferringWritten(tiles, readTile) }),
     tiles,
   };
 };

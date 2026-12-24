@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
 import {
@@ -98,6 +98,33 @@ describe("reopening a POSIX log directory", () => {
       });
       expect(told).toBe(4n);
       expect(errors[0]).toBe("sequenced entries are missing from index 2: the next stored entry is at index 4");
+    }));
+
+  it("refuses to extend a tree whose stored tiles were altered, rather than signing over them", () =>
+    withTempLog(async (root) => {
+      const addAll = (driver: PosixDriver, from: number, to: number, onError: (error: unknown) => void = () => undefined) => {
+        const appender = createAppender({ driver, signer: logSigner(), checkpointInterval: 10, batching: { maxSize: 64, maxAge: 1 }, onError });
+        return { appender, added: Promise.all(Array.from({ length: to - from }, (_, i) => appender.add(entry(from + i)))) };
+      };
+      await session(root, async (driver) => {
+        const { appender, added } = addAll(driver, 0, 300);
+        await appender.awaitPublication((await added).at(-1)?.index ?? 0n);
+        await appender.shutdown();
+      });
+      const tile = join(root, "tile/0/001.p/44");
+      const stored = new Uint8Array(await readFile(tile));
+      await writeFile(tile, Uint8Array.from(stored, (byte, i) => (i === 0 ? byte ^ 0xff : byte)));
+      const errors = await session(root, async (driver) => {
+        const seen: string[] = [];
+        const { appender, added } = addAll(driver, 300, 400, (error) => seen.push(error instanceof Error ? error.message : String(error)));
+        await added;
+        await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
+        await appender.shutdown();
+        expect((await driver.readTreeState()).size).toBe(300n);
+        expect((await publishedCheckpoint(driver)).size).toBe(300n);
+        return seen;
+      });
+      expect(errors[0]).toBe("the stored tiles don't reproduce the tree's recorded root at size 300: has storage been altered?");
     }));
 
   it("keeps the integrated tree state", () =>
