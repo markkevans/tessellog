@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.6 of phase 3: HTTP fetcher limits (plus a DynamoDB jitter fix found by the gate).
+Step 3.7 of phase 3: verifier hygiene and audit gaps.
 
 ## Status
 
-⏸️ WAITING - step 3.6 and the jitter fix awaiting commit approval
+⏸️ WAITING - step 3.7 awaiting commit approval
 
 ## Completed
 
@@ -38,7 +38,8 @@ Step 3.6 of phase 3: HTTP fetcher limits (plus a DynamoDB jitter fix found by th
 - [x] Step 3.4: fast-check 5.0.1; never-throws and round-trip properties for core parsers, witness requests, static-CT tiles and audit evidence. Found and fixed parsePolicy on prototype-named keywords. Committed e6bc556.
 - [x] Step 3.5: witness maxRequestBytes (413); client maxReplyBytes and abort signal; appender cancels at its timeout. Path matching left as "ends with /add-checkpoint" on purpose (prefix mounting). Committed 78d89c7.
 - [x] Step 3.6: fetcher timeout and per-resource size caps; core readCapped (chunks joined once) replaces the http and witness copies.
-- [x] Fix: DynamoDB reservation backoff gets equal jitter; the gate showed 10 lockstep writers exhausting 8 attempts.
+- [x] Fix: DynamoDB reservation backoff gets equal jitter; the gate showed 10 lockstep writers exhausting 8 attempts. Committed 603a643 (jitter) and 3f97686 (3.6).
+- [x] Step 3.7: proof verifiers refuse negative indices/sizes and wrong-length hashes; audit gaps found by sorting and reported as ranges (forged sequence 1e9 had run the auditor out of memory).
 
 ## To do at the end of phase 1
 
@@ -50,4 +51,4 @@ None.
 
 ## Next action
 
-Commit the jitter fix and step 3.6, then step 3.7: verifyInclusion/verifyConsistency check hash lengths and indices; large audits avoid Math.max spread.
+Commit step 3.7, then step 3.8: the client trust store keeps the signed checkpoint, so a detected fork comes with evidence.

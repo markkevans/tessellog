@@ -94,15 +94,22 @@ const checkEvent = async (
     : { kind: verdict.kind, problem: `event ${position}: ${verdict.error}` };
 };
 
+const missingBetween = (session: string, from: number, to: number): readonly string[] => {
+  if (from > to) {
+    return [];
+  }
+  return [from === to ? `session ${session} is missing event ${from}` : `session ${session} is missing events ${from} to ${to}`];
+};
+
 const gapsIn = (session: string, sequences: readonly number[]): readonly string[] => {
-  const highest = Math.max(...sequences);
-  return Array.from({ length: highest + 1 }, (_, sequence) => {
-    const count = sequences.filter((seen) => seen === sequence).length;
-    if (count === 0) {
-      return [`session ${session} is missing event ${sequence}`];
-    }
-    return count > 1 ? [`session ${session} has event ${sequence} more than once`] : [];
-  }).flat();
+  const ordered = [...sequences].sort((a, b) => a - b);
+  const distinct = ordered.filter((sequence, i) => sequence !== ordered[i - 1]);
+  const missing = distinct.flatMap((sequence, i) => missingBetween(session, (distinct[i - 1] ?? -1) + 1, sequence - 1));
+  const repeats = ordered.filter((sequence, i) => sequence === ordered[i - 1]);
+  const repeated = repeats
+    .filter((sequence, i) => sequence !== repeats[i - 1])
+    .map((sequence) => `session ${session} has event ${sequence} more than once`);
+  return [...missing, ...repeated];
 };
 
 const closedCount = (content: JsonValue): number | undefined => {

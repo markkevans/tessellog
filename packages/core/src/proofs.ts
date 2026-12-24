@@ -31,6 +31,10 @@ const decomposeInclusionProof = (
   return { inner, border: onesCount(index >> BigInt(inner)) };
 };
 
+const hasShortOrLongHash = (proof: Proof): boolean => proof.some((hash) => hash.length !== HASH_BYTES);
+
+const BAD_PROOF_HASH = `proof hashes must be ${HASH_BYTES} bytes`;
+
 const matchRoot = (calculated: Uint8Array, expected: Uint8Array): Result<void> =>
   equalBytes(calculated, expected)
     ? success(undefined)
@@ -49,6 +53,9 @@ export const verifyInclusion = ({
   readonly proof: Proof;
   readonly rootHash: Uint8Array;
 }): Result<void> => {
+  if (leafIndex < 0n) {
+    return failure(`leaf index ${leafIndex} must not be negative`);
+  }
   if (leafIndex >= treeSize) {
     return failure(`leaf index ${leafIndex} is beyond tree size ${treeSize}`);
   }
@@ -58,6 +65,9 @@ export const verifyInclusion = ({
   const { inner, border } = decomposeInclusionProof(leafIndex, treeSize);
   if (proof.length !== inner + border) {
     return failure(`inclusion proof has ${proof.length} hashes, want ${inner + border}`);
+  }
+  if (hasShortOrLongHash(proof)) {
+    return failure(BAD_PROOF_HASH);
   }
   const calculated = chainBorderRight(
     chainInner(leafHash, proof.slice(0, inner), leafIndex),
@@ -79,8 +89,14 @@ export const verifyConsistency = ({
   readonly newRoot: Uint8Array;
   readonly proof: Proof;
 }): Result<void> => {
+  if (oldSize < 0n) {
+    return failure(`old size ${oldSize} must not be negative`);
+  }
   if (newSize < oldSize) {
     return failure(`new size ${newSize} is smaller than old size ${oldSize}`);
+  }
+  if (hasShortOrLongHash(proof)) {
+    return failure(BAD_PROOF_HASH);
   }
   if (oldSize === 0n) {
     return failure("a consistency proof from an empty tree is meaningless");

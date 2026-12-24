@@ -34,6 +34,18 @@ describe("verifying inclusion proofs (transparency-dev/merkle vectors)", () => {
     ).toEqual({ ok: false, error: "leaf hash must be 32 bytes" });
   });
 
+  it("names a negative leaf index", () => {
+    expect(
+      verifyInclusion({ leafIndex: -1n, treeSize: 8n, leafHash: subtreeHash(0, 1), proof: [], rootHash: subtreeHash(0, 8) }),
+    ).toEqual({ ok: false, error: "leaf index -1 must not be negative" });
+  });
+
+  it("names a proof hash of the wrong length", () => {
+    expect(
+      verifyInclusion({ leafIndex: 4n, treeSize: 6n, leafHash: subtreeHash(4, 5), proof: [subtreeHash(5, 6), new Uint8Array(33)], rootHash: subtreeHash(0, 6) }),
+    ).toEqual({ ok: false, error: "proof hashes must be 32 bytes" });
+  });
+
   it("names the RFC 6962 path length when a proof for leaf 4 of 6 is short", () => {
     expect(
       verifyInclusion({ leafIndex: 4n, treeSize: 6n, leafHash: subtreeHash(4, 5), proof: [subtreeHash(5, 6)], rootHash: subtreeHash(0, 6) }),
@@ -117,6 +129,8 @@ describe("naming why a consistency proof fails", () => {
     ["an empty old tree", 0n, 3n, [], "a consistency proof from an empty tree is meaningless"],
     ["equal sizes with a proof", 3n, 3n, [subtreeHash(0, 1)], "sizes are equal but the proof is not empty"],
     ["a short proof from 6 to 8", 6n, 8n, [subtreeHash(4, 6), subtreeHash(6, 8)], "consistency proof has 2 hashes, want 3"],
+    ["a negative old size", -1n, 3n, [], "old size -1 must not be negative"],
+    ["a proof hash of the wrong length", 6n, 8n, [subtreeHash(4, 6), new Uint8Array(31), subtreeHash(0, 4)], "proof hashes must be 32 bytes"],
   ])("%s", (_, oldSize, newSize, proof, error) => {
     expect(
       verifyConsistency({ oldSize, newSize, oldRoot: subtreeHash(0, 3), newRoot: subtreeHash(0, 3), proof }),
