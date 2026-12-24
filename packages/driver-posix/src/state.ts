@@ -10,10 +10,9 @@ const TREE_STATE_ORIGIN = "tessellog tree state";
 const LENGTH_BYTES = 4;
 const INDEX_DIGITS = 20;
 
-export type SequencedBatch = {
-  readonly firstIndex: bigint;
-  readonly entries: readonly Uint8Array[];
-};
+import type { SequencedBatch } from "@tessellog/appender";
+
+export type { SequencedBatch };
 
 const lengthPrefixed = (entry: Uint8Array): Uint8Array => {
   const length = new Uint8Array(LENGTH_BYTES);

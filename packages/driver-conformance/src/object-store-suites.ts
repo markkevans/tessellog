@@ -1,6 +1,7 @@
 import type { Coordinator, ObjectStore } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
+import { indexedEntries, indexedFrom } from "./sequenced.js";
 
 export type Harness<T> = { readonly subject: T; readonly cleanup: () => Promise<void> };
 
@@ -88,14 +89,14 @@ export const describeCoordinator = (name: string, setup: Setup<Coordinator>): vo
         expect(await coordinator.sequence([bytes("a")])).toBe(0n);
         expect(await coordinator.sequence([])).toBe(1n);
         expect(await coordinator.sequence([bytes("b")])).toBe(1n);
-        expect(await coordinator.readSequenced(0n)).toEqual([bytes("a"), bytes("b")]);
+        expect(indexedFrom(await coordinator.readSequenced(0n), 0n)).toEqual(indexedEntries(0n, [bytes("a"), bytes("b")]));
       }));
 
     it("reads back sequenced entries from an index in order", () =>
       using(setup, async (coordinator) => {
         await coordinator.sequence([bytes("a"), bytes("b")]);
         await coordinator.sequence([bytes("c")]);
-        expect(await coordinator.readSequenced(1n)).toEqual([bytes("b"), bytes("c")]);
+        expect(indexedFrom(await coordinator.readSequenced(1n), 1n)).toEqual(indexedEntries(1n, [bytes("b"), bytes("c")]));
       }));
 
     it("starts with an empty tree", () =>
@@ -149,7 +150,7 @@ export const describeCoordinator = (name: string, setup: Setup<Coordinator>): vo
         await coordinator.sequence([bytes("a"), bytes("b")]);
         await coordinator.sequence([bytes("c"), bytes("d")]);
         await coordinator.forgetSequencedBefore(3n);
-        expect(await coordinator.readSequenced(3n)).toEqual([bytes("d")]);
+        expect(indexedFrom(await coordinator.readSequenced(3n), 3n)).toEqual(indexedEntries(3n, [bytes("d")]));
         expect(await coordinator.sequence([bytes("e")])).toBe(4n);
       }));
   });

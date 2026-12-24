@@ -11,6 +11,11 @@ export type IntegrationUpdate = {
   readonly bundles: readonly EntryBundle[];
 };
 
+export type SequencedBatch = {
+  readonly firstIndex: bigint;
+  readonly entries: readonly Uint8Array[];
+};
+
 export type TreeState = {
   readonly size: bigint;
   readonly rootHash: Uint8Array;
@@ -18,7 +23,7 @@ export type TreeState = {
 
 export interface LogDriver {
   sequence(entries: readonly Uint8Array[]): Promise<bigint>;
-  readSequenced(fromIndex: bigint): Promise<readonly Uint8Array[]>;
+  readSequenced(fromIndex: bigint): Promise<readonly SequencedBatch[]>;
   readTreeState(): Promise<TreeState>;
   readTile(address: TileAddress): Promise<Uint8Array | undefined>;
   readEntryBundle(address: BundleAddress): Promise<Uint8Array | undefined>;

@@ -1,4 +1,4 @@
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
 import {
@@ -10,7 +10,7 @@ import {
   type Checkpoint,
   type TileAddress,
 } from "@tessellog/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver, type PosixDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
 import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
@@ -68,7 +68,36 @@ describe("reopening a POSIX log directory", () => {
         await driver.sequence([entry(0), entry(1)]);
         await driver.sequence([entry(2)]);
       });
-      expect(await session(root, (driver) => driver.readSequenced(1n))).toEqual([entry(1), entry(2)]);
+      expect(await session(root, (driver) => driver.readSequenced(1n))).toEqual([
+        { firstIndex: 0n, entries: [entry(0), entry(1)] },
+        { firstIndex: 2n, entries: [entry(2)] },
+      ]);
+    }));
+
+  it("refuses to integrate past a lost batch, rather than moving later entries to other indices", () =>
+    withTempLog(async (root) => {
+      const told = await session(root, async (driver) => {
+        await driver.sequence([entry(0), entry(1)]);
+        await driver.sequence([entry(2), entry(3)]);
+        return driver.sequence([entry(4)]);
+      });
+      const batches = (await readdir(join(root, ".state/sequenced"))).sort();
+      await rm(join(root, ".state/sequenced", batches[1] ?? ""));
+      const errors = await session(root, async (driver) => {
+        const seen: string[] = [];
+        const appender = createAppender({
+          driver,
+          signer: logSigner(),
+          checkpointInterval: 10,
+          onError: (error) => seen.push(error instanceof Error ? error.message : String(error)),
+        });
+        await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
+        await appender.shutdown();
+        expect((await driver.readTreeState()).size).toBe(0n);
+        return seen;
+      });
+      expect(told).toBe(4n);
+      expect(errors[0]).toBe("sequenced entries are missing from index 2: the next stored entry is at index 4");
     }));
 
   it("keeps the integrated tree state", () =>

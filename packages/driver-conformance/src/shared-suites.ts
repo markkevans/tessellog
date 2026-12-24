@@ -1,6 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import type { AntispamStore, Coordinator, LogDriver, ObjectStore } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
+import { indexedEntries, indexedFrom } from "./sequenced.js";
 
 export type ClosableDriver = LogDriver & { readonly close: () => Promise<void> };
 
@@ -72,7 +73,7 @@ export const describeLogDriverRestarts = (name: string, setup: RestartSetup): vo
         });
         await closing(await open(), async (second) => {
           expect(await second.sequence([bytes("c")])).toBe(2n);
-          expect(await second.readSequenced(0n)).toEqual([bytes("a"), bytes("b"), bytes("c")]);
+          expect(indexedFrom(await second.readSequenced(0n), 0n)).toEqual(indexedEntries(0n, [bytes("a"), bytes("b"), bytes("c")]));
         });
       }));
 
@@ -116,7 +117,7 @@ export const describeSharedCoordinator = (name: string, setup: SharedSetup<Coord
         await first.advanceTreeState(0n, { size: 2n, rootHash: root });
         const second = await another();
         expect(await second.sequence([bytes("c")])).toBe(2n);
-        expect(await second.readSequenced(0n)).toEqual([bytes("a"), bytes("b"), bytes("c")]);
+        expect(indexedFrom(await second.readSequenced(0n), 0n)).toEqual(indexedEntries(0n, [bytes("a"), bytes("b"), bytes("c")]));
         expect(await second.readTreeState()).toEqual({ size: 2n, rootHash: root });
       }));
   });

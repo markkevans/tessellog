@@ -14,6 +14,7 @@ export type {
   EntryBundle,
   IntegrationUpdate,
   LogDriver,
+  SequencedBatch,
   TreeState,
 } from "./driver.js";
 export { createMemoryDriver } from "./memory-driver.js";

@@ -139,7 +139,7 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 
 The `Coordinator` is the hard part. It must:
 - Give each `sequence(entries)` a contiguous range of indices, atomically and durably. An empty batch reserves nothing and returns the next index.
-- Return sequenced entries from any index at or after the integrated size, in order.
+- Return the stored batches that hold entries at or after a given index, in order, each with the index of its first entry. Report what is stored: the appender refuses to integrate if the batches don't run on from the tree without a gap.
 - Advance the tree state only from an expected size, as a compare-and-swap.
 - Forget batches that lie wholly below a size.
 

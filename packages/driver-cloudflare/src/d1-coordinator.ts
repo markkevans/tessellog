@@ -1,4 +1,4 @@
-import type { TreeState } from "@tessellog/appender";
+import type { SequencedBatch, TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import {
   decodeEntries,
@@ -44,12 +44,12 @@ export const createD1Coordinator = async ({
     db.prepare("INSERT OR IGNORE INTO tessellog_state (id, next, size, root) VALUES (0, 0, 0, ?)").bind(rootHash([])),
   ]);
 
-  const entriesOf = async (firstIndex: bigint, payload: string, fromIndex: bigint) => {
+  const batchOf = async (firstIndex: bigint, payload: string): Promise<SequencedBatch> => {
     const stored = await payloads.get(payload);
     if (stored === undefined) {
       throw new Error(`missing sequenced batch ${payload}`);
     }
-    return decodeEntries(payload, stored).slice(Number(fromIndex > firstIndex ? fromIndex - firstIndex : 0n));
+    return { firstIndex, entries: decodeEntries(payload, stored) };
   };
 
   return {
@@ -79,10 +79,7 @@ export const createD1Coordinator = async ({
           .bind(fromIndex.toString())
           .all(),
       );
-      const parts = await Promise.all(
-        rows.results.map(({ first_index, payload }) => entriesOf(first_index, payload, fromIndex)),
-      );
-      return parts.flat();
+      return Promise.all(rows.results.map(({ first_index, payload }) => batchOf(first_index, payload)));
     },
     forgetSequencedBefore: async (size) => {
       const { results } = PayloadRows.parse(

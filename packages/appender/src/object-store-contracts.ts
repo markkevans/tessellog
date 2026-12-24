@@ -1,4 +1,4 @@
-import type { TreeState } from "./driver.js";
+import type { SequencedBatch, TreeState } from "./driver.js";
 
 export interface ObjectStore {
   get(key: string): Promise<Uint8Array | undefined>;
@@ -9,7 +9,7 @@ export interface ObjectStore {
 
 export interface Coordinator {
   sequence(entries: readonly Uint8Array[]): Promise<bigint>;
-  readSequenced(fromIndex: bigint): Promise<readonly Uint8Array[]>;
+  readSequenced(fromIndex: bigint): Promise<readonly SequencedBatch[]>;
   readTreeState(): Promise<TreeState>;
   advanceTreeState(expectedSize: bigint, next: TreeState): Promise<boolean>;
   forgetSequencedBefore(size: bigint): Promise<void>;

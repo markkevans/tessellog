@@ -59,12 +59,7 @@ export const openPosixDriver = async ({
       return batch.firstIndex;
     },
     readSequenced: async (fromIndex) =>
-      batches
-        .flatMap(({ firstIndex, entries }) =>
-          entries.map((entry, i) => ({ index: firstIndex + BigInt(i), entry })),
-        )
-        .filter(({ index }) => index >= fromIndex)
-        .map(({ entry }) => entry),
+      batches.filter(({ firstIndex, entries }) => firstIndex + BigInt(entries.length) > fromIndex),
     readTreeState: async () => treeState,
     readTile: (address) => files.read(tilePath(address)),
     readEntryBundle: (address) => files.read(entriesPath(address)),

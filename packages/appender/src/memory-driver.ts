@@ -23,7 +23,10 @@ export const createMemoryDriver = ({
       sequenced = [...sequenced, ...entries];
       return firstIndex;
     },
-    readSequenced: async (fromIndex) => sequenced.slice(Number(fromIndex - retainedFrom)),
+    readSequenced: async (fromIndex) => {
+      const entries = sequenced.slice(Number(fromIndex - retainedFrom));
+      return entries.length === 0 ? [] : [{ firstIndex: fromIndex, entries }];
+    },
     readTreeState: async () => treeState,
     readTile: async (address) => objects.get(tilePath(address)),
     readEntryBundle: async (address) => objects.get(entriesPath(address)),

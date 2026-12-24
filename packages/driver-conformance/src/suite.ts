@@ -9,6 +9,7 @@ import {
   verifyInclusion,
 } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
+import { indexedEntries, indexedFrom } from "./sequenced.js";
 import { TEST_ORIGIN, testSigner, testVerifier } from "./keys.js";
 
 export type DriverHarness = {
@@ -47,14 +48,14 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         await driver.sequence([entry(0)]);
         expect(await driver.sequence([])).toBe(1n);
         expect(await driver.sequence([entry(1)])).toBe(1n);
-        expect(await driver.readSequenced(0n)).toEqual([entry(0), entry(1)]);
+        expect(indexedFrom(await driver.readSequenced(0n), 0n)).toEqual(indexedEntries(0n, [entry(0), entry(1)]));
       }));
 
     it("reads back sequenced entries in index order", () =>
       withDriver(setup, async (driver) => {
         await driver.sequence([entry(0), entry(1)]);
         await driver.sequence([entry(2)]);
-        expect(await driver.readSequenced(1n)).toEqual([entry(1), entry(2)]);
+        expect(indexedFrom(await driver.readSequenced(1n), 1n)).toEqual(indexedEntries(1n, [entry(1), entry(2)]));
       }));
 
     it("starts with an empty tree", () =>
@@ -162,7 +163,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         await driver.sequence([entry(2)]);
         await driver.writeIntegration({ size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
         await driver.collectGarbage(2n);
-        expect(await driver.readSequenced(2n)).toEqual([entry(2)]);
+        expect(indexedFrom(await driver.readSequenced(2n), 2n)).toEqual(indexedEntries(2n, [entry(2)]));
       }));
 
     it(

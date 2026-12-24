@@ -27,7 +27,10 @@ export const createMemoryCoordinator = (): Coordinator => {
       sequenced = [...sequenced, ...entries];
       return firstIndex;
     },
-    readSequenced: async (fromIndex) => sequenced.slice(Number(fromIndex - retainedFrom)),
+    readSequenced: async (fromIndex) => {
+      const entries = sequenced.slice(Number(fromIndex - retainedFrom));
+      return entries.length === 0 ? [] : [{ firstIndex: fromIndex, entries }];
+    },
     readTreeState: async () => treeState,
     advanceTreeState: async (expectedSize, next) => {
       if (treeState.size !== expectedSize) {

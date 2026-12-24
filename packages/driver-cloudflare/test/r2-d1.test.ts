@@ -86,7 +86,7 @@ describe("keeping indices beyond 2^53 exact in D1", () => {
     withHugeLog(async ({ coordinator }) => {
       await coordinator.sequence([bytes("a")]);
       await coordinator.sequence([bytes("b")]);
-      expect(await coordinator.readSequenced(BEYOND_DOUBLES + 1n)).toEqual([bytes("b")]);
+      expect(await coordinator.readSequenced(BEYOND_DOUBLES + 1n)).toEqual([{ firstIndex: BEYOND_DOUBLES + 1n, entries: [bytes("b")] }]);
     }));
 
   it("forgets only the batches below an exact size", () =>
@@ -94,7 +94,7 @@ describe("keeping indices beyond 2^53 exact in D1", () => {
       await coordinator.sequence([bytes("a")]);
       await coordinator.sequence([bytes("b")]);
       await coordinator.forgetSequencedBefore(BEYOND_DOUBLES + 1n);
-      expect(await coordinator.readSequenced(BEYOND_DOUBLES)).toEqual([bytes("b")]);
+      expect(await coordinator.readSequenced(BEYOND_DOUBLES)).toEqual([{ firstIndex: BEYOND_DOUBLES + 1n, entries: [bytes("b")] }]);
     }));
 
   it("advances the tree state from an exact size", () =>

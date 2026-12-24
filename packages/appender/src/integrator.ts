@@ -1,6 +1,6 @@
 import { integrate, tilePath, type TileAddress } from "@tessellog/core";
 import { bundleEntries } from "./bundling.js";
-import type { LogDriver } from "./driver.js";
+import type { LogDriver, SequencedBatch } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 import { serialTasks } from "./serial-tasks.js";
 
@@ -14,9 +14,21 @@ export const requireTile =
     return tile;
   };
 
+const contiguousFrom = (fromSize: bigint, batches: readonly SequencedBatch[]): readonly Uint8Array[] => {
+  const indexed = batches
+    .flatMap(({ firstIndex, entries }) => entries.map((entry, i) => ({ index: firstIndex + BigInt(i), entry })))
+    .filter(({ index }) => index >= fromSize);
+  const gap = indexed.findIndex(({ index }, i) => index !== fromSize + BigInt(i));
+  const found = indexed[gap];
+  if (found !== undefined) {
+    throw new Error(`sequenced entries are missing from index ${fromSize + BigInt(gap)}: the next stored entry is at index ${found.index}`);
+  }
+  return indexed.map(({ entry }) => entry);
+};
+
 export const integrateOutstanding = async (driver: LogDriver, layout: EntryLayout): Promise<bigint> => {
   const { size: fromSize } = await driver.readTreeState();
-  const entries = await driver.readSequenced(fromSize);
+  const entries = contiguousFrom(fromSize, await driver.readSequenced(fromSize));
   if (entries.length === 0) {
     return 0n;
   }

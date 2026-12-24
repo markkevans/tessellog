@@ -72,7 +72,11 @@ describe("reading DynamoDB coordination state", () => {
       await coordinator.sequence([bytes("a")]);
       await coordinator.sequence([bytes("b")]);
       await coordinator.sequence([bytes("c")]);
-      expect(await coordinator.readSequenced(0n)).toEqual([bytes("a"), bytes("b"), bytes("c")]);
+      expect(await coordinator.readSequenced(0n)).toEqual([
+        { firstIndex: 0n, entries: [bytes("a")] },
+        { firstIndex: 1n, entries: [bytes("b")] },
+        { firstIndex: 2n, entries: [bytes("c")] },
+      ]);
     }));
 
   it("passes on DynamoDB errors other than a lost race", () =>

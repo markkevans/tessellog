@@ -9,7 +9,7 @@ import {
   type AttributeValue,
   type DynamoDBClient,
 } from "@aws-sdk/client-dynamodb";
-import type { TreeState } from "@tessellog/appender";
+import type { SequencedBatch, TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import {
   decodeEntries,
@@ -129,13 +129,12 @@ export const createDynamoCoordinator = async ({
       : [...batches, ...(await queryBatches(condition, values, forward, limit, page.LastEvaluatedKey))];
   };
 
-  const entriesOf = async ({ firstIndex, key }: Batch, fromIndex: bigint): Promise<readonly Uint8Array[]> => {
+  const batchOf = async ({ firstIndex, key }: Batch): Promise<SequencedBatch> => {
     const stored = await payloads.get(key);
     if (stored === undefined) {
       throw new Error(`missing sequenced batch ${key}`);
     }
-    const entries = decodeEntries(key, stored);
-    return entries.slice(Number(fromIndex > firstIndex ? fromIndex - firstIndex : 0n));
+    return { firstIndex, entries: decodeEntries(key, stored) };
   };
 
   return {
@@ -151,8 +150,11 @@ export const createDynamoCoordinator = async ({
       const from = { ":from": { N: fromIndex.toString() } };
       const containing = await queryBatches("sk <= :from", from, false, 1);
       const later = await queryBatches("sk > :from", from, true, undefined);
-      const parts = await Promise.all([...containing, ...later].map((batch) => entriesOf(batch, fromIndex)));
-      return parts.flat();
+      return Promise.all(
+        [...containing, ...later]
+          .filter(({ firstIndex, count }) => firstIndex + count > fromIndex)
+          .map((batch) => batchOf(batch)),
+      );
     },
     forgetSequencedBefore: async (size) => {
       const integrated = (await queryBatches("sk < :size", { ":size": { N: size.toString() } }, true, undefined)).filter(
