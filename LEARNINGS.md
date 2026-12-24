@@ -36,3 +36,7 @@
 
 ### Include an AWS KMS signer package
 - **Decision**: include `@tessellog/signer-aws-kms` (Mark, 2026-12-24); needs a placeholder publish and trusted-publisher setup.
+
+## Edge cases
+
+- Two processes taking over the same stale POSIX lock at once: the loser's create-only open fails and it then sees the winner's live process. A narrow window remains if one reads the stale lock, the other removes and recreates it, and the first then removes the new lock; documented, not solved (Node has no flock).

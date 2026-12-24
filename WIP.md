@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 1.9 of phase 1: POSIX writes tiles and bundles create-only.
+Step 1.10 of phase 1: POSIX lock records process and host.
 
 ## Status
 
-⏸️ WAITING - step 1.9 awaiting commit approval
+⏸️ WAITING - step 1.10 awaiting commit approval
 
 ## Completed
 
@@ -20,7 +20,8 @@ Step 1.9 of phase 1: POSIX writes tiles and bundles create-only.
 - [x] Step 1.6: ObjectStore.replace (memory, S3 If-Match/If-None-Match, R2 onlyIf etagMatches/etagDoesNotMatch *); writeCheckpoint(checkpoint, replaces) refuses a changed checkpoint on every driver; publisher passes what it last saw. Committed b1cea68.
 - [x] Step 1.7: DynamoDB reserve retries at most reserveAttempts (8) times with doubling backoff from reserveBackoffMs (20 ms, capped at 1 s). Committed e8529ed.
 - [x] Step 1.8: POSIX files.write syncs the file's directory and the parents of any directories it created, after the rename and before acknowledging. Committed 1de4659.
-- [x] Step 1.9: files.writeOnce (hard link, EEXIST compares content); tiles and bundles never replaced with different content.
+- [x] Step 1.9: files.writeOnce (hard link, EEXIST compares content); tiles and bundles never replaced with different content. Committed cc0c331.
+- [x] Step 1.10: lock holds `PID HOST`; a dead process's lock on the same host is taken over; live, other-host and unreadable locks are refused with specific messages.
 
 ## To do at the end of phase 1
 
@@ -32,4 +33,4 @@ None.
 
 ## Next action
 
-Commit step 1.9, then step 1.10: POSIX lock records process and host; a dead process's lock is taken over.
+Commit step 1.10, then step 1.11: model test of random add/crash/restart/tamper sequences.

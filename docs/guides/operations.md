@@ -151,7 +151,7 @@ A log can look fine to the people adding records while it is stuck. Watch these 
 
 ## When things go wrong
 
-**"log is held by another writer", or a POSIX lock that won't go away.** Only one program may write to a log at a time ([drivers](./drivers.md#one-writer-at-a-time)). On AWS and Cloudflare, a crashed writer holds its lease until it runs out, after 60 seconds by default. Wait and try again. On POSIX, the lock is the file `.state/lock`. Delete it only once you are certain no other program is writing to the log.
+**"log is held by another writer", or a POSIX lock that won't go away.** Only one program may write to a log at a time ([drivers](./drivers.md#one-writer-at-a-time)). On AWS and Cloudflare, a crashed writer holds its lease until it runs out, after 60 seconds by default. Wait and try again. On POSIX, the lock is the file `.state/lock`, and the error names the process holding it. A lock left by a crashed process on the same computer is taken over automatically. If the error names another computer, or the lock can't be read, delete `.state/lock` only once you are certain no other program is writing to the log.
 
 **Entries aren't being published.** If you use witnesses and they can't be reached, the log waits instead of publishing a checkpoint nobody has countersigned ([Witnessing](./witnessing.md)). `POST /add` answers `202`, and the entries keep their indices. Check that your witnesses are up and reachable. `failOpen: true` publishes without them, but then nothing protects your users from being shown a different history. Use it only if staying available matters more to you than that protection.
 

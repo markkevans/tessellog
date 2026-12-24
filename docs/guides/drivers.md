@@ -22,7 +22,7 @@ All of these drivers pass the same [conformance suite](#testing-a-driver), and y
 ## One writer at a time
 
 A log has exactly one writer. Two appenders could both hand out positions safely, but only one program at a time may build the log's tree, a step called [integration](./life-of-an-entry.md). Each driver enforces this:
-- POSIX uses a lock file, `.state/lock`. A second `openPosixDriver` on the same directory fails until the first one calls `close()`. If a process crashed, delete the lock only when you're sure no writer is running.
+- POSIX uses a lock file, `.state/lock`, which records the process and computer holding it. A second `openPosixDriver` on the same directory fails, naming that process, until the first one calls `close()`. If the process that held the lock is no longer running on this computer, the next writer takes the lock over by itself. A lock left by another computer is never taken over, because its process can't be checked from here.
 - AWS and Cloudflare use a lease row, which the writer renews as it works. It lasts 60 seconds by default, set by `leaseDuration`. A second writer fails with `log is held by another writer` until `close()` releases the lease or it expires. A crashed writer's lease runs out.
 
 The lease is there so a mistake fails straight away, with a clear message. The log's safety doesn't depend on it. Every update first checks that nothing else has changed the data, using a [compare-and-swap](./glossary.md), so two writers can never corrupt the log.
