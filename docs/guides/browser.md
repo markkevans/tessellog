@@ -41,7 +41,7 @@ npx tessellog serve --storage-dir my-log --private-key log.key
 
 Leave the log running on port 2024. Open a second terminal in the same folder for the rest.
 
-The page will be on a different address, port 8080. A browser only lets a page read files from another address if that server allows it. A server says which other websites' pages may read its files through a rule called **CORS** (cross-origin resource sharing). `tessellog serve` and [`@tessellog/http`](./personalities.md) let any page read a log's public files, but not add to the log. If you serve a log from S3, R2 or a content delivery network (CDN), do the same in its CORS settings. Allow reads (`GET` requests) from any website.
+The page will be on a different address, port 8080. A browser only lets a page read files from another address if that server allows it, using a rule called **CORS** (cross-origin resource sharing). `tessellog serve` and [`@tessellog/http`](./personalities.md) let any page read a log's public files, but not add to the log. If you serve a log from S3, R2 or a content delivery network (CDN), do the same in its CORS settings. Allow reads (`GET` requests) from any website.
 
 ## 2. The page
 
@@ -154,7 +154,7 @@ Change one letter of the record and check again:
 not verified: calculated root does not match expected root
 ```
 
-The page worked out the log's fingerprint from your text. This fingerprint is called the root hash. It didn't match the one the log signed.
+From your text and the proof, the page worked out the log's root hash, and it didn't match the one the log signed.
 
 The page downloaded the log's files and did all the work itself. Your server only handed out files. It had no way to change the answer.
 

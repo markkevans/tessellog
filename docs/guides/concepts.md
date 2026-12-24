@@ -31,7 +31,7 @@ flowchart LR
 
 Your application decides what a record is and who can add one. tessellog calls this the **personality** ([Writing a personality](./personalities.md)). It passes records to the **appender**, which gives each one a position, builds the log and publishes checkpoints ([The life of an entry](./life-of-an-entry.md)). The **driver** decides where the log is stored: a folder on disk, AWS, Cloudflare or your own storage ([Choosing a storage driver](./drivers.md)).
 
-**Witnesses** countersign each checkpoint before it is published ([Witnessing](./witnessing.md)). **Clients** check records before trusting them, and **monitors** watch everything the log publishes ([Verifying and monitoring](./verifying.md)). Readers only download plain files, so you can serve a log from any web host, cloud storage or content delivery network ([Tiles](./tiles.md)).
+If you configure them, **witnesses** countersign each checkpoint before it is published ([Witnessing](./witnessing.md)). **Clients** check records before trusting them, and **monitors** watch everything the log publishes ([Verifying and monitoring](./verifying.md)). Readers only download plain files, so you can serve a log from any web host, cloud storage or content delivery network ([Tiles](./tiles.md)).
 
 ## Which packages you need
 
@@ -39,7 +39,7 @@ Your application decides what a record is and who can add one. tessellog calls t
 |---|---|
 | run a log | `@tessellog/appender`, `@tessellog/core` and a driver: `@tessellog/driver-posix` (a folder), `@tessellog/driver-aws` or `@tessellog/driver-cloudflare` |
 | let others add records over HTTP | `@tessellog/http` |
-| check a log, or someone else's | `@tessellog/client` |
+| check your own log or someone else's | `@tessellog/client` |
 | run a witness, or have your log witnessed | `@tessellog/witness` |
 | run a Certificate Transparency log | `@tessellog/static-ct` |
 | store a log somewhere else | `@tessellog/driver-object-store`, and test your driver with `@tessellog/driver-conformance` |

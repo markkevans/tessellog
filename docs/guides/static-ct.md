@@ -1,15 +1,17 @@
 # Static CT
 
-[Certificate Transparency](./glossary.md) (CT) is the system of public logs that record the certificates websites use for HTTPS, so a certificate issued wrongly for someone's site can be found. Browsers only trust certificates that have been logged. [static-ct-api](https://c2sp.org/static-ct-api) is the file-based format modern CT logs use. `@tessellog/static-ct` handles the log's data in that format:
+[Certificate Transparency](./glossary.md) (CT) is the system of public logs that record the certificates websites use for HTTPS. If a certificate is issued wrongly for someone's site, it can be found there. Browsers only trust certificates that have been logged.
+
+Modern CT logs use a file-based format called [static-ct-api](https://c2sp.org/static-ct-api). `@tessellog/static-ct` handles a log's data in that format:
 - certificate and precertificate entries;
 - `TileLeaf` data tiles under `tile/data/`;
 - `MerkleTreeLeaf` leaf hashing with the `leaf_index` extension;
 - RFC 6962 tree-head signatures on checkpoints.
 
-Everything specific to certificates belongs to a CT application built on top (its *personality*):
-- checking the certificate chains it is sent (`add-chain` and `add-pre-chain`) and deciding which to accept;
-- issuing the **signed certificate timestamp (SCT)** that a CT log returns for each accepted certificate, a signed promise that the certificate will appear in the log. SCTs are signed with the log's own key, and in static CT they carry the entry's index;
-- choosing each entry's `timestamp`, the time the log accepted it, in milliseconds;
+Everything specific to certificates belongs to the CT application you build on top. This application is the log's *personality*, and it handles:
+- checking the certificate chains sent to `add-chain` and `add-pre-chain`, and deciding which to accept;
+- issuing a **signed certificate timestamp (SCT)** for each accepted certificate, the log's signed promise that the certificate will appear in the log, signed with its own key and, in static CT, carrying the entry's index;
+- choosing each entry's `timestamp`, which is the time the log accepted it, in milliseconds;
 - serving the `issuer/` endpoint.
 
 ## Writing a static-CT log
@@ -33,16 +35,19 @@ export const openCtLog = async (p256PrivateKey: Uint8Array) => {
 };
 ```
 
-Three things differ from a tlog-tiles log:
-- **Layout.** `staticCtLayout` hashes each entry as an RFC 6962 `MerkleTreeLeaf` that includes its own index. Bundles become `TileLeaf` data tiles, and entries may be up to 256 KiB. Every submission is validated at `add`.
-- **Paths.** Bundles live at `tile/data/…`. The driver must be told with `entriesPath: staticCtEntriesPath`, which every driver accepts.
-- **Signatures.** Checkpoints carry an RFC 6962 `TreeHeadSignature` (ECDSA P-256, note signature type `0x05`), so existing CT tooling can check them. `rfc6962VerifierKey({ logUrl, publicKey })` formats the verifier key. `p256PublicKeyInfo(privateKey)` gives the DER public key it needs.
+A static CT log differs from a tlog-tiles log in three ways.
 
-A `CtEntry` is a discriminated union. For a precertificate (`isPrecert: true`), the type requires `precertificate` and `issuerKeyHash`. `encodeCtSubmission(entry)` gives the bytes to pass to `add`. Duplicates are recognised by certificate when antispam is on.
+**Layout.** `staticCtLayout` hashes each entry as an RFC 6962 `MerkleTreeLeaf` that includes its own index. Bundles become `TileLeaf` data tiles, and entries may be up to 256 KiB. Every submission is validated at `add`.
+
+**Paths.** Bundles live at `tile/data/…`, so you tell the driver with `entriesPath: staticCtEntriesPath`. Every driver accepts it.
+
+**Signatures.** Checkpoints carry an RFC 6962 `TreeHeadSignature`, so existing CT tooling can check them. It's an ECDSA P-256 signature with note signature type `0x05`. `rfc6962VerifierKey({ logUrl, publicKey })` formats the verifier key, and `p256PublicKeyInfo(privateKey)` gives the DER public key it needs.
+
+A `CtEntry` is a discriminated union. When `isPrecert` is `true`, the type requires `precertificate` and `issuerKeyHash`. `encodeCtSubmission(entry)` gives you the bytes to pass to `add`. When antispam is on, duplicates are recognised by their certificate.
 
 ## Reading one
 
-Give the client and fetcher the same layout, and parse the RFC 6962 verifier key:
+Give the client and the fetcher the same layout, and parse the RFC 6962 verifier key:
 
 <!-- snippet: static-ct/read.ts -->
 ```ts
@@ -71,8 +76,8 @@ export const certificatesIn = async (baseUrl: string, verifierKey: string) => {
 };
 ```
 
-Streamed entries come back as CT submissions, which `decodeTileLeaves` turns back into `CtEntry` values.
+Streamed entries come back as CT submissions. `decodeTileLeaves` turns them back into `CtEntry` values.
 
 ## Compatibility
 
-RFC 6962 verification is tested against a real checkpoint from the Rome static-CT log. RSA keys are not supported, since static CT uses P-256. See [ADR 10](../adr/0010-static-ct.md).
+The tests verify a real checkpoint from the Rome static-CT log with RFC 6962 verification. RSA keys aren't supported, because static CT uses P-256. See [ADR 10](../adr/0010-static-ct.md).

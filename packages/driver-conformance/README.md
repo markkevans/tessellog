@@ -4,7 +4,7 @@
 
 Part of [tessellog](https://markkevans.github.io/tessellog/), a TypeScript library for transparency logs. New to transparency logs? Start with the [Overview](https://markkevans.github.io/tessellog/guides/concepts).
 
-Ready-made automated tests, for the [Vitest](https://vitest.dev) test runner, that check a tessellog storage driver or store behaves correctly: positions are never handed out twice, nothing is lost on restart, and only one writer can work at a time. Every driver in tessellog passes them. Run them against your own. [Choosing a storage driver](https://markkevans.github.io/tessellog/guides/drivers#writing-your-own-driver) explains writing a driver.
+Ready-made automated tests, for the [Vitest](https://vitest.dev) test runner, that check a tessellog storage driver or store behaves correctly: positions are never handed out twice, nothing is lost on restart, and only one writer can work at a time. The built-in drivers pass them, and you can run them against your own. [Choosing a storage driver](https://markkevans.github.io/tessellog/guides/drivers#writing-your-own-driver) explains writing a driver.
 
 ```sh
 npm install --save-dev @tessellog/driver-conformance vitest

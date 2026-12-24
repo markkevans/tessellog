@@ -39,7 +39,7 @@ So you can put a log in S3 or R2 behind a CDN, and the writer never handles a re
 
 ## How a client proves an entry from tiles
 
-Say a client wants to check entry 300 of a large log. It:
+To check entry 300 of a large log, a client:
 1. reads `checkpoint` and checks its signatures;
 2. works out which tiles hold the hashes on entry 300's proof path (a handful at most, and mostly full, so already cached);
 3. computes the proof from those tiles and checks it against the checkpoint's root.

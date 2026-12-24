@@ -36,7 +36,7 @@ A proof has about log₂(*n*) hashes. A log of a billion entries needs 30 of the
 
 ## Consistency proofs: "the log only grew"
 
-Say you remember an old checkpoint and the log shows you a new one. You want to know that the new one extends the old. The first *m* entries must still be there, unchanged and in the same order. A **consistency proof** shows this.
+You might remember an old checkpoint when the log shows you a new one. You want to know that the new one extends the old. The first *m* entries must still be there, unchanged and in the same order. A **consistency proof** shows this.
 
 ![A consistency proof from a tree of 5 entries to a tree of 8](./diagrams/consistency-proof.svg)
 

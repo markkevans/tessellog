@@ -1,20 +1,20 @@
 # Tessera and Go
 
-tessellog is a TypeScript port of [Tessera](https://github.com/transparency-dev/tessera), the Go library for tile-based transparency logs. It follows Tessera's concepts, lifecycle and storage layout, and the two interoperate. This page collects everything about that relationship. The rest of the docs describe tessellog on its own terms.
+tessellog is a TypeScript port of [Tessera](https://github.com/transparency-dev/tessera), the Go library for tile-based transparency logs. It follows Tessera's concepts, lifecycle and storage layout, and the two work with each other's logs. This page covers that relationship. The rest of the docs describe tessellog on its own.
 
-tessellog is an independent project. It is **not** affiliated with or endorsed by the Tessera authors or the transparency-dev project. For production Go deployments, use Tessera itself. Attribution is in [NOTICE](../../NOTICE).
+tessellog is an independent project. It is **not** affiliated with or endorsed by the Tessera authors or the transparency-dev project. If you're deploying in Go, use Tessera itself. Attribution is in [NOTICE](../../NOTICE).
 
 ## Interoperability
 
-CI checks both directions against Tessera v1.0.4 on every push ([`interop/run.sh`](../../interop/run.sh)).
+The interop script ([`interop/run.sh`](../../interop/run.sh)) checks tessellog against Tessera v1.0.4 in both directions, and CI runs it on every push. It covers these cases.
 
-- **Logs.** Tessera's Go client verifies logs tessellog writes, and tessellog's client verifies logs Tessera writes. The two `posix-oneshot` tools can take turns on the same log.
-- **Migration.** tessellog migrates in a log written by Tessera's `posix-oneshot`, appends to it, and Tessera's client verifies the result.
-- **Witnessing.** A Tessera log is witnessed by tessellog's witness over HTTP, and tessellog's client checks the quorum. Go's `formats/note` verifies tessellog's cosignatures.
+- **Logs.** Tessera's Go client verifies logs that tessellog writes, and tessellog's client verifies logs that Tessera writes. The two `posix-oneshot` tools can take turns on the same log.
+- **Migration.** tessellog migrates in a log written by Tessera's `posix-oneshot` and appends to it. Tessera's client then verifies the result.
+- **Witnessing.** tessellog's witness cosigns a Tessera log's checkpoints over HTTP, and tessellog's client checks the quorum. Go's `formats/note` verifies tessellog's cosignatures.
 - **Static CT.** Tessera's `ctonly` produces byte-identical `TileLeaf`s for every entry tessellog writes, and Tessera's client verifies the log. tessellog's client verifies a static-CT log written by Tessera's CT appender.
-- **Offline proofs (experimental).** Go's `transparency-dev/formats/proof` and torchwood verify a tlog proof tessellog makes for its witnessed log, and tessellog verifies one torchwood makes for Tessera's witnessed log.
-- **Post-quantum witnesses.** Go's `formats` makes an ML-DSA-44 witness key, tessellog's witness cosigns with it, and Go's `formats` and torchwood verify the cosignatures and a tlog proof that requires them. Tessera v1.0.4 does not accept ML-DSA-44 witness keys, so this is checked against `formats` and torchwood rather than Tessera.
-- **Keys.** `generateNoteKey` gives the same output as Go's `note.GenerateKey`, pinned to Go's published vector, and Tessera signs a log with a key from tessellog's `keygen`. `rfc6962VerifierKey` formats keys exactly as Go's `RFC6962VerifierString`.
+- **Offline proofs (experimental).** Go's `transparency-dev/formats/proof` and torchwood verify a tlog proof that tessellog makes for its witnessed log. tessellog verifies one that torchwood makes for Tessera's witnessed log.
+- **Post-quantum witnesses.** Go's `formats` makes an ML-DSA-44 witness key and tessellog's witness cosigns with it. Go's `formats` and torchwood then verify the cosignatures, and a tlog proof that requires them. Tessera v1.0.4 doesn't accept ML-DSA-44 witness keys, so this case is checked against `formats` and torchwood instead.
+- **Keys.** `generateNoteKey` gives the same output as Go's `note.GenerateKey`, pinned to Go's published vector. Tessera signs a log with a key from tessellog's `keygen`. `rfc6962VerifierKey` formats keys exactly as Go's `RFC6962VerifierString` does.
 
 ## Coming from Tessera
 
@@ -37,14 +37,14 @@ CI checks both directions against Tessera v1.0.4 on every push ([`interop/run.sh
 | `posix.New`, `aws.New`, `gcp.New` | `openPosixDriver`, `openAwsDriver`, `openCloudflareDriver` (no GCP yet) |
 | `client.NewProofBuilder`, `client.FetchCheckpoint` | `createLogClient({ fetcher, origin, logVerifier })` |
 
-A log that is shut down and then only read is what Tessera calls the quiescent lifecycle ([Operating a log](./operations.md#freezing-a-log)).
+Tessera calls a log that has been shut down and is now only read the quiescent lifecycle. [Operating a log](./operations.md#freezing-a-log) explains how to freeze one.
 
 ## Where tessellog differs
 
-tessellog behaves like Tessera and its Go dependencies, except in these ways.
+tessellog behaves like Tessera and its Go dependencies except in these ways.
 
-- **It follows the C2SP specs where they are stricter than Go** ([ADR 1](../adr/0001-stricter-than-go-where-c2sp-is-stricter.md)). It refuses checkpoints with non-canonical sizes, root hashes that are not 32 bytes and blank extension lines, and notes with non-canonical base64. Go accepts these. tessellog never produces output that Go rejects.
-- **Only one writer at a time.** Tessera lets several copies of a writer run against one log, for availability. tessellog drivers allow exactly one, and refuse a second ([drivers](./drivers.md#one-writer-at-a-time)). If the writer crashes, another can take over once its lease runs out.
-- **It refuses Ed25519 verifier keys of small order** ([ADR 12](../adr/0012-refuse-small-order-ed25519-keys.md)), which Go accepts. No honest key is affected.
+- It follows the C2SP specs where they are stricter than Go ([ADR 1](../adr/0001-stricter-than-go-where-c2sp-is-stricter.md)). It refuses checkpoints with non-canonical sizes, with root hashes that aren't 32 bytes, or with blank extension lines. It also refuses notes with non-canonical base64. Go accepts all of these. tessellog never produces output that Go rejects.
+- It allows only one writer at a time. Tessera lets several copies of a writer run against one log, for availability. tessellog drivers allow exactly one and refuse a second ([drivers](./drivers.md#one-writer-at-a-time)). If the writer crashes, another can take over once its lease runs out.
+- It refuses Ed25519 verifier keys of small order, which Go accepts ([ADR 12](../adr/0012-refuse-small-order-ed25519-keys.md)). No honest key is affected.
 
-Indices and sizes are `bigint`, since they are uint64 on the wire. Untrusted input comes back as `Result<T>` rather than Go's `(value, error)` pair.
+Indices and sizes are `bigint`, because they are uint64 on the wire. Parsing untrusted input returns a `Result<T>` rather than Go's `(value, error)` pair.

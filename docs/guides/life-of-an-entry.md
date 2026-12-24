@@ -30,7 +30,7 @@ sequenceDiagram
 
 When `add` resolves with `{ index }`, that index belongs to the entry for good. The process might crash a moment later. The entry will still be in the log at that index, because the next writer finds the stored batch and carries on.
 
-Sequencing is fast. It's one small write per batch. But a sequenced entry isn't provable yet, because it isn't in the tree.
+Sequencing is fast, just one small write per batch, but a sequenced entry isn't provable yet, because it isn't in the tree.
 
 ## 2. Integration: the entry joins the tree
 
@@ -67,6 +67,6 @@ To the log, an entry is just bytes. It never looks inside. In the standard tlog-
 
 ## Shutting down and crashing
 
-`appender.shutdown()` stops taking entries. It sequences what's batched, integrates it and publishes a final checkpoint. If the process dies instead, nothing durable is lost. The next writer integrates the sequenced batches, and a cloud driver's writer lease runs out. See [Operating a log](./operations.md).
+`appender.shutdown()` stops taking entries. It sequences what's batched, integrates it and publishes a final checkpoint. If the process dies instead, nothing durable is lost. A cloud driver's writer lease runs out, and the next writer integrates the sequenced batches. See [Operating a log](./operations.md).
 
 Next: [the trust model: who trusts what, and what each check catches](./trust-model.md).

@@ -4,11 +4,11 @@
 
 These are the terms used in the docs, in plain English and in alphabetical order. Each one links to the page that explains it in full.
 
-**Antispam.** Spotting a record that's already in the log, so it isn't added twice. A repeat gets back the position it already has. It's best-effort. It catches most repeats, but not every one. [Antispam and deduplication](./antispam.md).
+**Antispam.** Spotting a record that's already in the log, so it isn't added twice. A repeat gets back the position it already has. It's best-effort, so it catches most repeats but not all of them. [Antispam and deduplication](./antispam.md).
 
 **Append-only.** Something you can only add to. Nothing in it can be changed or removed.
 
-**Appender.** The part of tessellog that adds records to a log. It gives them positions, builds the tree and publishes checkpoints. It's `createAppender` in `@tessellog/appender`.
+**Appender.** The part of tessellog that adds entries to a log (`createAppender` in `@tessellog/appender`). It gives them positions, builds the tree and publishes checkpoints.
 
 **Base64 and hex.** Two ways of writing binary data as ordinary text. Hex uses the digits 0–9 and the letters a–f. Base64 is shorter. It uses letters, digits, `+` and `/`.
 
@@ -22,7 +22,7 @@ These are the terms used in the docs, in plain English and in alphabetical order
 
 **Checkpoint.** A short signed statement of a log's current state. It gives the log's name, its size and its root hash. You check every proof against one. [Part 3](./checkpoints-and-keys.md).
 
-**Client.** Code that reads a log and checks it before trusting anything in it. It's `createLogClient` in `@tessellog/client`.
+**Client.** Code that reads a log and checks it before trusting anything in it (`createLogClient` in `@tessellog/client`).
 
 **Commitment.** A hash of a record that you can publish without revealing the record. Later you can show the record, and anyone can check it matches the hash you published. A random **salt** added to the record stops people guessing it. [Logging sensitive data](./sensitive-data.md).
 
@@ -34,7 +34,7 @@ These are the terms used in the docs, in plain English and in alphabetical order
 
 **CORS (cross-origin resource sharing).** The rule a web server uses to say which other websites' pages may read its files. A log's public files should allow every site, so pages anywhere can check the log. Here *origin* means a website's address, not a log's name. [Checking records in the browser](./browser.md).
 
-**Cosignature.** A witness's signature on a checkpoint. It sits alongside the log's own signature. [Part 4](./witnesses-and-split-views.md).
+**Cosignature.** A witness's signature on a checkpoint, alongside the log's own signature. A witness is said to *cosign*, or countersign, the checkpoint. [Part 4](./witnesses-and-split-views.md).
 
 **Driver.** The part that decides where a log is stored. That can be a folder on disk, AWS (S3 and DynamoDB), Cloudflare (R2 and D1) or your own storage. [Choosing a storage driver](./drivers.md).
 
@@ -126,7 +126,7 @@ These are the terms used in the docs, in plain English and in alphabetical order
 
 **Signer key.** The private half of a key pair, used to sign. Keep it secret. It's written in the form `PRIVATE+KEY+name+…`. [Part 3](./checkpoints-and-keys.md#keys).
 
-**Split view.** A log showing different histories to different people. Witnesses prevent it. [Part 4](./witnesses-and-split-views.md).
+**Split view.** A log showing different histories to different people. Witnesses prevent it, unless every witness in the quorum colludes. [Part 4](./witnesses-and-split-views.md).
 
 **Static CT.** The file-based form of a Certificate Transparency log, defined by the static-ct-api standard. [Static CT](./static-ct.md).
 

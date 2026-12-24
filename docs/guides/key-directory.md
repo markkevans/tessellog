@@ -31,7 +31,7 @@ npx tessellog keygen --name alice --out alice
 npx tessellog keygen --name alice --out mallory
 ```
 
-`alice.pub` is the public key the directory will publish for Alice. Mallory's key has the same name and looks just like it. But it belongs to someone else.
+`alice.pub` is the public key the directory will publish for Alice. Mallory's key has the same name and looks just like it, but it belongs to someone else.
 
 ## 2. Run the directory's log
 
@@ -178,7 +178,7 @@ Run the watcher regularly from a scheduler, such as cron on Unix. Each user can 
 
 The log makes every key the directory has ever published visible to everyone, for good. If someone publishes a key under your name, you can see it.
 
-On its own, though, the log can't prove that the key you were given is Alice's *latest* key. A directory could hand you an older key of hers that she has since replaced. Directories deal with this by publishing replacements and revocations as further entries. A revocation is an entry saying a key must no longer be used. They also watch the log on their users' behalf. Proving the latest value for a name directly needs a different structure, called a **verifiable map**. This is a lookup table whose answers come with proofs. tessellog doesn't provide one (see [Is it right for you?](./concepts.md#is-it-right-for-you)).
+On its own, though, the log can't prove that the key you were given is Alice's *latest* key. A directory could hand you an older key of hers that she has since replaced. Directories deal with this by publishing replacements and revocations, which are entries saying a key must no longer be used. They also watch the log on their users' behalf. Proving the latest value for a name directly needs a different structure, called a **verifiable map**. This is a lookup table whose answers come with proofs. tessellog doesn't provide one (see [Is it right for you?](./concepts.md#is-it-right-for-you)).
 
 ## Going further
 

@@ -1,6 +1,6 @@
 # Operating a log
 
-This page is for running a log for real: tuning it, shutting it down safely, backing it up, retiring or moving it, and knowing when something has gone wrong. It uses the names of the stages a record passes through (*sequencing*, *integration* and *publication*), which [The life of an entry](./life-of-an-entry.md) explains.
+This page is for running a log for real. It covers tuning, safe shutdown, backups, retiring or moving a log, and spotting when something has gone wrong. It refers to the stages a record passes through: *sequencing*, *integration* and *publication*. [The life of an entry](./life-of-an-entry.md) explains them.
 
 ## Tuning
 
@@ -14,7 +14,7 @@ This page is for running a log for real: tuning it, shutting it down safely, bac
 | `garbageCollection.interval` (ms) | 60,000 | How often obsolete partial tiles and integrated sequencing state are deleted. `0` disables it. |
 | `onError` | logs to the console | Receives failures from background work: integration, publication, garbage collection, antispam following. |
 
-The appender validates all options with Zod when it is created. A mistake, such as an additional signer with the wrong name, throws at once with every problem listed.
+The appender checks all its options with Zod when you create it. If something is wrong, such as an additional signer with the wrong name, it throws straight away and lists every problem.
 
 <!-- snippet: operations/shutdown.ts -->
 ```ts
@@ -58,27 +58,27 @@ export const freeze = async () => {
 5. Publishes a final checkpoint.
 6. Stops background work.
 
-Then call the driver's `close()` to release its lock or lease. Pending `awaitPublication` calls resolve if the final checkpoint covers them, and reject otherwise.
+Then call the driver's `close()` to release its lock or lease. Any pending `awaitPublication` call resolves if the final checkpoint covers its entry, and rejects if it doesn't.
 
-If a process dies without shutting down, nothing durable is lost. Sequenced entries are integrated by the next writer, and a cloud lease simply expires.
+If a process dies without shutting down, nothing durable is lost. The next writer integrates any sequenced entries, and a cloud lease expires on its own.
 
 ## Garbage collection
 
-When a tile fills up, its partial versions (`.p/1` … `.p/255`) become obsolete. The appender deletes them, and the matching partial bundles, up to the **published** checkpoint size. It also forgets sequenced batches that are integrated. Clients holding older checkpoints keep working: the client falls back to the full tile when a partial has gone. See [ADR 9](../adr/0009-garbage-collection-and-migration.md).
+When a tile fills up, its partial versions (`.p/1` … `.p/255`) are no longer needed. The appender deletes them and the matching partial bundles, but only up to the **published** checkpoint size. It also forgets sequenced batches once they are integrated. Clients holding older checkpoints keep working. When a partial tile has gone, the client reads the full tile instead. See [ADR 9](../adr/0009-garbage-collection-and-migration.md).
 
 ## Freezing a log
 
-To stop a log for good, for example when a Certificate Transparency log that covers a fixed period reaches its end date:
-1. Stop adding records, then shut down its appender with `appender.shutdown()`. That adds everything already accepted to the tree and publishes a final checkpoint.
+You may want to stop a log for good. A Certificate Transparency log that covers a fixed period, for example, stops at its end date. To freeze a log:
+1. Stop adding records, then shut down its appender with `appender.shutdown()`. This adds everything already accepted to the tree and publishes a final checkpoint.
 2. From then on, read it with `createLogReader({ driver })`, as `freeze` does above. A reader never writes, so the log stays exactly as published.
 
-Clients only need the public files, so a frozen log can be served as plain files from its storage, a web server or a CDN, with no tessellog code running. Its checkpoint is no longer re-signed, so it stops changing: tell your users the log is frozen, so a monitor doesn't mistake it for a stuck one. Keep a backup of the private state ([below](#backing-up-and-restoring)), because `createLogReader` and any later migration read the tree's size from it.
+Clients only need the public files. You can serve a frozen log as plain files from its storage, a web server or a CDN, with no tessellog code running. Its checkpoint is no longer re-signed, so it stops changing. Tell your users the log is frozen, so their monitors don't mistake it for a stuck one. Keep a backup of the private state ([below](#backing-up-and-restoring)). `createLogReader` and any later migration read the tree's size from it.
 
-**Splitting a log by time (sharding).** Some logs, Certificate Transparency logs in particular, start a new log for each period, such as a year, and freeze the old one. Each shard is a complete, separate log with its own name, storage and appender. Nothing in tessellog links them: clients are told which logs exist.
+Some logs, Certificate Transparency logs in particular, start a new log for each period, such as a year, and freeze the old one. This is known as **sharding**. Each shard is a complete, separate log with its own name, storage and appender. Nothing in tessellog links them. Clients are told separately which logs exist.
 
 ## Migrating a log
 
-`createMigrationTarget` copies a tlog-tiles log into a new driver. It works from the source's entry bundles alone:
+`createMigrationTarget` copies a tlog-tiles log into a new driver. It needs only the source's entry bundles.
 
 <!-- snippet: operations/migrate.ts -->
 ```ts
@@ -110,54 +110,54 @@ The migration target:
 - resumes where it stopped if interrupted;
 - succeeds only if the final root equals the source's root.
 
-It **publishes no checkpoint**, so there is never a moment when two copies of the log both claim to be the real one. Once it succeeds, stop the old writer and start an appender on the new driver with the same key.
+It **publishes no checkpoint**. That way, two copies of the log never both claim to be the real one. Once it succeeds, stop the old writer and start an appender on the new driver with the same key.
 
 ## Backing up and restoring
 
-**What to back up.** A log has public files and private state ([drivers](./drivers.md)). Back up both:
+A log has public files and private state ([drivers](./drivers.md)). Back up both:
 - the public files: the checkpoint, the tiles and the entry bundles;
 - the private state: the POSIX `.state/` folder, or for AWS and Cloudflare the bucket's `.state/` folder plus the DynamoDB table or D1 database.
 
-**Taking a consistent copy.** The simplest way is to shut the appender down, copy everything, and start it again. A copy taken while the log is writing may catch the private state halfway through an update. Your cloud's own recovery features, such as DynamoDB point-in-time recovery or D1 Time Travel, are useful too, but only within the rule below.
+The simplest way to take a consistent copy is to shut the appender down, copy everything, and start it again. A copy taken while the log is writing may catch the private state halfway through an update. Your cloud's own recovery features, such as DynamoDB point-in-time recovery or D1 Time Travel, help too, but only within the rule below.
 
-**The one rule for restoring: never go back in time.** Never restore a log to a state older than its last published checkpoint. Here is why. Suppose the log published entries up to index 100, and you restore a backup from when it had 80. The log would hand out indices 80 to 100 again, to different entries. To everyone who saw the original entries, the log has now rewritten its history:
+The one rule for restoring is never to go back in time: don't restore a log to a state older than its last published checkpoint. If the log published entries up to index 100 and you restore a backup from when it had 80, it would hand out indices 80 to 100 again, to different entries. Everyone who saw the original entries now sees a log that has rewritten its history:
 - witnesses refuse to cosign it;
 - monitors raise an alarm;
 - clients holding the newer checkpoint can't prove the log only grew.
 
-The published history can't be taken back, so the restored log can't be trusted.
+Published history can't be taken back, so the restored log can no longer be trusted.
 
-**If your private state is lost or too old,** rebuild from the public files instead. Entry bundles never change once written, so every published entry is still there. Open a new driver and run a [migration](#migrating-a-log) from the existing public files into it. That recovers every published entry at its original index, without rewinding anything. Entries that were sequenced but never published are lost. Their submitters never received a published proof, so they can add them again.
+If your private state is lost or too old, rebuild from the public files instead. Entry bundles never change once written, so every published entry is still there. Open a new driver and run a [migration](#migrating-a-log) from the existing public files into it. This recovers every published entry at its original index, without rewinding anything. Entries that were sequenced but never published are lost. Their submitters never received a published proof, so they can add them again.
 
-**The same rule applies to witnesses.** A witness that is restored to an older state has forgotten checkpoints it already cosigned. It could then be tricked into cosigning a different history ([part 4](./witnesses-and-split-views.md)). Back up a witness's store, but if you lose it, start a new witness with a new key rather than restoring an old copy.
+The same rule applies to witnesses. A witness restored to an older state has forgotten checkpoints it already cosigned. It could then be tricked into cosigning a different history ([part 4](./witnesses-and-split-views.md)). Back up a witness's store. If you lose it, start a new witness with a new key instead of restoring an old copy.
 
 ## Running in production
 
-- **One writer.** Run one appender per log. Drivers refuse a second writer (see [drivers](./drivers.md#one-writer-at-a-time)).
-- **Back up the private state.** The public files can be rebuilt from the entry bundles, but the private state can't. For POSIX it is the `.state/` folder. For AWS and Cloudflare it is the bucket's `.state/` folder, which holds entries not yet added to the tree, plus the DynamoDB table or D1 database. See [Backing up and restoring](#backing-up-and-restoring).
-- **Monitor your own log.** Run [`tessellog monitor`](./cli.md#checking-a-log) against your public URL. It is the cheapest way to learn that your log serves something unverifiable.
-- **Watch `onError`.** Repeated failures mean the log is not advancing, even though `add` may still succeed until pushback starts.
-- **Serve reads from storage or a CDN**, not from the writer. See [personalities](./personalities.md#serving-reads-at-scale).
+- Run one appender per log. Drivers refuse a second writer ([drivers](./drivers.md#one-writer-at-a-time)).
+- Back up the private state. You can rebuild the public files from the entry bundles, but not the private state. For POSIX it is the `.state/` folder. For AWS and Cloudflare it is the bucket's `.state/` folder, which holds entries not yet added to the tree, plus the DynamoDB table or D1 database. See [Backing up and restoring](#backing-up-and-restoring).
+- Monitor your own log. Run [`tessellog monitor`](./cli.md#checking-a-log) against your public URL. It's the cheapest way to find out that your log serves something that doesn't verify.
+- Watch `onError`. Repeated failures mean the log isn't moving forward, even though `add` may keep succeeding until pushback starts.
+- Serve reads from storage or a CDN instead of the writer. See [personalities](./personalities.md#serving-reads-at-scale).
 
 ## What to watch
 
-A log can look fine to the people adding records while it is quietly stuck. Watch these:
-- **Checkpoint age.** If the checkpoint stops changing while records are being added, the log isn't publishing. Your [monitor](./cli.md#checking-a-log) sees this directly: alert when the size hasn't grown for several checkpoint intervals.
+A log can look fine to the people adding records while it is stuck. Watch these signs:
+- **Checkpoint age.** If the checkpoint stops changing while records are being added, the log isn't publishing. Your [monitor](./cli.md#checking-a-log) sees this directly. Alert when the size hasn't grown for several checkpoint intervals.
 - **`onError`.** Background work (adding entries to the tree, publishing, clean-up) reports its failures here. An occasional failure may be a passing network problem. Repeated failures mean the log isn't moving forward.
 - **`202` and `503` responses** from `POST /add`. A `202` means an entry wasn't published in time, often because witnesses aren't answering. A `503` means the log is too busy and is pushing back.
 - **Your monitor's alarms.** An alarm means the log served something that doesn't check out. Treat it as an incident.
 
 ## When things go wrong
 
-**"log is held by another writer", or a POSIX lock that won't go away.** Only one program may write to a log at a time ([drivers](./drivers.md#one-writer-at-a-time)). On AWS and Cloudflare, a writer that crashed holds its lease until it runs out (60 seconds by default), so wait and try again. On POSIX, the lock is the file `.state/lock`. Delete it only once you are certain no other program is writing to the log.
+**"log is held by another writer", or a POSIX lock that won't go away.** Only one program may write to a log at a time ([drivers](./drivers.md#one-writer-at-a-time)). On AWS and Cloudflare, a crashed writer holds its lease until it runs out, after 60 seconds by default. Wait and try again. On POSIX, the lock is the file `.state/lock`. Delete it only once you are certain no other program is writing to the log.
 
-**Entries aren't being published.** If you use witnesses and they can't be reached, the log waits rather than publishing a checkpoint nobody has countersigned ([Witnessing](./witnessing.md)). `POST /add` answers `202`, and the entries keep their indices. Check that your witnesses are up and reachable. `failOpen: true` publishes without them, but then nothing protects your users from being shown a different history. Only use it if being available matters more to you than that protection.
+**Entries aren't being published.** If you use witnesses and they can't be reached, the log waits instead of publishing a checkpoint nobody has countersigned ([Witnessing](./witnessing.md)). `POST /add` answers `202`, and the entries keep their indices. Check that your witnesses are up and reachable. `failOpen: true` publishes without them, but then nothing protects your users from being shown a different history. Use it only if staying available matters more to you than that protection.
 
-**Your monitor reports a missing or mismatched file.** Some public file has been lost or damaged. Don't edit files by hand. The entry bundles are the source of truth: rebuild the log into fresh storage with a [migration](#migrating-a-log), and check the result with the monitor.
+**Your monitor reports a missing or mismatched file.** A public file has been lost or damaged. Don't edit files by hand. The entry bundles are the source of truth. Rebuild the log into fresh storage with a [migration](#migrating-a-log), then check the result with the monitor.
 
 **Your private state is lost or out of date.** Rebuild from the public files. See [Backing up and restoring](#backing-up-and-restoring).
 
-**The log's private key has been stolen or leaked.** Anyone with the key can sign checkpoints in your log's name. Witnesses still refuse to countersign a checkpoint that rewrites the history they have seen, so clients that require witnesses stay protected, but act quickly:
+**The log's private key has been stolen or leaked.** Anyone with the key can sign checkpoints in your log's name. Witnesses still refuse to countersign a checkpoint that rewrites the history they have seen, so clients that require witnesses stay protected. Even so, act quickly:
 1. Generate a new key with the same name ([Keys and signing](./keys-and-signing.md)), and start signing with it.
 2. Tell everyone who checks your log to trust the new verifier key and stop trusting the old one.
 3. Ask your witnesses to accept the new key for your log.
@@ -165,8 +165,8 @@ A log can look fine to the people adding records while it is quietly stuck. Watc
 
 ## Upgrading
 
-- **Upgrade all the packages together.** All thirteen `@tessellog/*` packages share one version number, and are tested together at that version.
-- **Read the changelogs first.** Each package's `CHANGELOG.md`, in its folder on [GitHub](https://github.com/markkevans/tessellog/tree/main/packages) and in the installed package, lists every change. While tessellog is below version 1.0, a minor release (such as 0.5 to 0.6) may change the API in ways that need code changes. The changelog says what to change.
-- **Your published log is safe across upgrades.** The public files follow the C2SP tlog-tiles standard, so they don't change between versions. If a release ever changes how private state is stored, its changelog will say so and explain what to do.
-- **Shut down cleanly before upgrading** (`appender.shutdown()`), then start the new version on the same storage.
-- **Experimental features may change** in any minor release. Today that means offline proofs (tlog proofs). See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md).
+- Upgrade all the packages together. All thirteen `@tessellog/*` packages share one version number, and are tested and released together at that version.
+- Read the changelogs first. Each package's `CHANGELOG.md`, in its folder on [GitHub](https://github.com/markkevans/tessellog/tree/main/packages) and in the installed package, lists every change. While tessellog is below version 1.0, a minor release (such as 0.5 to 0.6) may change the API in ways that need code changes. The changelog says what to change.
+- Upgrades don't touch your published log. The public files follow the C2SP tlog-tiles standard, so they don't change between versions. If a release ever changes how private state is stored, its changelog will say so and explain what to do.
+- Shut down cleanly with `appender.shutdown()` before upgrading, then start the new version on the same storage.
+- Experimental features may change in any minor release. Today that means offline proofs, also called tlog proofs. See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md).

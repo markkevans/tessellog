@@ -1,6 +1,6 @@
 # Antispam and deduplication
 
-Without antispam, adding the same entry twice gives it two positions (*indices*). That is often fine. But for logs that anyone can write to, or whose clients retry, duplicates waste space and can be used to bloat the log. Antispam makes a repeated entry return the index it already has.
+Without antispam, adding the same entry twice gives it two positions in the log (two *indices*). That is often fine, but in a log that anyone can write to, or whose clients retry, duplicates waste space, and someone could use them to bloat the log. With antispam, a repeated entry gets back the index it already has.
 
 ## Turning it on
 
@@ -29,18 +29,18 @@ export const deduplicatingAppender = async (signer: NoteSigner) => {
 };
 ```
 
-A duplicate resolves with the original index and `isDup: true`. It is not sequenced again.
+A duplicate resolves with the original index and `isDup: true`. It isn't sequenced again.
 
 ## How it works
 
 Antispam is layered and best-effort ([ADR 6](../adr/0006-layered-best-effort-antispam.md)):
 
-1. **In memory.** A bounded index of recently added entries (`inMemoryEntries`, 262,144 by default). It catches retries and bursts at no I/O cost. `antispam: {}` turns on this layer alone.
-2. **Persistent.** An optional `AntispamStore` that remembers every integrated entry. A **follower** reads newly integrated bundles in the background and records each entry's identity and index. The store only knows entries the follower has reached, so a duplicate that arrives within moments of the original may still get a new index. That is why it is best-effort.
+1. The first layer is in memory. It keeps a bounded index of recently added entries, sized by `inMemoryEntries` (262,144 by default). It catches retries and bursts without any I/O. `antispam: {}` turns on this layer alone.
+2. The second layer is an optional, persistent `AntispamStore` that remembers every integrated entry. A background task called the **follower** reads newly integrated bundles and records each entry's identity and index. The store knows only the entries the follower has reached. A duplicate that arrives moments after the original may still get a new index, which is why antispam is best-effort.
 
 If the follower falls more than `pushbackThreshold` entries (2,048) behind the tree, `add` throws `PushbackAntispamError` until it catches up.
 
-An entry's **identity** comes from the layout: SHA-256 of the entry for tlog-tiles. For static CT it is SHA-256 of the certificate, or of the precertificate for a precert entry, so a certificate resubmitted with a new timestamp still counts as a duplicate.
+The layout decides an entry's **identity**. For tlog-tiles it is the SHA-256 of the entry. For static CT it is the SHA-256 of the certificate, or of the precertificate for a precert entry. A certificate resubmitted with a new timestamp therefore still counts as a duplicate.
 
 ## Stores
 
@@ -53,11 +53,11 @@ An entry's **identity** comes from the layout: SHA-256 of the entry for tlog-til
 
 Your own store implements three methods:
 - `lookup(identity)` returns the first index recorded for the identity.
-- `record(entries, followedSize)` records new identities, keeps the first index for each, and advances progress.
+- `record(entries, followedSize)` records new identities, keeps the first index for each, and moves progress forward.
 - `followedSize()` reports progress.
 
 Check it with `describeAntispamStore` from `@tessellog/driver-conformance`.
 
 ## Migration
 
-`createMigrationTarget({ driver, antispam })` fills an antispam store while copying a log in, so the new log deduplicates against the entries it inherited. See [Operating a log](./operations.md#migrating-a-log).
+`createMigrationTarget({ driver, antispam })` fills an antispam store while it copies a log in. The new log then deduplicates against the entries it inherited. See [Operating a log](./operations.md#migrating-a-log).

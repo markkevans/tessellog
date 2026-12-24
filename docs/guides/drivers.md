@@ -1,13 +1,13 @@
 # Choosing a storage driver
 
-A **driver** decides where a log is stored. Every driver stores two kinds of data:
-- **Public files**, which anyone may read: the checkpoint, the tiles and the entry bundles ([part 5](./tiles.md)).
-- **Private state**, which only the log's writer uses and which must never be public:
-  - entries that have been given an index but not yet added to the tree (*sequenced batches*);
-  - the current size and root of the tree (the *tree state*);
-  - for cloud drivers, a *lease* that makes sure only one writer is active.
+A **driver** decides where your log is stored. Every driver keeps two kinds of data:
+- **Public files** that anyone may read. These are the checkpoint, the tiles and the entry bundles ([part 5](./tiles.md)).
+- **Private state** that only the log's writer uses. It must never be public. It holds:
+  - *sequenced batches*, which are entries that have an index but haven't been added to the tree yet;
+  - the *tree state*, which is the tree's current size and root;
+  - for cloud drivers, a *lease*, which makes sure only one writer is active.
 
-The public files can be rebuilt from the entries, but the private state can't be rebuilt from anything. Back it up and keep it private.
+You can rebuild the public files from the entries. Nothing can rebuild the private state, so back it up and keep it private.
 
 | Driver | Package | Public files | Private state | Good for |
 |---|---|---|---|---|
@@ -17,15 +17,15 @@ The public files can be rebuilt from the entries, but the private state can't be
 | Cloudflare | `@tessellog/driver-cloudflare` | R2 | `.state/` in the R2 bucket, plus a D1 database | Workers and Durable Objects |
 | Your own | `@tessellog/driver-object-store` | any object store | `.state/` in the object store, plus your coordinator | other clouds and databases |
 
-Every driver passes the same [conformance suite](#testing-a-driver).
+All of these drivers pass the same [conformance suite](#testing-a-driver), and you can run it against your own.
 
 ## One writer at a time
 
-A log has exactly one writer. Two appenders could both hand out positions safely, but building the log's tree ([integration](./life-of-an-entry.md)) must be done by one program at a time. Each driver enforces this:
-- **POSIX:** a lock file, `.state/lock`. A second `openPosixDriver` on the directory fails until the first calls `close()`. If a process crashed, delete the lock only once you are sure no writer is running.
-- **AWS and Cloudflare:** a lease row (60 seconds by default, `leaseDuration`), renewed as the writer works. A second writer fails with `log is held by another writer` until the lease is released by `close()` or expires. A crashed writer's lease simply expires.
+A log has exactly one writer. Two appenders could both hand out positions safely, but only one program at a time may build the log's tree, a step called [integration](./life-of-an-entry.md). Each driver enforces this:
+- POSIX uses a lock file, `.state/lock`. A second `openPosixDriver` on the same directory fails until the first one calls `close()`. If a process crashed, delete the lock only when you're sure no writer is running.
+- AWS and Cloudflare use a lease row, which the writer renews as it works. It lasts 60 seconds by default, set by `leaseDuration`. A second writer fails with `log is held by another writer` until `close()` releases the lease or it expires. A crashed writer's lease runs out.
 
-The lease makes a mistake fail straight away, with a clear message. The log's safety doesn't depend on it: every update checks that nothing else changed the data first (a [compare-and-swap](./glossary.md)), so two writers can never corrupt the log.
+The lease is there so a mistake fails straight away, with a clear message. The log's safety doesn't depend on it. Every update first checks that nothing else has changed the data, using a [compare-and-swap](./glossary.md), so two writers can never corrupt the log.
 
 ## POSIX
 
@@ -48,7 +48,9 @@ await appender.shutdown();
 await driver.close();
 ```
 
-Files are written in full or not at all: each is written to a temporary file, flushed to disk, then renamed into place. A crash never leaves a half-written file. Serve the directory with nginx, Caddy or a CDN, but **do not serve `.state/`**. `tessellog serve` serves it through `@tessellog/http` instead, which never serves `.state/`.
+Each file is written to a temporary file, flushed to disk, then renamed into place. A file is either written in full or not at all, so a crash never leaves a half-written one.
+
+You can serve the directory with nginx, Caddy or a CDN. Don't serve `.state/`. You can also use `tessellog serve`, which serves the log through `@tessellog/http` and never serves `.state/`.
 
 The same package provides `openPosixAntispamStore` and `openPosixWitnessStore`.
 
@@ -76,11 +78,15 @@ export const openLogOnAws = async (signer: NoteSigner) => {
 };
 ```
 
-- **Table.** `createTessellogTable` creates the single DynamoDB table: string `pk`, numeric `sk`, on-demand billing. It does nothing if the table already exists, so it is safe to call every time the log starts, or you can create the table in your infrastructure code instead.
-- **Sequencing.** One `TransactWriteItems` call advances the counter and records the batch together. A crash can leave an unused batch object in S3, but never a gap in the indices.
-- **Reads.** Point clients at the bucket, or at CloudFront in front of it. Make `checkpoint` and `tile/` public and keep `.state/` private. The [`aws-log`](../../examples/aws-log) example has the service take only writes, while its clients verify straight from S3.
-- **Antispam.** `createDynamoAntispamStore({ client, table })` remembers the records already logged, in the same table ([Antispam](./antispam.md)).
-- **Permissions (IAM).** The writer's AWS identity needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the bucket, plus `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query` and `TransactWriteItems` on the table.
+`createTessellogTable` creates the one DynamoDB table the driver needs. It has a string `pk`, a numeric `sk` and on-demand billing. If the table already exists, it does nothing, so you can call it every time the log starts. You can also create the table in your infrastructure code instead.
+
+Sequencing is a single `TransactWriteItems` call, which advances the counter and records the batch together. A crash can leave an unused batch object in S3, but never a gap in the indices.
+
+For reads, point clients at the bucket, or at CloudFront in front of it. Make `checkpoint` and `tile/` public and keep `.state/` private. In the [`aws-log`](../../examples/aws-log) example the service only takes writes, and its clients verify straight from S3.
+
+For [antispam](./antispam.md), `createDynamoAntispamStore({ client, table })` remembers the records already logged. It uses the same table.
+
+The writer's AWS identity needs these IAM permissions: `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the bucket, plus `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query` and `TransactWriteItems` on the table.
 
 ## Cloudflare: R2 and D1
 
@@ -98,10 +104,13 @@ export const openLogOnCloudflare = async (env: Env, signer: NoteSigner) => {
 };
 ```
 
-- **Where the appender runs.** Run it in a **Durable Object**, not in a stateless Worker. The Durable Object is the natural single writer, and stays alive while requests wait for publication. The [`cloudflare-worker`](../../examples/cloudflare-worker) example has a Worker route every request to one Durable Object, which serves the log through `@tessellog/http`. The example is tested in Node and, bundled, on workerd.
-- **Lease duration.** Cloudflare can stop a Durable Object at any time without warning, and start a fresh one. A shorter `leaseDuration` (such as 15 seconds) lets a fresh instance take over sooner.
-- **Bindings.** The bindings are typed structurally (`R2BucketLike`, `D1DatabaseLike`), so the driver needs neither `nodejs_compat` nor `@cloudflare/workers-types`.
-- **Index range.** D1 integers cross the boundary as decimal text, so indices are exact up to 2^63 − 1.
+Run the appender in a **Durable Object**, rather than a stateless Worker. A Durable Object makes a natural single writer, and it stays alive while requests wait for publication. In the [`cloudflare-worker`](../../examples/cloudflare-worker) example, a Worker routes every request to one Durable Object, which serves the log through `@tessellog/http`. The example runs in Node and, bundled, on workerd.
+
+Cloudflare can stop a Durable Object at any time without warning and start a fresh one. A shorter `leaseDuration`, such as 15 seconds, lets the fresh instance take over sooner.
+
+The bindings are typed by their shape, as `R2BucketLike` and `D1DatabaseLike`. The driver needs neither `nodejs_compat` nor `@cloudflare/workers-types`.
+
+D1 integers cross the boundary as decimal text, so indices are exact up to 2^63 − 1.
 
 ## Writing your own driver
 
@@ -131,14 +140,14 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 The `Coordinator` is the hard part. It must:
 - Give each `sequence(entries)` a contiguous range of indices, atomically and durably. An empty batch reserves nothing and returns the next index.
 - Return sequenced entries from any index at or after the integrated size, in order.
-- Advance the tree state only from an expected size (compare-and-swap).
+- Advance the tree state only from an expected size, as a compare-and-swap.
 - Forget batches that lie wholly below a size.
 
 For anything else, implement `LogDriver` directly. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.
 
 ## Testing a driver
 
-`@tessellog/driver-conformance` holds the suites every built-in driver passes. Run them against yours in Vitest:
+`@tessellog/driver-conformance` holds the test suites that the built-in drivers pass. Run them against your driver in Vitest:
 
 <!-- snippet: drivers/conformance.ts -->
 ```ts

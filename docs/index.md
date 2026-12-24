@@ -28,7 +28,7 @@ features:
     details: A reader checks that a record is in the log, and that nothing earlier was altered, with a proof a few hundred bytes long.
     link: /guides/merkle-trees-and-proofs
   - title: One history for everyone
-    details: Independent witnesses countersign the log before it is published, so it cannot show one version to you and another to someone else.
+    details: Independent witnesses countersign each checkpoint, so the log can't show you one version and someone else another.
     link: /guides/witnesses-and-split-views
   - title: Plain files
     details: A log is a folder of static files, so you can serve it from disk, S3, R2 or any content delivery network.
@@ -36,7 +36,7 @@ features:
   - title: Runs where your code runs
     details: Node, Deno, Bun, Cloudflare Workers and browsers, with storage on disk, AWS or Cloudflare, or your own.
     link: /guides/drivers
-  - title: Built for real uses
+  - title: Tutorials
     details: Tutorials for software releases, audit trails for AI agents and web apps, key directories and checking records in the browser.
     link: /#tutorials
   - title: Works with Tessera
@@ -46,9 +46,7 @@ features:
 
 ## Why a transparency log?
 
-You need to trust the software and data you rely on. A signature proves who signed something, but it can't tell you what else was signed with the same key. If a signing key is stolen or a build server is compromised, the attacker's software has a perfectly valid signature.
-
-A transparency log makes every signed record public. Records go into a log that can only be added to, and you refuse any record that isn't in it. The key's owner watches the log, so a release, certificate or statement made in their name can't stay hidden. [Read more](/guides/transparency-logs).
+A transparency log makes every signed record public. If a signing key is stolen or a build server is compromised, the attacker's software still has a perfectly valid signature. But to be accepted it has to appear in the log, because anyone relying on a record refuses it unless it's there. Anyone can watch the log, including the key's owner, so a release, certificate or statement made in their name can't stay hidden. [Read more](/guides/transparency-logs).
 
 ## Tutorials
 

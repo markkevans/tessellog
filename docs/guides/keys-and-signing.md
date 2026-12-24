@@ -1,6 +1,6 @@
 # Keys and signing
 
-A log signs its checkpoints with a private key, the **signer key**, and anyone checks those signatures with the matching public key, the **verifier key** ([part 3](./checkpoints-and-keys.md) explains why). tessellog writes keys in the text form defined by C2SP [signed-note](https://c2sp.org/signed-note):
+A log signs its checkpoints with a private key, the **signer key**. Anyone can check those signatures with the matching public key, the **verifier key**. [Part 3](./checkpoints-and-keys.md) explains why. tessellog writes keys in the text form defined by C2SP [signed-note](https://c2sp.org/signed-note):
 
 ```
 PRIVATE+KEY+example.com/my-log+afda4ace+AY3j…   ← signer key: keep it secret
@@ -8,9 +8,9 @@ example.com/my-log+afda4ace+AcOem5yfbPSq9f…     ← verifier key: publish it
 ```
 
 Each key has three parts:
-- **Name.** For a log key, this is the log's **origin**, the first line of every checkpoint.
-- **Key ID.** Eight hex digits that bind the name to the public key.
-- **Key material.** The key itself, in base64.
+- the name, which for a log key is the log's **origin** (the first line of every checkpoint);
+- the key ID, eight hex digits that bind the name to the public key;
+- the key material, which is the key itself in base64.
 
 ## Generating keys
 
@@ -30,7 +30,7 @@ if (asWitness.ok) console.log(asWitness.value);
 
 Names may not be empty, contain `+`, or contain whitespace.
 
-`tessellog keygen` does this from the command line ([The tessellog command](./cli.md#keys)). It writes the private key readable by you alone (file mode `0600`) and refuses to overwrite an existing key.
+To do this from the command line, use `tessellog keygen` ([The tessellog command](./cli.md#keys)). It writes the private key so that only you can read it (file mode `0600`). It won't overwrite a key that's already there.
 
 ## Using keys
 
@@ -43,20 +43,22 @@ Names may not be empty, contain `+`, or contain whitespace.
 | a static-CT P-256 private key | `createRFC6962Signer` | a `NoteSigner` making RFC 6962 tree-head signatures |
 | a static-CT verifier key | `parseRFC6962VerifierKey` | a `NoteVerifier` for RFC 6962 signatures |
 
-Every `parse…` function returns a `Result`, so a malformed key is an error you handle, never an exception. Use those for keys that come from someone else. For your own keys, read from a file or an environment variable, `signerFromKey` and `verifierFromKey` are shorter: they ignore surrounding whitespace, such as a file's final newline, and throw a `RangeError` if the key is unusable. No error ever repeats a private key, so it is safe to log.
+Every `parse…` function returns a `Result`. A malformed key comes back as an error for you to handle, and nothing is thrown. Use these for keys that come from someone else.
+
+For your own keys, read from a file or an environment variable, `signerFromKey` and `verifierFromKey` are shorter. They ignore surrounding whitespace, such as a file's final newline. If the key is unusable, they throw a `RangeError`. No error ever repeats a private key, so you can log errors safely.
 
 ## Keeping the signer key safe
 
-The signer key is the log's identity. Anyone holding it can sign a different history under your name. Protect it accordingly:
-- Load it from a secret store or environment variable, never from source control. With Cloudflare, use `wrangler secret put`. With AWS, use Secrets Manager or Systems Manager (SSM) Parameter Store.
-- Give the writer process alone access to it. Readers and witnesses never need it.
-- `NoteSigner` is an interface: a `name`, a `keyId` and an async `sign(message)`. You can implement it with a key management service (KMS, such as AWS KMS) or a hardware security module (HSM), which sign without ever revealing the key, as long as it produces Ed25519 signatures.
+The signer key is the log's identity. Anyone who holds it can sign a different history under your name, so protect it:
+- Load it from a secret store or an environment variable. Never keep it in source control. With Cloudflare, use `wrangler secret put`. With AWS, use Secrets Manager or Systems Manager (SSM) Parameter Store.
+- Only the writer process should be able to read it. Readers and witnesses never need it.
+- You can use a key management service (KMS), such as AWS KMS, or a hardware security module (HSM), which signs without ever revealing the key. `NoteSigner` is a small interface, with a `name`, a `keyId` and an async `sign(message)`, so you can implement it with either, as long as it produces Ed25519 signatures.
 
 If the key is ever stolen or leaked, follow the steps in [When things go wrong](./operations.md#when-things-go-wrong).
 
 ## Several signers and key rotation
 
-A checkpoint may carry several signatures. `additionalSigners` adds them. They must use the same name as the main signer, because a note's signatures all speak for the same origin.
+A checkpoint can carry several signatures. Add the extra ones with `additionalSigners`. They must use the same name as the main signer, because all of a note's signatures speak for the same origin.
 
 <!-- snippet: keys/signers.ts -->
 ```ts
@@ -77,15 +79,17 @@ To rotate a key without breaking clients:
 3. Once clients trust the new key, swap the roles.
 4. Finally drop the old key.
 
-Clients accept any checkpoint signed by their `logVerifier`, and ignore signatures from keys they don't know.
+Clients accept any checkpoint signed by their `logVerifier`. They ignore signatures from keys they don't know.
 
 ## Witness keys
 
-A witness signs **cosignatures**, not ordinary note signatures. There are two kinds:
-- **ML-DSA-44** (key type `0x06`) is post-quantum, and C2SP recommends it for new witnesses. Each cosignature adds about 3.2 KB to a checkpoint.
-- **Ed25519** (`cosignature/v1`, key type `0x04`) is compact and widely deployed, and is what Tessera v1.0.4 accepts.
+A witness signs [cosignatures](./glossary.md) instead of ordinary note signatures. There are two kinds:
+- ML-DSA-44 (key type `0x06`) is designed to resist future quantum computers. C2SP recommends it for new witnesses. Each cosignature adds about 3.2 KB to a checkpoint.
+- Ed25519 (`cosignature/v1`, key type `0x04`) is compact and widely deployed. It's the kind Tessera v1.0.4 accepts.
 
-`generateCosignerKey({ name, algorithm })` makes either kind, and `tessellog keygen --mldsa` writes an ML-DSA-44 pair to files. A witness parses its signer key with `parseCosignerKey`. Policies and clients name the witness by its **cosignature verifier key**, which `parseCosignerVerifierKey` reads. For an Ed25519 witness that started from an ordinary note key, `cosignatureVerifierKeyFrom(verifierKey)` derives it, and `keygen` prints it as "as a witness".
+`generateCosignerKey({ name, algorithm })` makes either kind. `tessellog keygen --mldsa` writes an ML-DSA-44 pair to files. A witness parses its signer key with `parseCosignerKey`.
+
+Policies and clients name a witness by its **cosignature verifier key**. `parseCosignerVerifierKey` reads it. An Ed25519 witness can start from an ordinary note key. In that case, `cosignatureVerifierKeyFrom(verifierKey)` derives the cosignature verifier key, and `keygen` prints it as "as a witness".
 
 <!-- snippet: keys/witness-keys.ts -->
 ```ts
@@ -107,4 +111,4 @@ if (!opened.ok) throw new Error(opened.error);
 console.log(`cosigned by ${opened.value.verifiedSignatures.map(({ name }) => name).join(", ")}`);
 ```
 
-See [Witnessing](./witnessing.md).
+To run a witness or require cosignatures, see [Witnessing](./witnessing.md).

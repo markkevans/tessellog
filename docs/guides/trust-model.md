@@ -54,9 +54,9 @@ A log can go offline. Tiles are static files, so anyone can mirror them. A migra
 
 If all the witnesses in a quorum conspire, they can enable a split view. Choose witnesses run by independent operators, and require more than one.
 
-Somebody must watch, and soon. A log full of evidence that nobody reads protects nobody. A log proves that an entry was published. It doesn't prove the entry is true or should be there. Only someone who understands the entries can judge that. Their check only prevents harm if it happens before the harm does. Run a monitor, or make sure the people whose keys are involved do.
+Somebody must watch, and soon. Evidence protects nobody if nobody reads it. A log proves that an entry was published. It doesn't prove the entry is true or should be there. Only someone who understands the entries can judge that. Their check only prevents harm if it happens before the harm does. Run a monitor, or make sure the people whose keys are involved do.
 
-Logged data is public forever. Log commitments, not secrets ([Logging sensitive data](./sensitive-data.md)).
+Logged data is public forever. Log a commitment to sensitive data, never the data itself ([Logging sensitive data](./sensitive-data.md)).
 
 ## Where to go next
 

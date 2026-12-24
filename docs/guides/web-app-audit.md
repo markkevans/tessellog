@@ -1,10 +1,10 @@
 # Tutorial: an audit log for a web app on AWS
 
-Most applications keep an audit log of who changed what, and when. It's usually a table in the application's own database. Anyone with enough access can quietly edit or delete entries, and that includes an attacker. An auditor has to take the log on trust.
+Most applications keep an audit log of who changed what, and when. It's usually a table in the application's own database, so anyone with enough access, including an attacker, can edit or delete entries without leaving a trace. An auditor has to take it on trust.
 
 In this tutorial you'll build an audit log that can't be quietly changed. It's for a small admin service where staff update customers' email addresses. It runs on AWS, using S3 for file storage and DynamoDB as the database. When you finish:
 - the service signs a record of every change, including who made it;
-- the details stay in a private S3 bucket, because they include personal data. The public log holds only a fingerprint of each change;
+- the details, which include personal data, stay in a private S3 bucket, and the public log holds only a fingerprint of each change;
 - an auditor can check that no change was edited, added or removed afterwards, without any access to your systems;
 - the service can restart or redeploy and carry on the same day's record.
 
@@ -47,7 +47,7 @@ export AWS_ENDPOINT_URL=http://127.0.0.1:4566 AWS_REGION=us-east-1 AWS_ACCESS_KE
 unset AWS_PROFILE
 ```
 
-`AWS_ENDPOINT_URL` sends every AWS request to the emulator. The other settings are test credentials. Credentials are the keys that let a program use an AWS account. If you normally use AWS, `unset AWS_PROFILE` matters. A profile takes priority over the test credentials, so the code would try to sign in to your real account. Run the scripts and the server in this terminal, because they need these settings. The `curl` commands can run in any terminal.
+`AWS_ENDPOINT_URL` sends every AWS request to the emulator. The other settings are test credentials. Credentials are the keys that let a program use an AWS account. If you normally use AWS, don't skip `unset AWS_PROFILE`. A profile takes priority over the test credentials, and the code would try to sign in to your real account. Run the scripts and the server in this terminal, because they need these settings. The `curl` commands can run in any terminal.
 
 ## 3. Buckets and a table
 

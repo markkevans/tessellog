@@ -91,7 +91,7 @@ console.log(`verifier key: ${keys.value.verifierKey}`);
 ```
 
 It writes two files:
-- `my-log.key` is the private key. Only you can read the file. Keep it secret and back it up.
+- `my-log.key` is the private key. Only the log should use it, so the file is created readable by your user account alone. Keep it secret and back it up.
 - `my-log.pub` is the verifier key. Give it to anyone who wants to check your log.
 
 The key's name, `example.com/my-log`, becomes the log's **origin**. It's the name at the top of every checkpoint. Use a name you control, written like a web address. You can also run `npx tessellog keygen --name example.com/my-log --out my-log` to do the same thing. See [Keys and signing](./keys-and-signing.md) for more.
@@ -140,7 +140,7 @@ curl -X POST --data-binary 'my fourth entry' http://127.0.0.1:2024/add
 curl http://127.0.0.1:2024/checkpoint
 ```
 
-`POST /add` adds an entry. Once the entry is published, which takes about a second, the server replies with its index.
+`POST /add` adds an entry. Once the entry is published, which takes about a second with this server's settings, the server replies with its index.
 
 `GET /checkpoint` returns the latest checkpoint. It has the log's name, its size and a hash that covers every entry, followed by the log's signature. Your three entries from step 3 are there too, so the size is 4 or more.
 

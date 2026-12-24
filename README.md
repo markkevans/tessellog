@@ -13,7 +13,7 @@
 
 You need to trust the software and data you rely on. A signature tells you who signed something, but not what else they signed. If a signing key is stolen, a forged release looks just as genuine as the real one.
 
-A transparency log is a tamper-evident record that can only be added to. You put every release, certificate or statement into the log, and anyone who relies on one checks that it is there first. Nothing can be published in secret, and anyone who has checked the log will spot a change to what is already in it. Independent [witnesses](./docs/guides/witnesses-and-split-views.md) make sure everyone sees the same log.
+A transparency log is a tamper-evident record that can only be added to. You put every release, certificate or statement into the log, and anyone who relies on one checks that it is there first. Nothing can be published in secret, and if anything already in the log is changed, anyone who checked it before can tell. Independent [witnesses](./docs/guides/witnesses-and-split-views.md) make sure everyone sees the same log.
 
 tessellog lets you run your own log in TypeScript. It follows the open [C2SP](https://c2sp.org) standards, works with Tessera, the Go library it was ported from, and stores your log as plain files that you can serve from a folder, AWS, Cloudflare or a content delivery network. It runs in Node, Deno, Bun, Cloudflare Workers and browsers.
 
@@ -66,7 +66,7 @@ To keep your log on disk or in the cloud, use a different *driver* ([Choosing a 
 - [Overview](./docs/guides/concepts.md): what tessellog is, whether it fits your needs, and which packages you need.
 - [Understanding transparency logs](./docs/guides/transparency-logs.md): how it all works, in seven short parts, with a [glossary](./docs/guides/glossary.md).
 - [Getting started](./docs/guides/getting-started.md): a log on disk, served over HTTP and checked from outside, in about fifteen minutes.
-- [Tutorial: release transparency](./docs/guides/release-transparency.md): a real-world setup, from keys to alerts.
+- [Tutorial: release transparency](./docs/guides/release-transparency.md): from keys to alerts, start to finish.
 - [Tutorial: an audit trail for an AI agent](./docs/guides/agent-audit.md): private records, signed by the agent, that an auditor checks offline.
 - [Tutorial: an audit log for a web app on AWS](./docs/guides/web-app-audit.md): who changed what, kept private in S3, checked by an outside auditor.
 - [Tutorial: a public key directory](./docs/guides/key-directory.md): publish users' keys so anyone can check them, and alert users to keys published in their name.

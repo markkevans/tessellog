@@ -4,7 +4,7 @@
 
 Part of [tessellog](https://markkevans.github.io/tessellog/), a TypeScript library for transparency logs. New to transparency logs? Start with the [Overview](https://markkevans.github.io/tessellog/guides/concepts).
 
-Runs a **witness**: an independent service that countersigns a log's checkpoints, but only after checking that the log has only grown since the last checkpoint it saw. Clients that require witnesses' signatures know the log can't show different people different histories. [Witnesses and split views](https://markkevans.github.io/tessellog/guides/witnesses-and-split-views) explains why.
+Runs a **witness**: an independent service that countersigns a log's checkpoints, but only after checking that the log has grown without changing since the last checkpoint it saw. Unless the witnesses all collude, clients that require their signatures know the log isn't showing different people different histories. [Witnesses and split views](https://markkevans.github.io/tessellog/guides/witnesses-and-split-views) explains why.
 - It countersigns with ML-DSA-44 (designed to resist future quantum computers, and recommended for new witnesses) or Ed25519 `cosignature/v1`, whichever key it is given.
 - It follows the [C2SP tlog-witness](https://c2sp.org/tlog-witness) standard, so any compatible log can use it.
 

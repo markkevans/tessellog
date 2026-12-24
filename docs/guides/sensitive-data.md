@@ -1,23 +1,23 @@
 # Logging sensitive data
 
-A transparency log is public and permanent. Anyone can download every entry, and nobody, including you, can remove one. So an entry must never hold personal data, secrets or confidential content.
+Anyone can download every entry in a log, and nobody can remove one, not even you. So never put personal data, secrets or confidential content in an entry.
 
-Log a **commitment** instead: a [hash](./merkle-trees-and-proofs.md#hashes) (a short fingerprint) of the record, which binds you to it without revealing it. You keep the record. When someone needs to check it, you hand it over, and they can prove it was logged and has not changed.
+Log a **commitment** instead. A commitment is a [hash](./merkle-trees-and-proofs.md#hashes) of the record. It ties you to the record without revealing it. You keep the record yourself. When someone needs to check it, you hand it over, and they can prove it was logged and hasn't changed.
 
 ## Why a plain hash is not enough
 
-A hash hides a record only if the record is hard to guess. Many are not: an email address, a yes-or-no decision, an amount, a date. Anyone can hash every likely value and compare it with your entries. If `SHA-256("approved")` is in your log, everyone can see that something was approved.
+A hash hides a record only if the record is hard to guess. Many records are easy to guess, such as an email address, a yes-or-no decision, an amount or a date. Anyone can hash every likely value and compare the results with your entries. If `SHA-256("approved")` is in your log, everyone can see that something was approved.
 
-A **salt** stops this. Before hashing, add 16 random bytes, fresh for every record, and keep them with the record. Without the salt, a guess can't be checked, because every possible salt would have to be tried as well.
+A **salt** prevents this. A salt is 16 random bytes that you add to the record before hashing. Make a fresh one for every record, and keep it with the record. Someone without the salt can't check a guess, because they would have to try every possible salt as well.
 
 ## A salted commitment
 
-The entry is `SHA-256(domain ‖ salt ‖ record)`: the hash of three things joined together, one after the other:
-- **The domain** names your application and the version of your record format, so that a commitment made for one purpose can't be passed off as one for another.
-- **The salt** is 16 random bytes, made with a secure random generator (such as `crypto.getRandomValues`), fresh for every record.
-- **The record** is your data, encoded the same way every time.
+The entry is `SHA-256(domain ‖ salt ‖ record)`. That's the hash of three things joined together, in this order.
+- The domain names your application and the version of your record format. It stops a commitment made for one purpose being passed off as one for another.
+- The salt is 16 random bytes, fresh for every record. Make it with a secure random generator, such as `crypto.getRandomValues`.
+- The record is your data, encoded the same way every time.
 
-This example logs a commitment and makes an offline proof for it, a *tlog proof* ([Verifying and monitoring](./verifying.md#offline-proofs-experimental); experimental while its standard is a draft). It then shows that the record and its salt verify, and that a guess without the salt does not:
+This example logs a commitment and makes an offline proof for it. This kind of proof is a *tlog proof*, which is experimental while its standard is a draft ([Verifying and monitoring](./verifying.md#offline-proofs-experimental)). The example then shows that the record and its salt verify, and that a guess without the salt doesn't:
 
 <!-- snippet: privacy/salted-commitments.ts -->
 ```ts
@@ -72,21 +72,22 @@ await appender.shutdown();
 
 ## Revealing a record
 
-To prove a record was logged, hand over three things: the record, its salt and a tlog proof (experimental). The checker:
+To prove a record was logged, hand over the record, its salt and a tlog proof (experimental). The checker then:
 1. recomputes the commitment from the domain, salt and record;
 2. checks the proof against it with `verifyTlogProof`, the log's key and, ideally, a witness policy.
 
-Reveal only to the people who need to see the record. Once a record and its salt are out, anyone who has them can check them against the log.
+Reveal a record only to the people who need to see it. Once a record and its salt are out, anyone who has them can check them against the log.
 
 ## Deleting a record
 
-You can't delete an entry from the log, but you can delete the record and its salt from your own storage. What is left in the log is 32 bytes that nobody can link to anything. This is how a log can coexist with requests to erase data. Whether it meets a particular legal requirement is a question for your lawyers.
+You can't delete an entry from the log, but you can delete the record and its salt from your own storage. The log then holds only 32 bytes that nobody can link to anything. This is how a log can live alongside requests to erase data. Whether it meets a particular legal requirement is a question for your lawyers.
 
 ## Rules of thumb
 
-- **Encode records the same way every time.** The same record must always produce the same bytes, or a revealed record won't match its commitment. For JSON, use a canonical form such as [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS), or a fixed binary encoding.
-- **Keep salts as private as the records.** A salt next to its record is the key to checking a guess.
-- **Use a domain per application and format version.** Change it when the record format changes.
-- **Think about what else leaks.** Every commitment is 32 bytes, so entries don't reveal sizes. But the time an entry appears, and how many entries appear together, are public.
-- **See it in a full application.** The [`agent-audit`](../../examples/agent-audit) example applies all of this to an AI agent's audit trail.
+- **Encode records the same way every time.** The same record must always produce the same bytes, or a revealed record won't match its commitment. For JSON, use a canonical form such as [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS), or use a fixed binary encoding.
+- **Keep salts as private as the records.** Anyone with a salt can check a guess at its record.
+- **Use one domain for each application and format version.** Change it when the record format changes.
+- **Think about what else leaks.** Every commitment is 32 bytes, so entries don't reveal sizes. But the time an entry appears is public, and so is how many entries appear together.
 - **Deduplicate before you commit.** Salts make identical records produce different entries, so [antispam](./antispam.md) can't spot repeats. Check for duplicates in your own records.
+
+The [`agent-audit`](../../examples/agent-audit) example applies all of this to an AI agent's audit trail.

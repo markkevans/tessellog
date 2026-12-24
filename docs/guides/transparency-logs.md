@@ -6,7 +6,7 @@
 
 A signature proves that the holder of a key signed something. It tells you nothing about **what else** that key has signed.
 
-Say a software project signs its releases. You download version 2.1, the signature checks out, and you install it. Now consider what could have gone wrong:
+Take a software project that signs its releases. You download version 2.1, the signature checks out, and you install it. Now consider what could have gone wrong:
 - the signing key might have been stolen, and the thief's malware would be signed just as validly;
 - the build server might have been compromised, so it signs whatever it's given;
 - the project might have been pressured into shipping a special build that only one customer ever sees.
@@ -59,7 +59,7 @@ Everything clients and monitors read is a static file. Reads never reach the log
 
 ## What a transparency log does not do
 
-A log doesn't prevent bad entries. It makes them visible, but someone still has to look. That's the job of monitors, or of the owners of the keys involved.
+A log doesn't block bad entries. Someone still has to look at them: monitors, or the owners of the keys involved.
 
 It doesn't judge entries either. Whether an entry is legitimate is a question for the application. The log only proves the entry is there, and where it sits in the order.
 

@@ -144,7 +144,7 @@ npx tessellog release watch --url http://127.0.0.1:2024/ --log-key log.pub --pub
 ALERT: example.com/widget 1.0.1 (log index 1) is signed with your release key, but you did not publish it
 ```
 
-Run the watcher on a schedule, with cron or your build system. Or leave out `--once` and it keeps polling. If it ever raises an alert, stop using the key and tell your users not to trust it. Warn them about the bad release too. The bad release stays visible in the log, so it can't quietly disappear.
+Run the watcher on a schedule, with cron or your build system. Or leave out `--once` and it keeps polling. If it ever raises an alert, stop using the key, and tell your users not to trust it or the bad release. The bad release stays in the log for everyone to see.
 
 ## Going further
 

@@ -44,7 +44,7 @@ npx tessellog keygen --name support-agent --out agent
 npx tessellog keygen --name witness.example.com --out witness --mldsa
 ```
 
-The agent's key is the new one here. It belongs to the agent, not to whoever runs the log. That way the log's operator can't sign steps as if the agent had taken them. In a real deployment, keep `agent.key` wherever the agent runs and `log.key` wherever the log runs.
+The agent's key is the one that matters most here. It belongs to the agent, not to whoever runs the log. That way the log's operator can't sign steps as if the agent had taken them. In a real deployment, keep `agent.key` wherever the agent runs and `log.key` wherever the log runs.
 
 ## 2. A witness
 
@@ -104,13 +104,13 @@ await driver.close();
 console.log(`recorded ${last.sequence + 1} events in session refund-1042`);
 ```
 
-The witness from step 2 must still be running. The script waits for the witness to countersign, and if it can't reach the witness, it waits forever. Run it with `npx tsx record.ts`. The `npx tsx` command runs a TypeScript file directly, without a build step. The script prints `recorded 5 events in session refund-1042`.
+The witness from step 2 must still be running. The script waits for the witness to countersign, and it will wait indefinitely if it can't reach the witness. Run it with `npx tsx record.ts`. The `npx tsx` command runs a TypeScript file directly, without a build step. The script prints `recorded 5 events in session refund-1042`.
 
 Two folders now exist:
 - `evidence/refund-1042` holds the five events, with their salts and the agent's signatures. It's private, so keep it as safe as the data it describes.
 - `agent-log` is the public log. Each entry is a 32-byte commitment and nothing else. The order number, the amount and the customer's words appear nowhere in it.
 
-In a real agent, you call `session.record` from the agent framework's hooks as each step happens. That's when the model replies, before and after each tool call, and when a person approves something. You choose the event kinds. The [`agent-audit`](../../examples/agent-audit) example shows the hooks for AWS Strands. One of them makes a person approve every refund before it happens.
+In a real agent, you call `session.record` from the agent framework's hooks as each step happens: when the model replies, before and after each tool call, and when a person approves something. You choose the event kinds. The [`agent-audit`](../../examples/agent-audit) example shows the hooks for AWS Strands. One of them makes a person approve every refund before it happens.
 
 ## 4. Export the evidence
 
