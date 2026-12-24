@@ -223,6 +223,14 @@ describe("refusing corrupt state", () => {
       await expect(openPosixDriver({ root })).rejects.toThrow(/corrupt sequenced batch/);
     }));
 
+  it("reads a sequenced batch of very many entries without running out of stack", () =>
+    withTempLog(async (root) => {
+      const batch = await stateFile(root, "sequenced");
+      await writeFile(batch, new Uint8Array(4 * 200_000));
+      const batches = await session(root, (driver) => driver.readSequenced(0n));
+      expect(batches.reduce((count, { entries }) => count + entries.length, 0)).toBe(200_000);
+    }));
+
   it("refuses to open when the tree state belongs to something else", () =>
     withTempLog(async (root) => {
       await mkdir(join(root, ".state"), { recursive: true });

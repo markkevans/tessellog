@@ -1,4 +1,5 @@
 import { concatBytes } from "@noble/hashes/utils.js";
+import { splitLengthPrefixed } from "@tessellog/core";
 
 const LENGTH_BYTES = 4;
 
@@ -11,14 +12,10 @@ const lengthPrefix = (length: number): Uint8Array => {
 export const encodeEntries = (entries: readonly Uint8Array[]): Uint8Array =>
   concatBytes(...entries.flatMap((entry) => [lengthPrefix(entry.length), entry]));
 
-export const decodeEntries = (name: string, bytes: Uint8Array, offset = 0): readonly Uint8Array[] => {
-  if (offset === bytes.length) {
-    return [];
-  }
-  const start = offset + LENGTH_BYTES;
-  const length = start <= bytes.length ? new DataView(bytes.buffer, bytes.byteOffset).getUint32(offset) : -1;
-  if (length < 0 || start + length > bytes.length) {
+export const decodeEntries = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
+  const entries = splitLengthPrefixed(bytes, LENGTH_BYTES);
+  if (!entries.ok) {
     throw new Error(`corrupt sequenced batch ${name}`);
   }
-  return [bytes.slice(start, start + length), ...decodeEntries(name, bytes, start + length)];
+  return entries.value;
 };

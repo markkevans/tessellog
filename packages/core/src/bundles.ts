@@ -1,5 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { failure, success, type Result } from "./result.js";
+import { splitLengthPrefixed } from "./framing.js";
+import { failure, type Result } from "./result.js";
 import { TILE_WIDTH } from "./tiles.js";
 
 const LENGTH_PREFIX_BYTES = 2;
@@ -23,33 +24,10 @@ export const encodeBundle = (entries: readonly Uint8Array[]): Uint8Array => {
   return concatBytes(...entries.map(lengthPrefixed));
 };
 
-const decodeFrom = (
-  bundle: Uint8Array,
-  offset: number,
-  decoded: Entries,
-): Result<Entries> => {
-  if (decoded.length > TILE_WIDTH) {
+export const decodeBundle = (bundle: Uint8Array): Result<Entries> => {
+  const entries = splitLengthPrefixed(bundle, LENGTH_PREFIX_BYTES);
+  if (entries.ok && entries.value.length > TILE_WIDTH) {
     return failure(`bundle holds more than ${TILE_WIDTH} entries`);
   }
-  if (offset === bundle.length) {
-    return success(decoded);
-  }
-  if (offset + LENGTH_PREFIX_BYTES > bundle.length) {
-    return failure(`truncated length prefix at offset ${offset}`);
-  }
-  const length = new DataView(bundle.buffer, bundle.byteOffset).getUint16(offset);
-  const start = offset + LENGTH_PREFIX_BYTES;
-  const remaining = bundle.length - start;
-  if (length > remaining) {
-    return failure(
-      `entry at offset ${offset} needs ${length} bytes but ${remaining} remain`,
-    );
-  }
-  return decodeFrom(bundle, start + length, [
-    ...decoded,
-    bundle.slice(start, start + length),
-  ]);
+  return entries;
 };
-
-export const decodeBundle = (bundle: Uint8Array): Result<Entries> =>
-  decodeFrom(bundle, 0, []);

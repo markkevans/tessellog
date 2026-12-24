@@ -1,6 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import type { TreeState } from "@tessellog/appender";
-import { formatCheckpoint, parseCheckpoint, rootHash } from "@tessellog/core";
+import { formatCheckpoint, parseCheckpoint, rootHash, splitLengthPrefixed } from "@tessellog/core";
 import type { LogFiles } from "./files.js";
 
 const SEQUENCED_DIRECTORY = ".state/sequenced";
@@ -20,16 +20,12 @@ const lengthPrefixed = (entry: Uint8Array): Uint8Array => {
   return concatBytes(length, entry);
 };
 
-const decodeBatch = (name: string, bytes: Uint8Array, offset = 0): readonly Uint8Array[] => {
-  if (offset === bytes.length) {
-    return [];
-  }
-  const start = offset + LENGTH_BYTES;
-  const length = start <= bytes.length ? new DataView(bytes.buffer, bytes.byteOffset).getUint32(offset) : -1;
-  if (length < 0 || start + length > bytes.length) {
+const decodeBatch = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
+  const entries = splitLengthPrefixed(bytes, LENGTH_BYTES);
+  if (!entries.ok) {
     throw new Error(`corrupt sequenced batch ${name}`);
   }
-  return [bytes.slice(start, start + length), ...decodeBatch(name, bytes, start + length)];
+  return entries.value;
 };
 
 export const batchPath = (firstIndex: bigint): string =>

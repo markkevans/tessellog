@@ -26,6 +26,7 @@ export {
   type TileReader,
 } from "./integration.js";
 export { decodeBundle, encodeBundle } from "./bundles.js";
+export { splitLengthPrefixed } from "./framing.js";
 export {
   parseSignerKey,
   parseVerifierKey,
