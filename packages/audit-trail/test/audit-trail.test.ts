@@ -102,7 +102,7 @@ describe("exporting and auditing a session", () => {
       await session.record("prompt", { text: "hello" });
       expect(await exportSession({ store: trail.store, client: clientFor(trail), session: "s-1" })).toEqual({
         ok: false,
-        error: "event 0: log has no published checkpoint",
+        error: "log has no published checkpoint",
       });
     }, { checkpointInterval: 60_000 }));
 

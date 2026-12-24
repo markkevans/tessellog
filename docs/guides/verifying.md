@@ -131,6 +131,8 @@ export const proofFor = async (client: LogClient, index: bigint): Promise<Uint8A
 };
 ```
 
+To prove several entries, `tlogProofs({ indices })` makes every proof against the same checkpoint, so they can be checked together.
+
 The proof doesn't contain the entry. Whoever checks it brings the entry, or its leaf hash, separately:
 
 <!-- snippet: client/verify-tlog-proof.ts -->

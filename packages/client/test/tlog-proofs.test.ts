@@ -89,6 +89,25 @@ describe("making tlog proofs from a live log", () => {
     });
   });
 
+  it("makes several proofs against one checkpoint", async () => {
+    const { files } = await servedLog(entriesFor(5));
+    const proofs = required(await clientFor(files).tlogProofs({ indices: [0n, 3n] })).map((proof) => required(parseTlogProof(proof)));
+    expect(proofs.map(({ index }) => index)).toEqual([0n, 3n]);
+    expect(proofs[0]?.checkpoint).toEqual(proofs[1]?.checkpoint);
+  });
+
+  it("refuses the batch if any index is outside the checkpoint", async () => {
+    const { files } = await servedLog(entriesFor(5));
+    expect(await clientFor(files).tlogProofs({ indices: [0n, 7n] })).toEqual({
+      ok: false,
+      error: "index 7 is outside a checkpoint of size 5",
+    });
+  });
+
+  it("reports a log with no checkpoint when asked for several proofs", async () => {
+    expect(await clientFor(new Map()).tlogProofs({ indices: [0n] })).toEqual({ ok: false, error: "log has no published checkpoint" });
+  });
+
   it("refuses an index outside the checkpoint", async () => {
     const { files } = await servedLog(entriesFor(5));
     expect(await clientFor(files).tlogProof({ index: 5n })).toEqual({

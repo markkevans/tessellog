@@ -35,6 +35,7 @@ export type LogClient = {
   readonly checkConsistency: (older: Checkpoint, newer: Checkpoint) => Promise<Result<void>>;
   readonly entries: (range: EntryRange) => AsyncIterable<Result<StreamedEntry>>;
   readonly tlogProof: (request: TlogProofRequest) => Promise<Result<Uint8Array>>;
+  readonly tlogProofs: (request: TlogProofsRequest) => Promise<Result<readonly Uint8Array[]>>;
   readonly verifyEntry: (claim: EntryClaim) => Promise<Result<Checkpoint>>;
 };
 
@@ -45,6 +46,11 @@ export type EntryClaim = {
 
 export type TlogProofRequest = {
   readonly index: bigint;
+  readonly extra?: Uint8Array;
+};
+
+export type TlogProofsRequest = {
+  readonly indices: readonly bigint[];
   readonly extra?: Uint8Array;
 };
 
@@ -111,6 +117,26 @@ export const createLogClient = ({
     const trusted = await trusts(checked.value.checkpoint);
     return trusted.ok ? { ok: true, value: { message, opened: checked.value } } : trusted;
   };
+  const proofAgainst = async ({ message, opened }: LatestCheckpoint, index: bigint, extra: Uint8Array | undefined): Promise<Result<Uint8Array>> => {
+    const { size } = opened.checkpoint;
+    if (index >= size) {
+      return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
+    }
+    return inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }).then(
+      (proof) => ({ ok: true, value: formatTlogProof({ index, proof, checkpoint: message, extra }) }),
+      failureFrom,
+    );
+  };
+  const isMade = (made: Result<Uint8Array>): made is { readonly ok: true; readonly value: Uint8Array } => made.ok;
+  const tlogProofs = async ({ indices, extra }: TlogProofsRequest): Promise<Result<readonly Uint8Array[]>> => {
+    const latest = await readLatest();
+    if (!latest.ok) {
+      return latest;
+    }
+    const made = await Promise.all(indices.map((index) => proofAgainst(latest.value, index, extra)));
+    const failed = made.find((result) => !result.ok);
+    return failed ?? { ok: true, value: made.filter(isMade).map(({ value }) => value) };
+  };
   return {
     latestCheckpoint: async () => {
       const latest = await readLatest();
@@ -119,23 +145,10 @@ export const createLogClient = ({
     proveInclusion,
     checkConsistency,
     entries: (range) => streamEntries(fetcher, layout, range),
+    tlogProofs,
     tlogProof: async ({ index, extra }) => {
       const latest = await readLatest();
-      if (!latest.ok) {
-        return latest;
-      }
-      const { message, opened } = latest.value;
-      const { size } = opened.checkpoint;
-      if (index >= size) {
-        return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
-      }
-      return inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }).then(
-        (proof) => ({
-          ok: true,
-          value: formatTlogProof({ index, proof, checkpoint: message, extra }),
-        }),
-        failureFrom,
-      );
+      return latest.ok ? proofAgainst(latest.value, index, extra) : latest;
     },
     verifyEntry: async ({ entry, index }) => {
       const latest = await readLatest();

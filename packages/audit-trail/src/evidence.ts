@@ -5,7 +5,7 @@ import type { EvidenceStore } from "./store.js";
 export const EVIDENCE_FORMAT = "tessellog/audit-trail/evidence/v1";
 
 export type ProofMaker = {
-  readonly tlogProof: (request: { readonly index: bigint }) => Promise<Result<Uint8Array>>;
+  readonly tlogProofs: (request: { readonly indices: readonly bigint[] }) => Promise<Result<readonly Uint8Array[]>>;
 };
 
 export const EvidenceBundleSchema = z.strictObject({
@@ -38,20 +38,13 @@ export const exportSession = async ({
   if (stored === undefined) {
     return { ok: false, error: `no evidence for session ${session}` };
   }
-  const proved = await Promise.all(
-    stored.map(async ({ sequence, index, record, salt, attestation }): Promise<Result<ExportedEvent>> => {
-      const proof = await client.tlogProof({ index });
-      return proof.ok
-        ? { ok: true, value: { record, salt, attestation, proof: new TextDecoder().decode(proof.value) } }
-        : { ok: false, error: `event ${sequence}: ${proof.error}` };
-    }),
-  );
-  const errors = proved.flatMap((result) => (result.ok ? [] : [result.error]));
-  const events = proved.flatMap((result) => (result.ok ? [result.value] : []));
-  const [firstError] = errors;
-  if (firstError !== undefined) {
-    return { ok: false, error: firstError };
+  const proofs = await client.tlogProofs({ indices: stored.map(({ index }) => index) });
+  if (!proofs.ok) {
+    return proofs;
   }
+  const events = stored.map(
+    ({ record, salt, attestation }, i): ExportedEvent => ({ record, salt, attestation, proof: new TextDecoder().decode(proofs.value[i]) }),
+  );
   const bundle: EvidenceBundle = { format: EVIDENCE_FORMAT, session, events };
   return { ok: true, value: `${JSON.stringify(bundle, null, 2)}\n` };
 };

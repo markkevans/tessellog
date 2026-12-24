@@ -39,7 +39,7 @@ export const checkEntry = (entry: Uint8Array, index: bigint) => client.verifyEnt
   - `proveInclusion({ entry, index, checkpoint })`
   - `checkConsistency(older, newer)`
   - `entries({ checkpoint, from?, to? })`, an async iterable of proved entries
-  - `tlogProof({ index, extra? })`, an offline [tlog proof](https://c2sp.org/tlog-proof) for an entry in the latest checkpoint (experimental: the spec is a draft, so this may change in a minor release)
+  - `tlogProof({ index, extra? })`, an offline [tlog proof](https://c2sp.org/tlog-proof) for an entry in the latest checkpoint, and `tlogProofs({ indices, extra? })` for several entries against one checkpoint (experimental: the spec is a draft, so this may change in a minor release)
 - `createHttpFetcher({ baseUrl, fetch?, layout? })` fetches over HTTP.
 - `createFileFetcher({ root, layout? })` from `@tessellog/client/node` reads a directory.
 - `trustStore` remembers the last checkpoint the client trusted, and refuses any later checkpoint that rewrites its history. Use `createFileCheckpointStore({ path })` from `@tessellog/client/node`, `createMemoryCheckpointStore()`, or your own `{ load, save }`. See [Remembering what you trusted](https://markkevans.github.io/tessellog/guides/verifying#remembering-what-you-trusted).

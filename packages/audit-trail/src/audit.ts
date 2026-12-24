@@ -1,4 +1,4 @@
-import { leafHash, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
+import { leafHash, toHex, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
 import { EvidenceBundleSchema, type EvidenceBundle } from "./evidence.js";
 import type { JsonValue } from "./canonical-json.js";
 import { SESSION_CLOSED } from "./recorder.js";
@@ -18,6 +18,8 @@ type VerifiedEvent = {
   readonly actor: string;
   readonly eventKind: string;
   readonly content: JsonValue;
+  readonly checkpointSize: bigint;
+  readonly tree: string;
 };
 
 type EventCheck = VerifiedEvent | { readonly kind: "failed" | "incomplete"; readonly problem: string };
@@ -80,7 +82,15 @@ const checkEvent = async (
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
   return verdict.kind === "verified"
-    ? { kind: "verified", sequence: event.sequence, actor: event.actor, eventKind: event.kind, content: event.content }
+    ? {
+        kind: "verified",
+        sequence: event.sequence,
+        actor: event.actor,
+        eventKind: event.kind,
+        content: event.content,
+        checkpointSize: verdict.checkpoint.size,
+        tree: `${verdict.checkpoint.size} ${toHex(verdict.checkpoint.rootHash)}`,
+      }
     : { kind: verdict.kind, problem: `event ${position}: ${verdict.error}` };
 };
 
@@ -122,6 +132,15 @@ const closureProblems = (session: string, verified: readonly VerifiedEvent[], re
   return count === ordered.length ? [] : [`session ${session}'s closing event says it has ${count} events, but it has ${ordered.length}`];
 };
 
+const checkpointProblems = (verified: readonly VerifiedEvent[]): readonly string[] => {
+  const trees = new Map(verified.map(({ tree, checkpointSize }) => [tree, checkpointSize]));
+  if (trees.size < 2) {
+    return [];
+  }
+  const sizes = [...new Set(trees.values())].sort((a, b) => Number(a - b)).join(" and ");
+  return [`the events are proven against different checkpoints (sizes ${sizes}): export the evidence again, against one checkpoint`];
+};
+
 export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { readonly evidence: string }): Promise<AuditReport> => {
   const bundle = parseBundle(evidence);
   if ("verdict" in bundle) {
@@ -136,7 +155,11 @@ export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { r
   const verified = checks.flatMap((check) => (check.kind === "verified" ? [check] : []));
   const gaps =
     failed.length === 0
-      ? [...gapsIn(bundle.session, verified.map(({ sequence }) => sequence)), ...closureProblems(bundle.session, verified, options.requireClosed === true)]
+      ? [
+          ...gapsIn(bundle.session, verified.map(({ sequence }) => sequence)),
+          ...closureProblems(bundle.session, verified, options.requireClosed === true),
+          ...checkpointProblems(verified),
+        ]
       : [];
   const problems = [...failed, ...gaps, ...incomplete];
   const [first] = problems;
