@@ -1,16 +1,16 @@
-import type { Checkpoint, Result } from "@tessellog/core";
+import { parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
 
 export type CheckpointStore = {
-  readonly load: () => Promise<Checkpoint | undefined>;
-  readonly save: (checkpoint: Checkpoint) => Promise<void>;
+  readonly load: () => Promise<string | undefined>;
+  readonly save: (signedCheckpoint: string) => Promise<void>;
 };
 
-export const createMemoryCheckpointStore = (initial?: Checkpoint): CheckpointStore => {
+export const createMemoryCheckpointStore = (initial?: string): CheckpointStore => {
   let trusted = initial;
   return {
     load: () => Promise.resolve(trusted),
-    save: (checkpoint) => {
-      trusted = checkpoint;
+    save: (signedCheckpoint) => {
+      trusted = signedCheckpoint;
       return Promise.resolve();
     },
   };
@@ -29,6 +29,15 @@ const attempt = <T>(work: () => Promise<T>, failure: string): Promise<Result<T>>
     (error: Error) => ({ ok: false, error: `${failure}: ${error.message}` }),
   );
 
+const signedTextOf = ({ note }: OpenedCheckpoint): string =>
+  `${note.text}\n${[...note.verifiedSignatures, ...note.unverifiedSignatures].map(({ name, base64 }) => `\u2014 ${name} ${base64}\n`).join("")}`;
+
+const trustedCheckpointIn = (text: string): Result<Checkpoint> => {
+  const blank = text.indexOf("\n\n");
+  const parsed = parseCheckpoint(blank < 0 ? text : text.slice(0, blank + 1));
+  return parsed.ok ? parsed : { ok: false, error: `the trusted checkpoint is damaged: ${parsed.error}` };
+};
+
 export const compareWithTrusted = async (
   store: CheckpointStore,
   latest: Checkpoint,
@@ -38,10 +47,14 @@ export const compareWithTrusted = async (
   if (!loaded.ok) {
     return loaded;
   }
-  const trusted = loaded.value;
-  if (trusted === undefined) {
-    return { ok: true, value: { trusted, stale: false } };
+  if (loaded.value === undefined) {
+    return { ok: true, value: { trusted: undefined, stale: false } };
   }
+  const read = trustedCheckpointIn(loaded.value);
+  if (!read.ok) {
+    return read;
+  }
+  const trusted = read.value;
   const stale = latest.size < trusted.size;
   const [older, newer] = stale ? [latest, trusted] : [trusted, latest];
   const consistent = await checkConsistency(older, newer);
@@ -50,16 +63,16 @@ export const compareWithTrusted = async (
     : { ok: false, error: `log is inconsistent with the trusted checkpoint of size ${trusted.size}: ${consistent.error}` };
 };
 
-export const saveTrusted = (store: CheckpointStore, checkpoint: Checkpoint): Promise<Result<void>> =>
-  attempt(() => store.save(checkpoint), "cannot save the trusted checkpoint");
+export const saveTrusted = (store: CheckpointStore, opened: OpenedCheckpoint): Promise<Result<void>> =>
+  attempt(() => store.save(signedTextOf(opened)), "cannot save the trusted checkpoint");
 
 export const checkAgainstTrust =
   (store: CheckpointStore | undefined, checkConsistency: ConsistencyCheck) =>
-  async (latest: Checkpoint): Promise<Result<void>> => {
+  async (latest: OpenedCheckpoint): Promise<Result<void>> => {
     if (store === undefined) {
       return { ok: true, value: undefined };
     }
-    const compared = await compareWithTrusted(store, latest, checkConsistency);
+    const compared = await compareWithTrusted(store, latest.checkpoint, checkConsistency);
     if (!compared.ok) {
       return compared;
     }

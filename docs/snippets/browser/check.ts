@@ -1,19 +1,9 @@
 import { createHttpFetcher, createLogClient, type CheckpointStore } from "@tessellog/client";
-import { formatCheckpoint, parseCheckpoint, verifierFromKey } from "@tessellog/core";
+import { verifierFromKey } from "@tessellog/core";
 
 const browserTrustStore = (name: string): CheckpointStore => ({
-  load: async () => {
-    const saved = localStorage.getItem(name);
-    if (saved === null) {
-      return undefined;
-    }
-    const parsed = parseCheckpoint(saved);
-    if (!parsed.ok) {
-      throw new Error(`the saved checkpoint is damaged: ${parsed.error}`);
-    }
-    return parsed.value;
-  },
-  save: async (checkpoint) => localStorage.setItem(name, formatCheckpoint(checkpoint)),
+  load: async () => localStorage.getItem(name) ?? undefined,
+  save: async (signedCheckpoint) => localStorage.setItem(name, signedCheckpoint),
 });
 
 export type Check = {

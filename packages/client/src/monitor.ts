@@ -57,7 +57,7 @@ export const createMonitor = ({
     if (!reported.ok) {
       return reported;
     }
-    const saved = await saveTrusted(trustStore, checkpoint);
+    const saved = await saveTrusted(trustStore, latest.value);
     return saved.ok ? { ok: true, value: { checkpoint, newEntries: checkpoint.size - from } } : saved;
   },
 });

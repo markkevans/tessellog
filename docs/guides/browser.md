@@ -79,21 +79,11 @@ Save this as `check.ts`:
 <!-- snippet: browser/check.ts -->
 ```ts
 import { createHttpFetcher, createLogClient, type CheckpointStore } from "@tessellog/client";
-import { formatCheckpoint, parseCheckpoint, verifierFromKey } from "@tessellog/core";
+import { verifierFromKey } from "@tessellog/core";
 
 const browserTrustStore = (name: string): CheckpointStore => ({
-  load: async () => {
-    const saved = localStorage.getItem(name);
-    if (saved === null) {
-      return undefined;
-    }
-    const parsed = parseCheckpoint(saved);
-    if (!parsed.ok) {
-      throw new Error(`the saved checkpoint is damaged: ${parsed.error}`);
-    }
-    return parsed.value;
-  },
-  save: async (checkpoint) => localStorage.setItem(name, formatCheckpoint(checkpoint)),
+  load: async () => localStorage.getItem(name) ?? undefined,
+  save: async (signedCheckpoint) => localStorage.setItem(name, signedCheckpoint),
 });
 
 export type Check = {
@@ -160,7 +150,7 @@ The page downloaded the log's files and did all the work itself. Your server onl
 
 ## 5. What the browser remembered
 
-Open your browser's developer tools and look at the page's local storage. In Chrome, right-click the page and choose **Inspect**, then **Application**, then **Local storage**. Under `tessellog:example.com/browser-log` you'll find the checkpoint the page last trusted. It holds the log's name, its size and its root hash. Next time, even after a restart, the page checks that the log is consistent with this checkpoint before it trusts anything new.
+Open your browser's developer tools and look at the page's local storage. In Chrome, right-click the page and choose **Inspect**, then **Application**, then **Local storage**. Under `tessellog:example.com/browser-log` you'll find the checkpoint the page last trusted, as the log signed it. It holds the log's name, its size, its root hash and the log's signature. Next time, even after a restart, the page checks that the log is consistent with this checkpoint before it trusts anything new.
 
 That catches a log that rewrites history after the visitor's first check. It won't catch a log that showed this visitor a different history from the start. For that, you need independent [witnesses](./witnesses-and-split-views.md). Witnesses are services that countersign the log so everyone sees the same history. Pass `witnessPolicy` to `createLogClient`, and the page will only trust checkpoints the policy's witnesses have countersigned. [Witnessing](./witnessing.md) explains how to set this up.
 

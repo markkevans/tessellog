@@ -1,4 +1,4 @@
-import type { Checkpoint } from "@tessellog/core";
+import { formatCheckpoint, parseCheckpoint, type Checkpoint } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createHttpFetcher, createLogClient, createMemoryCheckpointStore, type CheckpointStore } from "../src/index.js";
 import { clientFor } from "./fixtures/client.js";
@@ -8,6 +8,17 @@ import { BASE_URL, entriesFor, fakeServer, servedLog } from "./fixtures/served-l
 
 const checkpointOf = async (entries: readonly Uint8Array[]): Promise<Checkpoint> =>
   latestCheckpointOf(clientFor((await servedLog(entries)).files));
+
+const bodyOf = (text: string): Checkpoint => {
+  const parsed = parseCheckpoint(text.includes("\n\n") ? text.slice(0, text.indexOf("\n\n") + 1) : text);
+  if (!parsed.ok) throw new Error(parsed.error);
+  return parsed.value;
+};
+
+const trustedIn = async (store: CheckpointStore): Promise<Checkpoint | undefined> => {
+  const text = await store.load();
+  return text === undefined ? undefined : bodyOf(text);
+};
 
 const trustingClient = (files: ReadonlyMap<string, Uint8Array>, trustStore: CheckpointStore) =>
   createLogClient({
@@ -48,40 +59,40 @@ describe("remembering the checkpoint a client trusts", () => {
     const { files } = await servedLog(entriesFor(10));
     const store = createMemoryCheckpointStore();
     await trustingClient(files, store).latestCheckpoint();
-    expect((await store.load())?.size).toBe(10n);
+    expect((await trustedIn(store))?.size).toBe(10n);
   });
 
   it("moves its trust forward when the log grows consistently", async () => {
     const entries = entriesFor(300);
-    const store = createMemoryCheckpointStore(await checkpointOf(entries.slice(0, 10)));
+    const store = createMemoryCheckpointStore(formatCheckpoint(await checkpointOf(entries.slice(0, 10))));
     const { files } = await servedLog(entries);
     const latest = await trustingClient(files, store).latestCheckpoint();
     expect(latest.ok && latest.value.checkpoint.size).toBe(300n);
-    expect((await store.load())?.size).toBe(300n);
+    expect((await trustedIn(store))?.size).toBe(300n);
   });
 
   it("refuses a log that rewrote the history it trusted, and keeps trusting the old checkpoint", async () => {
     const forked = await checkpointOf(entriesFor(5, "forked"));
-    const store = createMemoryCheckpointStore(forked);
+    const store = createMemoryCheckpointStore(formatCheckpoint(forked));
     const { files } = await servedLog(entriesFor(10));
     expect(await trustingClient(files, store).latestCheckpoint()).toEqual({
       ok: false,
       error: "log is inconsistent with the trusted checkpoint of size 5: calculated old root does not match expected old root",
     });
-    expect(await store.load()).toEqual(forked);
+    expect(await trustedIn(store)).toEqual(forked);
   });
 
   it("accepts an out-of-date checkpoint from a cache without moving its trust back", async () => {
     const entries = entriesFor(300);
     const trusted = await checkpointOf(entries);
-    const store = createMemoryCheckpointStore(trusted);
+    const store = createMemoryCheckpointStore(formatCheckpoint(trusted));
     const latest = await trustingClient(await staleFiles(entries, 256), store).latestCheckpoint();
     expect(latest.ok && latest.value.checkpoint.size).toBe(256n);
-    expect(await store.load()).toEqual(trusted);
+    expect(await trustedIn(store)).toEqual(trusted);
   });
 
   it("refuses an out-of-date checkpoint from a different history", async () => {
-    const store = createMemoryCheckpointStore(await checkpointOf(entriesFor(300, "forked")));
+    const store = createMemoryCheckpointStore(formatCheckpoint(await checkpointOf(entriesFor(300, "forked"))));
     const result = await trustingClient(await staleFiles(entriesFor(300), 256), store).latestCheckpoint();
     expect(result).toEqual({
       ok: false,
@@ -90,10 +101,23 @@ describe("remembering the checkpoint a client trusts", () => {
   });
 
   it("refuses to make an offline proof from a log that rewrote the history it trusted", async () => {
-    const store = createMemoryCheckpointStore(await checkpointOf(entriesFor(5, "forked")));
+    const store = createMemoryCheckpointStore(formatCheckpoint(await checkpointOf(entriesFor(5, "forked"))));
     const { files } = await servedLog(entriesFor(10));
     const proof = await trustingClient(files, store).tlogProof({ index: 0n });
     expect(proof.ok).toBe(false);
+  });
+
+  it("keeps the signed checkpoint the log served, so a rewrite comes with evidence", async () => {
+    const { files } = await servedLog(entriesFor(10));
+    const store = createMemoryCheckpointStore();
+    await trustingClient(files, store).latestCheckpoint();
+    expect(await store.load()).toBe(new TextDecoder().decode(files.get("checkpoint")));
+  });
+
+  it("refuses a damaged trusted checkpoint, rather than trusting nothing", async () => {
+    const { files } = await servedLog(entriesFor(3));
+    const result = await trustingClient(files, createMemoryCheckpointStore("not a checkpoint\n")).latestCheckpoint();
+    expect(result.ok === false && result.error).toMatch(/^the trusted checkpoint is damaged: /);
   });
 
   it("reports a trusted checkpoint it cannot read", async () => {
@@ -141,7 +165,7 @@ describe("verifying an entry in one step", () => {
 
   it("refuses to verify anything from a log that rewrote the history it trusted", async () => {
     const entries = entriesFor(10);
-    const store = createMemoryCheckpointStore(await checkpointOf(entriesFor(5, "forked")));
+    const store = createMemoryCheckpointStore(formatCheckpoint(await checkpointOf(entriesFor(5, "forked"))));
     const { files } = await servedLog(entries);
     const verified = await trustingClient(files, store).verifyEntry({ entry: entries[0] ?? new Uint8Array(), index: 0n });
     expect(verified).toEqual({

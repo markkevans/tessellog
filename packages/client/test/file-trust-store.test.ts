@@ -20,34 +20,27 @@ const withFolder = async (test: (folder: string) => Promise<void>): Promise<void
 const aCheckpoint = async (size: number): Promise<Checkpoint> =>
   latestCheckpointOf(clientFor((await servedLog(entriesFor(size))).files));
 
+const SIGNED = "example.com/log\n7\nAAAA\n\n\u2014 example.com/log abcd\n";
+
 describe("remembering a trusted checkpoint in a file", () => {
   it("trusts nothing before its first save", () =>
     withFolder(async (folder) => {
       expect(await createFileCheckpointStore({ path: join(folder, "trusted") }).load()).toBeUndefined();
     }));
 
-  it("remembers a saved checkpoint after a restart", () =>
+  it("remembers a saved signed checkpoint after a restart", () =>
     withFolder(async (folder) => {
       const path = join(folder, "trusted");
-      const checkpoint = await aCheckpoint(7);
-      await createFileCheckpointStore({ path }).save(checkpoint);
-      expect(await createFileCheckpointStore({ path }).load()).toEqual(checkpoint);
+      await createFileCheckpointStore({ path }).save(SIGNED);
+      expect(await createFileCheckpointStore({ path }).load()).toBe(SIGNED);
     }));
 
-  it("writes the checkpoint in its standard text form and leaves no temporary files", () =>
+  it("writes exactly what it is given and leaves no temporary files", () =>
     withFolder(async (folder) => {
       const path = join(folder, "trusted");
-      const checkpoint = await aCheckpoint(7);
-      await createFileCheckpointStore({ path }).save(checkpoint);
-      expect(await readFile(path, "utf8")).toBe(formatCheckpoint(checkpoint));
+      await createFileCheckpointStore({ path }).save(SIGNED);
+      expect(await readFile(path, "utf8")).toBe(SIGNED);
       expect(await readdir(folder)).toEqual(["trusted"]);
-    }));
-
-  it("refuses a file that does not hold a checkpoint, rather than trusting nothing", () =>
-    withFolder(async (folder) => {
-      const path = join(folder, "trusted");
-      await writeFile(path, "not a checkpoint\n");
-      await expect(createFileCheckpointStore({ path }).load()).rejects.toThrow(`${path} does not hold a checkpoint`);
     }));
 
   it("refuses a path it cannot read, rather than trusting nothing", () =>
@@ -55,5 +48,18 @@ describe("remembering a trusted checkpoint in a file", () => {
       const path = join(folder, "trusted");
       await mkdir(path);
       await expect(createFileCheckpointStore({ path }).load()).rejects.toThrow(/EISDIR/);
+    }));
+});
+
+describe("carrying on from a file written by an older version", () => {
+  it("trusts a checkpoint saved without its signatures, then saves the signed one", () =>
+    withFolder(async (folder) => {
+      const path = join(folder, "trusted");
+      const older = await aCheckpoint(5);
+      await writeFile(path, formatCheckpoint(older));
+      const { files } = await servedLog(entriesFor(9));
+      const latest = await clientFor(files, { trustStore: createFileCheckpointStore({ path }) }).latestCheckpoint();
+      expect(latest.ok && latest.value.checkpoint.size).toBe(9n);
+      expect(await readFile(path, "utf8")).toBe(new TextDecoder().decode(files.get("checkpoint")));
     }));
 });

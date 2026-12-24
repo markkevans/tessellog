@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.7 of phase 3: verifier hygiene and audit gaps.
+Step 3.8 of phase 3: signed checkpoints in the trust store.
 
 ## Status
 
-⏸️ WAITING - step 3.7 awaiting commit approval
+⏸️ WAITING - step 3.8 awaiting commit approval
 
 ## Completed
 
@@ -39,7 +39,8 @@ Step 3.7 of phase 3: verifier hygiene and audit gaps.
 - [x] Step 3.5: witness maxRequestBytes (413); client maxReplyBytes and abort signal; appender cancels at its timeout. Path matching left as "ends with /add-checkpoint" on purpose (prefix mounting). Committed 78d89c7.
 - [x] Step 3.6: fetcher timeout and per-resource size caps; core readCapped (chunks joined once) replaces the http and witness copies.
 - [x] Fix: DynamoDB reservation backoff gets equal jitter; the gate showed 10 lockstep writers exhausting 8 attempts. Committed 603a643 (jitter) and 3f97686 (3.6).
-- [x] Step 3.7: proof verifiers refuse negative indices/sizes and wrong-length hashes; audit gaps found by sorting and reported as ranges (forged sequence 1e9 had run the auditor out of memory).
+- [x] Step 3.7: proof verifiers refuse negative indices/sizes and wrong-length hashes; audit gaps found by sorting and reported as ranges (forged sequence 1e9 had run the auditor out of memory). Committed ff5de09.
+- [x] Step 3.8: CheckpointStore keeps the signed checkpoint as text (rebuilt from the opened note); body read without re-verifying, so older state files and key rotations still work; browser snippet simplified.
 
 ## To do at the end of phase 1
 
@@ -51,4 +52,4 @@ None.
 
 ## Next action
 
-Commit step 3.7, then step 3.8: the client trust store keeps the signed checkpoint, so a detected fork comes with evidence.
+Commit step 3.8, then step 3.9: replace (error: Error) handlers with a tested messageOf(unknown); openSealedEvent tries every key for an actor; splitKey checks length per algorithm.

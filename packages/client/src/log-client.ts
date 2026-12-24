@@ -114,7 +114,7 @@ export const createLogClient = ({
     if (!checked.ok) {
       return checked;
     }
-    const trusted = await trusts(checked.value.checkpoint);
+    const trusted = await trusts(checked.value);
     return trusted.ok ? { ok: true, value: { message, opened: checked.value } } : trusted;
   };
   const proofAgainst = async ({ message, opened }: LatestCheckpoint, index: bigint, extra: Uint8Array | undefined): Promise<Result<Uint8Array>> => {

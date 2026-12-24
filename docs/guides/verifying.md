@@ -30,7 +30,9 @@ A single check proves that an entry is in the log *as the server shows it today*
 `trustStore` does this for you. Each time the client reads a checkpoint, it:
 1. loads the checkpoint it trusted last time;
 2. proves that the new one is consistent with it, and refuses the new one if not: `log is inconsistent with the trusted checkpoint of size …`;
-3. saves the new one as trusted.
+3. saves the new one as trusted, with its signatures.
+
+The store keeps the checkpoint exactly as the log signed it. So if the log later rewrites its history, you hold two checkpoints signed by the log that can't both be true, and you can show them to anyone.
 
 A cache can serve a checkpoint that is *older* than the trusted one for a few seconds. The client accepts it if it is consistent, but it doesn't move the trust backwards.
 
@@ -38,7 +40,7 @@ A cache can serve a checkpoint that is *older* than the trusted one for a few se
 |---|---|
 | `createFileCheckpointStore({ path })` from `@tessellog/client/node` | in a file, so it survives restarts |
 | `createMemoryCheckpointStore()` | in memory, for a long-running service or a web page |
-| your own `{ load, save }` | anywhere else, such as a database or the browser's `localStorage` |
+| your own `{ load, save }`, which store the signed checkpoint as text | anywhere else, such as a database or the browser's `localStorage` |
 
 Don't let users delete the store to make an error go away. The store is there to catch an inconsistency ([Mistakes to avoid](#mistakes-to-avoid-in-a-client)).
 

@@ -1,6 +1,8 @@
 import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
 import {
+  formatCheckpoint,
   generateNoteKey,
+  parseCheckpoint,
   parseSignerKey,
   parseVerifierKey,
   type Checkpoint,
@@ -80,7 +82,7 @@ const switchableFetcher = (initial: LogFetcher) => {
 
 const monitorOf = (fetcher: LogFetcher, keys: NoteKeyPair, trusted?: Checkpoint) => {
   const seen: StreamedEntry[] = [];
-  const trustStore: CheckpointStore = createMemoryCheckpointStore(trusted);
+  const trustStore: CheckpointStore = createMemoryCheckpointStore(trusted === undefined ? undefined : formatCheckpoint(trusted));
   const monitor = createMonitor({
     client: createLogClient({ fetcher, logVerifier: unwrap(parseVerifierKey(keys.verifierKey)) }),
     trustStore,
@@ -88,7 +90,14 @@ const monitorOf = (fetcher: LogFetcher, keys: NoteKeyPair, trusted?: Checkpoint)
       seen.push(entry);
     },
   });
-  return { monitor, seen, trusted: () => trustStore.load() };
+  const trustedNow = async (): Promise<Checkpoint | undefined> => {
+    const text = await trustStore.load();
+    if (text === undefined) return undefined;
+    const parsed = parseCheckpoint(text.includes("\n\n") ? text.slice(0, text.indexOf("\n\n") + 1) : text);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return parsed.value;
+  };
+  return { monitor, seen, trusted: trustedNow };
 };
 
 const texts = (seen: readonly StreamedEntry[]) => seen.map(({ index, entry }) => [index, new TextDecoder().decode(entry)]);
