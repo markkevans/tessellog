@@ -1,5 +1,12 @@
 # @tessellog/witness
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [b44c21f]
+  - @tessellog/core@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
