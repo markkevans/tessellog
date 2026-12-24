@@ -56,6 +56,28 @@ export const describeObjectStore = (name: string, setup: Setup<ObjectStore>): vo
         expect(await store.get("tile/0/000")).toEqual(bytes("c"));
       }));
 
+    it("creates an object only when it is expected to be absent", () =>
+      using(setup, async (store) => {
+        expect(await store.replace("checkpoint", bytes("first"), undefined)).toBe(true);
+        expect(await store.replace("checkpoint", bytes("second"), undefined)).toBe(false);
+        expect(await store.get("checkpoint")).toEqual(bytes("first"));
+      }));
+
+    it("replaces an object only when it holds the expected content", () =>
+      using(setup, async (store) => {
+        await store.put("checkpoint", bytes("first"));
+        expect(await store.replace("checkpoint", bytes("second"), bytes("other"))).toBe(false);
+        expect(await store.get("checkpoint")).toEqual(bytes("first"));
+        expect(await store.replace("checkpoint", bytes("second"), bytes("first"))).toBe(true);
+        expect(await store.get("checkpoint")).toEqual(bytes("second"));
+      }));
+
+    it("doesn't create an object that was expected to exist", () =>
+      using(setup, async (store) => {
+        expect(await store.replace("checkpoint", bytes("second"), bytes("first"))).toBe(false);
+        expect(await store.get("checkpoint")).toBeUndefined();
+      }));
+
     it("deletes nothing when given an empty list", () =>
       using(setup, async (store) => {
         await store.put("checkpoint", bytes("kept"));

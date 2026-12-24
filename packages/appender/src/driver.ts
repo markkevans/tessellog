@@ -30,6 +30,6 @@ export interface LogDriver {
   readEntryBundle(address: BundleAddress): Promise<Uint8Array | undefined>;
   writeIntegration(update: IntegrationUpdate): Promise<void>;
   readCheckpoint(): Promise<Uint8Array | undefined>;
-  writeCheckpoint(checkpoint: Uint8Array): Promise<void>;
+  writeCheckpoint(checkpoint: Uint8Array, replaces: Uint8Array | undefined): Promise<void>;
   collectGarbage(upToSize: bigint): Promise<void>;
 }

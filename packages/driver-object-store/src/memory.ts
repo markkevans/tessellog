@@ -1,4 +1,4 @@
-import type { Coordinator, ObjectStore, TreeState } from "@tessellog/appender";
+import { sameContent, type Coordinator, type ObjectStore, type TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 
 export const createMemoryObjectStore = (): ObjectStore => {
@@ -7,6 +7,13 @@ export const createMemoryObjectStore = (): ObjectStore => {
     get: async (key) => objects.get(key),
     put: async (key, data) => {
       objects.set(key, data);
+    },
+    replace: async (key, data, expected) => {
+      if (!sameContent(objects.get(key), expected)) {
+        return false;
+      }
+      objects.set(key, data);
+      return true;
     },
     delete: async (key) => {
       objects.delete(key);

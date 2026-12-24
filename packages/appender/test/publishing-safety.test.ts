@@ -32,7 +32,7 @@ describe("signing only a tree consistent with what was published before", () => 
   it("refuses to publish a tree that isn't consistent with the checkpoint already in storage", async () => {
     const forked = await loggedDriver(["x", "y"]);
     const { driver } = await loggedDriver(["a", "b", "c"]);
-    await driver.writeCheckpoint(forked.checkpoint);
+    await driver.writeCheckpoint(forked.checkpoint, await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "d");
     expect(errors[0]).toBe(
       "the tree at size 4 is not consistent with the last published checkpoint at size 2: calculated root does not match expected root. Has storage been altered?",
@@ -43,7 +43,7 @@ describe("signing only a tree consistent with what was published before", () => 
   it("refuses to integrate a tree that is behind the published checkpoint", async () => {
     const ahead = await loggedDriver(["a", "b", "c", "d", "e"]);
     const { driver } = await loggedDriver(["a", "b", "c"]);
-    await driver.writeCheckpoint(ahead.checkpoint);
+    await driver.writeCheckpoint(ahead.checkpoint, await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "f");
     expect(errors[0]).toBe(
       "the tree (size 3) is behind the published checkpoint (size 5): was storage restored from an older backup?",
@@ -54,14 +54,14 @@ describe("signing only a tree consistent with what was published before", () => 
   it("refuses a checkpoint in storage that belongs to another log", async () => {
     const other = await loggedDriver(["x"], signerFor(WITNESS_SKEY));
     const { driver } = await loggedDriver(["a"]);
-    await driver.writeCheckpoint(other.checkpoint);
+    await driver.writeCheckpoint(other.checkpoint, await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "b");
     expect(errors[0]).toBe("the stored checkpoint is for WitnessOne, not PeterNeumann");
   });
 
   it("refuses a checkpoint in storage that can't be read", async () => {
     const { driver } = await loggedDriver(["a"]);
-    await driver.writeCheckpoint(entry("not a checkpoint\n\n— PeterNeumann AAAA\n"));
+    await driver.writeCheckpoint(entry("not a checkpoint\n\n— PeterNeumann AAAA\n"), await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "b");
     expect(errors[0]).toMatch(/^the stored checkpoint can't be read: /);
   });
@@ -69,7 +69,7 @@ describe("signing only a tree consistent with what was published before", () => 
   it("refuses to publish a tree whose root changed at the size it last published", async () => {
     const forked = await loggedDriver(["x", "y", "z"]);
     const { driver } = await loggedDriver(["a", "b", "c"]);
-    await driver.writeCheckpoint(forked.checkpoint);
+    await driver.writeCheckpoint(forked.checkpoint, await driver.readCheckpoint());
     const errors: string[] = [];
     const appender = createAppender({
       driver,
@@ -83,5 +83,26 @@ describe("signing only a tree consistent with what was published before", () => 
     expect(errors[0]).toBe(
       "the tree at size 3 is not consistent with the last published checkpoint at size 3: calculated root does not match expected root. Has storage been altered?",
     );
+  });
+
+  it("refuses to overwrite a checkpoint that another writer published in the meantime", async () => {
+    const driver = createMemoryDriver();
+    const errors: string[] = [];
+    const appender = createAppender({
+      driver,
+      signer: logSigner(),
+      batching: { maxSize: 1 },
+      checkpointInterval: 10,
+      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    });
+    const first = await appender.add(entry("a"));
+    const published = await appender.awaitPublication(first.index);
+    const newer = entry("a newer checkpoint from another writer\n");
+    await driver.writeCheckpoint(newer, published);
+    await appender.add(entry("b"));
+    await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
+    await appender.shutdown();
+    expect(errors[0]).toBe("the checkpoint changed while publishing: is another writer running?");
+    expect(await driver.readCheckpoint()).toEqual(newer);
   });
 });

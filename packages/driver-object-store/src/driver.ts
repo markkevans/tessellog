@@ -36,7 +36,11 @@ export const createObjectStoreDriver = ({
     }
   },
   readCheckpoint: () => objects.get(CHECKPOINT_KEY),
-  writeCheckpoint: (checkpoint) => objects.put(CHECKPOINT_KEY, checkpoint),
+  writeCheckpoint: async (checkpoint, replaces) => {
+    if (!(await objects.replace(CHECKPOINT_KEY, checkpoint, replaces))) {
+      throw new Error("the checkpoint changed while publishing: is another writer running?");
+    }
+  },
   collectGarbage: async (upToSize) => {
     const stored = await objects.get(GC_STATE_KEY);
     const collected = BigInt(stored === undefined ? "0" : new TextDecoder().decode(stored));

@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import type { LogDriver, TreeState } from "@tessellog/appender";
+import { sameContent, type LogDriver, type TreeState } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPrefixesOf,
@@ -76,7 +76,12 @@ export const openPosixDriver = async ({
       await writeTreeState(files, treeState);
     },
     readCheckpoint: () => files.read(CHECKPOINT_PATH),
-    writeCheckpoint: (checkpoint) => files.write(CHECKPOINT_PATH, checkpoint),
+    writeCheckpoint: async (checkpoint, replaces) => {
+      if (!sameContent(await files.read(CHECKPOINT_PATH), replaces)) {
+        throw new Error("the checkpoint changed while publishing: is another writer running?");
+      }
+      await files.write(CHECKPOINT_PATH, checkpoint);
+    },
     collectGarbage: async (upToSize) => {
       const filled = tilesFilledBetween({ fromSize: collected, toSize: upToSize });
       await Promise.all(partialPrefixesOf(filled).map((prefix) => files.remove(prefix)));

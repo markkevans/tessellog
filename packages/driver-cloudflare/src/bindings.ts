@@ -1,10 +1,15 @@
 export interface R2ObjectBodyLike {
+  readonly etag: string;
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
+export type R2PutOptionsLike = {
+  readonly onlyIf: { readonly etagMatches: string } | { readonly etagDoesNotMatch: string };
+};
+
 export interface R2BucketLike {
   get(key: string): Promise<R2ObjectBodyLike | null>;
-  put(key: string, value: Uint8Array): Promise<unknown>;
+  put(key: string, value: Uint8Array, options?: R2PutOptionsLike): Promise<unknown>;
   delete(keys: string | string[]): Promise<void>;
 }
 

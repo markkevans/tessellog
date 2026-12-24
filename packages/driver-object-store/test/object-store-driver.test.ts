@@ -52,7 +52,7 @@ describe("laying out objects in the store", () => {
       tiles: [{ level: 0, index: 0n, width: 1, hashes }],
       bundles: [{ index: 0n, width: 1, data: Uint8Array.of(0, 1, 9) }],
     });
-    await driver.writeCheckpoint(Uint8Array.of(7));
+    await driver.writeCheckpoint(Uint8Array.of(7), undefined);
     expect(await objects.get("tile/0/000.p/1")).toEqual(hashes);
     expect(await objects.get("tile/entries/000.p/1")).toEqual(Uint8Array.of(0, 1, 9));
     expect(await objects.get("checkpoint")).toEqual(Uint8Array.of(7));

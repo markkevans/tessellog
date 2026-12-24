@@ -115,11 +115,25 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         expect(await driver.readTreeState()).toEqual({ size: 2n, rootHash: root });
       }));
 
-    it("replaces the checkpoint on each write", () =>
+    it("replaces the checkpoint it was told it is replacing", () =>
       withDriver(setup, async (driver) => {
-        await driver.writeCheckpoint(new TextEncoder().encode("first\n"));
-        await driver.writeCheckpoint(new TextEncoder().encode("second\n"));
+        const first = new TextEncoder().encode("first\n");
+        await driver.writeCheckpoint(first, undefined);
+        await driver.writeCheckpoint(new TextEncoder().encode("second\n"), first);
         expect(await driver.readCheckpoint()).toEqual(new TextEncoder().encode("second\n"));
+      }));
+
+    it("refuses to replace a checkpoint other than the one it expected", () =>
+      withDriver(setup, async (driver) => {
+        const first = new TextEncoder().encode("first\n");
+        await driver.writeCheckpoint(first, undefined);
+        await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), new TextEncoder().encode("older\n"))).rejects.toThrow(
+          "the checkpoint changed while publishing: is another writer running?",
+        );
+        await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined)).rejects.toThrow(
+          "the checkpoint changed while publishing: is another writer running?",
+        );
+        expect(await driver.readCheckpoint()).toEqual(first);
       }));
 
     it("removes partial tiles and bundles once their tiles are full", () =>

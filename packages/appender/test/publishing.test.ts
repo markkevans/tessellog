@@ -45,9 +45,9 @@ const countingCheckpointWrites = (): { driver: LogDriver; writes: () => number }
   return {
     driver: {
       ...memory,
-      writeCheckpoint: async (checkpoint) => {
+      writeCheckpoint: async (checkpoint, replaces) => {
         count += 1;
-        await memory.writeCheckpoint(checkpoint);
+        await memory.writeCheckpoint(checkpoint, replaces);
       },
     },
     writes: () => count,

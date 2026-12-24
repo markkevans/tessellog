@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 1.5 of phase 1: publisher signs only a tree consistent with the last published checkpoint; integrator refuses a tree behind it.
+Step 1.6 of phase 1: conditional checkpoint writes.
 
 ## Status
 
-⏸️ WAITING - step 1.5 awaiting commit approval
+⏸️ WAITING - step 1.6 awaiting commit approval
 
 ## Completed
 
@@ -16,7 +16,8 @@ Step 1.5 of phase 1: publisher signs only a tree consistent with the last publis
 - [x] Step 1.2: SequencedBatch contract, gap refusal (reproduction G on POSIX), all five drivers updated. Committed 6ed4850.
 - [x] Step 1.3: fromSize in IntegrationUpdate; memory, POSIX and object-store drivers refuse stale updates (reproduction A). Committed 62588d3.
 - [x] Step 1.4: core rootFromTiles; integrator refuses tiles that don't reproduce the recorded root (reproduction F on POSIX). Committed 7ed7e28.
-- [x] Step 1.5: published.ts (storedCheckpoint, requireNotBehind, requireConsistent); publisher checks consistency before every signature; integrator checks the tree isn't behind the stored checkpoint before its first run; requireTile moved to tile-reading.ts.
+- [x] Step 1.5: published.ts (storedCheckpoint, requireNotBehind, requireConsistent); publisher checks consistency before every signature; integrator checks the tree isn't behind the stored checkpoint before its first run; requireTile moved to tile-reading.ts. Committed a7711c0.
+- [x] Step 1.6: ObjectStore.replace (memory, S3 If-Match/If-None-Match, R2 onlyIf etagMatches/etagDoesNotMatch *); writeCheckpoint(checkpoint, replaces) refuses a changed checkpoint on every driver; publisher passes what it last saw.
 
 ## Blockers
 
@@ -24,4 +25,4 @@ None.
 
 ## Next action
 
-Commit step 1.5, then step 1.6: conditional checkpoint writes (design the ObjectStore conditional put).
+Commit step 1.6, then step 1.7: bounded DynamoDB reservation retries with backoff.

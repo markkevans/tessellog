@@ -3,12 +3,14 @@ import { createLeasedDriver, type Coordinator, type Lease, type ObjectStore } fr
 type Bucket = {
   readonly read: (key: string) => Promise<Uint8Array | undefined>;
   readonly write: (key: string, value: Uint8Array) => Promise<void>;
+  readonly writeIfUnchanged: (key: string, value: Uint8Array, expected: Uint8Array | undefined) => Promise<boolean>;
   readonly remove: (keys: readonly string[]) => Promise<void>;
 };
 
 export const bucketStore = (bucket: Bucket): ObjectStore => ({
   get: (key) => bucket.read(key),
   put: (key, value) => bucket.write(key, value),
+  replace: (key, value, expected) => bucket.writeIfUnchanged(key, value, expected),
   delete: (key) => bucket.remove([key]),
   deleteMany: (keys) => bucket.remove(keys),
 });

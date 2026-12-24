@@ -5,15 +5,27 @@ import {
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import type { ObjectStore } from "@tessellog/driver-object-store";
+import { sameContent, type ObjectStore } from "@tessellog/driver-object-store";
+import { z } from "zod";
 
 const DELETE_BATCH = 1000;
 
 const chunks = <T>(items: readonly T[], size: number): readonly (readonly T[])[] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
-const isMissingKey = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && "name" in error && error.name === "NoSuchKey";
+const isNamed = (error: unknown, name: string): boolean =>
+  typeof error === "object" && error !== null && "name" in error && error.name === name;
+
+const isMissingKey = (error: unknown): boolean => isNamed(error, "NoSuchKey");
+
+const lostRace = (error: unknown): boolean => {
+  if (isNamed(error, "PreconditionFailed")) {
+    return true;
+  }
+  return isNamed(error, "ConditionalRequestConflict");
+};
+
+type Stored = { readonly data: Uint8Array; readonly etag: string };
 
 export const createS3ObjectStore = ({
   client,
@@ -21,8 +33,8 @@ export const createS3ObjectStore = ({
 }: {
   readonly client: S3Client;
   readonly bucket: string;
-}): ObjectStore => ({
-  get: async (key) => {
+}): ObjectStore => {
+  const read = async (key: string): Promise<Stored | undefined> => {
     const response = await client
       .send(new GetObjectCommand({ Bucket: bucket, Key: key }))
       .catch((error: unknown) => {
@@ -31,10 +43,30 @@ export const createS3ObjectStore = ({
         }
         throw error;
       });
-    return response?.Body === undefined ? undefined : new Uint8Array(await response.Body.transformToByteArray());
-  },
+    return response?.Body === undefined
+      ? undefined
+      : { data: new Uint8Array(await response.Body.transformToByteArray()), etag: z.string().parse(response.ETag) };
+  };
+  return {
+  get: async (key) => (await read(key))?.data,
   put: async (key, data) => {
     await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data }));
+  },
+  replace: async (key, data, expected) => {
+    const current = await read(key);
+    if (!sameContent(current?.data, expected)) {
+      return false;
+    }
+    const condition = current === undefined ? { IfNoneMatch: "*" } : { IfMatch: current.etag };
+    return client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data, ...condition })).then(
+      () => true,
+      (error: unknown) => {
+        if (lostRace(error)) {
+          return false;
+        }
+        throw error;
+      },
+    );
   },
   delete: async (key) => {
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
@@ -55,4 +87,5 @@ export const createS3ObjectStore = ({
       throw new Error(`could not delete ${failed.length} objects, first ${failed[0]?.Key}: ${failed[0]?.Code}`);
     }
   },
-});
+};
+};

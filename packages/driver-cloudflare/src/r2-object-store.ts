@@ -1,4 +1,4 @@
-import type { ObjectStore } from "@tessellog/driver-object-store";
+import { sameContent, type ObjectStore } from "@tessellog/driver-object-store";
 import type { R2BucketLike } from "./bindings.js";
 
 const DELETE_BATCH = 1000;
@@ -10,6 +10,15 @@ export const createR2ObjectStore = ({ bucket }: { readonly bucket: R2BucketLike 
   },
   put: async (key, data) => {
     await bucket.put(key, data);
+  },
+  replace: async (key, data, expected) => {
+    const current = await bucket.get(key);
+    const stored = current === null ? undefined : new Uint8Array(await current.arrayBuffer());
+    if (!sameContent(stored, expected)) {
+      return false;
+    }
+    const onlyIf = current === null ? { etagDoesNotMatch: "*" } : { etagMatches: current.etag };
+    return (await bucket.put(key, data, { onlyIf })) !== null;
   },
   delete: async (key) => {
     await bucket.delete(key);

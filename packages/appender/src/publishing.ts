@@ -1,6 +1,6 @@
 import { formatCheckpoint, signNote, type NoteSigner } from "@tessellog/core";
 import type { LogDriver } from "./driver.js";
-import { requireConsistent, storedCheckpoint } from "./published.js";
+import { requireConsistent, treeOfCheckpoint } from "./published.js";
 import type { Witnessed } from "./witnessing.js";
 import { serialTasks } from "./serial-tasks.js";
 
@@ -35,7 +35,8 @@ const createPublisher = ({
     if (!isDue(size, now)) {
       return;
     }
-    const previous = last ?? (await storedCheckpoint(driver, origin));
+    const replaces = last === undefined ? await driver.readCheckpoint() : last.checkpoint;
+    const previous = last ?? (replaces === undefined ? undefined : treeOfCheckpoint(replaces, origin));
     if (previous !== undefined) {
       await requireConsistent(driver, previous, tree);
     }
@@ -47,7 +48,7 @@ const createPublisher = ({
       throw new Error(`cannot sign checkpoint: ${signed.error}`);
     }
     const checkpoint = new TextEncoder().encode(await witnessed(signed.value, size));
-    await driver.writeCheckpoint(checkpoint);
+    await driver.writeCheckpoint(checkpoint, replaces);
     last = { size, rootHash, at: now, checkpoint };
   };
   return { publish, latest: () => last };

@@ -4,9 +4,10 @@ import { requireTile } from "./tile-reading.js";
 
 export const storedCheckpoint = async (driver: LogDriver, origin: string): Promise<TreeState | undefined> => {
   const stored = await driver.readCheckpoint();
-  if (stored === undefined) {
-    return undefined;
-  }
+  return stored === undefined ? undefined : treeOfCheckpoint(stored, origin);
+};
+
+export const treeOfCheckpoint = (stored: Uint8Array, origin: string): TreeState => {
   const text = new TextDecoder().decode(stored);
   const parsed = parseCheckpoint(text.slice(0, text.indexOf("\n\n") + 1));
   if (!parsed.ok) {

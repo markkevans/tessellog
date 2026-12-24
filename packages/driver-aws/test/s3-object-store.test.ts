@@ -46,3 +46,39 @@ describe("surfacing failed S3 batch deletes", () => {
     }
   });
 });
+
+const failConditionalPuts = (client: ReturnType<typeof flociS3>, name: string): void => {
+  client.middlewareStack.add(
+    (next) => async (args) => {
+      if (typeof args.input === "object" && args.input !== null && ("IfMatch" in args.input || "IfNoneMatch" in args.input)) {
+        throw Object.assign(new Error(name), { name });
+      }
+      return next(args);
+    },
+    { step: "initialize" },
+  );
+};
+
+describe("replacing an object while another write races it", () => {
+  it.each(["PreconditionFailed", "ConditionalRequestConflict"])("reports %s as a lost race, not a failure", async (name) => {
+    const client = flociS3();
+    try {
+      const store = createS3ObjectStore({ client, bucket: await freshBucket(client) });
+      failConditionalPuts(client, name);
+      expect(await store.replace("checkpoint", new TextEncoder().encode("new"), undefined)).toBe(false);
+    } finally {
+      client.destroy();
+    }
+  });
+
+  it("passes on other errors from a conditional put", async () => {
+    const client = flociS3();
+    try {
+      const store = createS3ObjectStore({ client, bucket: await freshBucket(client) });
+      failConditionalPuts(client, "AccessDenied");
+      await expect(store.replace("checkpoint", new TextEncoder().encode("new"), undefined)).rejects.toMatchObject({ name: "AccessDenied" });
+    } finally {
+      client.destroy();
+    }
+  });
+});

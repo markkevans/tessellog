@@ -41,7 +41,7 @@ describe("storing a log in a directory", () => {
         tiles: [{ level: 0, index: 0n, width: 2, hashes }],
         bundles: [{ index: 0n, width: 2, data: bundle }],
       });
-      await driver.writeCheckpoint(checkpoint);
+      await driver.writeCheckpoint(checkpoint, undefined);
       await driver.close();
       expect(new Uint8Array(await readFile(join(root, "tile/0/000.p/2")))).toEqual(hashes);
       expect(new Uint8Array(await readFile(join(root, "tile/entries/000.p/2")))).toEqual(bundle);
@@ -51,8 +51,8 @@ describe("storing a log in a directory", () => {
   it("leaves no temporary files behind", () =>
     withTempLog(async (root) => {
       const driver = await openPosixDriver({ root });
-      await driver.writeCheckpoint(new TextEncoder().encode("one\n"));
-      await driver.writeCheckpoint(new TextEncoder().encode("two\n"));
+      await driver.writeCheckpoint(new TextEncoder().encode("one\n"), undefined);
+      await driver.writeCheckpoint(new TextEncoder().encode("two\n"), new TextEncoder().encode("one\n"));
       await driver.close();
       expect((await allFiles(root)).filter((file) => file.includes(".tmp"))).toEqual([]);
     }));

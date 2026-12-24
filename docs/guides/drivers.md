@@ -123,12 +123,14 @@ import { createLeasedDriver, type Coordinator, type Lease, type ObjectStore } fr
 type Bucket = {
   readonly read: (key: string) => Promise<Uint8Array | undefined>;
   readonly write: (key: string, value: Uint8Array) => Promise<void>;
+  readonly writeIfUnchanged: (key: string, value: Uint8Array, expected: Uint8Array | undefined) => Promise<boolean>;
   readonly remove: (keys: readonly string[]) => Promise<void>;
 };
 
 export const bucketStore = (bucket: Bucket): ObjectStore => ({
   get: (key) => bucket.read(key),
   put: (key, value) => bucket.write(key, value),
+  replace: (key, value, expected) => bucket.writeIfUnchanged(key, value, expected),
   delete: (key) => bucket.remove([key]),
   deleteMany: (keys) => bucket.remove(keys),
 });
@@ -137,13 +139,15 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
   createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease });
 ```
 
+The object store's `replace(key, data, expected)` must write only if the object still holds `expected` (or doesn't exist, when `expected` is `undefined`), and return whether it did. On S3 that's a put with `If-Match` or `If-None-Match: *`; on R2, `onlyIf`. The checkpoint is written this way, so a slow writer can never put an older checkpoint back over a newer one.
+
 The `Coordinator` is the hard part. It must:
 - Give each `sequence(entries)` a contiguous range of indices, atomically and durably. An empty batch reserves nothing and returns the next index.
 - Return the stored batches that hold entries at or after a given index, in order, each with the index of its first entry. Report what is stored: the appender refuses to integrate if the batches don't run on from the tree without a gap.
 - Advance the tree state only from the size the integration was computed from (`fromSize` in the update), as a compare-and-swap, and refuse the update if the tree has moved on.
 - Forget batches that lie wholly below a size.
 
-For anything else, implement `LogDriver` directly. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.
+For anything else, implement `LogDriver` directly. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. `writeCheckpoint(checkpoint, replaces)` must refuse if the stored checkpoint isn't `replaces`. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.
 
 ## Testing a driver
 

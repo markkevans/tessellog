@@ -7,6 +7,7 @@ import {
   type BundleAddress,
 } from "@tessellog/core";
 import type { LogDriver, TreeState } from "./driver.js";
+import { sameContent } from "./same-content.js";
 
 export const createMemoryDriver = ({
   entriesPath = tlogEntriesPath,
@@ -42,7 +43,10 @@ export const createMemoryDriver = ({
       treeState = { size, rootHash: root };
     },
     readCheckpoint: async () => checkpoint,
-    writeCheckpoint: async (signed) => {
+    writeCheckpoint: async (signed, replaces) => {
+      if (!sameContent(checkpoint, replaces)) {
+        throw new Error("the checkpoint changed while publishing: is another writer running?");
+      }
       checkpoint = signed;
     },
     collectGarbage: async (upToSize) => {

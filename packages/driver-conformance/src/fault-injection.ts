@@ -45,7 +45,7 @@ export const faultyDriver = (inner: LogDriver, faults: readonly Fault[]): LogDri
     readEntryBundle: (address) => guard("readEntryBundle", () => inner.readEntryBundle(address)),
     writeIntegration: (update) => guard("writeIntegration", () => inner.writeIntegration(update)),
     readCheckpoint: () => guard("readCheckpoint", () => inner.readCheckpoint()),
-    writeCheckpoint: (checkpoint) => guard("writeCheckpoint", () => inner.writeCheckpoint(checkpoint)),
+    writeCheckpoint: (checkpoint, replaces) => guard("writeCheckpoint", () => inner.writeCheckpoint(checkpoint, replaces)),
     collectGarbage: (upToSize) => guard("collectGarbage", () => inner.collectGarbage(upToSize)),
   };
 };
