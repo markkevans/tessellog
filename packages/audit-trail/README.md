@@ -20,7 +20,7 @@ npm install @tessellog/audit-trail @tessellog/appender @tessellog/client @tessel
 
 You also need a storage driver for the log, such as `@tessellog/driver-posix` or `@tessellog/driver-aws`.
 
-- `createAuditRecorder({ appender, store, signer })`, then `startSession(id)` and `record(kind, content)`. `resumeSession(id)` carries on a session after a restart.
+- `createAuditRecorder({ appender, store, signer })`, then `startSession(id)` and `record(kind, content)`. `resumeSession(id)` carries on a session after a restart. Each event is saved as pending before it's added to the log, so if the process stops part-way through, `resumeSession` finishes that event first. An `EvidenceStore` therefore has `savePending`, `readPending` and `clearPending` as well as `save`, `read` and `forget`.
 - `exportSession({ store, client, session })` and `auditEvidence({ evidence, logVerifier, actorVerifiers, witnessPolicy? })`.
 - `createMemoryEvidenceStore()`, `createObjectEvidenceStore({ objects, prefix })` for S3 or R2, or `createFileEvidenceStore({ root })` from `@tessellog/audit-trail/node`. A store's `forget(session)` deletes a session's records, leaving only the log's commitments.
 

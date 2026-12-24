@@ -1,5 +1,13 @@
 import type { EvidenceStore, StoredEvent } from "./store.js";
-import { checkedSession, decodeStoredEvent, encodeStoredEvent, eventName } from "./stored-event.js";
+import {
+  checkedSession,
+  decodePendingEvent,
+  decodeStoredEvent,
+  encodePendingEvent,
+  encodeStoredEvent,
+  eventName,
+  PENDING_NAME,
+} from "./stored-event.js";
 
 export type EvidenceObjects = {
   readonly get: (key: string) => Promise<Uint8Array | undefined>;
@@ -15,6 +23,7 @@ export const createObjectEvidenceStore = ({
   readonly prefix: string;
 }): EvidenceStore => {
   const keyOf = (session: string, sequence: number): string => `${prefix}${checkedSession(session)}/${eventName(sequence)}`;
+  const pendingKeyOf = (session: string): string => `${prefix}${checkedSession(session)}/${PENDING_NAME}`;
   const readFrom = async (session: string, sequence: number): Promise<readonly StoredEvent[]> => {
     const data = await objects.get(keyOf(session, sequence));
     if (data === undefined) {
@@ -36,7 +45,17 @@ export const createObjectEvidenceStore = ({
     },
     forget: async (session) => {
       const events = await readFrom(session, 0);
-      await objects.deleteMany(events.map(({ sequence }) => keyOf(session, sequence)));
+      await objects.deleteMany([...events.map(({ sequence }) => keyOf(session, sequence)), pendingKeyOf(session)]);
+    },
+    savePending: async (session, event) => {
+      await objects.put(pendingKeyOf(session), new TextEncoder().encode(encodePendingEvent(event)));
+    },
+    readPending: async (session) => {
+      const data = await objects.get(pendingKeyOf(session));
+      return data === undefined ? undefined : decodePendingEvent(new TextDecoder().decode(data));
+    },
+    clearPending: async (session) => {
+      await objects.deleteMany([pendingKeyOf(session)]);
     },
   };
 };

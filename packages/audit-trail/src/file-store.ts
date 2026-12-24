@@ -1,7 +1,15 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { EvidenceStore } from "./store.js";
-import { checkedSession, decodeStoredEvent, encodeStoredEvent, eventName } from "./stored-event.js";
+import {
+  checkedSession,
+  decodePendingEvent,
+  decodeStoredEvent,
+  encodePendingEvent,
+  encodeStoredEvent,
+  eventName,
+  PENDING_NAME,
+} from "./stored-event.js";
 
 const isNotFound = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
@@ -25,10 +33,28 @@ export const createFileEvidenceStore = ({ root }: { readonly root: string }): Ev
       if (names === undefined) {
         return undefined;
       }
-      return Promise.all(names.sort().map(async (name) => decodeStoredEvent(await readFile(join(directory, name), "utf8"))));
+      const events = names.filter((name) => name !== PENDING_NAME).sort();
+      return Promise.all(events.map(async (name) => decodeStoredEvent(await readFile(join(directory, name), "utf8"))));
     },
     forget: async (session) => {
       await rm(directoryOf(session), { recursive: true, force: true });
+    },
+    savePending: async (session, event) => {
+      const directory = directoryOf(session);
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, PENDING_NAME), encodePendingEvent(event));
+    },
+    readPending: async (session) => {
+      const text = await readFile(join(directoryOf(session), PENDING_NAME), "utf8").catch((error: unknown) => {
+        if (isNotFound(error)) {
+          return undefined;
+        }
+        throw error;
+      });
+      return text === undefined ? undefined : decodePendingEvent(text);
+    },
+    clearPending: async (session) => {
+      await rm(join(directoryOf(session), PENDING_NAME), { force: true });
     },
   };
 };

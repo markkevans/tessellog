@@ -47,6 +47,14 @@ describe("the file evidence store at its edges", () => {
     }));
 });
 
+describe("the file evidence store's pending event at its edges", () => {
+  it("passes on a failure to read the pending event other than its absence", () =>
+    withRoot(async (root) => {
+      await mkdir(join(root, "s-1", "pending.json"), { recursive: true });
+      await expect(createFileEvidenceStore({ root }).readPending("s-1")).rejects.toMatchObject({ code: "EISDIR" });
+    }));
+});
+
 describe("the memory evidence store at its edges", () => {
   it("forgets one session and keeps the others", async () => {
     const store = createMemoryEvidenceStore();

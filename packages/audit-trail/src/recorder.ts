@@ -1,7 +1,7 @@
-import type { NoteSigner } from "@tessellog/core";
+import { decodeBase64, type NoteSigner } from "@tessellog/core";
 import type { JsonValue } from "./canonical-json.js";
-import { sealEvent } from "./seal.js";
-import type { EvidenceStore } from "./store.js";
+import { commitmentTo, sealEvent } from "./seal.js";
+import type { EvidenceStore, PendingEvent } from "./store.js";
 
 export type EntryAdder = {
   readonly add: (entry: Uint8Array) => Promise<{ readonly index: bigint }>;
@@ -29,6 +29,13 @@ export const createAuditRecorder = ({
   readonly signer: NoteSigner;
   readonly clock?: () => Date;
 }): AuditRecorder => {
+  const complete = async (session: string, pending: PendingEvent, commitment: Uint8Array): Promise<bigint> => {
+    const { index } = await appender.add(commitment);
+    await store.save(session, { ...pending, index });
+    await store.clearPending(session);
+    return index;
+  };
+
   const sessionFrom = (session: string, first: number): SessionRecorder => {
     let next = first;
     let previous: Promise<unknown> = Promise.resolve();
@@ -36,8 +43,9 @@ export const createAuditRecorder = ({
       const sequence = next;
       const event = { actor: signer.name, session, sequence, time: clock().toISOString(), kind, content };
       const { record, salt, attestation, commitment } = await sealEvent({ event, signer });
-      const { index } = await appender.add(commitment);
-      await store.save(session, { sequence, index, record, salt, attestation });
+      const pending = { sequence, record, salt, attestation };
+      await store.savePending(session, pending);
+      const index = await complete(session, pending, commitment);
       next = sequence + 1;
       return { sequence, index };
     };
@@ -49,16 +57,35 @@ export const createAuditRecorder = ({
       },
     };
   };
+
+  const finishPending = async (session: string, saved: readonly { readonly sequence: number }[]): Promise<number> => {
+    const pending = await store.readPending(session);
+    if (pending === undefined) {
+      return -1;
+    }
+    if (saved.some(({ sequence }) => sequence === pending.sequence)) {
+      await store.clearPending(session);
+      return pending.sequence;
+    }
+    const salt = decodeBase64(pending.salt);
+    if (salt === undefined) {
+      throw new RangeError(`pending event ${pending.sequence} of session ${session} has an invalid salt`);
+    }
+    await complete(session, pending, commitmentTo(pending.record, salt));
+    return pending.sequence;
+  };
+
   return {
     startSession: async (session) => {
-      if ((await store.read(session)) !== undefined) {
+      if ((await store.read(session)) !== undefined || (await store.readPending(session)) !== undefined) {
         throw new RangeError(`session ${session} already has evidence`);
       }
       return sessionFrom(session, 0);
     },
     resumeSession: async (session) => {
-      const stored = (await store.read(session)) ?? [];
-      return sessionFrom(session, Math.max(-1, ...stored.map(({ sequence }) => sequence)) + 1);
+      const saved = (await store.read(session)) ?? [];
+      const finished = await finishPending(session, saved);
+      return sessionFrom(session, Math.max(finished, ...saved.map(({ sequence }) => sequence)) + 1);
     },
   };
 };
