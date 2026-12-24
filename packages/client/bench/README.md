@@ -1,6 +1,6 @@
 # Client benchmark
 
-`pnpm bench` builds 5,000- and 50,000-entry logs with the memory driver, then times verified streaming with `entries()` and individual `proveInclusion()` calls. Each figure is a median of several runs. Ranges start at entry 1,234.
+`pnpm bench:streaming` builds 5,000- and 50,000-entry logs with the memory driver, then times verified streaming with `entries()` and individual `proveInclusion()` calls. Each figure is a median of several runs. Ranges start at entry 1,234.
 
 Recorded on 2026-11-14 with Node 24 on an 8-core Apple Silicon Mac, when `entries()` moved from one inclusion proof per entry to whole-bundle checks:
 

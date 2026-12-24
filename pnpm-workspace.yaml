@@ -3,6 +3,7 @@ packages:
   - "examples/*"
   - "interop"
   - "docs"
+  - "bench"
 allowBuilds:
   esbuild: true
   workerd: true

@@ -4,6 +4,8 @@ This page is for running a log for real. It covers tuning, safe shutdown, backup
 
 ## Tuning
 
+For measured figures, such as entries per second and bytes per entry, see [Performance](./performance.md).
+
 | Option | Default | Trade-off |
 |---|---|---|
 | `batching.maxSize` | 256 | Larger batches mean fewer storage writes, so more throughput. |

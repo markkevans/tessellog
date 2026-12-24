@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
     "changeset": "changeset",
     "release": "pnpm build && changeset publish",
-    "bench": "tsx packages/client/bench/streaming.ts",
+    "bench": "pnpm --filter @tessellog/bench bench",
+    "bench:streaming": "tsx packages/client/bench/streaming.ts",
     "mutate": "stryker run",
     "tessellog": "pnpm --filter @tessellog/cli tessellog"
   },

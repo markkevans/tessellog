@@ -16,6 +16,7 @@
     "vitest.config.ts",
     "docs/snippets",
     "docs/test",
-    "docs/*.ts"
+    "docs/*.ts",
+    "bench/*.ts"
   ]
 }

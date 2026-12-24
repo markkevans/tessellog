@@ -1,0 +1,22 @@
+{
+  "name": "@tessellog/bench",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "description": "Performance figures for tessellog: appending, proofs, streaming and storage size.",
+  "type": "module",
+  "scripts": {
+    "bench": "tsx run.ts"
+  },
+  "dependencies": {
+    "@tessellog/appender": "workspace:*",
+    "@tessellog/client": "workspace:*",
+    "@tessellog/core": "workspace:*",
+    "@tessellog/driver-posix": "workspace:*",
+    "@tessellog/http": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

@@ -31,6 +31,7 @@ The docs are published at **[markkevans.github.io/tessellog](https://markkevans.
 | [Antispam and deduplication](./guides/antispam.md) | stop the same record being added twice |
 | [Logging sensitive data](./guides/sensitive-data.md) | log a stand-in for private records (a salted hash), which proves a record later without making it public |
 | [Operating a log](./guides/operations.md) | tune it, back it up, shut it down cleanly, and retire or move a log |
+| [Performance](./guides/performance.md) | how fast it adds and checks entries, and how much space a log takes |
 | [Static CT](./guides/static-ct.md) | run a Certificate Transparency log, the public logs of website certificates |
 | [Tessera and Go](./guides/tessera.md) | move from Tessera, or check what interoperates with it |
 

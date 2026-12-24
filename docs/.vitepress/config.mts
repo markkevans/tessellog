@@ -73,6 +73,7 @@ const guides: DefaultTheme.SidebarItem[] = [
       { text: "Verifying and monitoring", link: "/guides/verifying" },
       { text: "Witnessing", link: "/guides/witnessing" },
       { text: "Operating a log", link: "/guides/operations" },
+      { text: "Performance", link: "/guides/performance" },
       { text: "Tessera and Go", link: "/guides/tessera" },
     ],
   },
