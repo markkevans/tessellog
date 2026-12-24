@@ -91,11 +91,11 @@ export const openSealedEvent = async ({
     return { ok: false, error: `salt must be ${SALT_BYTES} bytes of canonical base64` };
   }
   const { actor } = event.value;
-  const verifier = verifiers.find(({ name }) => name === actor);
-  if (verifier === undefined) {
+  const actorVerifiers = verifiers.filter(({ name }) => name === actor);
+  if (actorVerifiers.length === 0) {
     return { ok: false, error: `no verifier key for ${actor}` };
   }
-  const opened = await openNote({ message: new TextEncoder().encode(sealed.attestation), verifiers: [verifier] });
+  const opened = await openNote({ message: new TextEncoder().encode(sealed.attestation), verifiers: actorVerifiers });
   if (!opened.ok) {
     return { ok: false, error: `attestation is not signed by ${actor}: ${opened.error}` };
   }

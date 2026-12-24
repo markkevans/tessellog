@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.8 of phase 3: signed checkpoints in the trust store.
+Step 3.9 of phase 3: rejection handlers, key rotation in audits, splitKey naming.
 
 ## Status
 
-⏸️ WAITING - step 3.8 awaiting commit approval
+⏸️ WAITING - step 3.9 awaiting commit approval
 
 ## Completed
 
@@ -40,7 +40,8 @@ Step 3.8 of phase 3: signed checkpoints in the trust store.
 - [x] Step 3.6: fetcher timeout and per-resource size caps; core readCapped (chunks joined once) replaces the http and witness copies.
 - [x] Fix: DynamoDB reservation backoff gets equal jitter; the gate showed 10 lockstep writers exhausting 8 attempts. Committed 603a643 (jitter) and 3f97686 (3.6).
 - [x] Step 3.7: proof verifiers refuse negative indices/sizes and wrong-length hashes; audit gaps found by sorting and reported as ranges (forged sequence 1e9 had run the auditor out of memory). Committed ff5de09.
-- [x] Step 3.8: CheckpointStore keeps the signed checkpoint as text (rebuilt from the opened note); body read without re-verifying, so older state files and key rotations still work; browser snippet simplified.
+- [x] Step 3.8: CheckpointStore keeps the signed checkpoint as text (rebuilt from the opened note); body read without re-verifying, so older state files and key rotations still work; browser snippet simplified. Committed 2ff307d.
+- [x] Step 3.9: core messageOf; seven (error: Error) handlers now unknown; openSealedEvent tries every key for an actor; splitKey renamed splitEd25519Key (both callers are Ed25519-family, so the fixed length was right).
 
 ## To do at the end of phase 1
 
@@ -52,4 +53,4 @@ None.
 
 ## Next action
 
-Commit step 3.8, then step 3.9: replace (error: Error) handlers with a tested messageOf(unknown); openSealedEvent tries every key for an actor; splitKey checks length per algorithm.
+Commit step 3.9 (end of phase 3), then phase 4 step 4.1: mutation testing for the appender and drivers, run weekly.

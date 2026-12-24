@@ -1,5 +1,6 @@
 import {
   TILE_WIDTH,
+  messageOf,
   TILE_WIDTH_BIGINT as WIDTH,
   toHex,
   type BundleAddress,
@@ -72,5 +73,5 @@ export const createMigrationTarget = ({
       return size === source.sourceSize && toHex(rootHash) === toHex(source.sourceRoot)
         ? { ok: true, value: undefined }
         : { ok: false, error: `migrated root does not match the source root at size ${source.sourceSize}` };
-    })().catch((error: Error): Result<void> => ({ ok: false, error: error.message })),
+    })().catch((error: unknown): Result<void> => ({ ok: false, error: messageOf(error) })),
 });

@@ -66,6 +66,20 @@ it("refuses to seal for an actor whose name is not a key name", async () => {
 });
 
 describe("opening sealed evidence", () => {
+  it("opens an event signed with an actor's newer key when the auditor holds both, after a key rotation", async () => {
+    const rotated = actorKeys("support-agent", 9);
+    const signedWithNewKey = await sealEvent({ event: anEvent(), signer: rotated.signer, salt: FIXED_SALT });
+    const result = await opened(signedWithNewKey, [agent.verifier, rotated.verifier]);
+    expect(result.ok).toBe(true);
+  });
+
+  it("still refuses an event that none of the actor's keys signed", async () => {
+    const stranger = actorKeys("support-agent", 13);
+    const signedByStranger = await sealEvent({ event: anEvent(), signer: stranger.signer, salt: FIXED_SALT });
+    const result = await opened(signedByStranger, [agent.verifier, actorKeys("support-agent", 9).verifier]);
+    expect(result.ok === false && result.error).toMatch(/^attestation is not signed by support-agent: /);
+  });
+
   it("accepts any kind of event its owner chooses", async () => {
     const custom = anEvent({ kind: "invoice_approved" });
     expect((await opened(await sealed(custom))).ok).toBe(true);

@@ -2,6 +2,7 @@ import {
   describeCosigners,
   formatTlogProof,
   inclusionProofFromTiles,
+  messageOf,
   openCheckpoint,
   policySatisfied,
   sameKey,
@@ -91,7 +92,7 @@ export const createLogClient = ({
   const readCheckpoint = (): Promise<Result<Uint8Array | undefined>> =>
     fetcher.readCheckpoint().then(
       (message) => ({ ok: true, value: message }),
-      (error: Error) => ({ ok: false, error: `cannot read the checkpoint: ${error.message}` }),
+      (error: unknown) => ({ ok: false, error: `cannot read the checkpoint: ${messageOf(error)}` }),
     );
 
   const readLatest = async (): Promise<Result<LatestCheckpoint>> => {

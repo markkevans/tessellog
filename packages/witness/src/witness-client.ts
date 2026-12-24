@@ -1,4 +1,4 @@
-import { encodeBase64, openNote, readCapped, type NoteVerifier, type Result } from "@tessellog/core";
+import { encodeBase64, messageOf, openNote, readCapped, type NoteVerifier, type Result } from "@tessellog/core";
 
 const CONFLICT = 409;
 const DECIMAL_SIZE = /^[0-9]+$/;
@@ -63,7 +63,7 @@ export const createWitnessClient = ({
       method: "POST",
       body: await requestBody(oldSize, submission),
       ...(signal === undefined ? {} : { signal }),
-    }).catch((error: Error) => error);
+    }).catch((error: unknown) => new Error(messageOf(error)));
     if (response instanceof Error) {
       return { kind: "failed", error: `witness ${name} is unreachable: ${response.message}` };
     }

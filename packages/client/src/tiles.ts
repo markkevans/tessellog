@@ -1,4 +1,4 @@
-import { tilePath, type TileAddress } from "@tessellog/core";
+import { messageOf, tilePath, type TileAddress } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
 
 export const requireTile =
@@ -11,7 +11,7 @@ export const requireTile =
     return tile;
   };
 
-export const failureFrom = (error: Error): { readonly ok: false; readonly error: string } => ({
+export const failureFrom = (error: unknown): { readonly ok: false; readonly error: string } => ({
   ok: false,
-  error: error.message,
+  error: messageOf(error),
 });

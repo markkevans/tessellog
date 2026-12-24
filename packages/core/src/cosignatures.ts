@@ -13,7 +13,7 @@ import {
   ed25519VerifierFields,
   isValidKeyName,
   SIGNER_KEY_PREFIX,
-  splitKey,
+  splitEd25519Key,
   splitKeyParts,
   verifyEd25519,
   type NoteSigner,
@@ -52,7 +52,7 @@ export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => 
   if (parts.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
     return mldsaVerifier(parts.value);
   }
-  const fields = splitKey(vkey, { algorithm: ALGORITHM_COSIGNATURE_V1, unsupported: unsupportedCosignatureKey });
+  const fields = splitEd25519Key(vkey, { algorithm: ALGORITHM_COSIGNATURE_V1, unsupported: unsupportedCosignatureKey });
   if (!fields.ok) {
     return fields;
   }

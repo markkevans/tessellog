@@ -1,3 +1,4 @@
+import { messageOf } from "@tessellog/core";
 import { append } from "./append.js";
 import { audit } from "./audit.js";
 import { contextFor, type Command } from "./context.js";
@@ -54,8 +55,8 @@ export const runCli = async (options: CliOptions): Promise<number> => {
     options.out(command.usage);
     return EXIT_CODES.ok;
   }
-  return command.run(rest, contextFor(options)).catch((error: Error) => {
-    options.err(`cannot run: ${error.message}`);
+  return command.run(rest, contextFor(options)).catch((error: unknown) => {
+    options.err(`cannot run: ${messageOf(error)}`);
     return EXIT_CODES.cannotRun;
   });
 };

@@ -56,7 +56,7 @@ export const splitKeyParts = (key: string, malformed = `malformed key ${key}`): 
   return success({ name, keyId: parseInt(keyIdHex, 16), keyMaterial });
 };
 
-export const splitKey = (
+export const splitEd25519Key = (
   key: string,
   { algorithm, unsupported }: KeyAlgorithm,
   malformed?: string,
@@ -127,7 +127,7 @@ export const checkEd25519PublicKey = <T>(
 };
 
 export const ed25519VerifierFields = (vkey: string): Result<VerifierKeyFields> => {
-  const fields = splitKey(vkey, ED25519);
+  const fields = splitEd25519Key(vkey, ED25519);
   if (!fields.ok) {
     return fields;
   }
@@ -139,7 +139,7 @@ export const ed25519SignerFields = (skey: string): Result<SignerKeyFields> => {
   if (!skey.startsWith(SIGNER_KEY_PREFIX)) {
     return failure("signer key must start with PRIVATE+KEY+");
   }
-  const fields = splitKey(skey.slice(SIGNER_KEY_PREFIX.length), ED25519, "malformed signer key");
+  const fields = splitEd25519Key(skey.slice(SIGNER_KEY_PREFIX.length), ED25519, "malformed signer key");
   if (!fields.ok) {
     return fields;
   }

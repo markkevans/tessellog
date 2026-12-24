@@ -1,6 +1,7 @@
 import {
   consistencyProofFromTiles,
   describeCosigners,
+  messageOf,
   policySatisfied,
   type NoteVerifier,
   type Policy,
@@ -50,7 +51,7 @@ const ask = async (
       },
       { signal },
     )
-    .catch((error: Error): Result<string> => ({ ok: false, error: error.message }));
+    .catch((error: unknown): Result<string> => ({ ok: false, error: messageOf(error) }));
   return { verifier, lines: result.ok ? result.value : undefined };
 };
 

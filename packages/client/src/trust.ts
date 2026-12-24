@@ -1,4 +1,4 @@
-import { parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
+import { messageOf, parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
 
 export type CheckpointStore = {
   readonly load: () => Promise<string | undefined>;
@@ -26,7 +26,7 @@ export type Comparison = {
 const attempt = <T>(work: () => Promise<T>, failure: string): Promise<Result<T>> =>
   work().then(
     (value) => ({ ok: true, value }),
-    (error: Error) => ({ ok: false, error: `${failure}: ${error.message}` }),
+    (error: unknown) => ({ ok: false, error: `${failure}: ${messageOf(error)}` }),
   );
 
 const signedTextOf = ({ note }: OpenedCheckpoint): string =>
