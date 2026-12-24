@@ -27,6 +27,7 @@ export {
 } from "./integration.js";
 export { decodeBundle, encodeBundle } from "./bundles.js";
 export { splitLengthPrefixed } from "./framing.js";
+export { readCapped } from "./capped-reading.js";
 export {
   parseSignerKey,
   parseVerifierKey,

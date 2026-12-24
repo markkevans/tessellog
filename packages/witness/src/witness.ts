@@ -1,7 +1,7 @@
-import { readCapped } from "./capped-body.js";
 import {
   openNote,
   parseCheckpoint,
+  readCapped,
   rootHash,
   signNote,
   toHex,

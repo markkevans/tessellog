@@ -1,5 +1,4 @@
-import { readCapped } from "./capped-body.js";
-import { encodeBase64, openNote, type NoteVerifier, type Result } from "@tessellog/core";
+import { encodeBase64, openNote, readCapped, type NoteVerifier, type Result } from "@tessellog/core";
 
 const CONFLICT = 409;
 const DECIMAL_SIZE = /^[0-9]+$/;

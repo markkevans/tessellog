@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.5 of phase 3: witness network limits.
+Step 3.6 of phase 3: HTTP fetcher limits (plus a DynamoDB jitter fix found by the gate).
 
 ## Status
 
-⏸️ WAITING - step 3.5 awaiting commit approval
+⏸️ WAITING - step 3.6 and the jitter fix awaiting commit approval
 
 ## Completed
 
@@ -36,7 +36,9 @@ Step 3.5 of phase 3: witness network limits.
 - [x] Step 3.3: core splitLengthPrefixed (generator, no recursion) shared by decodeBundle, POSIX decodeBatch and object-store decodeEntries. Committed 19a2bdb.
 - [x] Step 3.3b: readCapped copies into one buffer (65,535 one-byte chunks: 8.9 s → well under 3 s); object evidence store and DynamoDB queryBatches read in loops. Committed 2a63465.
 - [x] Step 3.4: fast-check 5.0.1; never-throws and round-trip properties for core parsers, witness requests, static-CT tiles and audit evidence. Found and fixed parsePolicy on prototype-named keywords. Committed e6bc556.
-- [x] Step 3.5: witness maxRequestBytes (413); client maxReplyBytes and abort signal; appender cancels at its timeout. Path matching left as "ends with /add-checkpoint" on purpose (prefix mounting).
+- [x] Step 3.5: witness maxRequestBytes (413); client maxReplyBytes and abort signal; appender cancels at its timeout. Path matching left as "ends with /add-checkpoint" on purpose (prefix mounting). Committed 78d89c7.
+- [x] Step 3.6: fetcher timeout and per-resource size caps; core readCapped (chunks joined once) replaces the http and witness copies.
+- [x] Fix: DynamoDB reservation backoff gets equal jitter; the gate showed 10 lockstep writers exhausting 8 attempts.
 
 ## To do at the end of phase 1
 
@@ -48,4 +50,4 @@ None.
 
 ## Next action
 
-Commit step 3.5, then step 3.6: HTTP fetcher timeout and size cap.
+Commit the jitter fix and step 3.6, then step 3.7: verifyInclusion/verifyConsistency check hash lengths and indices; large audits avoid Math.max spread.
