@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-09
+- Amended by: [ADR 15](./0015-the-write-path-refuses-what-it-cannot-verify.md)
 
 ## Context
 

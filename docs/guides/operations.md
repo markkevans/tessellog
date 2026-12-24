@@ -155,6 +155,15 @@ A log can look fine to the people adding records while it is stuck. Watch these 
 
 **Entries aren't being published.** If you use witnesses and they can't be reached, the log waits instead of publishing a checkpoint nobody has countersigned ([Witnessing](./witnessing.md)). `POST /add` answers `202`, and the entries keep their indices. Check that your witnesses are up and reachable. `failOpen: true` publishes without them, but then nothing protects your users from being shown a different history. Use it only if staying available matters more to you than that protection.
 
+**The log has stopped and `onError` explains why.** The appender refuses to sign anything it can't verify, and stops rather than carry on. It keeps refusing until the cause is fixed. Each message says what it found:
+- *"sequenced entries are missing from index N"*: a stored batch has gone, perhaps after a disk failure. The entries after it can't be given their promised indices, so nothing past N is added. Restore the missing batch from a backup if you have one. Otherwise rebuild the log from its public files with a [migration](#migrating-a-log), and tell the callers who were given indices from N onwards that those entries were lost.
+- *"the stored tiles don't reproduce the tree's recorded root"*: a tile in storage has been changed since it was written. Don't edit it back by hand. Rebuild into fresh storage from the entry bundles with a [migration](#migrating-a-log).
+- *"the tree … is behind the published checkpoint"*: the private state is older than what the log has already published, usually because it was restored from an old backup. See [Backing up and restoring](#backing-up-and-restoring).
+- *"the tree at size N is not consistent with the last published checkpoint"*: the tree no longer extends what was published. Treat this as an incident. Find out what changed the storage before you rebuild.
+- *"the stored checkpoint is for …"* or *"can't be read"*: the checkpoint in storage belongs to another log or is damaged. Check you pointed the appender at the right storage.
+- *"tree state changed while integrating"* or *"the checkpoint changed while publishing"*: another program is writing to the same log. Stop one of them.
+- *"refusing to replace …, which already holds different content"* (POSIX): a tile or bundle on disk differs from the one the log is writing. Something else has written to the log's folder.
+
 **Your monitor reports a missing or mismatched file.** A public file has been lost or damaged. Don't edit files by hand. The entry bundles are the source of truth. Rebuild the log into fresh storage with a [migration](#migrating-a-log), then check the result with the monitor.
 
 **Your private state is lost or out of date.** Rebuild from the public files. See [Backing up and restoring](#backing-up-and-restoring).

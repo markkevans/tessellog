@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 1.11 of phase 1: model test of random crash/restart/tamper sequences.
+Step 1.12 of phase 1: ADR 15, guides, changeset, performance refresh, CLAUDE.md.
 
 ## Status
 
-⏸️ WAITING - step 1.11 awaiting commit approval
+⏸️ WAITING - step 1.12 awaiting commit approval
 
 ## Completed
 
@@ -22,11 +22,12 @@ Step 1.11 of phase 1: model test of random crash/restart/tamper sequences.
 - [x] Step 1.8: POSIX files.write syncs the file's directory and the parents of any directories it created, after the rename and before acknowledging. Committed 1de4659.
 - [x] Step 1.9: files.writeOnce (hard link, EEXIST compares content); tiles and bundles never replaced with different content. Committed cc0c331.
 - [x] Step 1.10: lock holds `PID HOST`; a dead process's lock on the same host is taken over; live, other-host and unreadable locks are refused with specific messages. Committed 3ea4b97.
-- [x] Step 1.11: driver-posix/test/model.test.ts, 10 memory + 4 POSIX seeds run concurrently (~7 s); verified it fails (11/14) when the tamper defences are disabled. Fixed checkLogInvariants for an empty first checkpoint, which the model found.
+- [x] Step 1.11: driver-posix/test/model.test.ts, 10 memory + 4 POSIX seeds run concurrently (~7 s); verified it fails (11/14) when the tamper defences are disabled. Fixed checkLogInvariants for an empty first checkpoint, which the model found. Committed 4b86e88.
+- [x] Step 1.12: ADR 15 (amends 5 and 8), operations "When things go wrong" for each refusal, breaking changeset, performance refresh (POSIX ~7,500/s, add ~11 ms), CLAUDE.md.
 
 ## To do at the end of phase 1
 
-- Refresh docs/guides/performance.md: POSIX appends fell from ~10.5–12.8k to ~7k entries/s after directory syncs (step 1.8).
+- (done in 1.12) Performance refresh.
 
 ## Blockers
 
@@ -34,4 +35,4 @@ None.
 
 ## Next action
 
-Commit step 1.11, then step 1.12: ADR, guides, breaking changeset, performance refresh, CLAUDE.md.
+Commit step 1.12 (end of phase 1), then phase 2 step 2.1: the audit recorder advances its sequence only after add succeeds.

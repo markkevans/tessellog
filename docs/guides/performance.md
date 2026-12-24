@@ -9,12 +9,12 @@ The figures come from `pnpm bench`, which you can run yourself from a clone of t
 | Storage | Entries per second |
 |---|---:|
 | Memory driver | about 40,000 |
-| A folder on disk (POSIX driver) | about 10,000–13,000 |
-| A folder on disk, with antispam | about 12,000 |
+| A folder on disk (POSIX driver) | about 7,500 |
+| A folder on disk, with antispam | about 7,500 |
 
-These are for a program that calls `appender.add` directly and keeps thousands of entries in flight, as a busy service would. The appender groups entries into batches of up to 256, so a whole batch costs one write to disk. On disk, most of the time goes on writing files and waiting for them to be flushed.
+These are for a program that calls `appender.add` directly and keeps thousands of entries in flight, as a busy service would. The appender groups entries into batches of up to 256, so a whole batch costs one write to disk. On disk, most of the time goes on writing files and waiting for them, and their folders, to be flushed to the disk. That is what lets an acknowledged entry survive a power cut.
 
-Two numbers matter for latency. `add` resolves once the entry's position is safely stored. On a quiet log on disk that took about 7 ms, and under 16 ms for 99% of entries. The entry can be proven once the next checkpoint is published, so that delay depends on `checkpointInterval`. With a 100 ms interval it was about 100 ms. With the default of 10 seconds, expect up to 10 seconds. [Operating a log](./operations.md#tuning) explains the trade-offs.
+Two numbers matter for latency. `add` resolves once the entry's position is safely stored. On a quiet log on disk that took about 11 ms, and under 20 ms for 99% of entries. The entry can be proven once the next checkpoint is published, so that delay depends on `checkpointInterval`. With a 100 ms interval it was about 100 ms. With the default of 10 seconds, expect up to 10 seconds. [Operating a log](./operations.md#tuning) explains the trade-offs.
 
 ## Adding entries over HTTP
 
