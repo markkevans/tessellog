@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
+import { link, mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
+import { sameContent } from "@tessellog/appender";
 import { dirname, join } from "node:path";
 
-const isNotFound = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+const hasCode = (error: unknown, code: string): boolean =>
+  typeof error === "object" && error !== null && "code" in error && error.code === code;
+
+const isNotFound = (error: unknown): boolean => hasCode(error, "ENOENT");
 
 const syncDirectory = async (directory: string): Promise<void> => {
   const handle = await open(directory, "r");
@@ -21,8 +24,26 @@ export type LogFiles = {
   readonly read: (relativePath: string) => Promise<Uint8Array | undefined>;
   readonly readExisting: (relativePath: string) => Promise<Uint8Array>;
   readonly write: (relativePath: string, data: Uint8Array) => Promise<void>;
+  readonly writeOnce: (relativePath: string, data: Uint8Array) => Promise<void>;
   readonly list: (relativeDirectory: string) => Promise<readonly string[]>;
   readonly remove: (relativePath: string) => Promise<void>;
+};
+
+type Placed = { readonly target: string; readonly temporary: string; readonly directories: readonly string[] };
+
+const placeTemporary = async (root: string, relativePath: string, data: Uint8Array): Promise<Placed> => {
+  const target = join(root, relativePath);
+  const directory = dirname(target);
+  const created = await mkdir(directory, { recursive: true });
+  const temporary = `${target}.tmp-${randomUUID()}`;
+  const handle = await open(temporary, "w");
+  try {
+    await handle.writeFile(data);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+  return { target, temporary, directories: directoriesUpTo(directory, created === undefined ? directory : dirname(created)) };
 };
 
 export const logFiles = (root: string): LogFiles => ({
@@ -38,19 +59,25 @@ export const logFiles = (root: string): LogFiles => ({
   },
   readExisting: async (relativePath) => new Uint8Array(await readFile(join(root, relativePath))),
   write: async (relativePath, data) => {
-    const target = join(root, relativePath);
-    const directory = dirname(target);
-    const created = await mkdir(directory, { recursive: true });
-    const temporary = `${target}.tmp-${randomUUID()}`;
-    const handle = await open(temporary, "w");
-    try {
-      await handle.writeFile(data);
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
+    const { target, temporary, directories } = await placeTemporary(root, relativePath, data);
     await rename(temporary, target);
-    await Promise.all(directoriesUpTo(directory, created === undefined ? directory : dirname(created)).map(syncDirectory));
+    await Promise.all(directories.map(syncDirectory));
+  },
+  writeOnce: async (relativePath, data) => {
+    const { target, temporary, directories } = await placeTemporary(root, relativePath, data);
+    try {
+      await link(temporary, target).catch(async (error: unknown) => {
+        if (!hasCode(error, "EEXIST")) {
+          throw error;
+        }
+        if (!sameContent(new Uint8Array(await readFile(target)), data)) {
+          throw new Error(`refusing to replace ${relativePath}, which already holds different content`);
+        }
+      });
+    } finally {
+      await rm(temporary, { force: true });
+    }
+    await Promise.all(directories.map(syncDirectory));
   },
   remove: (relativePath) => rm(join(root, relativePath), { recursive: true, force: true }),
   list: async (relativeDirectory) => {

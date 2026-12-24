@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { encodeBundle } from "@tessellog/core";
 import { describeLogDriver } from "@tessellog/driver-conformance";
@@ -55,6 +55,53 @@ describe("storing a log in a directory", () => {
       await driver.writeCheckpoint(new TextEncoder().encode("two\n"), new TextEncoder().encode("one\n"));
       await driver.close();
       expect((await allFiles(root)).filter((file) => file.includes(".tmp"))).toEqual([]);
+    }));
+});
+
+const plant = async (root: string, path: string, data: Uint8Array): Promise<void> => {
+  await mkdir(join(root, path, ".."), { recursive: true });
+  await writeFile(join(root, path), data);
+};
+
+const oneTileIntegration = (hashes: Uint8Array) => ({
+  fromSize: 0n,
+  size: 1n,
+  rootHash: new Uint8Array(32),
+  tiles: [{ level: 0, index: 0n, width: 1, hashes }],
+  bundles: [{ index: 0n, width: 1, data: encodeBundle([Uint8Array.of(1)]) }],
+});
+
+describe("never rewriting a published tile or bundle", () => {
+  it("refuses to replace a stored tile with different content", () =>
+    withTempLog(async (root) => {
+      await plant(root, "tile/0/000.p/1", new Uint8Array(32).fill(9));
+      const driver = await openPosixDriver({ root });
+      await expect(driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1)))).rejects.toThrow(
+        "refusing to replace tile/0/000.p/1, which already holds different content",
+      );
+      expect((await driver.readTreeState()).size).toBe(0n);
+      expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toEqual(new Uint8Array(32).fill(9));
+      await driver.close();
+    }));
+
+  it("refuses to replace a stored entry bundle with different content", () =>
+    withTempLog(async (root) => {
+      await plant(root, "tile/entries/000.p/1", encodeBundle([Uint8Array.of(7)]));
+      const driver = await openPosixDriver({ root });
+      await expect(driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1)))).rejects.toThrow(
+        "refusing to replace tile/entries/000.p/1, which already holds different content",
+      );
+      await driver.close();
+    }));
+
+  it("accepts a tile that is already stored with the same content, as after a crash part-way through", () =>
+    withTempLog(async (root) => {
+      await plant(root, "tile/0/000.p/1", new Uint8Array(32).fill(1));
+      const driver = await openPosixDriver({ root });
+      await driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1)));
+      expect((await driver.readTreeState()).size).toBe(1n);
+      expect((await allFiles(root)).filter((file) => file.includes(".tmp"))).toEqual([]);
+      await driver.close();
     }));
 });
 

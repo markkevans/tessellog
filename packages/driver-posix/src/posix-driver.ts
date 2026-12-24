@@ -69,8 +69,8 @@ export const openPosixDriver = async ({
         throw new Error(STALE_INTEGRATION);
       }
       await Promise.all([
-        ...tiles.map((tile) => files.write(tilePath(tile), tile.hashes)),
-        ...bundles.map((bundle) => files.write(entriesPath(bundle), bundle.data)),
+        ...tiles.map((tile) => files.writeOnce(tilePath(tile), tile.hashes)),
+        ...bundles.map((bundle) => files.writeOnce(entriesPath(bundle), bundle.data)),
       ]);
       treeState = { size, rootHash: root };
       await writeTreeState(files, treeState);

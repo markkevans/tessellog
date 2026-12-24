@@ -17,6 +17,11 @@
 - **Issue**: Miniflare, snippet and polling tests timed out; all pass alone.
 - **Solution**: always pass `--maxWorkers` (3–4) for broad runs, as the gate does.
 
+### A "last index of" helper made a test pass vacuously
+- **Context**: the durability test looked for the calls after `rename <tile>`; tiles moved to `link`, so `lastIndexOf` returned -1 and the helper checked the whole log.
+- **Issue**: the test kept passing though it no longer tested anything.
+- **Solution**: helpers that search a log must fail when the anchor call is missing.
+
 ## Decisions made
 
 ### The appender reads the stored checkpoint without checking its signature

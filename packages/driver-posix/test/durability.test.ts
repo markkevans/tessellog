@@ -1,9 +1,10 @@
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { allFiles, makeTempDir, removeDir } from "./fixtures/temp-dir.js";
 
 const calls: string[] = [];
+const failing = { link: false };
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
@@ -24,6 +25,13 @@ vi.mock("node:fs/promises", async (importOriginal) => {
         },
       });
     },
+    link: async (from: string, to: string) => {
+      if (failing.link) {
+        throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+      }
+      calls.push(`link ${to}`);
+      return actual.link(from, to);
+    },
     rename: async (from: string, to: string) => {
       calls.push(`rename ${to}`);
       return actual.rename(from, to);
@@ -40,7 +48,11 @@ const withTempLog = async (test: (root: string) => Promise<void>): Promise<void>
   }
 };
 
-const after = (call: string): readonly string[] => calls.slice(calls.lastIndexOf(call) + 1);
+const after = (call: string): readonly string[] => {
+  const at = calls.lastIndexOf(call);
+  expect(at, `${call} was never made`).toBeGreaterThanOrEqual(0);
+  return calls.slice(at + 1);
+};
 
 describe("making POSIX writes survive a power cut", () => {
   it("syncs the directory after renaming the checkpoint into place, before the write is acknowledged", () =>
@@ -72,7 +84,29 @@ describe("making POSIX writes survive a power cut", () => {
         tiles: [{ level: 0, index: 0n, width: 1, hashes: new Uint8Array(32) }],
         bundles: [],
       });
-      expect(after(`rename ${join(root, "tile", "0", "000.p", "1")}`)).toContain(`sync ${join(root, "tile", "0", "000.p")}`);
+      expect(calls).toContain(`link ${join(root, "tile", "0", "000.p", "1")}`);
+      expect(after(`link ${join(root, "tile", "0", "000.p", "1")}`)).toContain(`sync ${join(root, "tile", "0", "000.p")}`);
+      await driver.close();
+    }));
+
+  it("passes on a failure to place a tile other than finding it already there, and leaves no temporary file", () =>
+    withTempLog(async (root) => {
+      const driver = await openPosixDriver({ root });
+      failing.link = true;
+      try {
+        await expect(
+          driver.writeIntegration({
+            fromSize: 0n,
+            size: 1n,
+            rootHash: new Uint8Array(32),
+            tiles: [{ level: 0, index: 0n, width: 1, hashes: new Uint8Array(32) }],
+            bundles: [],
+          }),
+        ).rejects.toMatchObject({ code: "EPERM" });
+      } finally {
+        failing.link = false;
+      }
+      expect((await allFiles(root)).filter((file) => file.includes(".tmp"))).toEqual([]);
       await driver.close();
     }));
 });
