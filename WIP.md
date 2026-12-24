@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.1 of phase 4: mutation testing for the appender and drivers, run weekly.
+Step 4.2 of phase 4: `appender.status()`.
 
 ## Status
 
-⏸️ WAITING - step 4.1 awaiting commit approval
+⏸️ WAITING - step 4.2 awaiting commit approval
 
 ## Completed
 
@@ -42,7 +42,8 @@ Step 4.1 of phase 4: mutation testing for the appender and drivers, run weekly.
 - [x] Step 3.7: proof verifiers refuse negative indices/sizes and wrong-length hashes; audit gaps found by sorting and reported as ranges (forged sequence 1e9 had run the auditor out of memory). Committed ff5de09.
 - [x] Step 3.8: CheckpointStore keeps the signed checkpoint as text (rebuilt from the opened note); body read without re-verifying, so older state files and key rotations still work; browser snippet simplified. Committed 2ff307d.
 - [x] Step 3.9: core messageOf; seven (error: Error) handlers now unknown; openSealedEvent tries every key for an actor; splitKey renamed splitEd25519Key (both callers are Ed25519-family, so the fixed length was right). Committed 9590c57. **Phase 3 complete.**
-- [x] Step 4.1: Stryker covers the appender and all four drivers (88.75% → 93.34% on the first full run, before the tests found there); weekly `mutation.yml` keeps the report. Survivors checked by hand; new tests for real gaps: D1 lease renewal, R2/S3 conditional puts under a real race, delete batches over 1,000 keys, anchored counts in DynamoDB/D1, DynamoDB/D1 garbage collection, POSIX batch tidying and lock parsing, appender follower retry on shutdown, and more. Conformance lease and refusal checks now require a real `Error`. The rest judged equivalent (backoff timing, ConsistentRead on Floci, redundant reservation conditions, pagination limits, hasCode/hasName sub-guards, waiter bookkeeping).
+- [x] Step 4.1: Stryker covers the appender and all four drivers (88.75% → 93.34% on the first full run, before the tests found there); weekly `mutation.yml` keeps the report. Survivors checked by hand; new tests for real gaps: D1 lease renewal, R2/S3 conditional puts under a real race, delete batches over 1,000 keys, anchored counts in DynamoDB/D1, DynamoDB/D1 garbage collection, POSIX batch tidying and lock parsing, appender follower retry on shutdown, and more. Conformance lease and refusal checks now require a real `Error`. The rest judged equivalent (backoff timing, ConsistentRead on Floci, redundant reservation conditions, pagination limits, hasCode/hasName sub-guards, waiter bookkeeping). Committed 10ac0a9.
+- [x] Step 4.2: `appender.status()` (sync, in-memory): integratedSize, publishedSize, unpublishedEntries, lastPublishedAt (a timestamp, not an age, so it doesn't go stale), lastFailure `{ message, at }` from the onError wrapper. Documented in operations.md "What to watch" with a health-check snippet.
 
 ## To do at the end of phase 1
 
@@ -54,4 +55,4 @@ None.
 
 ## Next action
 
-Commit step 4.1, then step 4.2: `appender.status()`.
+Commit step 4.2, then step 4.3: `@tessellog/signer-aws-kms` (Mark: placeholder npm publish and trusted publisher needed before release).

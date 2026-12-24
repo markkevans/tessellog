@@ -57,6 +57,7 @@ const createPublisher = ({
 export type Publishing = {
   readonly stop: () => Promise<void>;
   readonly publishedSize: () => bigint | undefined;
+  readonly lastPublishedAt: () => number | undefined;
   readonly awaitPublication: (index: bigint, options?: AwaitOptions) => Promise<Uint8Array>;
 };
 
@@ -114,6 +115,7 @@ export const startPublishing = ({
       waiters = [];
     },
     publishedSize: () => latest()?.size,
+    lastPublishedAt: () => latest()?.at,
     awaitPublication: (index, { signal } = {}) => {
       if (index < 0n) {
         return Promise.reject(new RangeError(`index must not be negative, got ${index}`));

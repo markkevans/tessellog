@@ -52,6 +52,7 @@ export const freeze = async () => {
 - `createAppender(options)` returns an `Appender` with these members:
   - `add(entry)` resolves with `{ index, isDup }` once the index is durable.
   - `awaitPublication(index)` resolves with the first published checkpoint that covers the index.
+  - `status()` reports the integrated and published sizes, how many entries are waiting to be published, when the last checkpoint was written and the last background failure. See [What to watch](../../docs/guides/operations.md#what-to-watch).
   - `shutdown()`.
   - `reader`, which is also a client fetcher.
 - `createLogReader({ driver })` gives read-only access to a log that has stopped growing.

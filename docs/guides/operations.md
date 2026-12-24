@@ -149,6 +149,32 @@ A log can look fine to the people adding records while it is stuck. Watch these 
 - **`202` and `503` responses** from `POST /add`. A `202` means an entry wasn't published in time, often because witnesses aren't answering. A `503` means the log is too busy and is pushing back.
 - **Your monitor's alarms.** An alarm means the log served something that doesn't check out. Treat it as an incident.
 
+`appender.status()` reports the first two from inside the writer, so a health check can see them without fetching anything. It returns:
+- `integratedSize`: the tree's size, once the appender has started;
+- `publishedSize`: the size of the last checkpoint this appender published;
+- `unpublishedEntries`: how many entries are in the tree but not yet in a checkpoint;
+- `lastPublishedAt`: when that checkpoint was written, in milliseconds since 1970;
+- `lastFailure`: the message and time of the most recent failure sent to `onError`.
+
+A failure stays in `lastFailure` after the work recovers, so compare its time with `lastPublishedAt`. This check reports entries left unpublished for five checkpoint intervals, and failures since the last checkpoint:
+
+<!-- snippet: operations/status.ts -->
+```ts
+import type { Appender } from "@tessellog/appender";
+
+export const healthProblems = (appender: Appender, checkpointInterval: number): readonly string[] => {
+  const { unpublishedEntries, lastPublishedAt, lastFailure } = appender.status();
+  const publishedSince = (at: number) => lastPublishedAt !== undefined && lastPublishedAt >= at;
+  const waiting =
+    unpublishedEntries > 0n && !publishedSince(Date.now() - 5 * checkpointInterval)
+      ? [`${unpublishedEntries} entries are waiting to be published`]
+      : [];
+  const failing =
+    lastFailure !== undefined && !publishedSince(lastFailure.at) ? [`background work is failing: ${lastFailure.message}`] : [];
+  return [...waiting, ...failing];
+};
+```
+
 ## When things go wrong
 
 **"log is held by another writer", or a POSIX lock that won't go away.** Only one program may write to a log at a time ([drivers](./drivers.md#one-writer-at-a-time)). On AWS and Cloudflare, a crashed writer holds its lease until it runs out, after 60 seconds by default. Wait and try again. On POSIX, the lock is the file `.state/lock`, and the error names the process holding it. A lock left by a crashed process on the same computer is taken over automatically. If the error names another computer, or the lock can't be read, delete `.state/lock` only once you are certain no other program is writing to the log.

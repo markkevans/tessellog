@@ -1,4 +1,4 @@
-import type { TileAddress } from "@tessellog/core";
+import { messageOf, type TileAddress } from "@tessellog/core";
 import { createBatcher, type AddResult } from "./batching.js";
 import type { BundleAddress, LogDriver } from "./driver.js";
 import {
@@ -30,8 +30,19 @@ export type LogReader = {
   readonly readCheckpoint: () => Promise<Uint8Array | undefined>;
 };
 
+export type BackgroundFailure = { readonly message: string; readonly at: number };
+
+export type AppenderStatus = {
+  readonly integratedSize: bigint | undefined;
+  readonly publishedSize: bigint | undefined;
+  readonly unpublishedEntries: bigint;
+  readonly lastPublishedAt: number | undefined;
+  readonly lastFailure: BackgroundFailure | undefined;
+};
+
 export type Appender = {
   readonly add: (entry: Uint8Array) => Promise<AddResult>;
+  readonly status: () => AppenderStatus;
   readonly awaitPublication: (index: bigint, options?: AwaitOptions) => Promise<Uint8Array>;
   readonly shutdown: () => Promise<void>;
   readonly reader: LogReader;
@@ -80,8 +91,14 @@ export const createAppender = (options: AppenderOptions): Appender => {
     witnessing,
     garbageCollection,
     layout,
-    onError,
+    onError: reportError,
   } = resolveAppenderOptions(options);
+  let lastFailure: BackgroundFailure | undefined;
+  let integratedSize: bigint | undefined;
+  const onError = (error: unknown): void => {
+    lastFailure = { message: messageOf(error), at: Date.now() };
+    reportError(error);
+  };
   const deduplicate = deduplicationFor(antispam, driver, layout);
   const outstanding = createPushback(pushback);
   const follower =
@@ -93,6 +110,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
     layout,
     onError,
     onIntegrated: (size) => {
+      integratedSize = size;
       outstanding.integratedTo(size);
       follower.schedule();
     },
@@ -139,6 +157,16 @@ export const createAppender = (options: AppenderOptions): Appender => {
         throw new Error(invalid);
       }
       return deduplicate(entry, (unique) => outstanding.guard(() => batch.add(unique)));
+    },
+    status: () => {
+      const publishedSize = publishing.publishedSize();
+      return {
+        integratedSize,
+        publishedSize,
+        unpublishedEntries: (integratedSize ?? 0n) - (publishedSize ?? 0n),
+        lastPublishedAt: publishing.lastPublishedAt(),
+        lastFailure,
+      };
     },
     awaitPublication: publishing.awaitPublication,
     shutdown: async () => {
