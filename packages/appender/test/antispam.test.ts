@@ -60,6 +60,12 @@ const withAppender = async (
 };
 
 describe("deduplicating recently added entries", () => {
+  it("remembers many recent entries by default", () =>
+    withAppender({ overrides: { antispam: {} } }, async (appender) => {
+      const added = await Promise.all(Array.from({ length: 50 }, (_, i) => appender.add(entry(`entry ${i}`))));
+      expect(await appender.add(entry("entry 0"))).toEqual({ index: added[0]?.index, isDup: true });
+    }));
+
   it("returns the original index for a repeated entry", () =>
     withAppender({}, async (appender) => {
       expect(await appender.add(entry("a"))).toEqual({ index: 0n, isDup: false });
@@ -208,6 +214,64 @@ describe("following the log into the antispam store", () => {
     expect(await store.lookup(sha256(entry("e299")))).toBe(299n);
   });
 
+  it("follows a single integration that spans several bundles, starting part way through one", async () => {
+    const driver = createMemoryDriver();
+    const store = createMemoryAntispamStore();
+    const session = (from: number, count: number) =>
+      withAppender({ overrides: { driver, batching: { maxSize: count, maxAge: 0 }, antispam: { store } } }, async (appender) => {
+        await Promise.all(Array.from({ length: count }, (_, i) => appender.add(entry(`e${from + i}`))));
+      });
+    await session(0, 600);
+    await session(600, 423);
+    expect(await store.followedSize()).toBe(1023n);
+    expect(await store.lookup(sha256(entry("e599")))).toBe(599n);
+    expect(await store.lookup(sha256(entry("e1022")))).toBe(1022n);
+  });
+
+  it("reads nothing back when there is nothing new to follow", async () => {
+    const memory = createMemoryDriver();
+    const store = createMemoryAntispamStore();
+    await withAppender({ overrides: { driver: memory, antispam: { store } } }, async (appender) => {
+      await appender.add(entry("a"));
+    });
+    const read: unknown[] = [];
+    const driver: LogDriver = {
+      ...memory,
+      readEntryBundle: async (address) => {
+        read.push(address);
+        return memory.readEntryBundle(address);
+      },
+    };
+    await withAppender({ overrides: { driver, antispam: { store } } }, async () => undefined);
+    expect(read).toEqual([]);
+  });
+
+  it("tries following again on shutdown after a failure", async () => {
+    const store = createMemoryAntispamStore();
+    const failures: unknown[] = [];
+    const follows: bigint[] = [];
+    const failingOnce: AntispamStore = {
+      ...store,
+      followedSize: async () => {
+        const size = await store.followedSize();
+        follows.push(size);
+        return size;
+      },
+      record: async (entries, size) => {
+        if (failures.length === 0) {
+          throw new Error("antispam store briefly unavailable");
+        }
+        await store.record(entries, size);
+      },
+    };
+    await withAppender({ overrides: { antispam: { store: failingOnce }, onError: (error) => failures.push(error) } }, async (appender) => {
+      await vi.waitFor(() => expect(follows).toHaveLength(1));
+      await appender.add(entry("a"));
+      await vi.waitFor(() => expect(failures).toHaveLength(1));
+    });
+    expect(await store.followedSize()).toBe(1n);
+  });
+
   it("reports a store that fails to record", async () => {
     const reported: unknown[] = [];
     const store = createMemoryAntispamStore();
@@ -275,6 +339,7 @@ describe("pushing back when the antispam follower lags", () => {
       const refused = appender.add(entry("d"));
       await expect(refused).rejects.toBeInstanceOf(PushbackAntispamError);
       await expect(refused).rejects.toBeInstanceOf(PushbackError);
+      await expect(refused).rejects.toMatchObject({ name: "PushbackAntispamError", message: "antispam follower is too far behind" });
     });
   });
 

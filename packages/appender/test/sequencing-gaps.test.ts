@@ -47,4 +47,31 @@ describe("integrating sequenced entries", () => {
     expect(errors[0]).toBe("sequenced entries are missing from index 2: the next stored entry is at index 1");
   });
 
+  it("skips entries a driver returns from before the tree's size", async () => {
+    const memory = createMemoryDriver();
+    const driver: LogDriver = { ...memory, readSequenced: () => memory.readSequenced(0n) };
+    const errors: unknown[] = [];
+    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, onError: (error) => errors.push(error) });
+    await appender.add(entry("a"));
+    await vi.waitFor(async () => expect(await appender.reader.integratedSize()).toBe(1n));
+    await appender.add(entry("b"));
+    await vi.waitFor(async () => expect(await appender.reader.integratedSize()).toBe(2n));
+    await appender.shutdown();
+    expect(errors).toEqual([]);
+  });
+
+  it("writes nothing when there is nothing new to integrate", async () => {
+    const memory = createMemoryDriver();
+    const writes: bigint[] = [];
+    const driver: LogDriver = {
+      ...memory,
+      writeIntegration: async (update) => {
+        writes.push(update.size);
+        await memory.writeIntegration(update);
+      },
+    };
+    await createAppender({ driver, signer: logSigner() }).shutdown();
+    expect(writes).toEqual([]);
+  });
+
 });

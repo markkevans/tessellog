@@ -19,6 +19,8 @@ export default defineConfig({
       "packages/http/test/**/*.test.ts",
       "packages/appender/test/**/*.test.ts",
       "packages/driver-posix/test/**/*.test.ts",
+      "packages/driver-cloudflare/test/**/*.test.ts",
+      "packages/driver-aws/test/**/*.test.ts",
       "packages/driver-object-store/test/**/*.test.ts",
       "packages/driver-conformance/test/**/*.test.ts",
       "packages/audit-trail/test/**/*.test.ts",

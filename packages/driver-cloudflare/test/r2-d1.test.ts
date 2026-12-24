@@ -5,7 +5,7 @@ import {
   describeSharedCoordinator,
 } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
-import { createD1AntispamStore, createD1Coordinator, createR2ObjectStore } from "../src/index.js";
+import { createD1AntispamStore, createD1Coordinator, createR2ObjectStore, type R2BucketLike } from "../src/index.js";
 import { freshCloudflare, withCloudflare, type Cloudflare } from "./fixtures/miniflare.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -13,6 +13,50 @@ const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 describeObjectStore("the R2 object store on Miniflare", async () => {
   const { bucket, dispose } = await freshCloudflare();
   return { subject: createR2ObjectStore({ bucket }), cleanup: dispose };
+});
+
+const racedBy = (bucket: R2BucketLike, rival: Uint8Array): R2BucketLike => ({
+  get: (key) => bucket.get(key),
+  put: async (key, value, options) => {
+    await bucket.put(key, rival);
+    return bucket.put(key, value, options);
+  },
+  delete: (keys) => bucket.delete(keys),
+});
+
+describe("replacing an R2 object while another write races it", () => {
+  it.each<[string, Uint8Array | undefined]>([
+    ["creating it", undefined],
+    ["replacing it", bytes("first")],
+  ])("reports a lost race when another writer gets in first while %s", (_, expected) =>
+    withCloudflare(async ({ bucket }) => {
+      await (expected === undefined ? Promise.resolve() : bucket.put("checkpoint", expected));
+      const store = createR2ObjectStore({ bucket: racedBy(bucket, bytes("rival")) });
+      expect(await store.replace("checkpoint", bytes("mine"), expected)).toBe(false);
+      expect(await createR2ObjectStore({ bucket }).get("checkpoint")).toEqual(bytes("rival"));
+    }),
+  );
+});
+
+describe("deleting many R2 objects", () => {
+  it("sends each key once, in calls of at most 1,000 keys", () =>
+    withCloudflare(async ({ bucket }) => {
+      const calls: (readonly string[])[] = [];
+      const store = createR2ObjectStore({
+        bucket: {
+          get: (key) => bucket.get(key),
+          put: (key, value, options) => bucket.put(key, value, options),
+          delete: async (keys) => {
+            calls.push(typeof keys === "string" ? [keys] : keys);
+            await bucket.delete(keys);
+          },
+        },
+      });
+      const keys = Array.from({ length: 1001 }, (_, i) => `tile/0/${i}`);
+      await store.deleteMany(keys);
+      expect([...calls.map((call) => call.length)].sort((a, b) => a - b)).toEqual([1, 1000]);
+      expect([...calls.flat()].sort()).toEqual([...keys].sort());
+    }));
 });
 
 describeCoordinator("the D1 coordinator on Miniflare", async () => {
@@ -41,6 +85,28 @@ describePayloadCoordinator("the D1 coordinator on Miniflare", async () => {
   };
 });
 
+describe("forgetting integrated batches in D1", () => {
+  it("deletes each fully integrated batch's entries from R2, and keeps the rest", () =>
+    withCloudflare(async ({ bucket, db }) => {
+      const payloads = createR2ObjectStore({ bucket });
+      const keys: string[] = [];
+      const coordinator = await createD1Coordinator({
+        db,
+        payloads: {
+          ...payloads,
+          put: async (key, data) => {
+            keys.push(key);
+            await payloads.put(key, data);
+          },
+        },
+      });
+      await coordinator.sequence([bytes("a")]);
+      await coordinator.sequence([bytes("b"), bytes("c")]);
+      await coordinator.forgetSequencedBefore(1n);
+      expect([await payloads.get(keys[0] ?? ""), await payloads.get(keys[1] ?? "")]).toEqual([undefined, expect.any(Uint8Array)]);
+    }));
+});
+
 describe("refusing damaged D1 sequencing state", () => {
   it("fails to read the tree state when the stored root is damaged", () =>
     withCloudflare(async ({ bucket, db }) => {
@@ -51,6 +117,17 @@ describe("refusing damaged D1 sequencing state", () => {
         issues: [expect.objectContaining({ path: ["root"], code: "invalid_type" })],
       });
     }));
+
+  it.each(["-1", "1.5"])("fails to read a tree size of %s", (size) =>
+    withCloudflare(async ({ bucket, db }) => {
+      const coordinator = await createD1Coordinator({ db, payloads: createR2ObjectStore({ bucket }) });
+      await db.prepare(`UPDATE tessellog_state SET size = ${size}`).run();
+      await expect(coordinator.readTreeState()).rejects.toMatchObject({
+        name: "ZodError",
+        issues: [expect.objectContaining({ path: ["size"], code: "invalid_format" })],
+      });
+    }),
+  );
 
   it("fails rather than restarting from zero when the next index is damaged", () =>
     withCloudflare(async ({ bucket, db }) => {

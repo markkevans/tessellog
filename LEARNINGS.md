@@ -36,6 +36,16 @@
 - **Issue**: writers that lost together waited identically and collided again until they ran out of attempts; the conformance concurrency test failed intermittently in a later gate.
 - **Solution**: equal jitter (half fixed, half random), and a 30-writer test that fails reliably without it.
 
+### Conditional writes need a real race to test
+- **Context**: step 4.1; every S3 and R2 `onlyIf`/`IfNoneMatch` mutant survived.
+- **Issue**: `replace` compares content before its conditional put, so sequential tests never reach the condition; the S3 test faked the failure in middleware, which passes without the condition being sent.
+- **Solution**: a rival write lands between the read and the conditional put (S3 middleware, a wrapped R2 bucket), and the store must report a lost race with the rival's content kept. Floci and Miniflare both honour the conditions.
+
+### Every integrator run schedules the follower
+- **Context**: the shutdown follow-retry test passed without the shutdown retry.
+- **Issue**: the start-up integration overlapped the add, so a second follow retried first.
+- **Solution**: wait for the start-up follow before adding, so the only later follow is shutdown's.
+
 ## Decisions made
 
 ### The appender reads the stored checkpoint without checking its signature

@@ -39,7 +39,7 @@ describe("limiting entry size", () => {
     await withAppender(driver, async (appender) => {
       const rejected = appender.add(new Uint8Array(TLOG_TILES_ENTRY_LIMIT + 1));
       await expect(rejected).rejects.toBeInstanceOf(EntryTooLargeError);
-      await expect(rejected).rejects.toThrow("entry of 65536 bytes exceeds the 65535-byte limit");
+      await expect(rejected).rejects.toMatchObject({ name: "EntryTooLargeError", message: "entry of 65536 bytes exceeds the 65535-byte limit" });
     });
     expect(sequenced()).toBe(0);
   });

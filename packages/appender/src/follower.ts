@@ -1,6 +1,6 @@
 import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH } from "@tessellog/core";
 import type { AntispamStore } from "./antispam-store.js";
-import { readBundleEntries } from "./bundling.js";
+import { bundlesBetween, readBundleEntries } from "./bundling.js";
 import type { LogDriver } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 import { serialTasks } from "./serial-tasks.js";
@@ -14,11 +14,6 @@ export const noFollower: Follower = {
   schedule: () => undefined,
   idle: async () => undefined,
 };
-
-const bundlesBetween = (from: bigint, to: bigint): readonly bigint[] =>
-  from >= to
-    ? []
-    : Array.from({ length: Number((to - 1n) / WIDTH - from / WIDTH + 1n) }, (_, i) => from / WIDTH + BigInt(i));
 
 const followBundle = async (
   driver: LogDriver,

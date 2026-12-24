@@ -1,9 +1,10 @@
-import { openCheckpoint } from "@tessellog/core";
+import { openCheckpoint, parsePolicy, type Policy } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import {
   AppenderOptionsSchema,
   createAppender,
   createMemoryDriver,
+  tlogTilesLayout,
   type AppenderOptions,
 } from "../src/index.js";
 import {
@@ -14,6 +15,7 @@ import {
   SECOND_LOG_VKEY,
   signerFor,
   verifierFor,
+  WITNESS_ONE_COSIGNATURE_VKEY,
   WITNESS_SKEY,
 } from "./fixtures/keys.js";
 
@@ -60,7 +62,13 @@ describe("validating appender options", () => {
   it("rejects additional signers whose name differs from the log signer", () => {
     expect(() =>
       createAppender(validOptions({ additionalSigners: [signerFor(WITNESS_SKEY)] })),
-    ).toThrow(/additional signer WitnessOne must be named PeterNeumann/);
+    ).toThrow(refusal("additionalSigners: additional signer WitnessOne must be named PeterNeumann"));
+  });
+
+  it("lists every problem, separated by semicolons", () => {
+    expect(() => createAppender(validOptions({ checkpointInterval: 0, batching: { maxSize: 0 } }))).toThrow(
+      refusal("checkpointInterval: Too small: expected number to be >0; batching.maxSize: Too small: expected number to be >0"),
+    );
   });
 
   it("signs checkpoints with every additional signer", async () => {
@@ -78,6 +86,39 @@ describe("validating appender options", () => {
         otherVerifiers: [verifierFor(SECOND_LOG_VKEY)],
       }));
     expect(opened && opened.ok && opened.value.note.verifiedSignatures.length).toBe(2);
+  });
+});
+
+const policy = (): Policy => {
+  const parsed = parsePolicy(`witness W ${WITNESS_ONE_COSIGNATURE_VKEY} https://w.example/\nquorum W\n`);
+  if (!parsed.ok) throw new Error(parsed.error);
+  return parsed.value;
+};
+
+const withoutKey = (record: object, key: string): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
+
+describe("rejecting options of the wrong shape from an untyped caller", () => {
+  const DRIVER = "driver: driver must implement every LogDriver method";
+  const SIGNER = "signer: signer must be a NoteSigner";
+  const LAYOUT = "layout: layout must be an EntryLayout";
+  const POLICY = "witnessing.policy: witnessing policy must come from parsePolicy";
+  it.each<[string, Readonly<Record<string, unknown>>, string]>([
+    ["a driver that is null", { driver: null }, DRIVER],
+    ["a driver missing one method", { driver: withoutKey(createMemoryDriver(), "writeCheckpoint") }, DRIVER],
+    ["a signer whose name is not text", { signer: { ...logSigner(), name: 1 } }, SIGNER],
+    ["a signer whose key ID is not a number", { signer: { ...logSigner(), keyId: "1" } }, SIGNER],
+    ["a signer that cannot sign", { signer: { ...logSigner(), sign: "no" } }, SIGNER],
+    ["an error handler that is not a function", { onError: "log" }, "onError: onError must be a function"],
+    ["a layout that is null", { layout: null }, LAYOUT],
+    ["a layout without an entry limit", { layout: { ...tlogTilesLayout, maxEntryBytes: "big" } }, LAYOUT],
+    ["a layout missing one function", { layout: withoutKey(tlogTilesLayout, "identity") }, LAYOUT],
+    ["a policy that is null", { witnessing: { policy: null } }, POLICY],
+    ["a policy without a witness list", { witnessing: { policy: { ...policy(), witnesses: "W" } } }, POLICY],
+    ["a policy without a quorum", { witnessing: { policy: { ...policy(), quorum: null } } }, POLICY],
+    ["a fetch that is not a function", { witnessing: { policy: policy(), fetch: "fetch" } }, "witnessing.fetch: fetch must be a function"],
+  ])("rejects %s", (_, overrides, issue) => {
+    expect(issuesFromUntypedCaller({ ...validOptions(), ...overrides })).toEqual([issue]);
   });
 });
 

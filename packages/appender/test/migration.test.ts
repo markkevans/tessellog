@@ -51,8 +51,8 @@ const recordingBundlesOf = (source: Source, read: BundleAddress[]) => (address: 
 const bundlesOf = (source: Source) => (address: BundleAddress) => source.driver.readEntryBundle(address);
 
 describe("migrating a log into a new driver", () => {
-  it("imports every entry and reproduces the source root", async () => {
-    const added = entries(600);
+  it.each([600, 511])("imports every entry of a %i-entry log and reproduces the source root", async (count) => {
+    const added = entries(count);
     const source = await sourceLog(added);
     const target = createMemoryDriver();
     const result = await createMigrationTarget({ driver: target }).migrate({
@@ -61,7 +61,7 @@ describe("migrating a log into a new driver", () => {
       sourceRoot: source.root,
     });
     expect(result).toEqual({ ok: true, value: undefined });
-    expect(await target.readTreeState()).toEqual({ size: 600n, rootHash: rootHash(added.map(leafHash)) });
+    expect(await target.readTreeState()).toEqual({ size: BigInt(count), rootHash: rootHash(added.map(leafHash)) });
   });
 
   it("publishes no checkpoint, so only the source stays canonical", async () => {
@@ -180,10 +180,23 @@ describe("handling unusual migrations", () => {
   it("treats re-running a completed migration as harmless", async () => {
     const source = await sourceLog(entries(5));
     const migration = createMigrationTarget({ driver: createMemoryDriver() });
+    const read: BundleAddress[] = [];
     const run = () =>
-      migration.migrate({ readEntryBundle: bundlesOf(source), sourceSize: source.size, sourceRoot: source.root });
+      migration.migrate({ readEntryBundle: recordingBundlesOf(source, read), sourceSize: source.size, sourceRoot: source.root });
     await run();
+    const readFirstTime = read.length;
     expect(await run()).toEqual({ ok: true, value: undefined });
+    expect(read).toHaveLength(readFirstTime);
+  });
+
+  it("fails when the target already holds more than the source", async () => {
+    const source = await sourceLog(entries(5));
+    const migration = createMigrationTarget({ driver: createMemoryDriver() });
+    await migration.migrate({ readEntryBundle: bundlesOf(source), sourceSize: source.size, sourceRoot: source.root });
+    expect(await migration.migrate({ readEntryBundle: bundlesOf(source), sourceSize: 3n, sourceRoot: source.root })).toEqual({
+      ok: false,
+      error: "migrated root does not match the source root at size 3",
+    });
   });
 });
 

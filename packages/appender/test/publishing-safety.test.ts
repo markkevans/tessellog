@@ -51,6 +51,29 @@ describe("signing only a tree consistent with what was published before", () => 
     expect((await driver.readTreeState()).size).toBe(3n);
   });
 
+  it("refuses to publish once the tree falls behind what it already published", async () => {
+    const memory = createMemoryDriver();
+    let rolledBack: Awaited<ReturnType<LogDriver["readTreeState"]>> | undefined;
+    const driver: LogDriver = { ...memory, readTreeState: async () => rolledBack ?? (await memory.readTreeState()) };
+    const errors: string[] = [];
+    const appender = createAppender({
+      driver,
+      signer: logSigner(),
+      batching: { maxSize: 1 },
+      checkpointInterval: 10,
+      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    });
+    await Promise.all(["a", "b", "c"].map((text) => appender.add(entry(text))));
+    await appender.awaitPublication(2n);
+    const older = await memory.readTreeState();
+    await Promise.all(["d", "e"].map((text) => appender.add(entry(text))));
+    await appender.awaitPublication(4n);
+    rolledBack = older;
+    await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
+    await appender.shutdown();
+    expect(errors[0]).toBe("the tree (size 3) is behind the published checkpoint (size 5): was storage restored from an older backup?");
+  });
+
   it("refuses a checkpoint in storage that belongs to another log", async () => {
     const other = await loggedDriver(["x"], signerFor(WITNESS_SKEY));
     const { driver } = await loggedDriver(["a"]);

@@ -58,3 +58,8 @@ export const bundleEntries = async ({
     };
   });
 };
+
+export const bundlesBetween = (from: bigint, to: bigint): readonly bigint[] =>
+  from >= to
+    ? []
+    : Array.from({ length: Number((to - 1n) / WIDTH - from / WIDTH + 1n) }, (_, i) => from / WIDTH + BigInt(i));

@@ -1,4 +1,4 @@
-import { DeleteTableCommand, PutItemCommand, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DeleteTableCommand, GetItemCommand, PutItemCommand, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { ObjectStore } from "@tessellog/appender";
 import {
   describeCoordinator,
@@ -104,6 +104,29 @@ describe("reading DynamoDB coordination state", () => {
     }));
 });
 
+const recordingPuts = (payloads: ObjectStore, keys: string[]): ObjectStore => ({
+  ...payloads,
+  put: async (key, data) => {
+    keys.push(key);
+    await payloads.put(key, data);
+  },
+});
+
+describe("forgetting integrated batches in DynamoDB", () => {
+  it("deletes each fully integrated batch's item and entries, and keeps the rest", () =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const keys: string[] = [];
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads: recordingPuts(payloads, keys) });
+      await coordinator.sequence([bytes("a")]);
+      await coordinator.sequence([bytes("b"), bytes("c")]);
+      await coordinator.forgetSequencedBefore(1n);
+      const itemAt = async (sk: string) =>
+        (await dynamo.send(new GetItemCommand({ TableName: table, Key: { pk: { S: "batch" }, sk: { N: sk } }, ConsistentRead: true }))).Item;
+      expect([await itemAt("0"), (await itemAt("1")) === undefined]).toEqual([undefined, false]);
+      expect([await payloads.get(keys[0] ?? ""), await payloads.get(keys[1] ?? "")]).toEqual([undefined, expect.any(Uint8Array)]);
+    }));
+});
+
 describe("refusing damaged DynamoDB sequencing state", () => {
   it("fails rather than restarting from zero when the counter item is damaged", () =>
     withStores(async ({ dynamo, table, payloads }) => {
@@ -115,6 +138,17 @@ describe("refusing damaged DynamoDB sequencing state", () => {
       });
       expect(await coordinator.readSequenced(0n)).toEqual([]);
     }));
+
+  it.each(["-1", "1.5"])("fails rather than sequencing from a counter of %s", (next) =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads });
+      await dynamo.send(new PutItemCommand({ TableName: table, Item: { pk: { S: "counter" }, sk: { N: "0" }, next: { N: next } } }));
+      await expect(coordinator.sequence([bytes("a")])).rejects.toMatchObject({
+        name: "ZodError",
+        issues: [expect.objectContaining({ path: ["next", "N"], code: "invalid_format" })],
+      });
+    }),
+  );
 
   it("stops retrying when a sequencing transaction fails for a reason other than a lost race", () =>
     withStores(async ({ dynamo, table, payloads }) => {

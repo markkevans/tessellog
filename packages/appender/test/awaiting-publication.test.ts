@@ -98,15 +98,13 @@ describe("awaiting publication of an entry", () => {
     const appender = appenderWith();
     const awaited = appender.awaitPublication(5n);
     await appender.shutdown();
-    await expect(awaited).rejects.toThrow("appender shut down before index 5 was published");
+    await expect(awaited).rejects.toEqual(new Error("appender shut down before index 5 was published"));
   });
 
   it("rejects an index that a shut-down appender never published", async () => {
     const appender = appenderWith();
     await appender.shutdown();
-    await expect(appender.awaitPublication(0n)).rejects.toThrow(
-      "appender shut down before index 0 was published",
-    );
+    await expect(appender.awaitPublication(0n)).rejects.toEqual(new Error("appender shut down before index 0 was published"));
   });
 
   it("stops waiting when its signal aborts, with the signal's reason", async () => {

@@ -7,7 +7,7 @@ import {
   type Result,
 } from "@tessellog/core";
 import type { AntispamStore } from "./antispam-store.js";
-import { decodeStoredBundle, type BundleReader } from "./bundling.js";
+import { bundlesBetween, decodeStoredBundle, type BundleReader } from "./bundling.js";
 import type { LogDriver } from "./driver.js";
 import { followOutstanding } from "./follower.js";
 import { integrateOutstanding } from "./integrator.js";
@@ -32,11 +32,6 @@ const sourceEntries = async (
   const stored = exact ?? (await read({ ...address, width: TILE_WIDTH }));
   return decodeStoredBundle(layout, address, stored).slice(0, address.width);
 };
-
-const bundlesBetween = (from: bigint, to: bigint): readonly bigint[] =>
-  from >= to
-    ? []
-    : Array.from({ length: Number((to - 1n) / WIDTH - from / WIDTH + 1n) }, (_, i) => from / WIDTH + BigInt(i));
 
 const copyBundle = async (
   driver: LogDriver,

@@ -178,25 +178,30 @@ describe("reopening a POSIX log directory", () => {
     }));
 });
 
-describe("collecting garbage across restarts", () => {
-  it("resumes from the size it last collected up to, leaving tiles collected earlier alone", () =>
+describe("tidying sequenced batches", () => {
+  const sequencedFiles = async (root: string): Promise<readonly string[]> => readdir(join(root, ".state", "sequenced"));
+
+  it("deletes the files of batches that are fully integrated, keeping the newest", () =>
     withTempLog(async (root) => {
-      const partial = (index: bigint) => ({ level: 0, index, width: 1, hashes: new Uint8Array(32) });
-      const full = (index: bigint) => ({ level: 0, index, width: 256, hashes: new Uint8Array(256 * 32) });
       await session(root, async (driver) => {
-        await driver.writeIntegration({ fromSize: 0n, size: 1n, rootHash: rootHash([]), tiles: [partial(0n)], bundles: [] });
-        await driver.writeIntegration({ fromSize: 1n, size: 256n, rootHash: rootHash([]), tiles: [full(0n)], bundles: [] });
-        await driver.collectGarbage(256n);
-        expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toBeUndefined();
+        await driver.sequence([entry(0)]);
+        await driver.sequence([entry(1)]);
+        await driver.sequence([entry(2)]);
+        await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.collectGarbage(2n);
       });
+      expect(await sequencedFiles(root)).toHaveLength(1);
       await session(root, async (driver) => {
-        await driver.writeIntegration({ fromSize: 256n, size: 257n, rootHash: rootHash([]), tiles: [partial(0n), partial(1n)], bundles: [] });
-        await driver.writeIntegration({ fromSize: 257n, size: 512n, rootHash: rootHash([]), tiles: [full(1n)], bundles: [] });
-        await driver.collectGarbage(512n);
-        expect({
-          strayBeforeCollectedSize: await driver.readTile({ level: 0, index: 0n, width: 1 }),
-          partialFilledSince: await driver.readTile({ level: 0, index: 1n, width: 1 }),
-        }).toEqual({ strayBeforeCollectedSize: new Uint8Array(32), partialFilledSince: undefined });
+        expect(await driver.sequence([entry(3)])).toBe(3n);
+      });
+    }));
+
+  it("ignores a temporary file left by a crash part-way through writing a batch", () =>
+    withTempLog(async (root) => {
+      await session(root, (driver) => driver.sequence([entry(0)]));
+      await writeFile(join(root, ".state", "sequenced", "00000000000000000001.tmp-crashed"), "partial");
+      await session(root, async (driver) => {
+        expect(await driver.sequence([entry(1)])).toBe(1n);
       });
     }));
 });

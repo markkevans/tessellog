@@ -62,8 +62,34 @@ describe("pushing back when integration falls behind", () => {
       await appender.add(entry(1));
       const refused = await refusalOf(appender.add(entry(2)));
       expect(refused).toBeInstanceOf(PushbackError);
-      expect(refused).toEqual(new PushbackError());
+      expect(refused).toMatchObject({ name: "PushbackError", message: "too many entries awaiting integration" });
     }));
+
+  it("keeps counting the entries a partial integration left behind", async () => {
+    const memory = createMemoryDriver();
+    const gates: (() => void)[] = [];
+    const driver: LogDriver = {
+      ...memory,
+      writeIntegration: async (update) => {
+        await new Promise<void>((resolve) => gates.push(resolve));
+        await memory.writeIntegration(update);
+      },
+    };
+    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, pushback: { maxOutstanding: 2 } });
+    try {
+      await appender.add(entry(0));
+      await vi.waitFor(() => expect(gates).toHaveLength(1));
+      await appender.add(entry(1));
+      gates[0]?.();
+      await vi.waitFor(async () => expect(await appender.reader.integratedSize()).toBe(1n));
+      await appender.add(entry(2));
+      expect(await refusalOf(appender.add(entry(3)))).toBeInstanceOf(PushbackError);
+    } finally {
+      const release = setInterval(() => gates.forEach((open) => open()), 1);
+      await appender.shutdown();
+      clearInterval(release);
+    }
+  });
 
   it("accepts entries again once integration catches up", () =>
     withGatedAppender(

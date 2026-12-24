@@ -13,6 +13,11 @@
     "packages/http/src/**/*.ts",
     "packages/audit-trail/src/**/*.ts",
     "packages/cli/src/**/*.ts",
+    "packages/appender/src/**/*.ts",
+    "packages/driver-posix/src/**/*.ts",
+    "packages/driver-object-store/src/**/*.ts",
+    "packages/driver-aws/src/**/*.ts",
+    "packages/driver-cloudflare/src/**/*.ts",
     "!packages/*/src/index.ts",
     "!packages/*/src/node.ts"
   ],

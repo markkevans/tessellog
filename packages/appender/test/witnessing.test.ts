@@ -66,21 +66,15 @@ const witnessVerifiers = (): readonly NoteVerifier[] => [
 const appenderWith = (overrides: Partial<AppenderOptions>): Appender =>
   createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { maxSize: 1 }, ...overrides });
 
-const cosignersOfPublished = async (appender: Appender): Promise<readonly string[] | undefined> => {
+const openedPublished = async (appender: Appender) => {
   const message = await appender.reader.readCheckpoint();
-  if (message === undefined) {
-    return undefined;
-  }
-  const opened = required(
-    await openCheckpoint({
-      message,
-      origin: LOG_KEY_NAME,
-      logVerifier: logVerifier(),
-      otherVerifiers: witnessVerifiers(),
-    }),
-  );
-  return opened.note.verifiedSignatures.map(({ name }) => name).filter((name) => name !== LOG_KEY_NAME);
+  return message === undefined
+    ? undefined
+    : required(await openCheckpoint({ message, origin: LOG_KEY_NAME, logVerifier: logVerifier(), otherVerifiers: witnessVerifiers() }));
 };
+
+const cosignersOfPublished = async (appender: Appender): Promise<readonly string[] | undefined> =>
+  (await openedPublished(appender))?.note.verifiedSignatures.map(({ name }) => name).filter((name) => name !== LOG_KEY_NAME);
 
 const oneWitnessPolicy = () =>
   policyOf(`witness W1 ${WITNESS_ONE_COSIGNATURE_VKEY} ${W1_URL}\nquorum W1`);
@@ -126,6 +120,7 @@ describe("publishing witnessed checkpoints", () => {
     const second = appenderWith({ driver, witnessing: { policy: oneWitnessPolicy(), fetch: recording(witness, secondBodies) } });
     await second.add(new TextEncoder().encode("one more"));
     await second.shutdown();
+    expect((await openedPublished(second))?.checkpoint.size).toBe(301n);
     expect(await cosignersOfPublished(second)).toEqual(["WitnessOne"]);
     expect({ first: oldSizesOf(firstBodies), second: oldSizesOf(secondBodies) }).toEqual({
       first: ["old 0"],

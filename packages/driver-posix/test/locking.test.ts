@@ -73,12 +73,16 @@ describe("recovering from a writer that crashed", () => {
       );
     }));
 
-  it("refuses a lock it can't read, such as one from an older version", () =>
+  it.each([
+    ["one from an older version", () => "4242\n"],
+    ["one with text before the holder", () => `x${finishedProcess()} ${hostname()}\n`],
+    ["one with text after the holder", () => `${finishedProcess()} ${hostname()}\nmore`],
+  ])("refuses a lock it can't read, such as %s", (_, contents) =>
     withTempLog(async (root) => {
-      await leaveLock(root, "4242\n");
-      await expect(openPosixDriver({ root })).rejects.toThrow(
-        `cannot lock log directory ${root}: remove ${root}/.state/lock if no writer is running`,
-      );
+      await leaveLock(root, contents());
+      const refused = openPosixDriver({ root });
+      await expect(refused).rejects.toThrow(`cannot lock log directory ${root}: remove ${root}/.state/lock if no writer is running`);
+      await expect(refused).rejects.toMatchObject({ cause: { code: "EEXIST" } });
     }));
 });
 

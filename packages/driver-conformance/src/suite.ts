@@ -111,7 +111,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: root, tiles: [], bundles: [] });
         await expect(
           driver.writeIntegration({ fromSize: 0n, size: 1n, rootHash: rootHash([leafHash(entry(0))]), tiles: [], bundles: [] }),
-        ).rejects.toThrow("tree state changed while integrating: is another writer running?");
+        ).rejects.toMatchObject({ message: "tree state changed while integrating: is another writer running?" });
         expect(await driver.readTreeState()).toEqual({ size: 2n, rootHash: root });
       }));
 
@@ -127,12 +127,12 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
       withDriver(setup, async (driver) => {
         const first = new TextEncoder().encode("first\n");
         await driver.writeCheckpoint(first, undefined);
-        await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), new TextEncoder().encode("older\n"))).rejects.toThrow(
-          "the checkpoint changed while publishing: is another writer running?",
-        );
-        await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined)).rejects.toThrow(
-          "the checkpoint changed while publishing: is another writer running?",
-        );
+        await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), new TextEncoder().encode("older\n"))).rejects.toMatchObject({
+          message: "the checkpoint changed while publishing: is another writer running?",
+        });
+        await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined)).rejects.toMatchObject({
+          message: "the checkpoint changed while publishing: is another writer running?",
+        });
         expect(await driver.readCheckpoint()).toEqual(first);
       }));
 
@@ -193,6 +193,19 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
         await driver.collectGarbage(2n);
         expect(indexedFrom(await driver.readSequenced(2n), 2n)).toEqual(indexedEntries(2n, [entry(2)]));
+      }));
+
+    it("keeps later sequenced entries across repeated collections", () =>
+      withDriver(setup, async (driver) => {
+        await driver.sequence([entry(0)]);
+        await driver.sequence([entry(1)]);
+        await driver.sequence([entry(2), entry(3)]);
+        await driver.writeIntegration({ fromSize: 0n, size: 1n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.collectGarbage(1n);
+        expect(indexedFrom(await driver.readSequenced(1n), 1n)).toEqual(indexedEntries(1n, [entry(1), entry(2), entry(3)]));
+        await driver.writeIntegration({ fromSize: 1n, size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.collectGarbage(2n);
+        expect(indexedFrom(await driver.readSequenced(2n), 2n)).toEqual(indexedEntries(2n, [entry(2), entry(3)]));
       }));
 
     it(
