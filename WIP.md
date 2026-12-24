@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 3.1 of phase 3: pushback counts only entries this process accepted.
+Step 3.2 of phase 3: parseTlogProof without recursion, capped at 63 hashes.
 
 ## Status
 
-⏸️ WAITING - step 3.1 awaiting commit approval
+⏸️ WAITING - step 3.2 awaiting commit approval
 
 ## Completed
 
@@ -31,7 +31,8 @@ Step 3.1 of phase 3: pushback counts only entries this process accepted.
 - [x] Step 2.5: client tlogProofs (one checkpoint, shared proofAgainst helper); exportSession uses it; auditEvidence fails events proven against different checkpoints. Committed d466dbe.
 - [x] Step 2.6: tessellog audit warns on a verified audit without --policy; agent demo closes its session and audits with requireClosed (new truncation scenario); agent and web-app tutorials use close() and --require-closed, and explain withheld sessions and the one-team risk. Committed 102db27.
 - [x] Step 2.7: released 0.10.0 (06464b1); all 13 packages on npm. **Phase 2 complete.**
-- [x] Step 3.1: pushback counts in-flight adds plus own acknowledged indices not yet integrated; integration reports the new tree size (reproduction B).
+- [x] Step 3.1: pushback counts in-flight adds plus own acknowledged indices not yet integrated; integration reports the new tree size (reproduction B). Committed 41e42df.
+- [x] Step 3.2: parseTlogProof finds the blank line in one scan and decodes the hash lines together; refuses more than 63 (reproduction E).
 
 ## To do at the end of phase 1
 
@@ -43,4 +44,4 @@ None.
 
 ## Next action
 
-Commit step 3.1, then step 3.2: parseTlogProof without recursion, capped at 63 hashes (reproduction E).
+Commit step 3.2, then step 3.3: the batch and entry decoders without recursion.

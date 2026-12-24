@@ -93,6 +93,18 @@ describe("parsing tlog proofs from untrusted bytes", () => {
     expect(parsed.ok && parsed.value.checkpoint).toEqual(checkpoint);
   });
 
+  const withHashLines = (count: number): Uint8Array =>
+    encode(`c2sp.org/tlog-proof@v1\nindex 0\n${`${"A".repeat(43)}=\n`.repeat(count)}\ncheckpoint\n`);
+
+  it("reads the 63 hashes a proof can need at most", () => {
+    const parsed = parseTlogProof(withHashLines(63));
+    expect(parsed.ok && parsed.value.proof.length).toBe(63);
+  });
+
+  it.each([64, 20_000])("refuses %i hash lines with a failure, rather than overflowing the stack", (count) => {
+    expect(parseTlogProof(withHashLines(count))).toEqual({ ok: false, error: "tlog proof must have at most 63 hashes" });
+  });
+
   it("refuses an index line whose keyword is not exactly index", () => {
     expect(parseTlogProof(encode("c2sp.org/tlog-proof@v1\nindexes 0\n\ncheckpoint\n"))).toEqual({
       ok: false,

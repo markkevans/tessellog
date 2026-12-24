@@ -37,6 +37,8 @@ const INDEX_VALUE_ERROR = "tlog proof index must be a decimal below 2^63 without
 const HASH_ERROR = "tlog proof hashes must be canonical base64 of 32 bytes";
 const BLANK_LINE_ERROR = "tlog proof must have a blank line before the checkpoint";
 const CHECKPOINT_ERROR = "tlog proof must end with a checkpoint";
+const MAX_HASHES = 63;
+const TOO_MANY_HASHES_ERROR = `tlog proof must have at most ${MAX_HASHES} hashes`;
 
 export const formatTlogProof = ({ index, proof, checkpoint, extra }: TlogProof): Uint8Array => {
   if (index < 0n || index >= INDEX_LIMIT) {
@@ -91,18 +93,19 @@ const readIndex = (line: string): Result<bigint> => {
 
 type Hashes = { readonly proof: readonly Uint8Array[]; readonly checkpointStart: number };
 
-const readHashes = (bytes: Uint8Array, start: number, proof: readonly Uint8Array[]): Result<Hashes> => {
-  const line = lineAt(bytes, start);
-  if (line === undefined) {
+const isHash = (hash: Uint8Array | undefined): hash is Uint8Array => hash !== undefined && hash.length === HASH_BYTES;
+
+const readHashes = (bytes: Uint8Array, start: number): Result<Hashes> => {
+  const blank = bytes.findIndex((byte, i) => i >= start && byte === NEWLINE && (i === start || bytes[i - 1] === NEWLINE));
+  if (blank < 0) {
     return failure(BLANK_LINE_ERROR);
   }
-  if (line.text === "") {
-    return success({ proof, checkpointStart: line.next });
+  const lines = blank === start ? [] : new TextDecoder().decode(bytes.subarray(start, blank - 1)).split("\n");
+  if (lines.length > MAX_HASHES) {
+    return failure(TOO_MANY_HASHES_ERROR);
   }
-  const hash = decodeBase64(line.text);
-  return hash === undefined || hash.length !== HASH_BYTES
-    ? failure(HASH_ERROR)
-    : readHashes(bytes, line.next, [...proof, hash]);
+  const hashes = lines.map(decodeBase64);
+  return hashes.every(isHash) ? success({ proof: hashes.filter(isHash), checkpointStart: blank + 1 }) : failure(HASH_ERROR);
 };
 
 export const parseTlogProof = (bytes: Uint8Array): Result<TlogProof> => {
@@ -122,7 +125,7 @@ export const parseTlogProof = (bytes: Uint8Array): Result<TlogProof> => {
   if (!index.ok) {
     return index;
   }
-  const hashes = readHashes(bytes, indexLine.next, []);
+  const hashes = readHashes(bytes, indexLine.next);
   if (!hashes.ok) {
     return hashes;
   }
