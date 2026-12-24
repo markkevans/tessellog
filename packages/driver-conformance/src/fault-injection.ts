@@ -69,6 +69,9 @@ const pairProblem = async (driver: LogDriver, older: Checkpoint, newer: Checkpoi
   if (newer.size < older.size) {
     return [`published size went down from ${older.size} to ${newer.size}`];
   }
+  if (older.size === 0n) {
+    return [];
+  }
   const consistent = verifyConsistency({
     oldSize: older.size,
     newSize: newer.size,

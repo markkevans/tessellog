@@ -77,6 +77,16 @@ describe("checking a log's invariants", () => {
     ]);
   });
 
+  it("treats an empty published checkpoint as consistent with whatever follows", async () => {
+    const empty = createMemoryDriver();
+    const appender = createAppender({ driver: empty, signer: testSigner(), checkpointInterval: 10 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await appender.shutdown();
+    const emptyCheckpoint = await empty.readCheckpoint();
+    const logged = await logOf(["a", "b"]);
+    expect(await violationsOf({ ...logged, checkpoints: [emptyCheckpoint ?? new Uint8Array(), ...logged.checkpoints] })).toEqual([]);
+  });
+
   it("reports a published checkpoint that doesn't open", async () => {
     const logged = await logOf(["a"]);
     expect(await violationsOf({ ...logged, checkpoints: [entry("not a checkpoint\n")] })).toEqual([

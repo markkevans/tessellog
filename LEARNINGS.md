@@ -22,6 +22,15 @@
 - **Issue**: the test kept passing though it no longer tested anything.
 - **Solution**: helpers that search a log must fail when the anchor call is missing.
 
+### The model test found a bug in the harness itself
+- **Context**: a seed published an empty checkpoint first.
+- **Issue**: `checkLogInvariants` asked for a consistency proof from size 0, which `consistencyProofFromTiles` rejects.
+- **Solution**: an empty checkpoint is consistent with anything; skip the proof.
+
+### Prove a model test can fail
+- **Context**: a model test written after the fixes passes straight away.
+- **Solution**: temporarily disable the defences (integrator root check, publisher consistency check) and confirm most seeds fail, then restore.
+
 ## Decisions made
 
 ### The appender reads the stored checkpoint without checking its signature
