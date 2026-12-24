@@ -63,6 +63,16 @@ describe("auditing evidence from the command line", () => {
       ]);
     }));
 
+  it("exits 1 when closure is required and the session wasn't closed", () =>
+    withFolder(async (cwd) => {
+      await evidenceIn(cwd);
+      const ran = await audit(cwd, ["--require-closed"]);
+      expect(ran.code).toBe(1);
+      expect(ran.err).toEqual([
+        "failed: session refund-1042 has no closing event: its last event is 2, so events after it may have been left out",
+      ]);
+    }));
+
   it("exits 2 when the log's checkpoints lack the witnesses the policy requires", () =>
     withFolder(async (cwd) => {
       await evidenceIn(cwd);

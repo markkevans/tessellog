@@ -1,5 +1,7 @@
 import { leafHash, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
 import { EvidenceBundleSchema, type EvidenceBundle } from "./evidence.js";
+import type { JsonValue } from "./canonical-json.js";
+import { SESSION_CLOSED } from "./recorder.js";
 import { openSealedEvent } from "./seal.js";
 
 export type AuditVerdict = "verified" | "failed" | "incomplete";
@@ -10,15 +12,22 @@ export type AuditReport = {
   readonly problems: readonly string[];
 };
 
-type EventCheck =
-  | { readonly kind: "verified"; readonly sequence: number; readonly actor: string }
-  | { readonly kind: "failed" | "incomplete"; readonly problem: string };
+type VerifiedEvent = {
+  readonly kind: "verified";
+  readonly sequence: number;
+  readonly actor: string;
+  readonly eventKind: string;
+  readonly content: JsonValue;
+};
+
+type EventCheck = VerifiedEvent | { readonly kind: "failed" | "incomplete"; readonly problem: string };
 
 export type AuditOptions = {
   readonly logVerifier: NoteVerifier;
   readonly actorVerifiers: readonly NoteVerifier[];
   readonly origin?: string;
   readonly witnessPolicy?: Policy;
+  readonly requireClosed?: boolean;
 };
 
 const failedWith = (problem: string): AuditReport => ({
@@ -71,7 +80,7 @@ const checkEvent = async (
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
   return verdict.kind === "verified"
-    ? { kind: "verified", sequence: event.sequence, actor: event.actor }
+    ? { kind: "verified", sequence: event.sequence, actor: event.actor, eventKind: event.kind, content: event.content }
     : { kind: verdict.kind, problem: `event ${position}: ${verdict.error}` };
 };
 
@@ -86,6 +95,33 @@ const gapsIn = (session: string, sequences: readonly number[]): readonly string[
   }).flat();
 };
 
+const closedCount = (content: JsonValue): number | undefined => {
+  if (typeof content !== "object" || content === null || Array.isArray(content)) {
+    return undefined;
+  }
+  const events = content["events"];
+  return typeof events === "number" && Number.isInteger(events) ? events : undefined;
+};
+
+const closureProblems = (session: string, verified: readonly VerifiedEvent[], requireClosed: boolean): readonly string[] => {
+  const ordered = [...verified].sort((a, b) => a.sequence - b.sequence);
+  const closing = ordered.find(({ eventKind }) => eventKind === SESSION_CLOSED);
+  const last = ordered.at(-1);
+  if (closing === undefined) {
+    return requireClosed && last !== undefined
+      ? [`session ${session} has no closing event: its last event is ${last.sequence}, so events after it may have been left out`]
+      : [];
+  }
+  if (closing !== last) {
+    return [`session ${session} has events after its closing event ${closing.sequence}`];
+  }
+  const count = closedCount(closing.content);
+  if (count === undefined) {
+    return [`session ${session}'s closing event doesn't say how many events it has`];
+  }
+  return count === ordered.length ? [] : [`session ${session}'s closing event says it has ${count} events, but it has ${ordered.length}`];
+};
+
 export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { readonly evidence: string }): Promise<AuditReport> => {
   const bundle = parseBundle(evidence);
   if ("verdict" in bundle) {
@@ -98,7 +134,10 @@ export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { r
   const failed = checks.flatMap((check) => (check.kind === "failed" ? [check.problem] : []));
   const incomplete = checks.flatMap((check) => (check.kind === "incomplete" ? [check.problem] : []));
   const verified = checks.flatMap((check) => (check.kind === "verified" ? [check] : []));
-  const gaps = failed.length === 0 ? gapsIn(bundle.session, verified.map(({ sequence }) => sequence)) : [];
+  const gaps =
+    failed.length === 0
+      ? [...gapsIn(bundle.session, verified.map(({ sequence }) => sequence)), ...closureProblems(bundle.session, verified, options.requireClosed === true)]
+      : [];
   const problems = [...failed, ...gaps, ...incomplete];
   const [first] = problems;
   if (first === undefined) {

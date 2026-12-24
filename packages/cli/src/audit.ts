@@ -10,7 +10,7 @@ export const audit: Command = {
   name: "audit",
   summary: "check an audit trail's evidence file offline",
   usage: `usage: tessellog audit EVIDENCE --log-key KEY --actor-key KEY [--actor-key KEY]...
-                       [--policy FILE] [--origin NAME]
+                       [--policy FILE] [--origin NAME] [--require-closed]
 
 Checks an evidence file exported from an audit trail (@tessellog/audit-trail),
 with no network: that every event matches its record, was signed by its
@@ -22,13 +22,16 @@ and 3 if it could not run. Prints every problem it finds.
   --actor-key KEY   the verifier key of an actor whose events it holds, or a
                     file holding it; repeat it for each actor
   --policy FILE     also require the witnesses in this policy
-  --origin NAME     the log's name, if it differs from the key's name`,
+  --origin NAME     the log's name, if it differs from the key's name
+  --require-closed  fail unless the session ends with its closing event, so
+                    events can't have been left off the end`,
   run: async (args, context) => {
     const { values, positionals } = parse(args, {
       "log-key": { type: "string" },
       "actor-key": { type: "string", multiple: true, default: [] },
       policy: { type: "string" },
       origin: { type: "string" },
+      "require-closed": { type: "boolean", default: false },
     });
     const [evidenceFile] = positionals;
     const logKey = values["log-key"];
@@ -43,6 +46,7 @@ and 3 if it could not run. Prints every problem it finds.
       logVerifier,
       actorVerifiers,
       ...(values.origin === undefined ? {} : { origin: values.origin }),
+      requireClosed: values["require-closed"],
       ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
     });
     const print = report.verdict === "verified" ? context.out : context.err;

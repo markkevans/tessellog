@@ -12,7 +12,7 @@ For each event, it:
 3. has the actor (whoever took the step) sign the commitment with their own key, so nobody can invent events in their name;
 4. adds the commitment to the log, and keeps the record, salt and signature in your store.
 
-Later, `exportSession` writes an evidence file for one session, and `auditEvidence` checks it offline. The numbering catches events taken out of the middle, but not events left off the end, so close each session with a final event and have auditors expect it. Auditors can also run `npx tessellog audit` from [`@tessellog/cli`](https://www.npmjs.com/package/@tessellog/cli). It checks that every event matches its record, was signed by its actor and is in the log, that no event is missing or repeated, and, with a witness policy, that independent witnesses saw the log.
+Later, `exportSession` writes an evidence file for one session, and `auditEvidence` checks it offline. The numbering catches events taken out of the middle, but not events left off the end. So end each session with `close()`, which records a closing event that counts the session's events, and have auditors pass `requireClosed: true`. Auditors can also run `npx tessellog audit` from [`@tessellog/cli`](https://www.npmjs.com/package/@tessellog/cli). It checks that every event matches its record, was signed by its actor and is in the log, that no event is missing or repeated, and, with a witness policy, that independent witnesses saw the log.
 
 ```sh
 npm install @tessellog/audit-trail @tessellog/appender @tessellog/client @tessellog/core
@@ -21,7 +21,7 @@ npm install @tessellog/audit-trail @tessellog/appender @tessellog/client @tessel
 You also need a storage driver for the log, such as `@tessellog/driver-posix` or `@tessellog/driver-aws`.
 
 - `createAuditRecorder({ appender, store, signer })`, then `startSession(id)` and `record(kind, content)`. `resumeSession(id)` carries on a session after a restart. Each event is saved as pending before it's added to the log, so if the process stops part-way through, `resumeSession` finishes that event first. An `EvidenceStore` therefore has `savePending`, `readPending` and `clearPending` as well as `save`, `read` and `forget`.
-- `exportSession({ store, client, session })` and `auditEvidence({ evidence, logVerifier, actorVerifiers, witnessPolicy? })`.
+- `exportSession({ store, client, session })` and `auditEvidence({ evidence, logVerifier, actorVerifiers, witnessPolicy?, requireClosed? })`. `close()` on a session ends it.
 - `createMemoryEvidenceStore()`, `createObjectEvidenceStore({ objects, prefix })` for S3 or R2, or `createFileEvidenceStore({ root })` from `@tessellog/audit-trail/node`. A store's `forget(session)` deletes a session's records, leaving only the log's commitments.
 
 The main entry runs in browsers, so an auditor can check evidence in a web page. The evidence file carries offline proofs (tlog proofs), whose format is still a draft standard, so the evidence format is **experimental** and may change in a minor release.

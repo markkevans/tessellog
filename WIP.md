@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 2.3 of phase 2: closeSession.
+Step 2.4 of phase 2: requireClosed in audits.
 
 ## Status
 
-⏸️ WAITING - step 2.3 awaiting commit approval
+⏸️ WAITING - step 2.4 awaiting commit approval
 
 ## Completed
 
@@ -26,7 +26,8 @@ Step 2.3 of phase 2: closeSession.
 - [x] Step 1.12: ADR 15 (amends 5 and 8), operations "When things go wrong" for each refusal, breaking changeset, performance refresh (POSIX ~7,500/s, add ~11 ms), CLAUDE.md. Committed b44c21f. **Phase 1 complete.**
 - [x] Step 2.1: a session's records run in turn; the sequence advances only after add and save succeed (reproduction C). Committed 39d8470.
 - [x] Step 2.2: EvidenceStore pending slot (memory, file, object); recorder saves pending, adds, saves, clears; resumeSession finishes an interrupted event. Committed a04b0b7.
-- [x] Step 2.3: SessionRecorder.close() records session_closed with the event count; closed sessions refuse record, close and resume; the kind is reserved. Agent example's createSupportAgent takes EventRecorder (Pick<SessionRecorder, "record">).
+- [x] Step 2.3: SessionRecorder.close() records session_closed with the event count; closed sessions refuse record, close and resume; the kind is reserved. Agent example's createSupportAgent takes EventRecorder (Pick<SessionRecorder, "record">). Committed 2a4931b.
+- [x] Step 2.4: auditEvidence requireClosed; a closing event's count and position always checked; tessellog audit --require-closed (reproduction D).
 
 ## To do at the end of phase 1
 
@@ -38,4 +39,4 @@ None.
 
 ## Next action
 
-Commit step 2.3, then step 2.4: auditEvidence requireClosed and tessellog audit --require-closed (reproduction D). Then switch the demo and tutorials to close() in 2.6.
+Commit step 2.4, then step 2.5: the checkpoints in one evidence file must be consistent with each other.

@@ -91,7 +91,7 @@ An offline proof is a single file that shows an entry is in a log. Anyone can ch
 npx tessellog audit evidence.json --log-key log.pub --actor-key agent.pub --policy witnesses.policy
 ```
 
-`audit` checks an evidence file exported from an audit trail ([`@tessellog/audit-trail`](./agent-audit.md)), without a network connection. It checks that every event matches its record, was signed by its actor and is in the log. It also checks that no event is missing or repeated. Give `--actor-key` once for each actor whose events are in the file.
+`audit` checks an evidence file exported from an audit trail ([`@tessellog/audit-trail`](./agent-audit.md)), without a network connection. It checks that every event matches its record, was signed by its actor and is in the log. It also checks that no event is missing or repeated. Give `--actor-key` once for each actor whose events are in the file. Add `--require-closed` to fail evidence that doesn't end with the session's closing event, so events can't have been left off the end.
 
 It exits with the codes in the table above, and when something is proven wrong it lists every problem it found. The evidence relies on offline proofs, so it's experimental too.
 
