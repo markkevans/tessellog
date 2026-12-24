@@ -12,6 +12,7 @@ import { createFollower, noFollower } from "./follower.js";
 import { startGarbageCollection } from "./garbage-collection.js";
 import { EntryTooLargeError } from "./errors.js";
 import { createIntegrator } from "./integrator.js";
+import { requireNotBehind } from "./published.js";
 import type { EntryLayout } from "./layout.js";
 import {
   resolveAppenderOptions,
@@ -95,6 +96,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
       outstanding.integrated(count);
       follower.schedule();
     },
+    checkBeforeStarting: () => requireNotBehind(driver, origin),
   });
   integrator.schedule();
   const publishing = startPublishing({

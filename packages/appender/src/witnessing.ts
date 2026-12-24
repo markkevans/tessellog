@@ -8,7 +8,7 @@ import {
 } from "@tessellog/core";
 import { createWitnessClient, type WitnessClient } from "@tessellog/witness";
 import type { LogDriver } from "./driver.js";
-import { requireTile } from "./integrator.js";
+import { requireTile } from "./tile-reading.js";
 
 export type WitnessEndpoint = {
   readonly url: string;

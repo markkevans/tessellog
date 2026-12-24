@@ -12,7 +12,17 @@
 - **Issue**: the driver re-read the size at write time, so a stale update passed.
 - **Solution**: test with real interleaved writers, never a stubbed compare-and-swap.
 
+### Running the whole suite unthrottled times out emulator and timing tests
+- **Context**: `pnpm vitest run packages examples docs` without `--maxWorkers` pushed the load average to 228.
+- **Issue**: Miniflare, snippet and polling tests timed out; all pass alone.
+- **Solution**: always pass `--maxWorkers` (3–4) for broad runs, as the gate does.
+
 ## Decisions made
+
+### The appender reads the stored checkpoint without checking its signature
+- **Options considered**: verify the stored checkpoint (needs the log's public key, which the appender doesn't have) vs parse its body only.
+- **Decision**: parse only.
+- **Rationale**: a planted checkpoint can only make the log refuse to sign, never make it sign something wrong.
 
 ### Break the driver contract in 0.10
 - **Options considered**: a clean break vs optional fields with fallbacks.

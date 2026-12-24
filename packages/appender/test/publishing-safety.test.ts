@@ -1,0 +1,87 @@
+import { describe, expect, it, vi } from "vitest";
+import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
+import { logSigner, signerFor, WITNESS_SKEY } from "./fixtures/keys.js";
+
+const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+const loggedDriver = async (texts: readonly string[], signer = logSigner()): Promise<{ readonly driver: LogDriver; readonly checkpoint: Uint8Array }> => {
+  const driver = createMemoryDriver();
+  const appender = createAppender({ driver, signer, batching: { maxSize: 1 }, checkpointInterval: 10 });
+  const added = await Promise.all(texts.map((text) => appender.add(entry(text))));
+  const checkpoint = await appender.awaitPublication(added.at(-1)?.index ?? 0n);
+  await appender.shutdown();
+  return { driver, checkpoint };
+};
+
+const errorsAfterAdding = async (driver: LogDriver, text: string): Promise<readonly string[]> => {
+  const errors: string[] = [];
+  const appender = createAppender({
+    driver,
+    signer: logSigner(),
+    batching: { maxSize: 1 },
+    checkpointInterval: 10,
+    onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+  });
+  await appender.add(entry(text));
+  await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
+  await appender.shutdown();
+  return errors;
+};
+
+describe("signing only a tree consistent with what was published before", () => {
+  it("refuses to publish a tree that isn't consistent with the checkpoint already in storage", async () => {
+    const forked = await loggedDriver(["x", "y"]);
+    const { driver } = await loggedDriver(["a", "b", "c"]);
+    await driver.writeCheckpoint(forked.checkpoint);
+    const errors = await errorsAfterAdding(driver, "d");
+    expect(errors[0]).toBe(
+      "the tree at size 4 is not consistent with the last published checkpoint at size 2: calculated root does not match expected root. Has storage been altered?",
+    );
+    expect(await driver.readCheckpoint()).toEqual(forked.checkpoint);
+  });
+
+  it("refuses to integrate a tree that is behind the published checkpoint", async () => {
+    const ahead = await loggedDriver(["a", "b", "c", "d", "e"]);
+    const { driver } = await loggedDriver(["a", "b", "c"]);
+    await driver.writeCheckpoint(ahead.checkpoint);
+    const errors = await errorsAfterAdding(driver, "f");
+    expect(errors[0]).toBe(
+      "the tree (size 3) is behind the published checkpoint (size 5): was storage restored from an older backup?",
+    );
+    expect((await driver.readTreeState()).size).toBe(3n);
+  });
+
+  it("refuses a checkpoint in storage that belongs to another log", async () => {
+    const other = await loggedDriver(["x"], signerFor(WITNESS_SKEY));
+    const { driver } = await loggedDriver(["a"]);
+    await driver.writeCheckpoint(other.checkpoint);
+    const errors = await errorsAfterAdding(driver, "b");
+    expect(errors[0]).toBe("the stored checkpoint is for WitnessOne, not PeterNeumann");
+  });
+
+  it("refuses a checkpoint in storage that can't be read", async () => {
+    const { driver } = await loggedDriver(["a"]);
+    await driver.writeCheckpoint(entry("not a checkpoint\n\n— PeterNeumann AAAA\n"));
+    const errors = await errorsAfterAdding(driver, "b");
+    expect(errors[0]).toMatch(/^the stored checkpoint can't be read: /);
+  });
+
+  it("refuses to publish a tree whose root changed at the size it last published", async () => {
+    const forked = await loggedDriver(["x", "y", "z"]);
+    const { driver } = await loggedDriver(["a", "b", "c"]);
+    await driver.writeCheckpoint(forked.checkpoint);
+    const errors: string[] = [];
+    const appender = createAppender({
+      driver,
+      signer: logSigner(),
+      checkpointInterval: 10,
+      checkpointRepublishInterval: 10,
+      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    });
+    await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
+    await appender.shutdown();
+    expect(errors[0]).toBe(
+      "the tree at size 3 is not consistent with the last published checkpoint at size 3: calculated root does not match expected root. Has storage been altered?",
+    );
+  });
+});

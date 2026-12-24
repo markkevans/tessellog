@@ -1,5 +1,6 @@
 import { formatCheckpoint, signNote, type NoteSigner } from "@tessellog/core";
 import type { LogDriver } from "./driver.js";
+import { requireConsistent, storedCheckpoint } from "./published.js";
 import type { Witnessed } from "./witnessing.js";
 import { serialTasks } from "./serial-tasks.js";
 
@@ -11,7 +12,7 @@ type PublisherOptions = {
   readonly witnessed: Witnessed;
 };
 
-type Publication = { readonly size: bigint; readonly at: number; readonly checkpoint: Uint8Array };
+type Publication = { readonly size: bigint; readonly rootHash: Uint8Array; readonly at: number; readonly checkpoint: Uint8Array };
 
 type Publisher = {
   readonly publish: (now: number) => Promise<void>;
@@ -29,9 +30,14 @@ const createPublisher = ({
   const isDue = (size: bigint, now: number): boolean =>
     last === undefined || last.size !== size || now - last.at >= republishInterval;
   const publish = async (now: number): Promise<void> => {
-    const { size, rootHash } = await driver.readTreeState();
+    const tree = await driver.readTreeState();
+    const { size, rootHash } = tree;
     if (!isDue(size, now)) {
       return;
+    }
+    const previous = last ?? (await storedCheckpoint(driver, origin));
+    if (previous !== undefined) {
+      await requireConsistent(driver, previous, tree);
     }
     const signed = await signNote({
       text: formatCheckpoint({ origin, size, rootHash, extensions: [] }),
@@ -42,7 +48,7 @@ const createPublisher = ({
     }
     const checkpoint = new TextEncoder().encode(await witnessed(signed.value, size));
     await driver.writeCheckpoint(checkpoint);
-    last = { size, at: now, checkpoint };
+    last = { size, rootHash, at: now, checkpoint };
   };
   return { publish, latest: () => last };
 };

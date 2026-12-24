@@ -1,18 +1,9 @@
-import { integrate, rootFromTiles, tilePath, toHex, type TileAddress } from "@tessellog/core";
+import { integrate, rootFromTiles, toHex } from "@tessellog/core";
 import { bundleEntries } from "./bundling.js";
 import type { LogDriver, SequencedBatch } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 import { serialTasks } from "./serial-tasks.js";
-
-export const requireTile =
-  (driver: LogDriver) =>
-  async (address: TileAddress): Promise<Uint8Array> => {
-    const tile = await driver.readTile(address);
-    if (tile === undefined) {
-      throw new Error(`missing tile ${tilePath(address)}`);
-    }
-    return tile;
-  };
+import { requireTile } from "./tile-reading.js";
 
 const contiguousFrom = (fromSize: bigint, batches: readonly SequencedBatch[]): readonly Uint8Array[] => {
   const indexed = batches
@@ -60,16 +51,23 @@ export const createIntegrator = ({
   layout,
   onError,
   onIntegrated,
+  checkBeforeStarting,
 }: {
   readonly driver: LogDriver;
   readonly layout: EntryLayout;
   readonly onError: (error: unknown) => void;
   readonly onIntegrated: (count: bigint) => void;
+  readonly checkBeforeStarting: () => Promise<void>;
 }): Integrator => {
   const tasks = serialTasks(onError);
+  let started = false;
   return {
     schedule: () => {
       tasks.run(async () => {
+        if (!started) {
+          await checkBeforeStarting();
+          started = true;
+        }
         onIntegrated(await integrateOutstanding(driver, layout));
       });
     },
