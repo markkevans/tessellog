@@ -1,18 +1,17 @@
 # Getting started
 
-This guide takes you from nothing to a working **transparency log**: a public, append-only list of records that anyone can check. You will:
-1. add a record to a log in memory and prove it is there;
-2. make the key that the log signs with;
-3. keep a log on disk;
+In this guide you'll build a working **transparency log**, a public record that can only be added to. You'll:
+1. add a record to a log in memory and prove it's there;
+2. make the key your log signs with;
+3. keep the log on disk;
 4. serve it over HTTP, so others can add to it and read it;
-5. watch it from outside, the way an independent checker would.
+5. check it from outside, the way an independent checker would.
 
 It takes about fifteen minutes. If you'd like to understand the ideas first, read [Understanding transparency logs](./transparency-logs.md). Terms in **bold** are also in the [glossary](./glossary.md).
 
 ## What you need
 
-- **Node.js 24 or later.**
-- For step 4, **curl**, which most systems already have.
+You need Node.js 24 or later. Step 4 also uses curl, which most systems already have.
 
 ## Set up a project
 
@@ -26,7 +25,7 @@ npm install @tessellog/core @tessellog/appender @tessellog/client @tessellog/dri
 npm install --save-dev tsx @tessellog/cli
 ```
 
-`npm pkg set type=module` tells Node to treat your files as modern JavaScript modules, which the examples need. For each step below, save the code in a file with the name given, and run it with `npx tsx <file>`. `@tessellog/cli` is the `tessellog` command, which steps 4 and 5 use, run as `npx tessellog`.
+`npm pkg set type=module` tells Node to treat your files as JavaScript modules, which the examples need. For each step, save the code in a file with the name given and run it with `npx tsx <file>`. Steps 4 and 5 use the `tessellog` command from `@tessellog/cli`, which you run with `npx tessellog`.
 
 ## 1. A log in memory
 
@@ -62,13 +61,17 @@ console.log(`entry ${index} is in the log`);
 await appender.shutdown();
 ```
 
-It prints `entry 0 is in the log`. Here is what happened:
-- **A key.** `generateNoteKey` makes a *key pair*: two matching keys, one to sign with and one to check signatures. The log signs with the private half. Anyone checking the log uses the public half, called the **verifier key**.
-- **An appender.** The **appender** is the part that adds records (called **entries**) to the log. The **driver** decides where the log is stored: here, in memory.
-- **Adding an entry.** `add` gives the entry its permanent position, its **index**. `awaitPublication` waits until the log has published a signed summary that includes it. That summary is called a **checkpoint**.
-- **Checking it.** A **client** checks the entry with `verifyEntry`. It reads the checkpoint, checks the log's signature, and asks for an **inclusion proof**: a few hashes that show the entry really is in the log. If anything had been altered, the proof would fail.
+It prints `entry 0 is in the log`. Here's what the code does.
 
-Functions that check untrusted data, like the client's, return a **result** rather than throwing: `{ ok: true, value }` when all is well, or `{ ok: false, error }` with the reason. That is why the code checks `.ok`.
+`generateNoteKey` makes a *key pair*. The log signs with the private key. You give the public key, called the **verifier key**, to anyone who checks the log.
+
+The **appender** adds records to the log. Records in a log are called **entries**. The **driver** decides where the log is stored, in this case in memory.
+
+`add` gives the entry a permanent position in the log, called its **index**. `awaitPublication` waits until the log publishes a signed summary that includes the entry. This summary is called a **checkpoint**.
+
+Finally, a **client** checks the entry with `verifyEntry`. It reads the checkpoint, checks the log's signature and asks for an **inclusion proof**. This is a handful of hashes that show the entry really is in the log. If anything had been changed, the proof would fail.
+
+Functions that check untrusted data, like the client's, don't throw. They return a **result**: `{ ok: true, value }` if all is well, or `{ ok: false, error }` with the reason. That's why the code checks `.ok`.
 
 ## 2. Make the log's key
 
@@ -88,14 +91,14 @@ console.log(`verifier key: ${keys.value.verifierKey}`);
 ```
 
 It writes two files:
-- `my-log.key`, the private key. Only the log should be able to read it, so the file is created readable by you alone. Keep it secret and back it up.
-- `my-log.pub`, the verifier key. Give it to anyone who wants to check your log.
+- `my-log.key` is the private key. Only you can read the file. Keep it secret and back it up.
+- `my-log.pub` is the verifier key. Give it to anyone who wants to check your log.
 
-The key's name, `example.com/my-log`, becomes the log's **origin**: the name at the top of every checkpoint. Use a name you control, in the style of a web address. `npx tessellog keygen --name example.com/my-log --out my-log` does the same thing from the command line. More in [Keys and signing](./keys-and-signing.md).
+The key's name, `example.com/my-log`, becomes the log's **origin**. It's the name at the top of every checkpoint. Use a name you control, written like a web address. You can also run `npx tessellog keygen --name example.com/my-log --out my-log` to do the same thing. See [Keys and signing](./keys-and-signing.md) for more.
 
 ## 3. A log on disk
 
-A *driver* decides where a log is stored. The **POSIX driver** keeps the log in an ordinary folder on your disk, as the same files a reader downloads. Save this as `disk-log.ts` and run `npx tsx disk-log.ts`:
+The **POSIX driver** keeps your log in an ordinary folder on disk, as the same files a reader downloads. Save this as `disk-log.ts` and run `npx tsx disk-log.ts`:
 
 <!-- snippet: quickstart/posix-log.ts -->
 ```ts
@@ -116,7 +119,7 @@ await appender.shutdown();
 await driver.close();
 ```
 
-It adds three entries and prints their indices, `[ 0n, 1n, 2n ]` (the `n` means they are big integers). The log is now in the `my-log` folder. Run it again and the new entries get indices 3, 4 and 5: the log only ever grows.
+It adds three entries and prints their indices, `[ 0n, 1n, 2n ]` (the `n` means they are big integers). The log is now in the `my-log` folder. Run it again and the new entries get indices 3, 4 and 5, because the log only ever grows.
 
 `shutdown()` finishes any work in progress and publishes a final checkpoint, so always wait for it before your program exits. Only one program can write to a log folder at a time. A second one is refused until the first has closed it.
 
@@ -137,21 +140,21 @@ curl -X POST --data-binary 'my fourth entry' http://127.0.0.1:2024/add
 curl http://127.0.0.1:2024/checkpoint
 ```
 
-- `POST /add` adds an entry. It answers with the entry's index once the entry is published, which takes about a second with this server's settings.
-- `GET /checkpoint` returns the latest checkpoint: the log's name, its size and a hash that covers every entry, then the log's signature.
-- Everything else the server sends is a plain file that never changes once written. That is why logs can be served from any web host or content delivery network (CDN) ([part 5](./tiles.md)).
+`POST /add` adds an entry. Once the entry is published, which takes about a second, the server replies with its index.
 
-Your three entries from step 3 are there too: the checkpoint shows a size of 4 or more.
+`GET /checkpoint` returns the latest checkpoint. It has the log's name, its size and a hash that covers every entry, followed by the log's signature. Your three entries from step 3 are there too, so the size is 4 or more.
+
+Everything else the server sends is a plain file that never changes once it's written. That's why you can serve a log from any web host or content delivery network ([Tiles](./tiles.md)).
 
 ## 5. Check it from outside
 
-Anyone with your verifier key can now check the log without trusting your server. `tessellog monitor` does what an independent checker would. Each time it looks, it confirms that the log has only grown (nothing was changed or removed), and proves every new entry is in it. In another terminal, in your project folder:
+Anyone with your verifier key can now check your log without trusting your server. `tessellog monitor` does what an independent checker would. Each time it looks, it checks that nothing in the log has changed and proves every new entry is in it. In another terminal, in your project folder, run:
 
 ```sh
 npx tessellog monitor --url http://127.0.0.1:2024/ --log-key my-log.pub --state monitor.state
 ```
 
-It prints each entry's index and a hash of its contents, after proving it. Add more entries with `curl` and watch them appear. `--state` makes it remember what it has checked, so it carries on from there next time. If the log ever rewrote its history, the monitor would stop with an alarm (`ALARM: …`) and exit with status 1.
+It proves each entry, then prints its index and a hash of its contents. Add more entries with `curl` and watch them appear. With `--state`, it remembers what it has checked and carries on from there next time. If the log ever rewrote its history, the monitor would print `ALARM: …` and exit with status 1.
 
 To check a single entry, save it to a file and use `verify`:
 
@@ -164,9 +167,10 @@ Every command is described in [The tessellog command](./cli.md).
 
 ## Next steps
 
-- **Understand what you just built:** [Understanding transparency logs](./transparency-logs.md).
-- **Use cloud storage** (AWS or Cloudflare): [Choosing a storage driver](./drivers.md).
-- **Decide who may add entries**, and build your own API: [Writing a personality](./personalities.md).
-- **Have independent witnesses** countersign your checkpoints, so nobody can be shown a different history: [Witnessing](./witnessing.md).
-- **Run it for real:** [Operating a log](./operations.md).
-- **See a complete real-world setup:** five tutorials, each building one real use: [release transparency](./release-transparency.md), [an audit trail for an AI agent](./agent-audit.md), [an audit log for a web app on AWS](./web-app-audit.md), [a public key directory](./key-directory.md) and [checking records in the browser](./browser.md).
+- Find out how what you've built works: [Understanding transparency logs](./transparency-logs.md).
+- Store your log on AWS or Cloudflare: [Choosing a storage driver](./drivers.md).
+- Decide who can add entries, and build your own API: [Writing a personality](./personalities.md).
+- Have independent witnesses countersign your log: [Witnessing](./witnessing.md).
+- Run it for real: [Operating a log](./operations.md).
+
+Or follow a tutorial to build a complete application: [release transparency](./release-transparency.md), [an audit trail for an AI agent](./agent-audit.md), [an audit log for a web app on AWS](./web-app-audit.md), [a public key directory](./key-directory.md) or [checking records in the browser](./browser.md).

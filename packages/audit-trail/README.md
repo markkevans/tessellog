@@ -2,7 +2,7 @@
 
 [Documentation](https://markkevans.github.io/tessellog/guides/agent-audit) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/audit-trail/)
 
-tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+Part of [tessellog](https://markkevans.github.io/tessellog/), a TypeScript library for transparency logs. New to transparency logs? Start with the [Overview](https://markkevans.github.io/tessellog/guides/concepts).
 
 This package keeps a **tamper-evident audit trail**: a record of what happened, such as each step an AI agent took or each change a person made, that an auditor can check later without trusting you. **Nothing private goes into the public log.** The records stay in your own store, and the log holds only a fingerprint of each one.
 

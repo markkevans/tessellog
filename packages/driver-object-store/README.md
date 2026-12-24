@@ -2,7 +2,7 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/driver-object-store/)
 
-tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+Part of [tessellog](https://markkevans.github.io/tessellog/), a TypeScript library for transparency logs. New to transparency logs? Start with the [Overview](https://markkevans.github.io/tessellog/guides/concepts).
 
 Builds a tessellog storage driver (a `LogDriver`) for storage tessellog doesn't support yet, from three parts:
 - an `ObjectStore`: file storage that keeps data by name, such as S3 or R2 (get, put, delete, deleteMany);

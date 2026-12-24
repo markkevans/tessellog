@@ -2,7 +2,7 @@
 
 [Documentation](https://markkevans.github.io/tessellog/) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/static-ct/)
 
-tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+Part of [tessellog](https://markkevans.github.io/tessellog/), a TypeScript library for transparency logs. New to transparency logs? Start with the [Overview](https://markkevans.github.io/tessellog/guides/concepts).
 
 Support for **Certificate Transparency (CT)** logs in tessellog. CT logs publicly record the certificates that websites use for HTTPS, so a certificate issued wrongly for someone's site can be found. This package implements the [static-ct-api](https://c2sp.org/static-ct-api) format, the file-based form of a CT log:
 - CT entries (certificates and precertificates, the draft form of a certificate submitted before it is issued);

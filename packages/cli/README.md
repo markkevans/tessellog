@@ -2,7 +2,7 @@
 
 [Documentation](https://markkevans.github.io/tessellog/guides/cli) · [API reference](https://markkevans.github.io/tessellog/api/@tessellog/cli/)
 
-tessellog is a TypeScript library for **transparency logs**: public lists of records that can only grow, and that anyone can check for themselves. New to them? Read the [Overview](https://markkevans.github.io/tessellog/guides/concepts) and the [glossary](https://markkevans.github.io/tessellog/guides/glossary).
+Part of [tessellog](https://markkevans.github.io/tessellog/), a TypeScript library for transparency logs. New to transparency logs? Start with the [Overview](https://markkevans.github.io/tessellog/guides/concepts).
 
 This package is the **`tessellog` command**. It does the everyday jobs without any code:
 

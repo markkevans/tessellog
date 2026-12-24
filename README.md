@@ -9,17 +9,15 @@
 
 [![CI](https://github.com/markkevans/tessellog/actions/workflows/ci.yml/badge.svg)](https://github.com/markkevans/tessellog/actions/workflows/ci.yml)
 
-**A TypeScript library for transparency logs: public records that can't be changed or quietly removed, and that anyone can check for themselves.**
+**A TypeScript library for transparency logs.**
 
-A digital signature proves who signed something, but not what else they signed. A **transparency log** closes that gap. Every record goes into a public log that can only grow, and people refuse any record that isn't in it. So nothing can be published in secret, and nothing can be changed later without everyone being able to tell. Use it for software releases, audit trails, records of what an AI system did, or the certificates websites use for HTTPS.
+You need to trust the software and data you rely on. A signature tells you who signed something, but not what else they signed. If a signing key is stolen, a forged release looks just as genuine as the real one.
 
-- **Records can't be changed.** Each one gets a permanent place, and anyone can check it with a small proof.
-- **History can't be rewritten.** The log only grows, and anyone who checked it before can tell if it changed.
-- **Everyone sees the same log.** Independent services called [witnesses](./docs/guides/witnesses-and-split-views.md) countersign its state, so it can't show different people different histories.
-- **It's cheap to serve.** Readers download plain files, from a folder, AWS, Cloudflare or any content delivery network (CDN).
-- **It runs where your code runs:** Node, Deno, Bun, Cloudflare Workers and browsers.
+A transparency log is a tamper-evident record that can only be added to. You put every release, certificate or statement into the log, and anyone who relies on one checks that it is there first. Nothing can be published in secret, and anyone who has checked the log will spot a change to what is already in it. Independent [witnesses](./docs/guides/witnesses-and-split-views.md) make sure everyone sees the same log.
 
-New to transparency logs? Start with the [Overview](./docs/guides/concepts.md) or [Understanding transparency logs](./docs/guides/transparency-logs.md), which assume no prior knowledge.
+tessellog lets you run your own log in TypeScript. It follows the open [C2SP](https://c2sp.org) standards, works with Tessera, the Go library it was ported from, and stores your log as plain files that you can serve from a folder, AWS, Cloudflare or a content delivery network. It runs in Node, Deno, Bun, Cloudflare Workers and browsers.
+
+New to transparency logs? Start with the [Overview](./docs/guides/concepts.md), or read [Understanding transparency logs](./docs/guides/transparency-logs.md) for the full story.
 
 ## Thirty seconds
 
@@ -59,7 +57,7 @@ console.log(`entry ${index} is in the log`);
 await appender.shutdown();
 ```
 
-To keep the log on disk or in the cloud instead of in memory, change the *driver*, the part that decides where a log is stored ([Choosing a storage driver](./docs/guides/drivers.md)). To serve the log over HTTP, add [`@tessellog/http`](./packages/http). Start with **[Getting started](./docs/guides/getting-started.md)**.
+To keep your log on disk or in the cloud, use a different *driver* ([Choosing a storage driver](./docs/guides/drivers.md)). To serve it over HTTP, add [`@tessellog/http`](./packages/http). [Getting started](./docs/guides/getting-started.md) shows you both.
 
 ## Documentation
 
@@ -75,8 +73,6 @@ To keep the log on disk or in the cloud instead of in memory, change the *driver
 - [Tutorial: checking records in the browser](./docs/guides/browser.md): a web page that checks a record itself, without trusting your server.
 - [Keys and signing](./docs/guides/keys-and-signing.md), [storage drivers](./docs/guides/drivers.md), [personalities](./docs/guides/personalities.md), [verifying and monitoring](./docs/guides/verifying.md), [witnessing](./docs/guides/witnessing.md), [antispam](./docs/guides/antispam.md), [sensitive data](./docs/guides/sensitive-data.md), [operations](./docs/guides/operations.md) and [static CT](./docs/guides/static-ct.md).
 - [Tessera and Go](./docs/guides/tessera.md): interoperability with Tessera, and its API mapped to tessellog's.
-
-Every TypeScript example in the docs is a type-checked file, and CI fails if an example and its file drift apart.
 
 ## Packages
 
@@ -100,13 +96,13 @@ All thirteen packages share one version number, so install and upgrade them toge
 
 ## Examples
 
-Runnable examples, each tested in CI, are in [`examples/`](./examples). [`agent-audit`](./examples/agent-audit) shows a complete real-world use: a tamper-evident record of what an AI agent did, which an auditor can check offline. Two more deploy a log to AWS and to Cloudflare. See the [list of examples](./examples/README.md).
+[`examples/`](./examples) has runnable projects. [`agent-audit`](./examples/agent-audit) keeps a tamper-evident record of what an AI agent did. The other two deploy a log to AWS and to Cloudflare ([list of examples](./examples/README.md)).
 
-For the everyday jobs, there is the [`tessellog` command](./docs/guides/cli.md): make keys, run a log in a folder or a witness, verify or monitor any log, and publish software releases that users can check before installing, without writing code.
+You don't need to write code for the everyday jobs. The [`tessellog` command](./docs/guides/cli.md) makes keys, runs a log or a witness, checks and monitors logs, and publishes software releases that your users can check before they install them.
 
 ## Status
 
-tessellog is at version 0.x. It is tested thoroughly, including against Tessera, the Go library it is ported from, but it has not had an independent security audit, and a minor release may still contain breaking changes. Offline proofs (single files that prove a record is in a log, checkable without a network) are experimental. See [Status](./docs/guides/concepts.md#status) for details.
+tessellog is at version 0.x, so a minor release may still contain breaking changes. It hasn't had an independent security audit yet. Offline proofs, which let you check a record without a network connection, are experimental. See [Status](./docs/guides/concepts.md#status) for details.
 
 ## Specifications
 
@@ -132,7 +128,7 @@ bash scripts/pack-smoke/run.sh   # installs the packed tarballs into a fresh pro
 bash interop/run.sh    # checks against Tessera; needs Go
 ```
 
-The project is built test-first, with 100% coverage, strict TypeScript and no type assertions. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how the project is developed.
 
 ## Origin and licence
 

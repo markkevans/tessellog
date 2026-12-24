@@ -4,7 +4,7 @@ layout: home
 hero:
   name: tessellog
   text: Records anyone can check
-  tagline: A TypeScript library for transparency logs. Publish records that can't be changed or quietly removed, and that anyone can verify for themselves.
+  tagline: A TypeScript library for transparency logs, the public, append-only records behind Certificate Transparency and signed software releases.
   image:
     light: /logo.svg
     dark: /logo-dark.svg
@@ -24,35 +24,35 @@ hero:
       link: https://github.com/markkevans/tessellog
 
 features:
-  - title: Records can't be changed
-    details: Each record gets a permanent place in the log. Anyone can check that a record is there and unaltered, using a small proof.
+  - title: Small, checkable proofs
+    details: A reader checks that a record is in the log, and that nothing earlier was altered, with a proof a few hundred bytes long.
     link: /guides/merkle-trees-and-proofs
-  - title: History can't be rewritten
-    details: The log can only grow. Anyone who checked it before can tell if earlier records were changed or removed.
-    link: /guides/merkle-trees-and-proofs
-  - title: Everyone sees the same log
-    details: Independent services called witnesses countersign the log's state, so it can't show different people different histories.
+  - title: One history for everyone
+    details: Independent witnesses countersign the log before it is published, so it cannot show one version to you and another to someone else.
     link: /guides/witnesses-and-split-views
-  - title: Cheap to serve, anywhere
-    details: Readers download plain files, so a log can be served from a folder, AWS, Cloudflare or any content delivery network (CDN).
+  - title: Plain files
+    details: A log is a folder of static files, so you can serve it from disk, S3, R2 or any content delivery network.
     link: /guides/tiles
+  - title: Runs where your code runs
+    details: Node, Deno, Bun, Cloudflare Workers and browsers, with storage on disk, AWS or Cloudflare, or your own.
+    link: /guides/drivers
   - title: Built for real uses
-    details: Software releases, audit trails for AI agents and web apps, key directories and Certificate Transparency (public logs of website certificates), with step-by-step tutorials.
+    details: Tutorials for software releases, audit trails for AI agents and web apps, key directories and checking records in the browser.
     link: /#tutorials
-  - title: Checked against the standard
-    details: Follows published open standards (from C2SP), and is tested against Tessera, the Go library it is ported from, in both directions.
+  - title: Works with Tessera
+    details: Follows the open C2SP standards, so your logs, proofs and witnesses work with Tessera, the Go library it was ported from.
     link: /guides/tessera
 ---
 
 ## Why a transparency log?
 
-A digital signature proves who signed something. It doesn't show what else they signed. If a signing key is stolen, or a build server is compromised, the attacker's software is signed just as validly as the real thing, and nobody can tell.
+You need to trust the software and data you rely on. A signature proves who signed something, but it can't tell you what else was signed with the same key. If a signing key is stolen or a build server is compromised, the attacker's software has a perfectly valid signature.
 
-A transparency log fixes that by making everything public. Every record goes into a log that can only grow. People who rely on a record refuse it unless it is in the log, and anyone can watch the log. So nothing can be published in secret, and nothing can be quietly changed later. [Read more](/guides/transparency-logs).
+A transparency log makes every signed record public. Records go into a log that can only be added to, and you refuse any record that isn't in it. The key's owner watches the log, so a release, certificate or statement made in their name can't stay hidden. [Read more](/guides/transparency-logs).
 
 ## Tutorials
 
-Each tutorial builds one complete, real use, step by step, and was tested end to end.
+Each tutorial builds one real application, step by step.
 
 | If you want to… | Follow |
 |---|---|
@@ -98,4 +98,4 @@ console.log(`entry ${index} is in the log`);
 await appender.shutdown();
 ```
 
-This keeps a log in memory, adds a record, and proves the record is there. [Getting started](/guides/getting-started) goes on to keep a log on disk, serve it over HTTP and check it from outside. Running a log for real also needs a safe place for its key, independent [witnesses](/guides/witnessing) and someone watching it: see [Operating a log](/guides/operations).
+This keeps a log in memory, adds a record and proves the record is there. [Getting started](/guides/getting-started) shows you how to keep the log on disk, serve it over HTTP and check it from outside. When you're ready to run a log for real, read [Operating a log](/guides/operations). You'll need to keep its key safe, add [witnesses](/guides/witnessing) and watch for problems.
