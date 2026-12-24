@@ -1,0 +1,45 @@
+import { PushbackError } from "@tessellog/appender";
+import { describe, expect, it } from "vitest";
+import { auditEvidence, createAuditRecorder, type EntryAdder } from "../src/index.js";
+import { agentKeys, exported, logKeys, withTrail, type Trail } from "./fixtures/trail.js";
+
+const flaky = ({ appender }: Trail, failOn: ReadonlySet<number>): EntryAdder => {
+  let calls = 0;
+  return {
+    add: async (entry) => {
+      calls += 1;
+      if (failOn.has(calls)) {
+        throw new PushbackError();
+      }
+      return appender.add(entry);
+    },
+  };
+};
+
+const audited = async (trail: Trail, last: bigint) => {
+  await trail.appender.awaitPublication(last);
+  return auditEvidence({ evidence: await exported(trail), logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier] });
+};
+
+describe("recording after an add fails", () => {
+  it("gives the retried event the number the failed one would have had, so the session has no gap", () =>
+    withTrail(async (trail) => {
+      const session = await createAuditRecorder({ appender: flaky(trail, new Set([2])), store: trail.store, signer: agentKeys.signer }).startSession("s-1");
+      await session.record("a", { n: 0 });
+      await expect(session.record("b", { n: 1 })).rejects.toBeInstanceOf(PushbackError);
+      const retried = await session.record("b", { n: 1 });
+      expect(retried.sequence).toBe(1);
+      const report = await audited(trail, retried.index);
+      expect(report.message).toBe("verified: 2 events of session s-1 by support-agent are in audit.example/agents and match their records");
+    }));
+
+  it("numbers concurrent records without a gap when one of them fails", () =>
+    withTrail(async (trail) => {
+      const session = await createAuditRecorder({ appender: flaky(trail, new Set([3])), store: trail.store, signer: agentKeys.signer }).startSession("s-1");
+      const outcomes = await Promise.allSettled(Array.from({ length: 5 }, (_, i) => session.record("step", { n: i })));
+      const recorded = outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
+      expect(recorded.map(({ sequence }) => sequence)).toEqual([0, 1, 2, 3]);
+      const last = recorded.at(-1)?.index ?? 0n;
+      expect((await audited(trail, last)).verdict).toBe("verified");
+    }));
+});

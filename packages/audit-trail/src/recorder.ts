@@ -31,15 +31,21 @@ export const createAuditRecorder = ({
 }): AuditRecorder => {
   const sessionFrom = (session: string, first: number): SessionRecorder => {
     let next = first;
+    let previous: Promise<unknown> = Promise.resolve();
+    const recordNext = async (kind: string, content: JsonValue): Promise<RecordedEvent> => {
+      const sequence = next;
+      const event = { actor: signer.name, session, sequence, time: clock().toISOString(), kind, content };
+      const { record, salt, attestation, commitment } = await sealEvent({ event, signer });
+      const { index } = await appender.add(commitment);
+      await store.save(session, { sequence, index, record, salt, attestation });
+      next = sequence + 1;
+      return { sequence, index };
+    };
     return {
-      record: async (kind, content) => {
-        const sequence = next;
-        next = sequence + 1;
-        const event = { actor: signer.name, session, sequence, time: clock().toISOString(), kind, content };
-        const { record, salt, attestation, commitment } = await sealEvent({ event, signer });
-        const { index } = await appender.add(commitment);
-        await store.save(session, { sequence, index, record, salt, attestation });
-        return { sequence, index };
+      record: (kind, content) => {
+        const recorded = previous.then(() => recordNext(kind, content));
+        previous = recorded.catch(() => undefined);
+        return recorded;
       },
     };
   };
