@@ -4,7 +4,7 @@ import { PushbackError } from "./errors.js";
 
 export type Pushback = {
   readonly guard: (add: () => Promise<AddResult>) => Promise<AddResult>;
-  readonly integrated: (count: bigint) => void;
+  readonly integratedTo: (size: bigint) => void;
 };
 
 export const createPushback = ({
@@ -12,22 +12,26 @@ export const createPushback = ({
 }: {
   readonly maxOutstanding: number;
 }): Pushback => {
-  let outstanding = 0n;
+  let inFlight = 0;
+  let awaitingIntegration: readonly bigint[] = [];
+  let integratedSize = 0n;
   return {
     guard: async (add) => {
-      if (outstanding >= BigInt(maxOutstanding)) {
+      if (inFlight + awaitingIntegration.length >= maxOutstanding) {
         throw new PushbackError();
       }
-      outstanding += 1n;
+      inFlight += 1;
       try {
-        return await add();
-      } catch (error) {
-        outstanding -= 1n;
-        throw error;
+        const added = await add();
+        awaitingIntegration = [...awaitingIntegration, added.index].filter((index) => index >= integratedSize);
+        return added;
+      } finally {
+        inFlight -= 1;
       }
     },
-    integrated: (count) => {
-      outstanding -= count;
+    integratedTo: (size) => {
+      integratedSize = size;
+      awaitingIntegration = awaitingIntegration.filter((index) => index >= size);
     },
   };
 };

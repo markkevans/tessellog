@@ -21,7 +21,7 @@ export const integrateOutstanding = async (driver: LogDriver, layout: EntryLayou
   const { size: fromSize, rootHash: recordedRoot } = await driver.readTreeState();
   const entries = contiguousFrom(fromSize, await driver.readSequenced(fromSize));
   if (entries.length === 0) {
-    return 0n;
+    return fromSize;
   }
   if (toHex(await rootFromTiles({ treeSize: fromSize, readTile: requireTile(driver) })) !== toHex(recordedRoot)) {
     throw new Error(`the stored tiles don't reproduce the tree's recorded root at size ${fromSize}: has storage been altered?`);
@@ -38,7 +38,7 @@ export const integrateOutstanding = async (driver: LogDriver, layout: EntryLayou
     readBundle: (address) => driver.readEntryBundle(address),
   });
   await driver.writeIntegration({ fromSize, size, rootHash, tiles, bundles });
-  return size - fromSize;
+  return size;
 };
 
 export type Integrator = {
@@ -56,7 +56,7 @@ export const createIntegrator = ({
   readonly driver: LogDriver;
   readonly layout: EntryLayout;
   readonly onError: (error: unknown) => void;
-  readonly onIntegrated: (count: bigint) => void;
+  readonly onIntegrated: (size: bigint) => void;
   readonly checkBeforeStarting: () => Promise<void>;
 }): Integrator => {
   const tasks = serialTasks(onError);

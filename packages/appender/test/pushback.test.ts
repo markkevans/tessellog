@@ -98,3 +98,40 @@ describe("pushing back when integration falls behind", () => {
       expect(refused).toEqual(new PushbackError());
     }));
 });
+
+describe("pushing back after a restart with a backlog", () => {
+  it("counts only the entries this appender accepted, so a previous run's backlog can't open the limit", async () => {
+    const inner = createMemoryDriver();
+    await inner.sequence(Array.from({ length: 50 }, (_, i) => entry(1000 + i)));
+    let integrations = 0;
+    let release: () => void = () => undefined;
+    const stalled = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const driver: LogDriver = {
+      ...inner,
+      writeIntegration: async (update) => {
+        integrations += 1;
+        if (integrations > 1) {
+          await stalled;
+        }
+        await inner.writeIntegration(update);
+      },
+    };
+    const appender = createAppender({
+      driver,
+      signer: logSigner(),
+      batching: { maxSize: 1, maxAge: 0 },
+      pushback: { maxOutstanding: 4 },
+      checkpointInterval: 60_000,
+      garbageCollection: { interval: 0 },
+      onError: () => undefined,
+    });
+    await vi.waitFor(async () => expect((await inner.readTreeState()).size).toBe(50n));
+    const outcomes = await Promise.allSettled(Array.from({ length: 20 }, (_, i) => appender.add(entry(i))));
+    expect(outcomes.filter(({ status }) => status === "fulfilled")).toHaveLength(4);
+    expect(outcomes.filter((outcome) => outcome.status === "rejected" && outcome.reason instanceof PushbackError)).toHaveLength(16);
+    release();
+    await appender.shutdown();
+  });
+});

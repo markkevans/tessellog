@@ -92,8 +92,8 @@ export const createAppender = (options: AppenderOptions): Appender => {
     driver,
     layout,
     onError,
-    onIntegrated: (count) => {
-      outstanding.integrated(count);
+    onIntegrated: (size) => {
+      outstanding.integratedTo(size);
       follower.schedule();
     },
     checkBeforeStarting: () => requireNotBehind(driver, origin),
