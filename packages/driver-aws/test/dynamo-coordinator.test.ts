@@ -151,13 +151,20 @@ describe("refusing damaged DynamoDB sequencing state", () => {
       expect(attempts()).toBe(3);
     }));
 
+  it("spreads out retries, so many writers racing at once all get through", () =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads });
+      const firsts = await Promise.all(Array.from({ length: 30 }, (_, i) => coordinator.sequence([bytes(`entry ${i}`)])));
+      expect([...firsts].sort((a, b) => Number(a - b))).toEqual(Array.from({ length: 30 }, (_, i) => BigInt(i)));
+    }), 60_000);
+
   it("waits longer after each lost race", () =>
     withStores(async ({ dynamo, table, payloads }) => {
       const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads, reserveAttempts: 4, reserveBackoffMs: 25 });
       losingRaces(dynamo, Number.POSITIVE_INFINITY);
       const started = performance.now();
       await expect(coordinator.sequence([bytes("a")])).rejects.toThrow("could not reserve indices after 4 attempts");
-      expect(performance.now() - started).toBeGreaterThanOrEqual(25 + 50 + 100);
+      expect(performance.now() - started).toBeGreaterThanOrEqual((25 + 50 + 100) / 2);
     }));
 
   it("passes on errors other than a lost race when sequencing and advancing", () =>

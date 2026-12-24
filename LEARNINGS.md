@@ -31,6 +31,11 @@
 - **Context**: a model test written after the fixes passes straight away.
 - **Solution**: temporarily disable the defences (integrator root check, publisher consistency check) and confirm most seeds fail, then restore.
 
+### Bounded retries without jitter collide in lockstep
+- **Context**: step 1.7 bounded DynamoDB reservation retries with a deterministic doubling backoff.
+- **Issue**: writers that lost together waited identically and collided again until they ran out of attempts; the conformance concurrency test failed intermittently in a later gate.
+- **Solution**: equal jitter (half fixed, half random), and a 30-writer test that fails reliably without it.
+
 ## Decisions made
 
 ### The appender reads the stored checkpoint without checking its signature

@@ -118,7 +118,8 @@ export const createDynamoCoordinator = async ({
         `could not reserve indices after ${reserveAttempts} attempts: another writer keeps winning, or DynamoDB is throttling`,
       );
     }
-    await sleep(Math.min(reserveBackoffMs * 2 ** (attempt - 1), MAX_RESERVE_BACKOFF_MS));
+    const delay = Math.min(reserveBackoffMs * 2 ** (attempt - 1), MAX_RESERVE_BACKOFF_MS);
+    await sleep(delay / 2 + Math.random() * (delay / 2));
     return reserve(count, key, attempt + 1);
   };
 
