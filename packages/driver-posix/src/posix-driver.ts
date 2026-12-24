@@ -21,6 +21,7 @@ import {
 } from "./state.js";
 
 const CHECKPOINT_PATH = "checkpoint";
+const STALE_INTEGRATION = "tree state changed while integrating: is another writer running?";
 
 export type PosixDriver = LogDriver & {
   readonly close: () => Promise<void>;
@@ -63,7 +64,10 @@ export const openPosixDriver = async ({
     readTreeState: async () => treeState,
     readTile: (address) => files.read(tilePath(address)),
     readEntryBundle: (address) => files.read(entriesPath(address)),
-    writeIntegration: async ({ size, rootHash: root, tiles, bundles }) => {
+    writeIntegration: async ({ fromSize, size, rootHash: root, tiles, bundles }) => {
+      if (treeState.size !== fromSize) {
+        throw new Error(STALE_INTEGRATION);
+      }
       await Promise.all([
         ...tiles.map((tile) => files.write(tilePath(tile), tile.hashes)),
         ...bundles.map((bundle) => files.write(entriesPath(bundle), bundle.data)),

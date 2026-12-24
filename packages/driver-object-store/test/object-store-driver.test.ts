@@ -1,4 +1,5 @@
 import { describeCoordinator, describeLogDriver, describeObjectStore } from "@tessellog/driver-conformance";
+import { leafHash, rootHash } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import {
   createMemoryCoordinator,
@@ -27,15 +28,15 @@ describeLogDriver("the object-store driver on memory stores", async () => ({
 }));
 
 describe("detecting another writer", () => {
-  it("fails an integration when the tree state moved underneath it", async () => {
+  it("refuses an integration computed before another writer moved the tree on", async () => {
     const coordinator = createMemoryCoordinator();
-    const driver = createObjectStoreDriver({
-      objects: createMemoryObjectStore(),
-      coordinator: { ...coordinator, advanceTreeState: async () => false },
-    });
+    const driver = createObjectStoreDriver({ objects: createMemoryObjectStore(), coordinator });
+    const hashes = (n: number) => Array.from({ length: n }, (_, i) => leafHash(new TextEncoder().encode(`e${i}`)));
+    await coordinator.advanceTreeState(0n, { size: 10n, rootHash: rootHash(hashes(10)) });
     await expect(
-      driver.writeIntegration({ size: 1n, rootHash: new Uint8Array(32), tiles: [], bundles: [] }),
+      driver.writeIntegration({ fromSize: 0n, size: 5n, rootHash: rootHash(hashes(5)), tiles: [], bundles: [] }),
     ).rejects.toThrow("tree state changed while integrating: is another writer running?");
+    expect((await driver.readTreeState()).size).toBe(10n);
   });
 });
 
@@ -45,6 +46,7 @@ describe("laying out objects in the store", () => {
     const driver = createObjectStoreDriver({ objects, coordinator: createMemoryCoordinator() });
     const hashes = new Uint8Array(32).fill(3);
     await driver.writeIntegration({
+      fromSize: 0n,
       size: 1n,
       rootHash: hashes,
       tiles: [{ level: 0, index: 0n, width: 1, hashes }],
@@ -66,6 +68,7 @@ describe("choosing where entry bundles live", () => {
       entriesPath: ({ index }) => `custom/${index}`,
     });
     await driver.writeIntegration({
+      fromSize: 0n,
       size: 1n,
       rootHash: new Uint8Array(32),
       tiles: [],

@@ -104,7 +104,7 @@ describe("reopening a POSIX log directory", () => {
     withTempLog(async (root) => {
       const root2 = rootHash([entry(0), entry(1)]);
       await session(root, (driver) =>
-        driver.writeIntegration({ size: 2n, rootHash: root2, tiles: [], bundles: [] }),
+        driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: root2, tiles: [], bundles: [] }),
       );
       expect(await session(root, (driver) => driver.readTreeState())).toEqual({
         size: 2n,
@@ -157,14 +157,14 @@ describe("collecting garbage across restarts", () => {
       const partial = (index: bigint) => ({ level: 0, index, width: 1, hashes: new Uint8Array(32) });
       const full = (index: bigint) => ({ level: 0, index, width: 256, hashes: new Uint8Array(256 * 32) });
       await session(root, async (driver) => {
-        await driver.writeIntegration({ size: 1n, rootHash: rootHash([]), tiles: [partial(0n)], bundles: [] });
-        await driver.writeIntegration({ size: 256n, rootHash: rootHash([]), tiles: [full(0n)], bundles: [] });
+        await driver.writeIntegration({ fromSize: 0n, size: 1n, rootHash: rootHash([]), tiles: [partial(0n)], bundles: [] });
+        await driver.writeIntegration({ fromSize: 1n, size: 256n, rootHash: rootHash([]), tiles: [full(0n)], bundles: [] });
         await driver.collectGarbage(256n);
         expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toBeUndefined();
       });
       await session(root, async (driver) => {
-        await driver.writeIntegration({ size: 257n, rootHash: rootHash([]), tiles: [partial(0n), partial(1n)], bundles: [] });
-        await driver.writeIntegration({ size: 512n, rootHash: rootHash([]), tiles: [full(1n)], bundles: [] });
+        await driver.writeIntegration({ fromSize: 256n, size: 257n, rootHash: rootHash([]), tiles: [partial(0n), partial(1n)], bundles: [] });
+        await driver.writeIntegration({ fromSize: 257n, size: 512n, rootHash: rootHash([]), tiles: [full(1n)], bundles: [] });
         await driver.collectGarbage(512n);
         expect({
           strayBeforeCollectedSize: await driver.readTile({ level: 0, index: 0n, width: 1 }),

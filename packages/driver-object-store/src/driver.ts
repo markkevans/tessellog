@@ -26,13 +26,12 @@ export const createObjectStoreDriver = ({
   readTreeState: () => coordinator.readTreeState(),
   readTile: (address) => objects.get(tilePath(address)),
   readEntryBundle: (address) => objects.get(entriesPath(address)),
-  writeIntegration: async ({ size, rootHash, tiles, bundles }) => {
-    const { size: expectedSize } = await coordinator.readTreeState();
+  writeIntegration: async ({ fromSize, size, rootHash, tiles, bundles }) => {
     await Promise.all([
       ...tiles.map((tile) => objects.put(tilePath(tile), tile.hashes)),
       ...bundles.map((bundle) => objects.put(entriesPath(bundle), bundle.data)),
     ]);
-    if (!(await coordinator.advanceTreeState(expectedSize, { size, rootHash }))) {
+    if (!(await coordinator.advanceTreeState(fromSize, { size, rootHash }))) {
       throw new Error("tree state changed while integrating: is another writer running?");
     }
   },

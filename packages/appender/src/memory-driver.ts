@@ -30,7 +30,10 @@ export const createMemoryDriver = ({
     readTreeState: async () => treeState,
     readTile: async (address) => objects.get(tilePath(address)),
     readEntryBundle: async (address) => objects.get(entriesPath(address)),
-    writeIntegration: async ({ size, rootHash: root, tiles, bundles }) => {
+    writeIntegration: async ({ fromSize, size, rootHash: root, tiles, bundles }) => {
+      if (treeState.size !== fromSize) {
+        throw new Error("tree state changed while integrating: is another writer running?");
+      }
       objects = new Map([
         ...objects,
         ...tiles.map((tile) => [tilePath(tile), tile.hashes] as const),

@@ -72,7 +72,7 @@ describe("surfacing DynamoDB failures from the AWS driver", () => {
       const driver = await openAwsDriver(options);
       await dynamo.send(new DeleteTableCommand({ TableName: table }));
       await expect(
-        driver.writeIntegration({ size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] }),
+        driver.writeIntegration({ fromSize: 0n, size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] }),
       ).rejects.toMatchObject({ name: "ResourceNotFoundException" });
       await expect(driver.close()).rejects.toMatchObject({ name: "ResourceNotFoundException" });
     }));

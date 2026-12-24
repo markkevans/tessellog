@@ -42,7 +42,7 @@ export type PayloadCoordinatorSetup = () => Promise<PayloadCoordinatorHarness>;
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const EMPTY_INTEGRATION = { size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] };
+const EMPTY_INTEGRATION = { fromSize: 0n, size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] };
 
 const using = async <H extends { readonly cleanup: () => Promise<void> }>(
   setup: () => Promise<H>,

@@ -140,7 +140,7 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 The `Coordinator` is the hard part. It must:
 - Give each `sequence(entries)` a contiguous range of indices, atomically and durably. An empty batch reserves nothing and returns the next index.
 - Return the stored batches that hold entries at or after a given index, in order, each with the index of its first entry. Report what is stored: the appender refuses to integrate if the batches don't run on from the tree without a gap.
-- Advance the tree state only from an expected size, as a compare-and-swap.
+- Advance the tree state only from the size the integration was computed from (`fromSize` in the update), as a compare-and-swap, and refuse the update if the tree has moved on.
 - Forget batches that lie wholly below a size.
 
 For anything else, implement `LogDriver` directly. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.

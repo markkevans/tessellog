@@ -76,6 +76,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         const bundle = encodeBundle([entry(0), entry(1)]);
         const root = rootHash([entry(0), entry(1)].map(leafHash));
         await driver.writeIntegration({
+          fromSize: 0n,
           size: 2n,
           rootHash: root,
           tiles: [{ level: 0, index: 0n, width: 2, hashes }],
@@ -90,17 +91,28 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
       withDriver(setup, async (driver) => {
         const narrow = new Uint8Array(32).fill(1);
         const wider = new Uint8Array(64).fill(2);
-        const integrate = (size: bigint, width: number, hashes: Uint8Array) =>
+        const integrate = (fromSize: bigint, size: bigint, width: number, hashes: Uint8Array) =>
           driver.writeIntegration({
+            fromSize,
             size,
             rootHash: rootHash([]),
             tiles: [{ level: 0, index: 0n, width, hashes }],
             bundles: [],
           });
-        await integrate(1n, 1, narrow);
-        await integrate(2n, 2, wider);
+        await integrate(0n, 1n, 1, narrow);
+        await integrate(1n, 2n, 2, wider);
         expect(await driver.readTile({ level: 0, index: 0n, width: 1 })).toEqual(narrow);
         expect(await driver.readTile({ level: 0, index: 0n, width: 2 })).toEqual(wider);
+      }));
+
+    it("refuses an integration computed from a size the tree has already moved past", () =>
+      withDriver(setup, async (driver) => {
+        const root = rootHash([entry(0), entry(1)].map(leafHash));
+        await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: root, tiles: [], bundles: [] });
+        await expect(
+          driver.writeIntegration({ fromSize: 0n, size: 1n, rootHash: rootHash([leafHash(entry(0))]), tiles: [], bundles: [] }),
+        ).rejects.toThrow("tree state changed while integrating: is another writer running?");
+        expect(await driver.readTreeState()).toEqual({ size: 2n, rootHash: root });
       }));
 
     it("replaces the checkpoint on each write", () =>
@@ -115,12 +127,14 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         const partial = new Uint8Array(32).fill(1);
         const full = new Uint8Array(256 * 32).fill(2);
         await driver.writeIntegration({
+          fromSize: 0n,
           size: 1n,
           rootHash: rootHash([]),
           tiles: [{ level: 0, index: 0n, width: 1, hashes: partial }],
           bundles: [{ index: 0n, width: 1, data: encodeBundle([entry(0)]) }],
         });
         await driver.writeIntegration({
+          fromSize: 1n,
           size: 256n,
           rootHash: rootHash([]),
           tiles: [{ level: 0, index: 0n, width: 256, hashes: full }],
@@ -139,6 +153,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
       withDriver(setup, async (driver) => {
         const partial = new Uint8Array(32).fill(1);
         await driver.writeIntegration({
+          fromSize: 0n,
           size: 1n,
           rootHash: rootHash([]),
           tiles: [{ level: 0, index: 0n, width: 1, hashes: partial }],
@@ -152,7 +167,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
     it("continues indices after collecting every sequenced entry", () =>
       withDriver(setup, async (driver) => {
         await driver.sequence([entry(0), entry(1)]);
-        await driver.writeIntegration({ size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
         await driver.collectGarbage(2n);
         expect(await driver.sequence([entry(2)])).toBe(2n);
       }));
@@ -161,7 +176,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
       withDriver(setup, async (driver) => {
         await driver.sequence([entry(0), entry(1)]);
         await driver.sequence([entry(2)]);
-        await driver.writeIntegration({ size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
         await driver.collectGarbage(2n);
         expect(indexedFrom(await driver.readSequenced(2n), 2n)).toEqual(indexedEntries(2n, [entry(2)]));
       }));

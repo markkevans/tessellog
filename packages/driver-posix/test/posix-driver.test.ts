@@ -35,6 +35,7 @@ describe("storing a log in a directory", () => {
       const bundle = encodeBundle([Uint8Array.of(1), Uint8Array.of(2)]);
       const checkpoint = new TextEncoder().encode("example\n2\nroot\n");
       await driver.writeIntegration({
+        fromSize: 0n,
         size: 2n,
         rootHash: new Uint8Array(32),
         tiles: [{ level: 0, index: 0n, width: 2, hashes }],

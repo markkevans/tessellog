@@ -5,6 +5,7 @@ export type { BundleAddress } from "@tessellog/core";
 export type EntryBundle = BundleAddress & { readonly data: Uint8Array };
 
 export type IntegrationUpdate = {
+  readonly fromSize: bigint;
   readonly size: bigint;
   readonly rootHash: Uint8Array;
   readonly tiles: readonly Tile[];
