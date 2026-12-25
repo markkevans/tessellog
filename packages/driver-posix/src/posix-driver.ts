@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { sameContent, type LogDriver, type TreeState } from "@tessellog/appender";
+import { sameContent, type IntegrationUpdate, type LogDriver, type TreeState } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPrefixesOf,
@@ -55,8 +55,17 @@ export const openPosixDriver = async ({
   let next = [lastBatch === undefined ? 0n : lastBatch.firstIndex + BigInt(lastBatch.entries.length), storedNext, storedTreeState.size].reduce(
     (highest, candidate) => (candidate > highest ? candidate : highest),
   );
+  let closed = false;
+  const whileOpen =
+    <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      if (closed) {
+        throw new Error("the POSIX driver is closed");
+      }
+      return write(...args);
+    };
   return {
-    sequence: async (entries) => {
+    sequence: whileOpen(async (entries: readonly Uint8Array[]) => {
       if (entries.length === 0) {
         return next;
       }
@@ -65,7 +74,7 @@ export const openPosixDriver = async ({
       next = stored.firstIndex + BigInt(entries.length);
       await writeNextIndex(files, next);
       return stored.firstIndex;
-    },
+    }),
     readSequenced: async (fromIndex) =>
       batches
         .filter(({ firstIndex, entries }) => firstIndex + BigInt(entries.length) > fromIndex)
@@ -73,7 +82,7 @@ export const openPosixDriver = async ({
     readTreeState: async () => treeState,
     readTile: (address) => files.read(tilePath(address)),
     readEntryBundle: (address) => files.read(entriesPath(address)),
-    writeIntegration: async ({ fromSize, size, rootHash: root, tiles, bundles }) => {
+    writeIntegration: whileOpen(async ({ fromSize, size, rootHash: root, tiles, bundles }: IntegrationUpdate) => {
       if (treeState.size !== fromSize) {
         throw new Error(STALE_INTEGRATION);
       }
@@ -84,15 +93,15 @@ export const openPosixDriver = async ({
       const integrated = { size, rootHash: root };
       await writeTreeState(files, integrated);
       treeState = integrated;
-    },
+    }),
     readCheckpoint: () => files.read(CHECKPOINT_PATH),
-    writeCheckpoint: async (checkpoint, replaces) => {
+    writeCheckpoint: whileOpen(async (checkpoint: Uint8Array, replaces: Uint8Array | undefined) => {
       if (!sameContent(await files.read(CHECKPOINT_PATH), replaces)) {
         throw new Error("the checkpoint changed while publishing: is another writer running?");
       }
       await files.write(CHECKPOINT_PATH, checkpoint);
-    },
-    collectGarbage: async (upToSize) => {
+    }),
+    collectGarbage: whileOpen(async (upToSize: bigint) => {
       const filled = tilesFilledBetween({ fromSize: collected, toSize: upToSize });
       await Promise.all(partialPrefixesOf(filled).map((prefix) => files.remove(prefix)));
       const isIntegrated = ({ firstIndex, entries }: SequencedBatch) =>
@@ -102,7 +111,10 @@ export const openPosixDriver = async ({
       batches = batches.filter((batch) => !obsolete.includes(batch));
       collected = upToSize;
       await writeCollectedSize(files, collected);
+    }),
+    close: async () => {
+      closed = true;
+      await lock.release();
     },
-    close: () => lock.release(),
   };
 };

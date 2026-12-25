@@ -95,3 +95,19 @@ describe("holding the single-writer lease for the life of the writer", () => {
     await second.close();
   });
 });
+
+describe("refusing writes once closed", () => {
+  it("refuses every write after close, so nothing is written without the lease", async () => {
+    const { acquire } = sharedLease();
+    const driver = leasedDriver(await acquire("first"));
+    await driver.close();
+    const closed = new Error("the driver is closed");
+    const refusals = await Promise.allSettled([
+      driver.sequence([new TextEncoder().encode("late")]),
+      driver.writeIntegration(EMPTY),
+      driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined),
+      driver.collectGarbage(0n),
+    ]);
+    expect(refusals).toEqual(Array.from({ length: 4 }, () => ({ status: "rejected", reason: closed })));
+  });
+});

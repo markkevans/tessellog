@@ -87,6 +87,7 @@ export const createLeasedDriver = ({
 }): LeasedDriver => {
   const driver = createObjectStoreDriver({ objects, coordinator, entriesPath, keepPartialTiles });
   let lost: { readonly cause: unknown } | undefined;
+  let closed = false;
   const renew = (): Promise<void> =>
     lease.renew().catch((cause: unknown) => {
       lost = { cause };
@@ -99,6 +100,9 @@ export const createLeasedDriver = ({
   const whileHeld =
     <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
+      if (closed) {
+        throw new Error("the driver is closed");
+      }
       if (lost !== undefined) {
         throw lostLease(lost.cause);
       }
@@ -114,6 +118,7 @@ export const createLeasedDriver = ({
     writeCheckpoint: whileHeld((checkpoint: Uint8Array, replaces: Uint8Array | undefined) => driver.writeCheckpoint(checkpoint, replaces)),
     collectGarbage: whileHeld((upToSize: bigint) => driver.collectGarbage(upToSize)),
     close: async () => {
+      closed = true;
       clearInterval(timer);
       await lease.release();
     },

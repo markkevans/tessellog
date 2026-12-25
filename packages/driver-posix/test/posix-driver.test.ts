@@ -114,3 +114,20 @@ describe("surfacing storage failures", () => {
       await driver.close();
     }));
 });
+
+describe("refusing writes once closed", () => {
+  it("refuses every write after close, so nothing is written without the lock", () =>
+    withTempLog(async (root) => {
+      const driver = await openPosixDriver({ root });
+      await driver.close();
+      const closed = new Error("the POSIX driver is closed");
+      const refusals = await Promise.allSettled([
+        driver.sequence([new TextEncoder().encode("late")]),
+        driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1))),
+        driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined),
+        driver.collectGarbage(0n),
+      ]);
+      expect(refusals).toEqual(Array.from({ length: 4 }, () => ({ status: "rejected", reason: closed })));
+      expect(await allFiles(root)).toEqual([]);
+    }));
+});

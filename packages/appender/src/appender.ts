@@ -153,11 +153,14 @@ export const createAppender = (options: AppenderOptions): Appender => {
     },
   });
   let shutDown = false;
+  const refuseAfterShutdown = (): void => {
+    if (shutDown) {
+      throw new Error("appender has been shut down");
+    }
+  };
   return {
     add: async (entry) => {
-      if (shutDown) {
-        throw new Error("appender has been shut down");
-      }
+      refuseAfterShutdown();
       if (entry.length > layout.maxEntryBytes) {
         throw new EntryTooLargeError(entry.length, layout.maxEntryBytes);
       }
@@ -165,7 +168,10 @@ export const createAppender = (options: AppenderOptions): Appender => {
       if (invalid !== undefined) {
         throw new Error(invalid);
       }
-      return deduplicate(entry, (unique) => outstanding.guard(() => batch.add(unique)));
+      return deduplicate(entry, (unique) => {
+        refuseAfterShutdown();
+        return outstanding.guard(() => batch.add(unique));
+      });
     },
     status: () => {
       const publishedSize = publishing.publishedSize();

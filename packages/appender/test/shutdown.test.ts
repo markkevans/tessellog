@@ -2,7 +2,9 @@ import { openCheckpoint } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createAppender,
+  createMemoryAntispamStore,
   createMemoryDriver,
+  type AntispamStore,
   type Appender,
   type AppenderOptions,
   type LogDriver,
@@ -101,5 +103,34 @@ describe("shutting down", () => {
     const writesAtShutdown = writes();
     await vi.advanceTimersByTimeAsync(3_600_000);
     expect(writes()).toBe(writesAtShutdown);
+  });
+});
+
+describe("adds that race a shutdown", () => {
+  it("refuses an add still waiting on the antispam store when shutdown begins, and sequences nothing after it", async () => {
+    const memory = createMemoryAntispamStore();
+    const gate = { open: (): void => undefined, reached: (): void => undefined };
+    const opened = new Promise<void>((resolve) => {
+      gate.open = resolve;
+    });
+    const reached = new Promise<void>((resolve) => {
+      gate.reached = resolve;
+    });
+    const slowStore: AntispamStore = {
+      ...memory,
+      lookup: async (identity) => {
+        gate.reached();
+        await opened;
+        return memory.lookup(identity);
+      },
+    };
+    const driver = createMemoryDriver();
+    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, antispam: { store: slowStore } });
+    const late = appender.add(entry(0));
+    await reached;
+    await appender.shutdown();
+    gate.open();
+    await expect(late).rejects.toEqual(new Error("appender has been shut down"));
+    expect(await driver.readSequenced(0n)).toEqual([]);
   });
 });
