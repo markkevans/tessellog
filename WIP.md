@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.2 of phase 6: the "another writer" messages defined once.
+Step 6.3 of phase 6: DynamoDB and D1 share batch payload storage.
 
 ## Status
 
-🔵 REFACTOR - step 6.2
+🔵 REFACTOR - step 6.3
 
 ## Completed
 
@@ -76,6 +76,7 @@ Step 6.2 of phase 6: the "another writer" messages defined once.
 - [x] Step 5.12 (0544a11): policy refuses colliding {name, keyId} witnesses (reviewer's seeds seed-163716/seed-184117, ID fc214f96); POSIX antispam ignores hidden files and refuses others; .state/gc parsed strictly and checked against upToSize in POSIX and object store, reported after clearing sequencing state (not at open); partial bundles collected at the driver's entriesPath (core helpers take it; memory, POSIX, object store); static-CT encoders range-check timestamp, issuer key hash and length prefixes, validateEntry refuses empty certificates, proveInclusion returns a Result when leafHash throws; audit D (record clears pending when add rejects), E (verified message says when a session is open); file evidence store writes temp+sync+rename/link and syncs directories.
 - [x] Step 5.13 (7bd1034): restore rule is "not older than the last integration" (H5); static-CT fields the leaf hash doesn't cover (M3); largest batch (268 MB default, 1 GiB static-CT); no stale-checkpoint signal, and checkpointRepublishInterval only shows liveness through witness cosignatures; monitor needs its own trust store (checked: a shared store reports no entries); what a monitor catches and doesn't.
 - [x] Step 6.1: one `.state/gc` format (`3\n`) written by `formatCollectedSize` and read strictly by `parseCollectedSize` in the appender; Mark: break things now rather than keep compatibility, since nothing uses the library yet.
+- [x] Step 6.2: `TreeStateChangedError` and `CheckpointChangedError` in the appender, thrown by all three drivers, checked by name in the conformance suite.
 
 ## To do at the end of phase 1
 
@@ -87,4 +88,4 @@ None.
 
 ## Next action
 
-Step 6.2. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.3. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

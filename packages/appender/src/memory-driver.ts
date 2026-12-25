@@ -7,6 +7,7 @@ import {
   type BundleAddress,
 } from "@tessellog/core";
 import type { LogDriver, TreeState } from "./driver.js";
+import { CheckpointChangedError, TreeStateChangedError } from "./errors.js";
 import { sameContent } from "./same-content.js";
 
 export const createMemoryDriver = ({
@@ -33,7 +34,7 @@ export const createMemoryDriver = ({
     readEntryBundle: async (address) => objects.get(entriesPath(address)),
     writeIntegration: async ({ fromSize, size, rootHash: root, tiles, bundles }) => {
       if (treeState.size !== fromSize) {
-        throw new Error("tree state changed while integrating: is another writer running?");
+        throw new TreeStateChangedError();
       }
       objects = new Map([
         ...objects,
@@ -45,7 +46,7 @@ export const createMemoryDriver = ({
     readCheckpoint: async () => checkpoint,
     writeCheckpoint: async (signed, replaces) => {
       if (!sameContent(checkpoint, replaces)) {
-        throw new Error("the checkpoint changed while publishing: is another writer running?");
+        throw new CheckpointChangedError();
       }
       checkpoint = signed;
     },

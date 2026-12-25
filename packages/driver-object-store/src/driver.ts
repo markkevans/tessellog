@@ -1,4 +1,15 @@
-import { formatCollectedSize, LeaseLostError, parseCollectedSize, sameContent, type Coordinator, type Lease, type LogDriver, type ObjectStore } from "@tessellog/appender";
+import {
+  CheckpointChangedError,
+  formatCollectedSize,
+  LeaseLostError,
+  parseCollectedSize,
+  sameContent,
+  TreeStateChangedError,
+  type Coordinator,
+  type Lease,
+  type LogDriver,
+  type ObjectStore,
+} from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPathsOf,
@@ -46,13 +57,13 @@ export const createObjectStoreDriver = ({
       ...bundles.map((bundle) => writeOnce(objects, entriesPath(bundle), bundle.data)),
     ]);
     if (!(await coordinator.advanceTreeState(fromSize, { size, rootHash }))) {
-      throw new Error("tree state changed while integrating: is another writer running?");
+      throw new TreeStateChangedError();
     }
   },
   readCheckpoint: () => objects.get(CHECKPOINT_KEY),
   writeCheckpoint: async (checkpoint, replaces) => {
     if (!(await objects.replace(CHECKPOINT_KEY, checkpoint, replaces))) {
-      throw new Error("the checkpoint changed while publishing: is another writer running?");
+      throw new CheckpointChangedError();
     }
   },
   collectGarbage: async (upToSize) => {

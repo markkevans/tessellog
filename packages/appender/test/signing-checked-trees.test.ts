@@ -1,6 +1,6 @@
 import { encodeBundle } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
-import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
+import { CheckpointChangedError, createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";
 
 const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -90,7 +90,7 @@ describe("publishing the first checkpoint", () => {
       ...memory,
       readCheckpoint: async () => stored.checkpoint,
       writeCheckpoint: async (checkpoint, replaces) => {
-        if (replaces !== stored.checkpoint) throw new Error("the checkpoint changed while publishing: is another writer running?");
+        if (replaces !== stored.checkpoint) throw new CheckpointChangedError();
         stored.checkpoint = checkpoint;
       },
     };

@@ -111,7 +111,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: root, tiles: [], bundles: [] });
         await expect(
           driver.writeIntegration({ fromSize: 0n, size: 1n, rootHash: rootHash([leafHash(entry(0))]), tiles: [], bundles: [] }),
-        ).rejects.toMatchObject({ message: "tree state changed while integrating: is another writer running?" });
+        ).rejects.toMatchObject({ name: "TreeStateChangedError", message: "tree state changed while integrating: is another writer running?" });
         expect(await driver.readTreeState()).toEqual({ size: 2n, rootHash: root });
       }));
 
@@ -128,9 +128,11 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         const first = new TextEncoder().encode("first\n");
         await driver.writeCheckpoint(first, undefined);
         await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), new TextEncoder().encode("older\n"))).rejects.toMatchObject({
+          name: "CheckpointChangedError",
           message: "the checkpoint changed while publishing: is another writer running?",
         });
         await expect(driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined)).rejects.toMatchObject({
+          name: "CheckpointChangedError",
           message: "the checkpoint changed while publishing: is another writer running?",
         });
         expect(await driver.readCheckpoint()).toEqual(first);

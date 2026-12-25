@@ -150,7 +150,7 @@ The `Coordinator` is the hard part. It must:
 - Advance the tree state only from the size the integration was computed from (`fromSize` in the update), as a compare-and-swap, and refuse the update if the tree has moved on.
 - Forget batches that lie wholly below a size.
 
-For anything else, implement `LogDriver` directly. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. `writeCheckpoint(checkpoint, replaces)` must refuse if the stored checkpoint isn't `replaces`. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.
+For anything else, implement `LogDriver` directly. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. `writeCheckpoint(checkpoint, replaces)` must refuse if the stored checkpoint isn't `replaces`. Refuse with the appender's own errors: `TreeStateChangedError` when the tree has moved on from `fromSize`, and `CheckpointChangedError` when the checkpoint isn't `replaces`. The conformance tests check for both. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.
 
 ## Testing a driver
 

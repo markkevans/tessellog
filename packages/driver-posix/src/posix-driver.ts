@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { sameContent, type IntegrationUpdate, type LogDriver, type TreeState } from "@tessellog/appender";
+import { CheckpointChangedError, sameContent, TreeStateChangedError, type IntegrationUpdate, type LogDriver, type TreeState } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPrefixesOf,
@@ -23,7 +23,6 @@ import {
 } from "./state.js";
 
 const CHECKPOINT_PATH = "checkpoint";
-const STALE_INTEGRATION = "tree state changed while integrating: is another writer running?";
 
 export type PosixDriver = LogDriver & {
   readonly close: () => Promise<void>;
@@ -82,7 +81,7 @@ export const openPosixDriver = async ({
     readEntryBundle: (address) => files.read(entriesPath(address)),
     writeIntegration: whileOpen(async ({ fromSize, size, rootHash: root, tiles, bundles }: IntegrationUpdate) => {
       if (treeState.size !== fromSize) {
-        throw new Error(STALE_INTEGRATION);
+        throw new TreeStateChangedError();
       }
       await Promise.all([
         ...tiles.map((tile) => files.writeOnce(tilePath(tile), tile.hashes)),
@@ -95,7 +94,7 @@ export const openPosixDriver = async ({
     readCheckpoint: () => files.read(CHECKPOINT_PATH),
     writeCheckpoint: whileOpen(async (checkpoint: Uint8Array, replaces: Uint8Array | undefined) => {
       if (!sameContent(await files.read(CHECKPOINT_PATH), replaces)) {
-        throw new Error("the checkpoint changed while publishing: is another writer running?");
+        throw new CheckpointChangedError();
       }
       await files.write(CHECKPOINT_PATH, checkpoint);
     }),

@@ -29,3 +29,19 @@ export class LeaseLostError extends Error {
     super(message);
   }
 }
+
+export class TreeStateChangedError extends Error {
+  override readonly name: string = "TreeStateChangedError";
+
+  constructor() {
+    super("tree state changed while integrating: is another writer running?");
+  }
+}
+
+export class CheckpointChangedError extends Error {
+  override readonly name: string = "CheckpointChangedError";
+
+  constructor() {
+    super("the checkpoint changed while publishing: is another writer running?");
+  }
+}
