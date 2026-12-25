@@ -38,7 +38,7 @@ export const openLogOnAws = async (signer: NoteSigner) => {
 
 ## API
 
-- `openAwsDriver({ s3, bucket, dynamo, table, leaseDuration?, entriesPath? })` returns a `LogDriver` with `close()`.
+- `openAwsDriver({ s3, bucket, dynamo, table, leaseDuration?, entriesPath?, keepPartialTiles? })` returns a `LogDriver` with `close()`. It works unchanged on a bucket with S3 Object Lock; see [Locking the stored files](https://markkevans.github.io/tessellog/guides/operations#locking-the-stored-files).
 - `createTessellogTable({ client, table })` creates the single on-demand table.
 - `createDynamoAntispamStore({ client, table })` returns an `AntispamStore`.
 - `createS3ObjectStore` and `createDynamoCoordinator` are the parts, for use with `@tessellog/driver-object-store`.

@@ -30,7 +30,7 @@ export const openLogOnCloudflare = async (env: Env, signer: NoteSigner) => {
 
 ## API
 
-- `openCloudflareDriver({ bucket, db, leaseDuration?, entriesPath? })` returns a `LogDriver` with `close()`.
+- `openCloudflareDriver({ bucket, db, leaseDuration?, entriesPath?, keepPartialTiles? })` returns a `LogDriver` with `close()`. Set `keepPartialTiles: true` under an R2 bucket lock on `tile/`; see [Locking the stored files](https://markkevans.github.io/tessellog/guides/operations#locking-the-stored-files).
 - `createD1AntispamStore({ db })` returns an `AntispamStore`.
 - `createR2ObjectStore` and `createD1Coordinator` are the parts, for use with `@tessellog/driver-object-store`.
 - `R2BucketLike` and `D1DatabaseLike` are structural binding types.

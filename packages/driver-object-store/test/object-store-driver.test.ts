@@ -134,3 +134,25 @@ describe("never rewriting a published tile or bundle", () => {
     await expect(driver.writeIntegration(oneEntryIntegration(new Uint8Array(32).fill(1)))).rejects.toBe(refusal);
   });
 });
+
+describe("keeping partial tiles, for storage that locks them", () => {
+  const collectedAfterFillingATile = async (keepPartialTiles: boolean) => {
+    const objects = createMemoryObjectStore();
+    const coordinator = createMemoryCoordinator();
+    const driver = createObjectStoreDriver({ objects, coordinator, keepPartialTiles });
+    await objects.put("tile/0/000.p/1", new Uint8Array(32));
+    await coordinator.sequence(Array.from({ length: 256 }, (_, i) => new TextEncoder().encode(`e${i}`)));
+    await driver.collectGarbage(256n);
+    return { partial: await objects.get("tile/0/000.p/1"), sequenced: await coordinator.readSequenced(0n) };
+  };
+
+  it("still clears integrated entries from the sequencing state", async () => {
+    const { partial, sequenced } = await collectedAfterFillingATile(true);
+    expect([partial, sequenced]).toEqual([new Uint8Array(32), []]);
+  });
+
+  it("deletes partial tiles of filled tiles by default", async () => {
+    const { partial, sequenced } = await collectedAfterFillingATile(false);
+    expect([partial, sequenced]).toEqual([undefined, []]);
+  });
+});

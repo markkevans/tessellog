@@ -13,6 +13,7 @@ export type CloudflareDriverOptions = {
   readonly leaseDuration?: number;
   readonly clock?: () => number;
   readonly entriesPath?: (address: BundleAddress) => string;
+  readonly keepPartialTiles?: boolean;
 };
 
 export type CloudflareDriver = LeasedDriver;
@@ -23,9 +24,10 @@ export const openCloudflareDriver = async ({
   leaseDuration = DEFAULT_LEASE_DURATION_MS,
   clock = Date.now,
   entriesPath,
+  keepPartialTiles,
 }: CloudflareDriverOptions): Promise<CloudflareDriver> => {
   const objects = createR2ObjectStore({ bucket });
   const coordinator = await createD1Coordinator({ db, payloads: objects });
   const lease = await acquireD1Lease({ db, duration: leaseDuration, clock });
-  return createLeasedDriver({ objects, coordinator, lease, entriesPath });
+  return createLeasedDriver({ objects, coordinator, lease, entriesPath, keepPartialTiles });
 };

@@ -42,7 +42,7 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 
 ## API
 
-- `createObjectStoreDriver({ objects, coordinator, entriesPath? })` and `createLeasedDriver({ objects, coordinator, lease, entriesPath? })`.
+- `createObjectStoreDriver({ objects, coordinator, entriesPath?, keepPartialTiles? })` and `createLeasedDriver({ objects, coordinator, lease, entriesPath?, keepPartialTiles? })`. `keepPartialTiles: true` stops garbage collection deleting partial tiles, for storage that locks them.
 - The contracts: `ObjectStore`, `Coordinator` and `Lease`.
 - `createMemoryObjectStore` and `createMemoryCoordinator`, for tests.
 - `encodeEntries` and `decodeEntries`, the framing for sequenced batches.

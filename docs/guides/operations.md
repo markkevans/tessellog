@@ -133,6 +133,33 @@ If your private state is lost or too old, rebuild from the public files instead.
 
 The same rule applies to witnesses. A witness restored to an older state has forgotten checkpoints it already cosigned. It could then be tricked into cosigning a different history ([part 4](./witnesses-and-split-views.md)). Back up a witness's store. If you lose it, start a new witness with a new key instead of restoring an old copy.
 
+## Locking the stored files
+
+Clients notice when a log's files are changed: a rewritten tile or bundle makes proofs fail. But noticing isn't enough if the original files are gone. Your storage can keep them for you, so that whoever runs the writer, or steals its credentials, can add files but can't destroy the ones already there.
+
+### On S3: Object Lock
+
+Create the bucket with Object Lock turned on. This also turns on versioning. Set a default retention period in compliance mode. In compliance mode nobody can delete a version or shorten its retention before the period ends, not even the account's root user. In governance mode, anyone with `s3:BypassGovernanceRetention` can.
+
+The log works on such a bucket unchanged:
+- tiles and entry bundles are written once and never change;
+- each new checkpoint, and the garbage collector's progress marker, become a new version, and earlier versions stay;
+- garbage collection's deletes add delete markers, and the partial tiles they hide stay as earlier versions.
+
+Give the writer only the permissions in [Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb). Never give it `s3:DeleteObjectVersion`, `s3:PutObjectRetention`, `s3:BypassGovernanceRetention`, `s3:PutBucketObjectLockConfiguration`, `s3:PutBucketVersioning` or `s3:PutLifecycleConfiguration`.
+
+Earlier versions cost storage. With the default intervals, the checkpoint gains up to 263,000 versions a month, each the size of one checkpoint. An administrator, not the writer, can add a lifecycle rule that expires noncurrent versions once they are older than the retention period. If a file is ever rewritten, copy its earlier version back. For the DynamoDB table, turn on point-in-time recovery.
+
+### On R2: bucket locks
+
+Add a bucket lock rule for the prefix `tile/`, with a retention period or indefinitely. That prefix holds every tile and entry bundle, including static-CT data tiles, unless you set your own `entriesPath`. Don't lock the `checkpoint` object, which is replaced each time the log publishes, or `.state/`, which holds entries waiting to be added to the tree and is cleared once they are.
+
+Open the driver with `keepPartialTiles: true`. Garbage collection then leaves partial tiles alone, because the lock would refuse to delete them, but still clears `.state/` and the D1 database. Each integration that ends part-way through a tile leaves a partial tile behind.
+
+If the writer crashes part-way through writing tiles, the retry finds them locked. The driver reads each one back and carries on when its content matches, so a lock never stops a healthy log.
+
+Anyone whose API token can edit the bucket's configuration can remove a lock rule, so keep that permission away from the writer. A Worker's R2 binding can read and write objects but can't change locks. For the D1 database, D1 Time Travel can restore an earlier state, within [the rule for restoring](#backing-up-and-restoring).
+
 ## Running in production
 
 - Run one appender per log. Drivers refuse a second writer ([drivers](./drivers.md#one-writer-at-a-time)).

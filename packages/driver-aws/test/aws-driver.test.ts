@@ -1,8 +1,8 @@
 import { DeleteTableCommand, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { describeExpiringLease, describeLogDriver, describeLogDriverRestarts } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
-import { createTessellogTable, openAwsDriver, type AwsDriverOptions } from "../src/index.js";
-import { flociDynamo, flociS3, freshBucket, freshTableName } from "./fixtures/floci.js";
+import { createS3ObjectStore, createTessellogTable, openAwsDriver, type AwsDriverOptions } from "../src/index.js";
+import { flociDynamo, flociS3, freshBucket, freshLockedBucket, freshTableName } from "./fixtures/floci.js";
 
 type FreshLog = {
   readonly options: AwsDriverOptions;
@@ -11,7 +11,7 @@ type FreshLog = {
   readonly cleanup: () => Promise<void>;
 };
 
-const freshLog = async (): Promise<FreshLog> => {
+const freshLog = async (bucketIn: typeof freshBucket = freshBucket): Promise<FreshLog> => {
   const s3 = flociS3();
   const dynamo = flociDynamo();
   const cleanup = async (): Promise<void> => {
@@ -21,7 +21,7 @@ const freshLog = async (): Promise<FreshLog> => {
   try {
     const table = freshTableName();
     await createTessellogTable({ client: dynamo, table });
-    return { options: { s3, bucket: await freshBucket(s3), dynamo, table }, dynamo, table, cleanup };
+    return { options: { s3, bucket: await bucketIn(s3), dynamo, table }, dynamo, table, cleanup };
   } catch (error) {
     await cleanup();
     throw error;
@@ -39,6 +39,21 @@ const withLog = async (test: (log: FreshLog) => Promise<void>): Promise<void> =>
 
 describeLogDriver("the AWS driver on Floci", async () => {
   const { options, cleanup } = await freshLog();
+  const driver = await openAwsDriver(options);
+  return {
+    driver,
+    cleanup: async () => {
+      try {
+        await driver.close();
+      } finally {
+        await cleanup();
+      }
+    },
+  };
+});
+
+describeLogDriver("the AWS driver on a bucket with S3 Object Lock in compliance mode", async () => {
+  const { options, cleanup } = await freshLog(freshLockedBucket);
   const driver = await openAwsDriver(options);
   return {
     driver,
@@ -75,5 +90,21 @@ describe("surfacing DynamoDB failures from the AWS driver", () => {
         driver.writeIntegration({ fromSize: 0n, size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] }),
       ).rejects.toMatchObject({ name: "ResourceNotFoundException" });
       await expect(driver.close()).rejects.toMatchObject({ name: "ResourceNotFoundException" });
+    }));
+});
+
+describe("keeping partial tiles in a locked bucket", () => {
+  it("leaves partial tiles in place when collecting garbage, if asked to", () =>
+    withLog(async ({ options }) => {
+      const objects = createS3ObjectStore({ client: options.s3, bucket: options.bucket });
+      await objects.put("tile/0/000.p/1", new Uint8Array(32));
+      const driver = await openAwsDriver({ ...options, keepPartialTiles: true });
+      try {
+        await driver.sequence(Array.from({ length: 256 }, (_, i) => new TextEncoder().encode(`e${i}`)));
+        await driver.collectGarbage(256n);
+        expect([await objects.get("tile/0/000.p/1"), await driver.readSequenced(0n)]).toEqual([new Uint8Array(32), []]);
+      } finally {
+        await driver.close();
+      }
     }));
 });

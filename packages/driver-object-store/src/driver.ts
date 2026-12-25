@@ -28,10 +28,12 @@ export const createObjectStoreDriver = ({
   objects,
   coordinator,
   entriesPath = tlogEntriesPath,
+  keepPartialTiles = false,
 }: {
   readonly objects: ObjectStore;
   readonly coordinator: Coordinator;
   readonly entriesPath?: EntriesPath | undefined;
+  readonly keepPartialTiles?: boolean | undefined;
 }): LogDriver => ({
   sequence: (entries) => coordinator.sequence(entries),
   readSequenced: (fromIndex) => coordinator.readSequenced(fromIndex),
@@ -56,7 +58,7 @@ export const createObjectStoreDriver = ({
   collectGarbage: async (upToSize) => {
     const stored = await objects.get(GC_STATE_KEY);
     const collected = BigInt(stored === undefined ? "0" : new TextDecoder().decode(stored));
-    await objects.deleteMany(partialPathsOf(tilesFilledBetween({ fromSize: collected, toSize: upToSize })));
+    await objects.deleteMany(keepPartialTiles ? [] : partialPathsOf(tilesFilledBetween({ fromSize: collected, toSize: upToSize })));
     await coordinator.forgetSequencedBefore(upToSize);
     await objects.put(GC_STATE_KEY, new TextEncoder().encode(upToSize.toString()));
   },
@@ -71,13 +73,15 @@ export const createLeasedDriver = ({
   coordinator,
   lease,
   entriesPath,
+  keepPartialTiles,
 }: {
   readonly objects: ObjectStore;
   readonly coordinator: Coordinator;
   readonly lease: Lease;
   readonly entriesPath?: EntriesPath | undefined;
+  readonly keepPartialTiles?: boolean | undefined;
 }): LeasedDriver => {
-  const driver = createObjectStoreDriver({ objects, coordinator, entriesPath });
+  const driver = createObjectStoreDriver({ objects, coordinator, entriesPath, keepPartialTiles });
   return {
     ...driver,
     writeIntegration: async (update) => {
