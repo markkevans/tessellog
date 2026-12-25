@@ -1,1 +1,1 @@
-export { createKmsSigner, type KmsSigner } from "./kms-signer.js";
+export { createKmsRFC6962Signer, createKmsSigner, type KmsSigner } from "./kms-signer.js";

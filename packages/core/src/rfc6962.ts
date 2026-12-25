@@ -96,28 +96,33 @@ export const rfc6962VerifierKey = ({
     : failure(`invalid log name ${name}`);
 };
 
-export const createRFC6962Signer = ({
+export const createRFC6962SignerFrom = ({
   name,
-  privateKey,
+  publicKeyInfo,
+  signTreeHead,
   clock = Date.now,
 }: {
   readonly name: string;
-  readonly privateKey: Uint8Array;
+  readonly publicKeyInfo: Uint8Array;
+  readonly signTreeHead: (input: Uint8Array) => Promise<Uint8Array>;
   readonly clock?: () => number;
 }): Result<NoteSigner> => {
   if (!isValidKeyName(name)) {
     return failure(`invalid signer name ${name}`);
   }
+  if (!isP256PublicKeyInfo(publicKeyInfo)) {
+    return failure(`${name}: only ECDSA P-256 RFC 6962 keys are supported`);
+  }
   return success({
     name,
-    keyId: keyIdOf(name, p256PublicKeyInfo(privateKey)),
+    keyId: keyIdOf(name, publicKeyInfo),
     sign: async (message: Uint8Array) => {
       const timestamp = BigInt(clock());
       const input = treeHeadSignatureInput(name, timestamp, message);
       if (input === undefined) {
         throw new Error(`RFC 6962 signers can only sign checkpoints for ${name} without extensions`);
       }
-      const der = p256.sign(sha256(input), privateKey, { prehash: false, format: "der" });
+      const der = await signTreeHead(input);
       const header = new Uint8Array(SIGNATURE_HEADER_BYTES);
       new DataView(header.buffer).setUint16(2, der.length);
       header.set([HASH_SHA256, SIGNATURE_ECDSA], 0);
@@ -125,3 +130,19 @@ export const createRFC6962Signer = ({
     },
   });
 };
+
+export const createRFC6962Signer = ({
+  name,
+  privateKey,
+  clock,
+}: {
+  readonly name: string;
+  readonly privateKey: Uint8Array;
+  readonly clock?: () => number;
+}): Result<NoteSigner> =>
+  createRFC6962SignerFrom({
+    name,
+    publicKeyInfo: p256PublicKeyInfo(privateKey),
+    signTreeHead: async (input) => p256.sign(sha256(input), privateKey, { prehash: false, format: "der" }),
+    ...(clock === undefined ? {} : { clock }),
+  });

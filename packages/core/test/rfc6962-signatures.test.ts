@@ -1,7 +1,8 @@
-import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign, verify } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   createRFC6962Signer,
+  createRFC6962SignerFrom,
   formatCheckpoint,
   openNote,
   p256PublicKeyInfo,
@@ -257,5 +258,74 @@ describe("verifying tree heads signed by an independent RFC 6962 signer (node:cr
     ["a timestamp one past the largest int64", 2n ** 63n, false],
   ])("verifies %s as Go does", async (_, timestamp, accepted) => {
     expect(await independentVerifier().verify(utf8(text), treeHeadSignature(timestamp))).toBe(accepted);
+  });
+});
+
+describe("signing RFC 6962 tree heads with a key held elsewhere", () => {
+  const name = "log.example/2026";
+  const timestamp = 1_794_177_863_000;
+  const root = createHash("sha256").digest();
+  const text = `${name}\n5\n${root.toString("base64")}\n`;
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const spki = Uint8Array.from(publicKey.export({ type: "spki", format: "der" }));
+  const signTreeHead = async (input: Uint8Array): Promise<Uint8Array> =>
+    Uint8Array.from(sign("sha256", input, { key: privateKey, dsaEncoding: "der" }));
+  const externalSigner = () => {
+    const created = createRFC6962SignerFrom({ name, publicKeyInfo: spki, signTreeHead, clock: () => timestamp });
+    if (!created.ok) {
+      throw new Error(created.error);
+    }
+    return created.value;
+  };
+  const expectedInput = (): Buffer => {
+    const input = Buffer.alloc(2 + 8 + 8 + 32);
+    input.writeUInt8(1, 1);
+    input.writeBigUInt64BE(BigInt(timestamp), 2);
+    input.writeBigUInt64BE(5n, 10);
+    root.copy(input, 18);
+    return input;
+  };
+
+  it("frames the tree-head signature as RFC 6962 does", async () => {
+    const signature = Buffer.from(await externalSigner().sign(utf8(text)));
+    const der = signature.subarray(12);
+    expect([signature.readBigUInt64BE(0), signature.readUInt8(8), signature.readUInt8(9), signature.readUInt16BE(10)]).toEqual([
+      BigInt(timestamp),
+      4,
+      3,
+      der.length,
+    ]);
+    expect(verify("sha256", expectedInput(), { key: publicKey, dsaEncoding: "der" }, der)).toBe(true);
+  });
+
+  it("produces signatures its verifier key accepts, under the same key ID", async () => {
+    const vkey = rfc6962VerifierKey({ logUrl: name, publicKey: spki });
+    if (!vkey.ok) {
+      throw new Error(vkey.error);
+    }
+    const signer = externalSigner();
+    expect(await verifier(vkey.value).verify(utf8(text), await signer.sign(utf8(text)))).toBe(true);
+    expect(signer.keyId).toBe(verifier(vkey.value).keyId);
+  });
+
+  it("refuses to sign anything but its own log's checkpoints", async () => {
+    await expect(externalSigner().sign(utf8(text.replace(name, "other.example/log")))).rejects.toEqual(
+      new Error("RFC 6962 signers can only sign checkpoints for log.example/2026 without extensions"),
+    );
+  });
+
+  it("refuses a public key that is not ECDSA P-256", () => {
+    const ed25519 = Uint8Array.from(generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "der" }));
+    expect(createRFC6962SignerFrom({ name, publicKeyInfo: ed25519, signTreeHead })).toEqual({
+      ok: false,
+      error: "log.example/2026: only ECDSA P-256 RFC 6962 keys are supported",
+    });
+  });
+
+  it("refuses a signer name that is not a valid key name", () => {
+    expect(createRFC6962SignerFrom({ name: "bad name", publicKeyInfo: spki, signTreeHead })).toEqual({
+      ok: false,
+      error: "invalid signer name bad name",
+    });
   });
 });

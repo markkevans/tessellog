@@ -43,6 +43,21 @@ A static CT log differs from a tlog-tiles log in three ways.
 
 **Signatures.** Checkpoints carry an RFC 6962 `TreeHeadSignature`, so existing CT tooling can check them. It's an ECDSA P-256 signature with note signature type `0x05`. `rfc6962VerifierKey({ logUrl, publicKey })` formats the verifier key, and `p256PublicKeyInfo(privateKey)` gives the DER public key it needs.
 
+To keep the private key in AWS KMS instead, create a key with key spec `ECC_NIST_P256` and key usage `SIGN_VERIFY`, and use `createKmsRFC6962Signer` from `@tessellog/signer-aws-kms`. The log name must be lower case, with no scheme or trailing slash, because that is how the verifier key spells it. `verifierKey` on the result is the key to publish.
+
+<!-- snippet: static-ct/kms.ts -->
+```ts
+import { KMSClient } from "@aws-sdk/client-kms";
+import { createKmsRFC6962Signer } from "@tessellog/signer-aws-kms";
+
+export const ctSignerInKms = () =>
+  createKmsRFC6962Signer({
+    client: new KMSClient({ region: "eu-west-2" }),
+    keyId: "alias/ct-2026h1",
+    name: "ct.example.com/2026h1",
+  });
+```
+
 A `CtEntry` is a discriminated union. When `isPrecert` is `true`, the type requires `precertificate` and `issuerKeyHash`. `encodeCtSubmission(entry)` gives you the bytes to pass to `add`. When antispam is on, duplicates are recognised by their certificate.
 
 ## Reading one

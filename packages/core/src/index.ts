@@ -56,6 +56,7 @@ export {
 export { sameKey, type KeyReference } from "./note-format.js";
 export {
   createRFC6962Signer,
+  createRFC6962SignerFrom,
   p256PublicKeyInfo,
   parseRFC6962VerifierKey,
   rfc6962VerifierKey,

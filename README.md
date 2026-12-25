@@ -85,7 +85,7 @@ To keep your log on disk or in the cloud, use a different *driver* ([Choosing a 
 | [`@tessellog/driver-posix`](./packages/driver-posix) | Stores a log in a folder on disk. |
 | [`@tessellog/driver-aws`](./packages/driver-aws) | Stores a log on AWS, in S3 and DynamoDB. |
 | [`@tessellog/driver-cloudflare`](./packages/driver-cloudflare) | Stores a log on Cloudflare, in R2 and D1. |
-| [`@tessellog/signer-aws-kms`](./packages/signer-aws-kms) | Signs a log's checkpoints with a key held in AWS KMS. |
+| [`@tessellog/signer-aws-kms`](./packages/signer-aws-kms) | Signs a log's checkpoints with a key held in AWS KMS, for ordinary and static-CT logs. |
 | [`@tessellog/driver-object-store`](./packages/driver-object-store) | Builds a driver for other storage, from any object store plus a small coordinating database. |
 | [`@tessellog/driver-conformance`](./packages/driver-conformance) | Test suites that every driver must pass, to check your own. |
 | [`@tessellog/witness`](./packages/witness) | Runs a witness, and lets a log ask witnesses to countersign it. |
