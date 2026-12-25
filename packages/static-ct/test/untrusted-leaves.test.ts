@@ -13,8 +13,8 @@ const damaged = fc
   });
 
 describe("decoding static-CT data tiles from untrusted bytes", () => {
-  it("returns a result for any bytes and never throws", () => {
-    fc.assert(
+  it("returns a result for any bytes and never throws", async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.uint8Array({ maxLength: 2_000 }), damaged), (bytes) => {
         expect("ok" in decodeTileLeaves(bytes)).toBe(true);
       }),

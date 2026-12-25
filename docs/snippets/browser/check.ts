@@ -30,7 +30,10 @@ const form = document.querySelector("form");
 const result = document.querySelector("output");
 form?.addEventListener("submit", (event) => {
   event.preventDefault();
-  const field = (name: string): string => String(new FormData(form).get(name) ?? "");
+  const field = (name: string): string => {
+    const value = new FormData(form).get(name);
+    return typeof value === "string" ? value : "";
+  };
   const check = { logUrl: field("logUrl"), logKey: field("logKey"), index: field("index"), entry: field("entry") };
   checkRecord(check).then(
     (message) => result?.replaceChildren(message),

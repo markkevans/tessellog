@@ -32,9 +32,12 @@ export const runUntilSignalled = async (signer: NoteSigner) => {
     onError: (error) => console.error("background task failed", error),
   });
 
-  process.once("SIGTERM", async () => {
+  const stop = async () => {
     await appender.shutdown();
     await driver.close();
+  };
+  process.once("SIGTERM", () => {
+    stop().catch((error: unknown) => console.error("shutdown failed", error));
   });
   return appender;
 };

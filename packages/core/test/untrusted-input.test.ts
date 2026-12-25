@@ -56,8 +56,8 @@ describe("parsers of untrusted input never throw", () => {
     ["parseSignerKey", () => textLike(PETER_SKEY), parseSignerKey],
     ["parseCosignerVerifierKey", () => textLike(WITNESS_VKEY), parseCosignerVerifierKey],
     ["parseRFC6962VerifierKey", () => textLike(PETER_VKEY), parseRFC6962VerifierKey],
-  ])("%s returns a result for any text", (_, input, parse) => {
-    fc.assert(fc.property(input(), (text) => isResult(parse(text))));
+  ])("%s returns a result for any text", async (_, input, parse) => {
+    await fc.assert(fc.property(input(), (text) => isResult(parse(text))));
   });
 
   it.each<[string, () => fc.Arbitrary<Uint8Array>, (input: Uint8Array) => unknown]>([
@@ -65,12 +65,12 @@ describe("parsers of untrusted input never throw", () => {
     ["parseTlogProof", () => bytesLike(TLOG_PROOF), parseTlogProof],
     ["splitLengthPrefixed with 2-byte lengths", () => bytesLike(BUNDLE), (bytes) => splitLengthPrefixed(bytes, 2)],
     ["splitLengthPrefixed with 4-byte lengths", () => bytesLike(BUNDLE), (bytes) => splitLengthPrefixed(bytes, 4)],
-  ])("%s returns a result for any bytes", (_, input, parse) => {
-    fc.assert(fc.property(input(), (bytes) => isResult(parse(bytes))));
+  ])("%s returns a result for any bytes", async (_, input, parse) => {
+    await fc.assert(fc.property(input(), (bytes) => isResult(parse(bytes))));
   });
 
-  it("decodeBase64 returns bytes or undefined for any text", () => {
-    fc.assert(fc.property(textLike("AAEC"), (text) => decodeBase64(text) === undefined || decodeBase64(text) instanceof Uint8Array));
+  it("decodeBase64 returns bytes or undefined for any text", async () => {
+    await fc.assert(fc.property(textLike("AAEC"), (text) => decodeBase64(text) === undefined || decodeBase64(text) instanceof Uint8Array));
   });
 
   it("openNote returns a result for any bytes", async () => {
@@ -100,8 +100,8 @@ describe("parsers of untrusted input never throw", () => {
 const originText = fc.stringMatching(/^[a-z0-9][a-z0-9.-]{0,30}(?:\/[a-z0-9-]{1,10}){0,2}$/);
 
 describe("formatted values parse back to themselves", () => {
-  it("checkpoints", () => {
-    fc.assert(
+  it("checkpoints", async () => {
+    await fc.assert(
       fc.property(originText, fc.bigInt({ min: 0n, max: 2n ** 64n - 1n }), fc.uint8Array({ minLength: 32, maxLength: 32 }), (origin, size, rootHash) => {
         const parsed = parseCheckpoint(formatCheckpoint({ origin, size, rootHash, extensions: [] }));
         expect(parsed).toEqual({ ok: true, value: { origin, size, rootHash, extensions: [] } });
@@ -109,26 +109,26 @@ describe("formatted values parse back to themselves", () => {
     );
   });
 
-  it("entry bundles", () => {
-    fc.assert(
+  it("entry bundles", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.uint8Array({ maxLength: 300 }), { maxLength: 256 }), (entries) => {
         expect(decodeBundle(encodeBundle(entries))).toEqual({ ok: true, value: entries });
       }),
     );
   });
 
-  it("tlog proofs", () => {
+  it("tlog proofs", async () => {
     const hash = fc.uint8Array({ minLength: 32, maxLength: 32 });
     const checkpoint = fc.uint8Array({ minLength: 1, maxLength: 200 }).map((bytes) => bytes.map((byte) => (byte === 0x0d ? 0x20 : byte)));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.bigInt({ min: 0n, max: 2n ** 63n - 1n }), fc.array(hash, { maxLength: 63 }), checkpoint, (index, proof, cp) => {
         expect(parseTlogProof(formatTlogProof({ index, proof, checkpoint: cp }))).toEqual({ ok: true, value: { index, proof, checkpoint: cp } });
       }),
     );
   });
 
-  it("base64", () => {
-    fc.assert(
+  it("base64", async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ maxLength: 200 }), (bytes) => {
         expect(decodeBase64(encodeBase64(bytes))).toEqual(bytes);
       }),

@@ -12,7 +12,7 @@ import {
   type NoteSigner,
   type NoteVerifier,
 } from "./note-keys.js";
-import { failure, success, type Result } from "./result.js";
+import { failure, type Result } from "./result.js";
 
 export const ALGORITHM_MLDSA44 = 0x06;
 const PUBLIC_KEY_BYTES = 1312;

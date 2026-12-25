@@ -17,7 +17,14 @@ import { openPosixDriver } from "@tessellog/driver-posix";
 import { createLogHandler } from "@tessellog/http";
 import { serveNode } from "@tessellog/http/node";
 import { createMemoryWitnessStore, createWitness } from "@tessellog/witness";
-import { auditEvidence, createAuditRecorder, exportSession, type AuditVerdict } from "@tessellog/audit-trail";
+import {
+  auditEvidence,
+  createAuditRecorder,
+  EvidenceBundleSchema,
+  exportSession,
+  type AuditVerdict,
+  type EvidenceBundle,
+} from "@tessellog/audit-trail";
 import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 import { createSupportAgent, type Order, type Refund } from "./strands-agent.js";
 
@@ -47,10 +54,8 @@ const newKeys = (name: string) => valueOf(generateNoteKey({ name }));
 
 const policyOf = (text: string): Policy => valueOf(parsePolicy(text));
 
-type Bundle = { readonly events: readonly { readonly record: string }[] };
-
-const editBundle = (evidence: string, edit: (bundle: Bundle) => Bundle): string =>
-  JSON.stringify(edit(JSON.parse(evidence)));
+const editBundle = (evidence: string, edit: (bundle: EvidenceBundle) => EvidenceBundle): string =>
+  JSON.stringify(edit(EvidenceBundleSchema.parse(JSON.parse(evidence))));
 
 const CUSTOMER_MESSAGE = "Order 1042 arrived broken. Can I get a refund?";
 

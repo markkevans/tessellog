@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, createMemoryEvidenceStore } from "../src/index.js";
+import { auditEvidence, createAuditRecorder, createMemoryEvidenceStore, EvidenceBundleSchema } from "../src/index.js";
 import { createFileEvidenceStore } from "../src/node.js";
 import { agentKeys, exported, keysFor, logKeys, published, withTrail } from "./fixtures/trail.js";
 
@@ -89,7 +89,7 @@ describe("auditing at the edges", () => {
       await session.record("prompt", { text: "a" });
       const { index } = await session.record("prompt", { text: "b" });
       await published(trail, index);
-      const bundle: { events: unknown[] } = JSON.parse(await exported(trail));
+      const bundle = EvidenceBundleSchema.parse(JSON.parse(await exported(trail)));
       const repeated = JSON.stringify({ ...bundle, events: [...bundle.events, bundle.events[1]] });
       const report = await auditEvidence({ evidence: repeated, logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier] });
       expect(report.problems).toEqual(["session s-1 has event 1 more than once"]);
@@ -101,7 +101,7 @@ describe("auditing at the edges", () => {
       await session.record("prompt", { text: "a" });
       const { index } = await session.record("decision", { text: "b" });
       await published(trail, index);
-      const bundle: { events: unknown[] } = JSON.parse(await exported(trail));
+      const bundle = EvidenceBundleSchema.parse(JSON.parse(await exported(trail)));
       const cutShort = JSON.stringify({ ...bundle, events: bundle.events.slice(0, 1) });
       const report = await auditEvidence({ evidence: cutShort, logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier] });
       expect(report.verdict).toBe("verified");

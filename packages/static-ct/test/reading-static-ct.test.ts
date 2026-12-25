@@ -105,7 +105,7 @@ describe("verifying a static-CT log with the client", () => {
       baseUrl: "https://ct.example/",
       layout: staticCtLayout,
       fetch: async (input) => {
-        const path = String(input).slice("https://ct.example/".length);
+        const path = new Request(input).url.slice("https://ct.example/".length);
         const match = /^tile\/data\/(\d{3})$/.exec(path);
         const bundle = match ? await driver.readEntryBundle({ index: BigInt(match[1] ?? "0"), width: 256 }) : undefined;
         return bundle === undefined ? new Response(null, { status: 404 }) : new Response(new Uint8Array(bundle));

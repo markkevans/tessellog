@@ -28,7 +28,7 @@ const witnessedByW1 = () => {
   return servedLog(entriesFor(5), {
     witnessing: {
       policy: policy(`witness W1 ${W1_VKEY} ${W1_URL}\nquorum W1`),
-      fetch: async (input, init) => witness.handle(new Request(String(input), init)),
+      fetch: async (input, init) => witness.handle(new Request(input, init)),
     },
   });
 };

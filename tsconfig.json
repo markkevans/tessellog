@@ -14,6 +14,7 @@
     "examples/*/test",
     "interop/*.ts",
     "vitest.config.ts",
+    "vitest.mutation.config.ts",
     "docs/snippets",
     "docs/test",
     "docs/*.ts",

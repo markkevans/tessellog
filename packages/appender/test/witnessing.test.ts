@@ -46,7 +46,7 @@ const witnessFor = (skey: string, knowsLog = true): Witness =>
 const routeTo =
   (witnesses: Readonly<Record<string, Witness>>): typeof fetch =>
   async (input, init) => {
-    const url = String(input);
+    const url = new Request(input).url;
     const witness = Object.entries(witnesses).find(([prefix]) => url.startsWith(prefix))?.[1];
     return witness === undefined ? new Response(null, { status: 404 }) : witness.handle(new Request(url, init));
   };
@@ -140,7 +140,7 @@ describe("publishing witnessed checkpoints", () => {
           `witness W1 ${WITNESS_ONE_COSIGNATURE_VKEY} ${W1_URL}\nwitness W2 ${WITNESS_TWO_COSIGNATURE_VKEY} ${W2_URL}\nquorum W1`,
         ),
         fetch: async (input, init) => {
-          urls.push(String(input));
+          urls.push(new Request(input).url);
           return witnesses(input, init);
         },
       },

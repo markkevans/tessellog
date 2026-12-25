@@ -44,7 +44,7 @@ export const withReleaseLog = async (test: (log: ReleaseLog) => Promise<void>): 
     checkpointInterval: 10,
   });
   const handler = createLogHandler({ appender });
-  const serve: typeof fetch = async (input, init) => handler(new Request(String(input), init));
+  const serve: typeof fetch = async (input, init) => handler(new Request(input, init));
   const client = createLogClient({
     fetcher: createHttpFetcher({ baseUrl: LOG_URL, fetch: serve }),
     origin: LOG_ORIGIN,

@@ -44,8 +44,9 @@ describe("reporting a log the client cannot reach", () => {
 
 describe("a fetch that rejects with something other than an Error", () => {
   it("reports what it rejected with, rather than undefined", async () => {
+    const notAnError: unknown = "connection reset";
     const client = createLogClient({
-      fetcher: createHttpFetcher({ baseUrl: "https://log.example/", fetch: async () => Promise.reject("connection reset") }),
+      fetcher: createHttpFetcher({ baseUrl: "https://log.example/", fetch: async () => Promise.reject(notAnError) }),
       logVerifier: logVerifier(),
     });
     expect(await client.latestCheckpoint()).toEqual({ ok: false, error: "cannot read the checkpoint: connection reset" });

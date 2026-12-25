@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.5 of phase 4: SECURITY.md and actions pinned by commit.
+Step 4.6 of phase 4: ESLint with typescript-eslint in CI.
 
 ## Status
 
-⏸️ WAITING - step 4.5 awaiting commit approval
+⏸️ WAITING - step 4.6 awaiting commit approval
 
 ## Completed
 
@@ -51,7 +51,8 @@ Step 4.5 of phase 4: SECURITY.md and actions pinned by commit.
 - [x] Step 4.3b: core `createRFC6962SignerFrom({ name, publicKeyInfo, signTreeHead, clock })`, tested with node:crypto signing; `createKmsRFC6962Signer` (ECC_NIST_P256, ECDSA_SHA_256 over the raw tree-head input; refuses KEY_AGREEMENT keys and names a vkey would normalise). Static-CT guide section and snippet. Committed 3230477.
 - [x] Step 4.4a: `ObjectStore.create` (conditional create); the object-store driver writes tiles and bundles once, accepting identical content (crash retry, or a store that refuses because of a lock) and refusing different content. Found while checking storage locks: S3 Object Lock works as is (Floci: overwrites make versions, deletes make markers, permanent deletes refused, SDK sends CRC32), but R2 bucket locks block overwrites and deletes and check the lock before If-None-Match, so the crash-retry rewrite would have stalled the log. Committed 1019dba.
 - [x] Step 4.4b: operations.md "Locking the stored files" (S3 Object Lock compliance mode, writer permissions to withhold, version costs; R2 lock on tile/ with `keepPartialTiles: true`, don't lock checkpoint or .state/). New `keepPartialTiles` option (Mark chose it over turning GC off, which would have kept every entry twice in .state/). AWS conformance suite also runs on an Object Lock bucket. Committed f675bf4.
-- [x] Step 4.5: SECURITY.md (private reporting, what counts, no audit yet); eight actions pinned by commit with `# vX.Y.Z`; Dependabot for GitHub Actions. Mark to turn on private vulnerability reporting (it is off).
+- [x] Step 4.5: SECURITY.md (private reporting, what counts, no audit yet); eight actions pinned by commit with `# vX.Y.Z`; Dependabot for GitHub Actions. Private vulnerability reporting turned on (Mark said yes). Committed a8b51cb.
+- [x] Step 4.6: ESLint 10 + typescript-eslint 8 recommendedTypeChecked; 179 findings: require-await (131) off by design; fixed the rest: async event-listener callbacks in two doc snippets and the interop server, fake fetches stringifying a Request, JSON.parse any in tests and the demo (now the real EvidenceBundleSchema), fast-check asserts awaited, a test `let` replaced with vi.fn, an unused import. `pnpm lint` in CI and in the commit gate.
 
 ## To do at the end of phase 1
 
@@ -63,4 +64,4 @@ None.
 
 ## Next action
 
-Commit 4.5, then 4.6: ESLint with typescript-eslint (no-floating-promises) in CI. Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
+Commit 4.6, then 4.7: release 0.11.0 (Mark: placeholder npm publish and trusted publisher for @tessellog/signer-aws-kms first). Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.

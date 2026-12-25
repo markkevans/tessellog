@@ -96,7 +96,7 @@ const RequestBody = z.looseObject({ tools: z.array(z.looseObject({ name: z.strin
 export const scriptedClaude = (turns: readonly ScriptedTurn[]): ScriptedClaude => {
   let requests: readonly CapturedRequest[] = [];
   const respond: typeof fetch = async (_, init) => {
-    const body = RequestBody.parse(JSON.parse(String(init?.body)));
+    const body = RequestBody.parse(JSON.parse(await new Response(init?.body).text()));
     const betas = String(new Headers(init?.headers).get("anthropic-beta")).split(",");
     requests = [...requests, { body, betas, tools: body.tools.map(({ name }) => name) }];
     const turn = turns[requests.length - 1];

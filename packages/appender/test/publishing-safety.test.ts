@@ -53,8 +53,8 @@ describe("signing only a tree consistent with what was published before", () => 
 
   it("refuses to publish once the tree falls behind what it already published", async () => {
     const memory = createMemoryDriver();
-    let rolledBack: Awaited<ReturnType<LogDriver["readTreeState"]>> | undefined;
-    const driver: LogDriver = { ...memory, readTreeState: async () => rolledBack ?? (await memory.readTreeState()) };
+    const readTreeState = vi.fn(() => memory.readTreeState());
+    const driver: LogDriver = { ...memory, readTreeState };
     const errors: string[] = [];
     const appender = createAppender({
       driver,
@@ -68,7 +68,7 @@ describe("signing only a tree consistent with what was published before", () => 
     const older = await memory.readTreeState();
     await Promise.all(["d", "e"].map((text) => appender.add(entry(text))));
     await appender.awaitPublication(4n);
-    rolledBack = older;
+    readTreeState.mockResolvedValue(older);
     await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
     await appender.shutdown();
     expect(errors[0]).toBe("the tree (size 3) is behind the published checkpoint (size 5): was storage restored from an older backup?");

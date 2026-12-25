@@ -70,7 +70,7 @@ export const fakeServer = (
   let requested: readonly string[] = [];
   return {
     fetch: async (input) => {
-      const url = String(input);
+      const url = new Request(input).url;
       requested = [...requested, url];
       const path = url.startsWith(baseUrl) ? url.slice(baseUrl.length) : url;
       const forced = status(path);

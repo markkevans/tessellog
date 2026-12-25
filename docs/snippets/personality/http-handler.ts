@@ -15,9 +15,12 @@ export const serveLog = async (signer: NoteSigner) => {
   });
   console.log(`POST entries to ${server.url}add`);
 
-  process.once("SIGTERM", async () => {
+  const stop = async () => {
     await server.close();
     await appender.shutdown();
     await driver.close();
+  };
+  process.once("SIGTERM", () => {
+    stop().catch((error: unknown) => console.error("shutdown failed", error));
   });
 };

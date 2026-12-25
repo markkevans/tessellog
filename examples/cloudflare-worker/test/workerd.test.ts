@@ -54,7 +54,7 @@ describe("the Worker bundle on workerd", () => {
           fetcher: createHttpFetcher({
             baseUrl: "https://log.example/",
             fetch: async (input) => {
-              const response = await mf.dispatchFetch(String(input));
+              const response = await mf.dispatchFetch(new Request(input).url);
               return new Response(await response.arrayBuffer(), { status: response.status });
             },
           }),

@@ -2,7 +2,15 @@ import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type Policy } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, createMemoryEvidenceStore, exportSession, type AuditReport } from "../src/index.js";
+import {
+  auditEvidence,
+  createAuditRecorder,
+  createMemoryEvidenceStore,
+  EvidenceBundleSchema,
+  exportSession,
+  type AuditReport,
+  type EvidenceBundle,
+} from "../src/index.js";
 import {
   agentKeys,
   clientFor,
@@ -24,12 +32,10 @@ const audit = (evidence: string, witnessPolicy?: Policy): Promise<AuditReport> =
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
 
-type Bundle = { readonly session: string; readonly events: readonly Record<string, string>[] };
+const parsedBundle = (evidence: string): EvidenceBundle => EvidenceBundleSchema.parse(JSON.parse(evidence));
 
-const edited = (evidence: string, change: (bundle: Bundle) => Bundle): string => {
-  const bundle: Bundle = JSON.parse(evidence);
-  return JSON.stringify(change(bundle));
-};
+const edited = (evidence: string, change: (bundle: EvidenceBundle) => EvidenceBundle): string =>
+  JSON.stringify(change(parsedBundle(evidence)));
 
 describe("recording a session", () => {
   it("logs one commitment per event, in order", () =>
@@ -127,7 +133,7 @@ describe("exporting and auditing a session", () => {
       await published(trail, await recordRefund(trail));
       const tampered = edited(await exported(trail), (bundle) => ({
         ...bundle,
-        events: bundle.events.map((event) => ({ ...event, record: (event["record"] ?? "").replace("49.99", "4999") })),
+        events: bundle.events.map((event) => ({ ...event, record: event.record.replace("49.99", "4999") })),
       }));
       const report = await audit(tampered);
       expect(report.verdict).toBe("failed");
@@ -165,10 +171,10 @@ describe("exporting and auditing a session", () => {
     withTrail(async (trail) => {
       await recordRefund(trail, "s-1");
       await published(trail, await recordRefund(trail, "s-2"));
-      const other = JSON.parse(await exported(trail, "s-2")).events[0];
+      const [other] = parsedBundle(await exported(trail, "s-2")).events;
       const mixed = edited(await exported(trail), (bundle) => ({
         ...bundle,
-        events: bundle.events.map((event, position) => (position === 0 ? other : event)),
+        events: bundle.events.map((event, position) => (position === 0 && other !== undefined ? other : event)),
       }));
       expect((await audit(mixed)).problems).toEqual(["event 0 belongs to session s-2"]);
     }));
@@ -179,7 +185,7 @@ describe("exporting and auditing a session", () => {
       const swapped = edited(await exported(trail), (bundle) => ({
         ...bundle,
         events: bundle.events.map((event, position) =>
-          position === 0 ? { ...event, proof: bundle.events[1]?.["proof"] ?? "" } : event,
+          position === 0 ? { ...event, proof: bundle.events[1]?.proof ?? "" } : event,
         ),
       }));
       expect((await audit(swapped)).problems).toEqual([

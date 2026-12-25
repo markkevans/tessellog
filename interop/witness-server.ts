@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { parseArgs } from "node:util";
 import { parseCosignerKey, parseVerifierKey } from "@tessellog/core";
 import { createMemoryWitnessStore, createWitness } from "@tessellog/witness";
@@ -35,7 +35,7 @@ const bodyOf = async (request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>
   return Uint8Array.from(Buffer.concat(chunks));
 };
 
-const server = createServer(async (incoming, outgoing) => {
+const respond = async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
   const body = await bodyOf(incoming);
   const response = await witness.handle(
     new Request(`http://127.0.0.1${incoming.url ?? "/"}`, {
@@ -49,6 +49,13 @@ const server = createServer(async (incoming, outgoing) => {
   });
   outgoing.writeHead(response.status, headers);
   outgoing.end(Buffer.from(await response.arrayBuffer()));
+};
+
+const server = createServer((incoming, outgoing) => {
+  respond(incoming, outgoing).catch((error: unknown) => {
+    console.error("witness request failed", error);
+    outgoing.writeHead(500).end();
+  });
 });
 
 server.listen(0, "127.0.0.1", () => {

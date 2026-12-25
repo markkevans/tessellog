@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
+    "lint": "eslint .",
     "changeset": "changeset",
     "release": "pnpm build && changeset publish",
     "bench": "pnpm --filter @tessellog/bench bench",
@@ -23,9 +24,11 @@
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^24",
     "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
     "fast-check": "^5.0.1",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }

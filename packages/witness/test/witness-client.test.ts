@@ -39,8 +39,8 @@ const witnessWith = (store: WitnessStore = createMemoryWitnessStore()): Witness 
 const fetchTo =
   (witness: Witness, requested: string[] = []): typeof fetch =>
   async (input, init) => {
-    requested.push(String(input));
-    return witness.handle(new Request(String(input), init));
+    requested.push(new Request(input).url);
+    return witness.handle(new Request(input, init));
   };
 
 const proofTo =

@@ -21,7 +21,8 @@ vi.mock("node:fs/promises", async (importOriginal) => {
             };
           }
           const value: unknown = Reflect.get(target, property);
-          return typeof value === "function" ? value.bind(target) : value;
+          const bound: unknown = typeof value === "function" ? value.bind(target) : value;
+          return bound;
         },
       });
     },
