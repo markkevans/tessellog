@@ -26,7 +26,7 @@ sequenceDiagram
 
 ## 1. Sequencing: the entry gets its index
 
-`add` puts the entry in a **batch** with others. A batch is sealed when it reaches 256 entries or is 250 ms old (`batching.maxSize` and `batching.maxAge`). The storage driver then gives the whole batch a range of contiguous indices and stores it durably.
+`add` puts the entry in a **batch** with others. A batch is sealed when it reaches 256 entries or is 250 ms old (`batching.maxSize` and `batching.maxAge`). The storage driver then gives the whole batch a range of contiguous indices and stores it durably. Only one batch is stored at a time. Entries that arrive meanwhile all go into the next batch, however many there are, so a busy log writes fewer, larger batches.
 
 When `add` resolves with `{ index }`, that index belongs to the entry for good. The process might crash a moment later. The entry will still be in the log at that index, because the next writer finds the stored batch and carries on.
 

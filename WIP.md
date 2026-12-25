@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.P1 of phase 4 (performance, before 4.3b): pushback without per-add copying.
+Step 4.P2 of phase 4 (performance, before 4.3b): adaptive batching.
 
 ## Status
 
-⏸️ WAITING - step 4.P1 awaiting commit approval
+⏸️ WAITING - step 4.P2 awaiting commit approval
 
 ## Completed
 
@@ -45,7 +45,8 @@ Step 4.P1 of phase 4 (performance, before 4.3b): pushback without per-add copyin
 - [x] Step 4.1: Stryker covers the appender and all four drivers (88.75% → 93.34% on the first full run, before the tests found there); weekly `mutation.yml` keeps the report. Survivors checked by hand; new tests for real gaps: D1 lease renewal, R2/S3 conditional puts under a real race, delete batches over 1,000 keys, anchored counts in DynamoDB/D1, DynamoDB/D1 garbage collection, POSIX batch tidying and lock parsing, appender follower retry on shutdown, and more. Conformance lease and refusal checks now require a real `Error`. The rest judged equivalent (backoff timing, ConsistentRead on Floci, redundant reservation conditions, pagination limits, hasCode/hasName sub-guards, waiter bookkeeping). Committed 10ac0a9.
 - [x] Step 4.2: `appender.status()` (sync, in-memory): integratedSize, publishedSize, unpublishedEntries, lastPublishedAt (a timestamp, not an age, so it doesn't go stale), lastFailure `{ message, at }` from the onError wrapper. Documented in operations.md "What to watch" with a health-check snippet. Committed cb4eee7.
 - [x] Step 4.3a: `@tessellog/signer-aws-kms` with `createKmsSigner` (Ed25519, `ECC_NIST_EDWARDS25519`, `ED25519_SHA_512` over the raw message); core `ed25519VerifierKey`. Floci emulates KMS signing for Ed25519 and P-256, checked with node:crypto. Registered in changesets (fourteen packages), pack-smoke, TypeDoc, Stryker and docs. Committed 61ae5b4.
-- [x] Step 4.P1: profile of appending to memory: 45% of CPU in pushback, which copied and filtered its waiting-index array on every add (quadratic in entries in flight). Now a sealed Set (ADR 4 amendment): O(1) per add, O(n) per integration. 200,000 entries: 5.9 s → 4.9 s, with 63% of the rest idle waiting for checkpoints.
+- [x] Step 4.P1: profile of appending to memory: 45% of CPU in pushback, which copied and filtered its waiting-index array on every add (quadratic in entries in flight). Now a sealed Set (ADR 4 amendment): O(1) per add, O(n) per integration. 200,000 entries: 5.9 s → 4.9 s, with 63% of the rest idle waiting for checkpoints. Committed d099964.
+- [x] Step 4.P2: adaptive batching. One write at a time; entries arriving meanwhile all join the next batch (bounded by pushback); left-overs keep the maxSize/maxAge rule, with age from the oldest arrival, so quiet logs don't flood DynamoDB/D1 with tiny batches. Queue is a sealed array (ADR 4 amendment updated). POSIX bench settings: 8,100 → 18,200/s; sequence calls 196 → 26 per 50,000.
 
 ## To do at the end of phase 1
 
@@ -57,4 +58,4 @@ None.
 
 ## Next action
 
-Commit 4.P1, then 4.P2 (adaptive batching) and 4.P3 (performance page), then 4.3b: RFC 6962 P-256 KMS signer for static-CT. Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
+Commit 4.P2, then 4.P3 (performance page), then 4.3b: RFC 6962 P-256 KMS signer for static-CT. Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.

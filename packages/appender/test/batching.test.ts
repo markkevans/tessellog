@@ -28,6 +28,27 @@ const recordingDriver = (): { driver: LogDriver; batchSizes: () => readonly numb
   };
 };
 
+const gatedFirstWrite = (): { driver: LogDriver; batchSizes: () => readonly number[]; release: () => void } => {
+  const { driver, batchSizes } = recordingDriver();
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    driver: {
+      ...driver,
+      sequence: async (entries) => {
+        const first = batchSizes().length === 0;
+        const index = await driver.sequence(entries);
+        await (first ? gate : Promise.resolve());
+        return index;
+      },
+    },
+    batchSizes,
+    release: () => release(),
+  };
+};
+
 const appenderWith = (overrides?: Partial<AppenderOptions>) =>
   createAppender({ driver: createMemoryDriver(), signer: logSigner(), ...overrides });
 
@@ -92,5 +113,48 @@ describe("batching entries", () => {
       { status: "rejected", reason: failure },
       { status: "rejected", reason: failure },
     ]);
+  });
+});
+
+describe("batching more entries while a batch is being written", () => {
+  it("puts every entry that arrives during a write into the next batch, even beyond the maximum size", async () => {
+    const { driver, batchSizes, release } = gatedFirstWrite();
+    const appender = appenderWith({ driver, batching: { maxSize: 2, maxAge: 0 } });
+    const first = [0, 1].map((i) => appender.add(entry(i)));
+    await vi.waitFor(() => expect(batchSizes()).toEqual([2]));
+    const waiting = [2, 3, 4, 5, 6].map((i) => appender.add(entry(i)));
+    release();
+    const results = await Promise.all([...first, ...waiting]);
+    expect(results.map(({ index }) => index)).toEqual([0n, 1n, 2n, 3n, 4n, 5n, 6n]);
+    expect(batchSizes()).toEqual([2, 5]);
+    await appender.shutdown();
+  });
+
+  it("holds entries left after a write until the oldest reaches the maximum age", async () => {
+    vi.useFakeTimers();
+    const { driver, batchSizes, release } = gatedFirstWrite();
+    const appender = appenderWith({ driver, batching: { maxSize: 10, maxAge: 100 } });
+    const first = appender.add(entry(0));
+    await vi.advanceTimersByTimeAsync(120);
+    const state = tracked(appender.add(entry(1)));
+    await vi.advanceTimersByTimeAsync(30);
+    release();
+    await first;
+    await vi.advanceTimersByTimeAsync(69);
+    expect([state(), batchSizes()]).toEqual(["pending", [1]]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([state(), batchSizes()]).toEqual(["settled", [1, 1]]);
+  });
+
+  it("writes entries that arrived during a write before shutting down", async () => {
+    const { driver, batchSizes, release } = gatedFirstWrite();
+    const appender = appenderWith({ driver, batching: { maxSize: 1, maxAge: 60_000 } });
+    const first = appender.add(entry(0));
+    await vi.waitFor(() => expect(batchSizes()).toEqual([1]));
+    const later = appender.add(entry(1));
+    const shuttingDown = appender.shutdown();
+    release();
+    await shuttingDown;
+    expect([(await first).index, (await later).index]).toEqual([0n, 1n]);
   });
 });

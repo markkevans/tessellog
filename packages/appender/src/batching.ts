@@ -10,6 +10,7 @@ type BatchingSettings = {
 
 type Pending = {
   readonly entry: Uint8Array;
+  readonly arrived: number;
   readonly resolve: (result: AddResult) => void;
   readonly reject: (error: unknown) => void;
 };
@@ -26,11 +27,11 @@ export const createBatcher = ({
 }: BatchingSettings & {
   readonly sequence: (entries: readonly Uint8Array[]) => Promise<bigint>;
 }): Batcher => {
-  let pending: readonly Pending[] = [];
+  const waiting: Pending[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let sequencing: Promise<void> = Promise.resolve();
+  let writing: Promise<void> | undefined;
 
-  const sequenceBatch = async (batch: readonly Pending[]): Promise<void> => {
+  const write = async (batch: readonly Pending[]): Promise<void> => {
     try {
       const firstIndex = await sequence(batch.map(({ entry }) => entry));
       batch.forEach(({ resolve }, i) => resolve({ index: firstIndex + BigInt(i), isDup: false }));
@@ -39,29 +40,45 @@ export const createBatcher = ({
     }
   };
 
-  const flush = (): void => {
+  const start = (): void => {
     clearTimeout(timer);
     timer = undefined;
-    const batch = pending;
-    pending = [];
-    if (batch.length > 0) {
-      sequencing = sequencing.then(() => sequenceBatch(batch));
+    writing = write(waiting.splice(0)).then(() => {
+      writing = undefined;
+      schedule();
+    });
+  };
+
+  const schedule = (): void => {
+    const [oldest] = waiting;
+    if (writing !== undefined || oldest === undefined) {
+      return;
     }
+    if (waiting.length >= maxSize) {
+      start();
+      return;
+    }
+    timer ??= setTimeout(start, Math.max(0, oldest.arrived + maxAge - Date.now()));
+  };
+
+  const drain = async (): Promise<void> => {
+    if (writing !== undefined) {
+      await writing;
+      return drain();
+    }
+    if (waiting.length === 0) {
+      return;
+    }
+    start();
+    return drain();
   };
 
   return {
     add: (entry) =>
       new Promise<AddResult>((resolve, reject) => {
-        pending = [...pending, { entry, resolve, reject }];
-        if (pending.length >= maxSize) {
-          flush();
-          return;
-        }
-        timer ??= setTimeout(flush, maxAge);
+        waiting.push({ entry, arrived: Date.now(), resolve, reject });
+        schedule();
       }),
-    drain: () => {
-      flush();
-      return sequencing;
-    },
+    drain,
   };
 };

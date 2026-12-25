@@ -8,7 +8,7 @@ For measured figures, such as entries per second and bytes per entry, see [Perfo
 
 | Option | Default | Trade-off |
 |---|---|---|
-| `batching.maxSize` | 256 | Larger batches mean fewer storage writes, so more throughput. |
+| `batching.maxSize` | 256 | A batch this size is stored straight away. Larger batches mean fewer storage writes, so more throughput. While one batch is being stored, the next one collects every entry that arrives, even beyond this size, up to `pushback.maxOutstanding`. |
 | `batching.maxAge` (ms) | 250 | The longest an entry waits for its batch to fill. Lower it for lower latency on quiet logs. |
 | `checkpointInterval` (ms) | 10,000 | How often a new checkpoint is published. This bounds `awaitPublication`, and is the latency clients see before an entry is provable. Each publication costs a signature, a write and, with witnessing, a round to every witness the quorum refers to. |
 | `checkpointRepublishInterval` (ms) | 600,000 | An unchanged checkpoint is re-signed this often, so readers can tell the log is alive. It must be at least `checkpointInterval`. |
