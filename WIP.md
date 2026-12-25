@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.6 of phase 5: check a partial bundle against its tile before extending it.
+Step 5.7 of phase 5: serveNode answers 400 to requests it can't represent.
 
 ## Status
 
-⏸️ WAITING - step 5.6 awaiting commit approval
+⏸️ WAITING - step 5.7 awaiting commit approval
 
 ## Completed
 
@@ -66,7 +66,8 @@ Step 5.6 of phase 5: check a partial bundle against its tile before extending it
 - [x] Step 5.4: appender re-checks shutdown inside the dedup callback, with no await before batch.add; POSIX and leased drivers refuse writes after close. The POSIX reviewer's end-to-end race test passes. Committed b1873bf.
 - [x] CI fix (88b86e8): witness→http dev dependency made a build cycle (pack-smoke ERR_PNPM_TASK_CYCLE); the serveNode witness test moved to http; interop/migrate-log.ts passes firstPublication. CI had been red since e281612. CLAUDE.md now says when to run pack-smoke and interop.
 - [x] Step 5.5: on a failed writeCheckpoint, read storage; if it holds exactly the checkpoint just written, adopt it and report the error to onError; otherwise rethrow. The POSIX reviewer's directory-sync reproduction passes. Committed 9ee64da.
-- [x] Step 5.6: bundleEntries takes readTile; the partial bundle's entries must hash to the verified level-0 partial tile before extension.
+- [x] Step 5.6: bundleEntries takes readTile; the partial bundle's entries must hash to the verified level-0 partial tile before extension. Committed 5eb5918.
+- [x] Step 5.7: serveNode builds the Request inside the promise chain; a failure to build it answers 400 (not reported to onError) and resumes the body. Reviewer's child-process crash test passes.
 
 ## To do at the end of phase 1
 
@@ -78,4 +79,4 @@ None.
 
 ## Next action
 
-Commit 5.6, then 5.7: serveNode builds the Request inside its error handling (H2).
+Commit 5.7, then 5.8: the trust store only moves forward; file store locks (H3).

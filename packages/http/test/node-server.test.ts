@@ -251,3 +251,15 @@ describe("answering when a handler fails", () => {
     }
   });
 });
+
+describe("answering requests a fetch-style handler can't represent", () => {
+  it.each([
+    ["the TRACE method", "TRACE /checkpoint HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"],
+    ["an empty-authority path", "GET // HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"],
+  ])("answers %s with 400 and keeps serving", (_, request) =>
+    withServer(async (server) => {
+      const text = await exchange(server, [request, "GET /checkpoint HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"], 2);
+      expect(statusesIn(text)).toEqual(["HTTP/1.1 400", "HTTP/1.1 200"]);
+    }),
+  );
+});

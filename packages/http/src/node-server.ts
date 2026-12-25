@@ -57,8 +57,16 @@ export const serveNode = async ({
   readonly onError: (error: unknown) => void;
 }): Promise<RunningServer> => {
   const server = createServer((request, response) => {
-    handler(toRequest(request, `http://${host}`))
-      .then((answer) => send(answer, response))
+    new Promise<Request>((resolve) => {
+      resolve(toRequest(request, `http://${host}`));
+    })
+      .then(
+        (built) => handler(built).then((answer) => send(answer, response)),
+        () => {
+          request.resume();
+          response.writeHead(400, { "content-type": "text/plain; charset=utf-8" }).end("bad request\n");
+        },
+      )
       .catch((error: unknown) => {
         if (response.headersSent) {
           response.destroy();
