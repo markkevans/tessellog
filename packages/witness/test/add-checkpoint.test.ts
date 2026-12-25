@@ -1,5 +1,4 @@
 import { openNote, signNote, type NoteSigner } from "@tessellog/core";
-import { serveNode } from "@tessellog/http/node";
 import { describe, expect, it, vi } from "vitest";
 import {
   createMemoryWitnessStore,
@@ -333,20 +332,6 @@ describe("answering when the witness itself fails", () => {
       expect(consoleError).toHaveBeenCalledWith(new Error("store offline"));
     } finally {
       consoleError.mockRestore();
-    }
-  });
-
-  it("answers 500 through serveNode and keeps serving", async () => {
-    const server = await serveNode({ handler: failingWitness([]).handle, port: 0, host: "127.0.0.1", onError: () => undefined });
-    try {
-      const body = await addCheckpointBody(0, { size: 1 });
-      const statuses = [
-        (await fetch(new URL("add-checkpoint", server.url), { method: "POST", body })).status,
-        (await fetch(new URL("add-checkpoint", server.url), { method: "POST", body })).status,
-      ];
-      expect(statuses).toEqual([500, 500]);
-    } finally {
-      await server.close();
     }
   });
 });

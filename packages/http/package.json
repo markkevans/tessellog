@@ -58,5 +58,8 @@
         "default": "./dist/node.js"
       }
     }
+  },
+  "devDependencies": {
+    "@tessellog/witness": "workspace:*"
   }
 }

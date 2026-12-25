@@ -49,7 +49,7 @@ if (!migrated.ok) {
   fail(migrated.error);
 }
 
-const appender = createAppender({ driver, signer: signer.ok ? signer.value : fail(signer.error) });
+const appender = createAppender({ driver, signer: signer.ok ? signer.value : fail(signer.error), firstPublication: true });
 await Promise.all(positionals.map(async (file) => appender.add(new Uint8Array(await readFile(file)))));
 await appender.shutdown();
 await driver.close();
