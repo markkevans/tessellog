@@ -1,10 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { auditEvidence } from "@tessellog/audit-trail";
 import { parse, usageError, type Command } from "./context.js";
-import { EXIT_CODES } from "./exit-codes.js";
 import { readOptionalPolicy, readVerifier } from "./files.js";
-
-const VERDICT_CODES = { verified: EXIT_CODES.ok, failed: EXIT_CODES.failed, incomplete: EXIT_CODES.incomplete } as const;
+import { reportVerdict } from "./verdicts.js";
 
 export const audit: Command = {
   name: "audit",
@@ -49,14 +47,12 @@ and 3 if it could not run. Prints every problem it finds.
       requireClosed: values["require-closed"],
       ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
     });
-    const print = report.verdict === "verified" ? context.out : context.err;
-    print(report.message);
-    report.problems.slice(1).forEach((problem) => print(`  also: ${problem}`));
+    const code = reportVerdict(context, report.verdict, [report.message, ...report.problems.slice(1).map((problem) => `  also: ${problem}`)]);
     if (report.verdict === "verified" && witnessPolicy === undefined) {
       context.err(
         "warning: no witness policy was given (--policy), so nothing shows that the log showed everyone the same history. Whoever runs the log could have rebuilt it.",
       );
     }
-    return VERDICT_CODES[report.verdict];
+    return code;
   },
 };

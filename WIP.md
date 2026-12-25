@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.4 of phase 6: `reportVerdict` in the CLI.
+Step 6.5 of phase 6: one definition of the text a witness signs.
 
 ## Status
 
-🔵 REFACTOR - step 6.4
+🔵 REFACTOR - step 6.5
 
 ## Completed
 
@@ -79,6 +79,7 @@ Step 6.4 of phase 6: `reportVerdict` in the CLI.
 - [x] Step 6.2: `TreeStateChangedError` and `CheckpointChangedError` in the appender, thrown by all three drivers, checked by name in the conformance suite.
 - [x] Step 6.3: `storeBatchPayload`/`readStoredBatch` in driver-object-store shared by DynamoDB and D1.
 - [x] Step 6.3b: batch hashes required (DynamoDB item, D1 NOT NULL without ALTER, POSIX header); pre-5.3 batches refused.
+- [x] Step 6.4: `reportVerdict` (cli/src/verdicts.ts) used by audit, release verify and proof verify.
 
 ## To do at the end of phase 1
 
@@ -90,4 +91,4 @@ None.
 
 ## Next action
 
-Step 6.4. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.5. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

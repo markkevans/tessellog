@@ -10,6 +10,7 @@ import { describeArtifact } from "./release/manifest.js";
 import { publishRelease } from "./release/publish.js";
 import { verifyDownload } from "./release/verify-download.js";
 import { createReleaseWatcher } from "./release/watch.js";
+import { reportVerdict } from "./verdicts.js";
 
 const OPTIONS = {
   ...LOG_OPTIONS,
@@ -26,8 +27,6 @@ const OPTIONS = {
 } as const;
 
 type Values = ReturnType<typeof parse<typeof OPTIONS>>["values"];
-
-const VERDICT_CODES = { verified: EXIT_CODES.ok, failed: EXIT_CODES.failed, incomplete: EXIT_CODES.incomplete } as const;
 
 const publish = async (values: Values, files: readonly string[], context: Context): Promise<number> => {
   const { project, version, url } = values;
@@ -85,8 +84,7 @@ const verify = async (values: Values, file: string | undefined, context: Context
     ...(values.origin === undefined ? {} : { origin: values.origin }),
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
-  (check.verdict === "verified" ? context.out : context.err)(check.message);
-  return VERDICT_CODES[check.verdict];
+  return reportVerdict(context, check.verdict, [check.message]);
 };
 
 const publishedManifests = async (directory: string, context: Context): Promise<ReadonlySet<string>> => {

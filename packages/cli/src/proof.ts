@@ -4,6 +4,7 @@ import { parse, position, usageError, type Command, type Context } from "./conte
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readVerifier } from "./files.js";
 import { clientFor, fetcherFor, LOG_OPTIONS } from "./logs.js";
+import { reportVerdict } from "./verdicts.js";
 
 const OPTIONS = {
   ...LOG_OPTIONS,
@@ -81,17 +82,11 @@ const check = async (values: Values, proofFile: string | undefined, context: Con
     logVerifier,
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
-  switch (verdict.kind) {
-    case "verified":
-      context.out(`verified: entry ${verdict.index} is in ${origin} at size ${verdict.checkpoint.size}`);
-      return EXIT_CODES.ok;
-    case "incomplete":
-      context.err(`incomplete: ${verdict.error}`);
-      return EXIT_CODES.incomplete;
-    case "failed":
-      context.err(`failed: ${verdict.error}`);
-      return EXIT_CODES.failed;
-  }
+  const message =
+    verdict.kind === "verified"
+      ? `verified: entry ${verdict.index} is in ${origin} at size ${verdict.checkpoint.size}`
+      : `${verdict.kind}: ${verdict.error}`;
+  return reportVerdict(context, verdict.kind, [message]);
 };
 
 export const proof: Command = {
