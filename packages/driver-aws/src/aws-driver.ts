@@ -34,5 +34,5 @@ export const openAwsDriver = async ({
   const objects = createS3ObjectStore({ client: s3, bucket });
   const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads: objects });
   const lease = await acquireLease({ client: dynamo, table, duration: leaseDuration, clock });
-  return createLeasedDriver({ objects, coordinator, lease, entriesPath, keepPartialTiles });
+  return createLeasedDriver({ objects, coordinator, lease, renewInterval: leaseDuration / 3, entriesPath, keepPartialTiles });
 };

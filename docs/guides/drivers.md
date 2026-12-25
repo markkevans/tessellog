@@ -23,7 +23,7 @@ All of these drivers pass the same [conformance suite](#testing-a-driver), and y
 
 A log has exactly one writer. Two appenders could both hand out positions safely, but only one program at a time may build the log's tree, a step called [integration](./life-of-an-entry.md). Each driver enforces this:
 - POSIX uses a lock file, `.state/lock`, which records the process and computer holding it. A second `openPosixDriver` on the same directory fails, naming that process, until the first one calls `close()`. If the process that held the lock is no longer running on this computer, the next writer takes the lock over by itself. A lock left by another computer is never taken over, because its process can't be checked from here.
-- AWS and Cloudflare use a lease row, which the writer renews as it works. It lasts 60 seconds by default, set by `leaseDuration`. A second writer fails with `log is held by another writer` until `close()` releases the lease or it expires. A crashed writer's lease runs out.
+- AWS and Cloudflare use a lease row, which the writer renews every third of its duration for as long as it is open. It lasts 60 seconds by default, set by `leaseDuration`. If a renewal fails, the writer stops writing and every write fails with `lost the single-writer lease`, so restart it. A second writer fails with `log is held by another writer` until `close()` releases the lease or it expires. A crashed writer's lease runs out.
 
 The lease is there so a mistake fails straight away, with a clear message. The log's safety doesn't depend on it. Every update first checks that nothing else has changed the data, using a [compare-and-swap](./glossary.md), so two writers can never corrupt the log.
 
@@ -138,7 +138,7 @@ export const bucketStore = (bucket: Bucket): ObjectStore => ({
 });
 
 export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Lease) =>
-  createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease });
+  createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease, renewInterval: 20_000 });
 ```
 
 The object store's `replace(key, data, expected)` must write only if the object still holds `expected` (or doesn't exist, when `expected` is `undefined`), and return whether it did. On S3 that's a put with `If-Match` or `If-None-Match: *`; on R2, `onlyIf`. The checkpoint is written this way, so a slow writer can never put an older checkpoint back over a newer one. `create(key, data)` must write only if nothing is stored under `key`, and return whether it did: `If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2. Tiles and entry bundles are written this way. If one is already there with the same content, as after a crash, the driver carries on. If its content differs, the driver refuses to write.

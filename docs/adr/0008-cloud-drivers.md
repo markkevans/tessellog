@@ -13,7 +13,7 @@ Tessera's AWS driver uses S3 with Aurora MySQL. We wanted AWS and Cloudflare dri
 `@tessellog/driver-object-store` composes three contracts into a `LogDriver`:
 - an **`ObjectStore`**: `get`, `put`, `delete` and `deleteMany`;
 - a **`Coordinator`**: durable contiguous sequencing, reading sequenced entries back, tree state with compare-and-swap, and `forgetSequencedBefore`;
-- a **`Lease`**: renewed on every integration, released on close.
+- a **`Lease`**: renewed on a timer for the life of the writer and before every integration, released on close (amended 2026-12-25, below).
 
 Tiles and bundles are written before the tree state advances, so a lost compare-and-swap reveals a second writer.
 
@@ -41,3 +41,12 @@ Tiles and bundles are written before the tree state advances, so a lost compare-
 - D1 binds and returns JS numbers as doubles. Indices therefore cross the D1 boundary as decimal text (`CAST(? AS INTEGER)` in, `CAST(… AS TEXT)` out) and stay exact up to SQLite's signed 64-bit limit, 2^63 − 1 entries. (Amended 2026-11-09; it was exact only to 2^53 before.)
 - Object stores delete obsolete partials by enumerating the 255 possible widths in batches of 1,000 keys, which needs no `list` permission.
 - The lease is fail-fast protection. Correctness rests on the transactions and the tree-state compare-and-swap.
+
+## Amendment (2026-12-25): the lease covers the life of the writer
+
+An external review found that the lease was renewed only by `writeIntegration`. A quiet log never integrates, so its lease ran out after 60 seconds while the process was still publishing, and a second writer could then open the log beside it. The compare-and-swaps stopped that from corrupting anything, but the two writers fought, and garbage collection kept running in a writer that had lost the lease.
+
+`createLeasedDriver` now takes `renewInterval` and renews the lease on a timer from the moment it is created; the AWS and Cloudflare drivers renew every third of `leaseDuration`. If any renewal fails, the driver treats the lease as lost: `sequence`, `writeIntegration`, `writeCheckpoint` and `collectGarbage` reject with `lost the single-writer lease`, carrying the renewal's error as the cause, and renewal stops. Reads still work. A failure that would have passed, such as one throttled request, also stops the writer, which must then be restarted. That is the safer choice for a log. `close()` stops the timer and releases the lease.
+
+The lease is still fail-fast protection. Correctness still rests on the transactions and the tree-state compare-and-swap.
+

@@ -29,5 +29,5 @@ export const openCloudflareDriver = async ({
   const objects = createR2ObjectStore({ bucket });
   const coordinator = await createD1Coordinator({ db, payloads: objects });
   const lease = await acquireD1Lease({ db, duration: leaseDuration, clock });
-  return createLeasedDriver({ objects, coordinator, lease, entriesPath, keepPartialTiles });
+  return createLeasedDriver({ objects, coordinator, lease, renewInterval: leaseDuration / 3, entriesPath, keepPartialTiles });
 };

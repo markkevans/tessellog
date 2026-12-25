@@ -131,3 +131,4 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - Personalities depend on an `Appender`, not a driver. `appender.reader` and `createLogReader({ driver })` are valid client fetchers, which keeps example and doc tests free of HTTP.
 - Example CLIs exit through a `never`-typed helper (`const exitWith: (m: string) => never = …`) so TypeScript narrows after it.
 - Durable Objects hold the appender, memoise the opening promise, and drop it on failure so the next request retries. An evicted instance's lease simply runs out.
+- The cloud lease is renewed on a timer (`renewInterval`, a third of `leaseDuration`) for the life of a leased driver; after any failed renewal every write rejects with `lost the single-writer lease` (ADR 8 amendment). Close leased drivers in tests, or their timers keep running.

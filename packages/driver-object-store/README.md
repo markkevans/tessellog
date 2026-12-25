@@ -37,7 +37,7 @@ export const bucketStore = (bucket: Bucket): ObjectStore => ({
 });
 
 export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Lease) =>
-  createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease });
+  createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease, renewInterval: 20_000 });
 ```
 
 ## API

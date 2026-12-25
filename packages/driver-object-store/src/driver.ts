@@ -68,26 +68,54 @@ export type LeasedDriver = LogDriver & {
   readonly close: () => Promise<void>;
 };
 
+const lostLease = (cause: unknown): Error => new Error("lost the single-writer lease", { cause });
+
 export const createLeasedDriver = ({
   objects,
   coordinator,
   lease,
+  renewInterval,
   entriesPath,
   keepPartialTiles,
 }: {
   readonly objects: ObjectStore;
   readonly coordinator: Coordinator;
   readonly lease: Lease;
+  readonly renewInterval: number;
   readonly entriesPath?: EntriesPath | undefined;
   readonly keepPartialTiles?: boolean | undefined;
 }): LeasedDriver => {
   const driver = createObjectStoreDriver({ objects, coordinator, entriesPath, keepPartialTiles });
+  let lost: { readonly cause: unknown } | undefined;
+  const renew = (): Promise<void> =>
+    lease.renew().catch((cause: unknown) => {
+      lost = { cause };
+      clearInterval(timer);
+      throw lostLease(cause);
+    });
+  const timer = setInterval(() => {
+    renew().catch(() => undefined);
+  }, renewInterval);
+  const whileHeld =
+    <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      if (lost !== undefined) {
+        throw lostLease(lost.cause);
+      }
+      return write(...args);
+    };
   return {
     ...driver,
-    writeIntegration: async (update) => {
-      await lease.renew();
+    sequence: whileHeld((entries: readonly Uint8Array[]) => driver.sequence(entries)),
+    writeIntegration: whileHeld(async (update) => {
+      await renew();
       await driver.writeIntegration(update);
+    }),
+    writeCheckpoint: whileHeld((checkpoint: Uint8Array, replaces: Uint8Array | undefined) => driver.writeCheckpoint(checkpoint, replaces)),
+    collectGarbage: whileHeld((upToSize: bigint) => driver.collectGarbage(upToSize)),
+    close: async () => {
+      clearInterval(timer);
+      await lease.release();
     },
-    close: () => lease.release(),
   };
 };
