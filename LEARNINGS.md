@@ -46,6 +46,19 @@
 - **Issue**: the start-up integration overlapped the add, so a second follow retried first.
 - **Solution**: wait for the start-up follow before adding, so the only later follow is shutdown's.
 
+### Copying immutable arrays on a hot path is quadratic
+- **Context**: the pushback rewrite in step 3.1 rebuilt `[...awaiting, index].filter(...)` on every add.
+- **Issue**: with thousands of entries in flight it took 45% of CPU when appending to memory. The tests, which run a few entries at a time, couldn't show it.
+- **Solution**: a sealed `Set` (ADR 4 amendment). Profile with `node --cpu-prof --import tsx` after any change to per-entry code.
+
+### The bench's memory-driver figure is mostly waiting
+- **Context**: `bench/run.ts` waits for publication after every 4,096 entries, with a 100 ms checkpoint interval.
+- **Issue**: after the pushback fix, 63% of a profiled run was idle, so "entries per second" measures the checkpoint interval as much as the code.
+
+### Disk throughput is set by sequencing, one batch at a time
+- **Context**: timing POSIX driver calls during the append bench.
+- **Issue**: `sequence` runs serially at about 23 ms per batch whatever its size, so 256-entry batches cap throughput near 11,000/s.
+
 ## Decisions made
 
 ### The appender reads the stored checkpoint without checking its signature

@@ -160,4 +160,47 @@ describe("pushing back after a restart with a backlog", () => {
     release();
     await appender.shutdown();
   });
+
+  it("doesn't count an entry that was integrated before its add returned", async () => {
+    const inner = createMemoryDriver();
+    const deferred = () => {
+      let resolve: () => void = () => undefined;
+      const promise = new Promise<void>((settle) => {
+        resolve = settle;
+      });
+      return { promise, resolve };
+    };
+    const startUp = deferred();
+    const stored = deferred();
+    const returned = deferred();
+    const driver: LogDriver = {
+      ...inner,
+      readCheckpoint: async () => {
+        await startUp.promise;
+        return inner.readCheckpoint();
+      },
+      sequence: async (entries) => {
+        const firstIndex = await inner.sequence(entries);
+        stored.resolve();
+        await returned.promise;
+        return firstIndex;
+      },
+    };
+    const appender = createAppender({
+      driver,
+      signer: logSigner(),
+      batching: { maxSize: 1, maxAge: 0 },
+      pushback: { maxOutstanding: 1 },
+      checkpointInterval: 60_000,
+      garbageCollection: { interval: 0 },
+    });
+    const first = appender.add(entry(0));
+    await stored.promise;
+    startUp.resolve();
+    await vi.waitFor(() => expect(appender.status().integratedSize).toBe(1n));
+    returned.resolve();
+    expect((await first).index).toBe(0n);
+    expect((await appender.add(entry(1))).index).toBe(1n);
+    await appender.shutdown();
+  });
 });

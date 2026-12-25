@@ -13,25 +13,27 @@ export const createPushback = ({
   readonly maxOutstanding: number;
 }): Pushback => {
   let inFlight = 0;
-  let awaitingIntegration: readonly bigint[] = [];
-  let integratedSize = 0n;
+  const awaitingIntegration = new Set<bigint>();
   return {
     guard: async (add) => {
-      if (inFlight + awaitingIntegration.length >= maxOutstanding) {
+      if (inFlight + awaitingIntegration.size >= maxOutstanding) {
         throw new PushbackError();
       }
       inFlight += 1;
       try {
         const added = await add();
-        awaitingIntegration = [...awaitingIntegration, added.index].filter((index) => index >= integratedSize);
+        awaitingIntegration.add(added.index);
         return added;
       } finally {
         inFlight -= 1;
       }
     },
     integratedTo: (size) => {
-      integratedSize = size;
-      awaitingIntegration = awaitingIntegration.filter((index) => index >= size);
+      awaitingIntegration.forEach((index) => {
+        if (index < size) {
+          awaitingIntegration.delete(index);
+        }
+      });
     },
   };
 };
