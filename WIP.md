@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.6 of phase 6: shared cosignature helpers.
+Step 6.7 of phase 6: `publish` reads as the ADR 15 sequence.
 
 ## Status
 
-🔵 REFACTOR - step 6.6
+🔵 REFACTOR - step 6.7
 
 ## Completed
 
@@ -81,6 +81,7 @@ Step 6.6 of phase 6: shared cosignature helpers.
 - [x] Step 6.3b: batch hashes required (DynamoDB item, D1 NOT NULL without ALTER, POSIX header); pre-5.3 batches refused.
 - [x] Step 6.4: `reportVerdict` (cli/src/verdicts.ts) used by audit, release verify and proof verify.
 - [x] Step 6.5: core `noteText` (last blank line); witness cosigns the verified text; witness client and trust store use noteText.
+- [x] Step 6.6: `encodeUint64`/`decodeUint64` (cosignatures, ML-DSA, RFC 6962), `encodeKeyPair` and `SEED_BYTES` (note, Ed25519 and ML-DSA keys).
 
 ## To do at the end of phase 1
 
@@ -92,4 +93,4 @@ None.
 
 ## Next action
 
-Step 6.6. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.7. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

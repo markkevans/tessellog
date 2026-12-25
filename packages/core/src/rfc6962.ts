@@ -6,6 +6,7 @@ import { parseCheckpoint } from "./checkpoint.js";
 import { keyLabel } from "./note-format.js";
 import { isValidKeyName, splitKeyParts, type NoteSigner, type NoteVerifier } from "./note-keys.js";
 import { failure, success, type Result } from "./result.js";
+import { decodeUint64, encodeUint64 } from "./uint64.js";
 
 const ALGORITHM_RFC6962_STH = 0x05;
 const HASH_SHA256 = 0x04;
@@ -25,18 +26,12 @@ const keyIdOf = (name: string, publicKeyInfo: Uint8Array): number =>
       .buffer,
   ).getUint32(0);
 
-const uint64 = (value: bigint): Uint8Array => {
-  const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setBigUint64(0, value);
-  return bytes;
-};
-
 const treeHeadSignatureInput = (name: string, timestamp: bigint, message: Uint8Array): Uint8Array | undefined => {
   const checkpoint = parseCheckpoint(new TextDecoder().decode(message));
   if (!checkpoint.ok || checkpoint.value.origin !== name || checkpoint.value.extensions.length > 0) {
     return undefined;
   }
-  return concatBytes(Uint8Array.of(0, 1), uint64(timestamp), uint64(checkpoint.value.size), checkpoint.value.rootHash);
+  return concatBytes(Uint8Array.of(0, 1), encodeUint64(timestamp), encodeUint64(checkpoint.value.size), checkpoint.value.rootHash);
 };
 
 const rfc6962Verifier = (name: string, keyId: number, publicKeyInfo: Uint8Array): NoteVerifier => {
@@ -50,7 +45,7 @@ const rfc6962Verifier = (name: string, keyId: number, publicKeyInfo: Uint8Array)
       }
       const view = new DataView(signature.buffer, signature.byteOffset);
       const der = signature.slice(TIMESTAMP_BYTES + SIGNATURE_HEADER_BYTES);
-      const timestamp = view.getBigUint64(0);
+      const timestamp = decodeUint64(signature);
       const input = treeHeadSignatureInput(name, timestamp, message);
       return (
         timestamp <= MAX_INT64 &&
@@ -132,7 +127,7 @@ export const createRFC6962SignerFrom = ({
       const header = new Uint8Array(SIGNATURE_HEADER_BYTES);
       new DataView(header.buffer).setUint16(2, der.length);
       header.set([HASH_SHA256, SIGNATURE_ECDSA], 0);
-      return concatBytes(uint64(timestamp), header, der);
+      return concatBytes(encodeUint64(timestamp), header, der);
     },
   });
 };

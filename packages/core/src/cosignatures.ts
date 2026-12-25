@@ -1,7 +1,7 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { concatBytes } from "@noble/hashes/utils.js";
 import { encodeBase64 } from "./base64.js";
-import type { NoteKeyPair } from "./key-generation.js";
+import { encodeKeyPair, SEED_BYTES, type NoteKeyPair } from "./key-generation.js";
 import { ALGORITHM_MLDSA44, mldsaKeyPair, mldsaSigner, mldsaVerifier } from "./mldsa-cosignatures.js";
 import { keyLabel } from "./note-format.js";
 import {
@@ -20,11 +20,10 @@ import {
   type NoteVerifier,
 } from "./note-keys.js";
 import { failure, success, type Result } from "./result.js";
+import { decodeUint64, encodeUint64, UINT64_BYTES } from "./uint64.js";
 
 const ALGORITHM_COSIGNATURE_V1 = 0x04;
-const TIMESTAMP_BYTES = 8;
-const COSIGNATURE_BYTES = TIMESTAMP_BYTES + 64;
-const SEED_BYTES = 32;
+const COSIGNATURE_BYTES = UINT64_BYTES + 64;
 
 export type CosignatureAlgorithm = "ed25519" | "ml-dsa-44";
 
@@ -37,12 +36,6 @@ const cosignatureKey = (publicKey: Uint8Array): Uint8Array =>
 
 const cosignedMessage = (timestamp: bigint, message: Uint8Array): Uint8Array =>
   concatBytes(new TextEncoder().encode(`cosignature/v1\ntime ${timestamp}\n`), message);
-
-const encodeTimestamp = (timestamp: bigint): Uint8Array => {
-  const bytes = new Uint8Array(TIMESTAMP_BYTES);
-  new DataView(bytes.buffer).setBigUint64(0, timestamp);
-  return bytes;
-};
 
 const unsupportedCosignatureKey = (name: string): string =>
   `${name} is not an Ed25519 (0x04) or ML-DSA-44 (0x06) cosignature key`;
@@ -63,8 +56,8 @@ export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => 
     verify: async (message: Uint8Array, signature: Uint8Array) =>
       signature.length === COSIGNATURE_BYTES &&
       verifyEd25519(
-        signature.slice(TIMESTAMP_BYTES),
-        cosignedMessage(new DataView(signature.buffer, signature.byteOffset).getBigUint64(0), message),
+        signature.slice(UINT64_BYTES),
+        cosignedMessage(decodeUint64(signature), message),
         publicKey,
       ),
   }));
@@ -98,21 +91,20 @@ export const parseCosignerKey = (
     keyId: computeKeyId(name, cosignatureKey(ed25519.getPublicKey(seed))),
     sign: async (message: Uint8Array) => {
       const timestamp = BigInt(clock());
-      return concatBytes(encodeTimestamp(timestamp), ed25519.sign(cosignedMessage(timestamp, message), seed));
+      return concatBytes(encodeUint64(timestamp), ed25519.sign(cosignedMessage(timestamp, message), seed));
     },
   });
 };
 
 const ed25519KeyPair = (name: string, seed: Uint8Array): NoteKeyPair => {
   const publicKey = ed25519.getPublicKey(seed);
-  const noteKey = ed25519PublicKey(publicKey);
-  const key = cosignatureKey(publicKey);
-  return {
-    signerKey: `${SIGNER_KEY_PREFIX}${keyLabel({ name, keyId: computeKeyId(name, noteKey) })}+${encodeBase64(
-      concatBytes(Uint8Array.of(ALGORITHM_ED25519), seed),
-    )}`,
-    verifierKey: `${keyLabel({ name, keyId: computeKeyId(name, key) })}+${encodeBase64(key)}`,
-  };
+  return encodeKeyPair({
+    name,
+    algorithm: ALGORITHM_ED25519,
+    seed,
+    signerKeyMaterial: ed25519PublicKey(publicKey),
+    verifierKeyMaterial: cosignatureKey(publicKey),
+  });
 };
 
 export const generateCosignerKey = ({
