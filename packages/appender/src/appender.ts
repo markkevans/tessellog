@@ -92,6 +92,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
     witnessing,
     garbageCollection,
     layout,
+    firstPublication,
     onError: reportError,
   } = resolveAppenderOptions(options);
   let lastFailure: BackgroundFailure | undefined;
@@ -106,22 +107,11 @@ export const createAppender = (options: AppenderOptions): Appender => {
     antispam?.store === undefined
       ? noFollower
       : createFollower({ driver, layout, store: antispam.store, onError });
-  const integrator = createIntegrator({
-    driver,
-    layout,
-    onError,
-    onIntegrated: (size) => {
-      integratedSize = size;
-      outstanding.integratedTo(size);
-      follower.schedule();
-    },
-    checkBeforeStarting: () => requireNotBehind(driver, origin, logVerifier),
-  });
-  integrator.schedule();
   const publishing = startPublishing({
     driver,
     signers: [signer, ...additionalSigners],
     logVerifier,
+    firstPublication,
     origin,
     interval: checkpointInterval,
     republishInterval: checkpointRepublishInterval,
@@ -131,6 +121,23 @@ export const createAppender = (options: AppenderOptions): Appender => {
         : witnessedPublication(witnessing, driver),
     onError,
   });
+  const integrator = createIntegrator({
+    driver,
+    layout,
+    onError,
+    onIntegrated: (size) => {
+      integratedSize = size;
+      outstanding.integratedTo(size);
+      follower.schedule();
+    },
+    checkBeforeStarting: async () => {
+      await requireNotBehind(driver, origin, logVerifier);
+      if ((await driver.readCheckpoint()) === undefined && (await driver.readTreeState()).size === 0n) {
+        await publishing.publishNow();
+      }
+    },
+  });
+  integrator.schedule();
   const collector = startGarbageCollection({
     driver,
     interval: garbageCollection.interval,

@@ -75,7 +75,7 @@ export const witnessCheckingClient = (logVerifier: NoteVerifier) =>
   });
 ```
 
-At each checkpoint interval, the appender sends the new checkpoint to every witness the quorum refers to, all at once. Each request carries a consistency proof from the size that witness last saw. The appender doesn't contact witnesses the quorum never uses, or any witness under `quorum none`. It attaches the cosignatures that verify. It publishes the checkpoint only when the quorum is met.
+At each checkpoint interval, the appender sends the new checkpoint to every witness the quorum refers to, all at once. Each request carries a consistency proof from the size that witness last saw. The appender doesn't contact witnesses the quorum never uses, or any witness under `quorum none`. It attaches the cosignatures that verify. It publishes the checkpoint only when the quorum is met. The log signs the checkpoint before it asks, so a checkpoint the witnesses refuse has still been signed, though it is never stored or served. A new log asks its witnesses to cosign its empty checkpoint before it adds its first entries, so it adds nothing until they answer.
 
 - `timeout` (1,000ms by default) limits how long each round can take.
 - If the quorum isn't met, nothing is published and the previous checkpoint stays current. With `failOpen: true`, the appender publishes anyway, with whatever cosignatures arrived. Use it only if staying available matters more to you than protection against split views.

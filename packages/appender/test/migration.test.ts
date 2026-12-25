@@ -209,7 +209,7 @@ describe("taking over a migrated log", () => {
       sourceSize: source.size,
       sourceRoot: source.root,
     });
-    const appender = createAppender({ driver: target, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 } });
+    const appender = createAppender({ driver: target, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 }, firstPublication: true });
     const indices = await Promise.all(
       Array.from({ length: 10 }, async (_, i) => (await appender.add(new TextEncoder().encode(`after ${i}`))).index),
     );

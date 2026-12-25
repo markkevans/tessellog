@@ -55,6 +55,12 @@ describe("appending entries", () => {
 const entries = (count: number): readonly Uint8Array[] =>
   Array.from({ length: count }, (_, i) => entry(`entry ${i}`));
 
+const addOneThenAnother = async (appender: Appender): Promise<void> => {
+  await appender.add(entry("entry 0"));
+  await vi.waitFor(() => expect(appender.status().integratedSize).toBe(1n));
+  await appender.add(entry("entry 1"));
+};
+
 const addAll = async (appender: Appender, toAdd: readonly Uint8Array[]): Promise<void> => {
   await toAdd.reduce<Promise<unknown>>(
     async (previous, next) => {
@@ -136,7 +142,7 @@ describe("reporting integration failures", () => {
 
   it("reports a partial tile missing from storage", () =>
     withFailing({ readTile: async () => undefined }, async (appender, reported) => {
-      await addAll(appender, entries(2));
+      await addOneThenAnother(appender);
       await vi.waitFor(() => {
         expect(String(reported[0])).toContain("missing tile tile/0/000.p/1");
       });
@@ -144,7 +150,7 @@ describe("reporting integration failures", () => {
 
   it("reports a partial entry bundle missing from storage", () =>
     withFailing({ readEntryBundle: async () => undefined }, async (appender, reported) => {
-      await addAll(appender, entries(2));
+      await addOneThenAnother(appender);
       await vi.waitFor(() => {
         expect(String(reported[0])).toContain("missing entry bundle tile/entries/000.p/1");
       });
@@ -152,7 +158,7 @@ describe("reporting integration failures", () => {
 
   it("reports a corrupt entry bundle in storage", () =>
     withFailing({ readEntryBundle: async () => Uint8Array.of(0x00) }, async (appender, reported) => {
-      await addAll(appender, entries(2));
+      await addOneThenAnother(appender);
       await vi.waitFor(() => {
         expect(String(reported[0])).toContain("corrupt entry bundle tile/entries/000.p/1");
       });
@@ -162,7 +168,7 @@ describe("reporting integration failures", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       await withAppender({ driver: { ...createMemoryDriver(), readTile: async () => undefined } }, async (appender) => {
-        await addAll(appender, entries(2));
+        await addOneThenAnother(appender);
         await vi.waitFor(() => {
           expect(consoleError).toHaveBeenCalledWith(
             "tessellog background task failed",
@@ -188,7 +194,7 @@ describe("reporting tiles of the wrong length", () => {
         },
       },
       async (appender) => {
-        await addAll(appender, entries(2));
+        await addOneThenAnother(appender);
         await vi.waitFor(() => {
           expect(String(reported[0])).toContain("tile tile/0/000.p/1 has 31 bytes, want 32");
         });

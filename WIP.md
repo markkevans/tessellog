@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.2b of phase 5: check the tiles before every signature.
+Step 5.2c of phase 5: no stored checkpoint and a non-empty tree needs firstPublication.
 
 ## Status
 
-⏸️ WAITING - step 5.2b awaiting commit approval
+⏸️ WAITING - step 5.2c awaiting commit approval
 
 ## Completed
 
@@ -59,7 +59,8 @@ Step 5.2b of phase 5: check the tiles before every signature.
 - [x] Fix (Mark): object-store README's API line now shows `renewInterval`; README and operations guide say turning `keepPartialTiles` off later doesn't delete partials already skipped (pinned by a test).
 - [x] Step 5.1: faultyDriver `land-then-fail`/`land-then-crash`; model test uses them and adds a random seed per run (TESSELLOG_MODEL_SEED to replay); new damage-at-rest model (POSIX) with an independent oracle (signed roots must equal the acknowledged entries; no index acknowledged twice), enabled for flip-tile, flip-bundle and delete-checkpoint. With rewrite-tree and deleting/emptying the newest batch enabled, 11 of 13 seeds fail (C1, C2): those kinds are switched on by steps 5.2 and 5.3. Vitest and ESLint now skip `.claude/` (the reviewers' worktrees had added 620 files to full runs). Committed f7b10d7.
 - [x] Step 5.2a: NoteSigner gains optional `verifier`; key-based and KMS signers carry it; appender `logVerifier` (defaults to signer.verifier, required otherwise, must match the signer's key); requireNotBehind and the publisher open the stored checkpoint with it. Damage model gains unsigned-empty-checkpoint. Committed ffd9f46.
-- [x] Step 5.2b: `requireTilesReproduce` shared by integrator and publisher; the publisher runs it before every signature. Damage model gains rewrite-tree: 13/13 seeds pass, 7/13 fail with the check removed.
+- [x] Step 5.2b: `requireTilesReproduce` shared by integrator and publisher; the publisher runs it before every signature. Damage model gains rewrite-tree: 13/13 seeds pass, 7/13 fail with the check removed. Committed 9c94fe2.
+- [x] Step 5.2c: a new empty log publishes its empty checkpoint before integrating (integrator start-up check calls publishing.publishNow); the publisher refuses entries without a stored checkpoint unless `firstPublication: true`. Tests that relied on the first publish waiting for the interval were updated (appending, publishing, GC, status, witnessing, migration, audit-trail).
 
 ## To do at the end of phase 1
 
@@ -71,4 +72,4 @@ None.
 
 ## Next action
 
-Commit 5.2b, then 5.2c: refuse to sign with no stored checkpoint and a non-empty tree until `firstPublication: true`.
+Commit 5.2c, then 5.3: bind sequenced batches to their reservation (decide upgrade handling with Mark).

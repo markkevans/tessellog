@@ -144,6 +144,7 @@ export const AppenderOptionsSchema = z
       })
       .optional(),
     onError: errorHandlerSchema.default(() => logToConsole),
+    firstPublication: z.boolean().default(false),
   })
   .superRefine((options, context) => {
     if (options.checkpointRepublishInterval < options.checkpointInterval) {

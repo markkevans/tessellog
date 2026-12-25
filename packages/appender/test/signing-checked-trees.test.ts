@@ -55,3 +55,60 @@ describe("signing only a tree the stored tiles reproduce", () => {
     expect(await memory.readCheckpoint()).toEqual(before);
   });
 });
+
+describe("publishing the first checkpoint", () => {
+  it("publishes a new log's empty checkpoint before integrating anything", async () => {
+    const memory = createMemoryDriver();
+    const calls: string[] = [];
+    const driver: LogDriver = {
+      ...memory,
+      writeCheckpoint: async (checkpoint, replaces) => {
+        calls.push(`checkpoint ${new TextDecoder().decode(checkpoint).split("\n")[1]}`);
+        await memory.writeCheckpoint(checkpoint, replaces);
+      },
+      writeIntegration: async (update) => {
+        calls.push(`integrate to ${update.size}`);
+        await memory.writeIntegration(update);
+      },
+    };
+    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, checkpointInterval: 60_000 });
+    await appender.add(entry("a"));
+    await vi.waitFor(() => expect(calls).toContain("integrate to 1"));
+    await appender.shutdown();
+    expect(calls.slice(0, 2)).toEqual(["checkpoint 0", "integrate to 1"]);
+  });
+
+  const integratedWithoutCheckpoint = async (): Promise<LogDriver> => {
+    const memory = createMemoryDriver();
+    const first = appenderOn(memory);
+    const added = await Promise.all(["a", "b", "c"].map((text) => first.add(entry(text))));
+    await first.awaitPublication(added.at(-1)?.index ?? 0n);
+    await first.shutdown();
+    const stored: { checkpoint: Uint8Array | undefined } = { checkpoint: undefined };
+    return {
+      ...memory,
+      readCheckpoint: async () => stored.checkpoint,
+      writeCheckpoint: async (checkpoint, replaces) => {
+        if (replaces !== stored.checkpoint) throw new Error("the checkpoint changed while publishing: is another writer running?");
+        stored.checkpoint = checkpoint;
+      },
+    };
+  };
+
+  it("refuses to sign when no checkpoint is stored but the tree already holds entries", async () => {
+    const driver = await integratedWithoutCheckpoint();
+    const errors = await errorsAfterRestart(driver);
+    expect(errors[0]).toBe(
+      "no checkpoint is stored, but the tree already holds 3 entries: if this storage was just filled by a migration, start the appender once with firstPublication: true; otherwise the checkpoint has been deleted, so restore it rather than signing a new one",
+    );
+    expect(await driver.readCheckpoint()).toBeUndefined();
+  });
+
+  it("signs that first checkpoint when the operator says it is the first publication", async () => {
+    const driver = await integratedWithoutCheckpoint();
+    const appender = createAppender({ driver, signer: logSigner(), checkpointInterval: 10, firstPublication: true });
+    const checkpoint = await appender.awaitPublication(2n);
+    await appender.shutdown();
+    expect(new TextDecoder().decode(checkpoint).split("\n")[1]).toBe("3");
+  });
+});

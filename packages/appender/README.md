@@ -73,6 +73,7 @@ export const freeze = async () => {
 | `logVerifier` | `signer.verifier`; required for a signer without one. The appender trusts a stored checkpoint only if this key signed it. |
 | `additionalSigners` | `[]`, all named like `signer` |
 | `origin` | `signer.name` |
+| `firstPublication` | `false`; set once after a migration, when the storage has entries but no checkpoint |
 | `batching` | `{ maxSize: 256, maxAge: 250 }` |
 | `checkpointInterval` / `checkpointRepublishInterval` | `10_000` / `600_000` ms |
 | `pushback` | `{ maxOutstanding: 4096 }` |

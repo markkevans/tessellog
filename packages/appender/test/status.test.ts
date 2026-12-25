@@ -42,9 +42,9 @@ describe("reporting the appender's status", () => {
       await vi.waitFor(() => expect(appender.status().integratedSize).toBe(3n));
       expect(appender.status()).toEqual({
         integratedSize: 3n,
-        publishedSize: undefined,
+        publishedSize: 0n,
         unpublishedEntries: 3n,
-        lastPublishedAt: undefined,
+        lastPublishedAt: expect.any(Number),
         lastFailure: undefined,
       });
     }));
@@ -88,11 +88,10 @@ describe("reporting the appender's status", () => {
         async (appender) => {
           await appender.add(entry("a"));
           await vi.advanceTimersByTimeAsync(1_000);
-          await vi.waitFor(() => expect(reported).toHaveLength(1));
           expect(appender.status().lastFailure).toEqual({ message, at: START + 1_000 });
+          expect(reported.at(-1)).toBe(thrown);
         },
       );
-      expect(reported[0]).toBe(thrown);
     }),
   );
 });

@@ -9,6 +9,7 @@ type PublisherOptions = {
   readonly driver: LogDriver;
   readonly signers: readonly NoteSigner[];
   readonly logVerifier: NoteVerifier;
+  readonly firstPublication: boolean;
   readonly origin: string;
   readonly republishInterval: number;
   readonly witnessed: Witnessed;
@@ -25,6 +26,7 @@ const createPublisher = ({
   driver,
   signers,
   logVerifier,
+  firstPublication,
   origin,
   republishInterval,
   witnessed,
@@ -40,6 +42,11 @@ const createPublisher = ({
     }
     await requireTilesReproduce(driver, tree);
     const replaces = last === undefined ? await driver.readCheckpoint() : last.checkpoint;
+    if (last === undefined && replaces === undefined && size > 0n && !firstPublication) {
+      throw new Error(
+        `no checkpoint is stored, but the tree already holds ${size} entries: if this storage was just filled by a migration, start the appender once with firstPublication: true; otherwise the checkpoint has been deleted, so restore it rather than signing a new one`,
+      );
+    }
     const previous = last ?? (replaces === undefined ? undefined : await openStoredCheckpoint(replaces, origin, logVerifier));
     if (previous !== undefined) {
       await requireConsistent(driver, previous, tree);
@@ -61,6 +68,7 @@ const createPublisher = ({
 export type Publishing = {
   readonly stop: () => Promise<void>;
   readonly publishedSize: () => bigint | undefined;
+  readonly publishNow: () => Promise<void>;
   readonly lastPublishedAt: () => number | undefined;
   readonly awaitPublication: (index: bigint, options?: AwaitOptions) => Promise<Uint8Array>;
 };
@@ -119,6 +127,15 @@ export const startPublishing = ({
       waiters = [];
     },
     publishedSize: () => latest()?.size,
+    publishNow: () =>
+      new Promise<void>((resolve, reject) => {
+        tasks.run(async () => {
+          await publish(Date.now()).then(() => {
+            settleWaiters();
+            resolve();
+          }, reject);
+        });
+      }),
     lastPublishedAt: () => latest()?.at,
     awaitPublication: (index, { signal } = {}) => {
       if (index < 0n) {

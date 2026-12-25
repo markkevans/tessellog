@@ -96,7 +96,7 @@ describe("reporting a tree size only once it is on disk", () => {
       });
       treeWrites.failing = true;
       await appender.add(new TextEncoder().encode("a"));
-      await vi.waitFor(() => expect(errors).toHaveLength(1));
+      await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
       await appender.shutdown();
       expect(checkpointSize(await driver.readCheckpoint())).not.toBe("1");
       await driver.close();

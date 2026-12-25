@@ -123,7 +123,7 @@ describe("publishing witnessed checkpoints", () => {
     expect((await openedPublished(second))?.checkpoint.size).toBe(301n);
     expect(await cosignersOfPublished(second)).toEqual(["WitnessOne"]);
     expect({ first: oldSizesOf(firstBodies), second: oldSizesOf(secondBodies) }).toEqual({
-      first: ["old 0"],
+      first: ["old 0", "old 0"],
       second: ["old 0", "old 300"],
     });
   });

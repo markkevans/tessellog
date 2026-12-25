@@ -59,11 +59,11 @@ afterEach(() => {
 });
 
 describe("publishing checkpoints", () => {
-  it("publishes nothing before the first checkpoint interval", async () => {
+  it("publishes a new log's empty checkpoint as soon as it starts, before the first checkpoint interval", async () => {
     vi.useFakeTimers();
     const appender = appenderWith();
-    await vi.advanceTimersByTimeAsync(CHECKPOINT_INTERVAL_MS - 1);
-    expect(await appender.reader.readCheckpoint()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await publishedCheckpoint(appender))?.size).toBe(0n);
   });
 
   it("publishes a signed checkpoint of the empty tree", async () => {
@@ -114,7 +114,7 @@ describe("publishing checkpoints", () => {
     vi.useFakeTimers();
     const { driver, writes } = countingCheckpointWrites();
     appenderWith({ driver });
-    await vi.advanceTimersByTimeAsync(REPUBLISH_INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(REPUBLISH_INTERVAL_MS - CHECKPOINT_INTERVAL_MS);
     expect(writes()).toBe(1);
     await vi.advanceTimersByTimeAsync(CHECKPOINT_INTERVAL_MS);
     expect(writes()).toBe(2);

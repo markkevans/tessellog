@@ -42,8 +42,14 @@ describe("collecting garbage in the background", () => {
   it("collects nothing before a checkpoint has been published", async () => {
     vi.useFakeTimers();
     const { driver, collected } = recordingGarbage();
-    appenderWith({ driver, checkpointInterval: 120_000, checkpointRepublishInterval: 120_000 });
-    await vi.advanceTimersByTimeAsync(60_000);
+    const neverPublishing = {
+      ...driver,
+      writeCheckpoint: async () => {
+        throw new Error("storage unavailable");
+      },
+    };
+    appenderWith({ driver: neverPublishing, onError: () => undefined });
+    await vi.advanceTimersByTimeAsync(600_000);
     expect(collected()).toEqual([]);
   });
 
