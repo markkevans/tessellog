@@ -42,13 +42,13 @@ const conflict = (size: bigint): Response => respond(409, `${size}\n`, "text/x.t
 const openSubmitted = async (
   request: AddCheckpointRequest,
   verifiers: readonly NoteVerifier[],
-): Promise<Checkpoint | Response> => {
+): Promise<{ readonly checkpoint: Checkpoint; readonly text: string } | Response> => {
   const opened = await openNote({ message: request.checkpoint, verifiers });
   if (!opened.ok) {
     return respond(opened.error === "malformed note" ? 400 : 403, opened.error);
   }
   const checkpoint = parseCheckpoint(opened.value.text);
-  return checkpoint.ok ? checkpoint.value : respond(400, checkpoint.error);
+  return checkpoint.ok ? { checkpoint: checkpoint.value, text: opened.value.text } : respond(400, checkpoint.error);
 };
 
 const inconsistency = (
@@ -97,10 +97,11 @@ const addCheckpoint = async (
   if (log === undefined) {
     return respond(404, `unknown log ${request.value.origin}`);
   }
-  const checkpoint = await openSubmitted(request.value, log.verifiers);
-  if (checkpoint instanceof Response) {
-    return checkpoint;
+  const submitted = await openSubmitted(request.value, log.verifiers);
+  if (submitted instanceof Response) {
+    return submitted;
   }
+  const { checkpoint, text } = submitted;
   if (request.value.oldSize > checkpoint.size) {
     return respond(400, "old size is larger than the checkpoint");
   }
@@ -116,7 +117,7 @@ const addCheckpoint = async (
   if (!advanced) {
     return conflict((await store.latest(log.origin))?.size ?? 0n);
   }
-  return cosign(cosigners, new TextDecoder().decode(request.value.checkpoint).split("\n\n")[0] + "\n", onError);
+  return cosign(cosigners, text, onError);
 };
 
 const route = async (options: WitnessOptions, request: Request): Promise<Response> => {

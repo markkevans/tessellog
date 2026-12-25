@@ -1,4 +1,4 @@
-import { messageOf, parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
+import { messageOf, noteText, parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
 
 export type CheckpointStore = {
   readonly load: () => Promise<string | undefined>;
@@ -39,8 +39,7 @@ const signedTextOf = ({ note }: OpenedCheckpoint): string =>
   `${note.text}\n${[...note.verifiedSignatures, ...note.unverifiedSignatures].map(({ name, base64 }) => `\u2014 ${name} ${base64}\n`).join("")}`;
 
 const trustedCheckpointIn = (text: string): Result<Checkpoint> => {
-  const blank = text.indexOf("\n\n");
-  const parsed = parseCheckpoint(blank < 0 ? text : text.slice(0, blank + 1));
+  const parsed = parseCheckpoint(noteText(text));
   return parsed.ok ? parsed : { ok: false, error: `the trusted checkpoint is damaged: ${parsed.error}` };
 };
 

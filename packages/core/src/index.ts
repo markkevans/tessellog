@@ -64,6 +64,7 @@ export {
 export { ed25519VerifierKey, generateNoteKey, type NoteKeyPair } from "./key-generation.js";
 export { signNote } from "./sign-note.js";
 export {
+  noteText,
   openNote,
   type NoteSignature,
   type OpenedNote,

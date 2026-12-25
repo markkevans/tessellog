@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openNote, signNote, type NoteSigner } from "../src/index.js";
+import { noteText, openNote, signNote, type NoteSigner } from "../src/index.js";
 import {
   ENOCH_VKEY,
   PETER_SKEY,
@@ -301,5 +301,15 @@ describe("opening notes (signed-note)", () => {
     expect(
       await openNote({ message, verifiers: [verifierFor(PETER_VKEY)] }),
     ).toEqual({ ok: false, error: "malformed note" });
+  });
+});
+
+describe("taking a signed note's text", () => {
+  it("gives the text the signatures cover, with its final newline", () => {
+    expect(noteText(`${NEUMANN_TEXT}\n${PETER_SIGNATURE_LINE}${ENOCH_SIGNATURE_LINE}`)).toBe(NEUMANN_TEXT);
+  });
+
+  it("gives back text that has no signature block unchanged", () => {
+    expect(noteText(NEUMANN_TEXT)).toBe(NEUMANN_TEXT);
   });
 });

@@ -1,4 +1,4 @@
-import { encodeBase64, messageOf, openNote, readCapped, type NoteVerifier, type Result } from "@tessellog/core";
+import { encodeBase64, messageOf, noteText, openNote, readCapped, type NoteVerifier, type Result } from "@tessellog/core";
 
 const CONFLICT = 409;
 const DECIMAL_SIZE = /^[0-9]+$/;
@@ -19,8 +19,6 @@ type Attempt =
   | { readonly kind: "failed"; readonly error: string };
 
 const withTrailingSlash = (url: string): string => (url.endsWith("/") ? url : `${url}/`);
-
-const noteText = (checkpoint: string): string => `${checkpoint.split("\n\n")[0]}\n`;
 
 const requestBody = async (oldSize: bigint, submission: CheckpointSubmission): Promise<string> => {
   const proof = oldSize === 0n ? [] : await submission.proof(oldSize);

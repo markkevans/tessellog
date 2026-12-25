@@ -61,6 +61,11 @@ const parseSignatureLine = (line: string): ParsedSignature | undefined => {
   return { name, base64, ...prefixed };
 };
 
+export const noteText = (note: string): string => {
+  const split = note.lastIndexOf(SIGNATURE_BLOCK_SEPARATOR);
+  return split < 0 ? note : note.slice(0, split + 1);
+};
+
 const parseNote = (message: Uint8Array): Result<ParsedNote> => {
   const decoded = decodeUtf8(message);
   if (decoded === undefined || hasControlCharacters(decoded)) {
