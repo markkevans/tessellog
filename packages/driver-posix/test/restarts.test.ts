@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { access, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
@@ -248,7 +249,10 @@ describe("refusing corrupt state", () => {
   it("reads a sequenced batch of very many entries without running out of stack", () =>
     withTempLog(async (root) => {
       const batch = await stateFile(root, "sequenced");
-      await writeFile(batch, new Uint8Array(4 * 200_000));
+      const payload = new Uint8Array(4 * 200_000);
+      const count = Buffer.alloc(4);
+      count.writeUInt32BE(200_000);
+      await writeFile(batch, Buffer.concat([Buffer.from("TLB1"), count, createHash("sha256").update(payload).digest(), payload]));
       const batches = await session(root, (driver) => driver.readSequenced(0n));
       expect(batches.reduce((count, { entries }) => count + entries.length, 0)).toBe(200_000);
     }));

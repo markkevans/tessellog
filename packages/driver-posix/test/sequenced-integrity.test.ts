@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender, type LogDriver } from "@tessellog/appender";
@@ -157,16 +158,30 @@ describe("refusing sequenced batches that changed after they were sequenced", ()
       );
     }));
 
-  it("still reads a batch written by an older version, which named it by its index alone", () =>
+  const headed = (count: number, payload: Uint8Array): Buffer => {
+    const counted = Buffer.alloc(4);
+    counted.writeUInt32BE(count);
+    return Buffer.concat([Buffer.from("TLB1"), counted, createHash("sha256").update(payload).digest(), payload]);
+  };
+
+  it.each([
+    ["holds no entries", 0, new Uint8Array()],
+    ["frames its entries wrongly", 1, Uint8Array.of(0, 0, 0, 9, 1)],
+  ])("refuses a batch that %s, even when its header matches", (_, count, payload) =>
     withTempLog(async (root) => {
       await sequencedOnly(root, ["a"]);
       const [name = ""] = await batchFiles(root);
-      const legacy = name.split(".")[0] ?? "";
-      await rm(join(root, ".state/sequenced", name));
-      await writeFile(join(root, ".state/sequenced", legacy), Uint8Array.of(0, 0, 0, 1, ...text("a")));
-      const driver = await openPosixDriver({ root });
-      expect(await driver.readSequenced(0n)).toEqual([{ firstIndex: 0n, entries: [text("a")] }]);
-      await driver.close();
+      await writeFile(join(root, ".state/sequenced", name), headed(count, payload));
+      await expect(openPosixDriver({ root })).rejects.toEqual(new Error(`corrupt sequenced batch ${name}`));
+    }),
+  );
+
+  it("refuses a batch without the header that records its count and hash", () =>
+    withTempLog(async (root) => {
+      await sequencedOnly(root, ["a"]);
+      const [name = ""] = await batchFiles(root);
+      await writeFile(join(root, ".state/sequenced", name), Uint8Array.of(0, 0, 0, 1, ...text("a")));
+      await expect(openPosixDriver({ root })).rejects.toEqual(new Error(`corrupt sequenced batch ${name}`));
     }));
 });
 

@@ -28,7 +28,7 @@ const StringAttribute = z.object({ S: z.string() }).transform(({ S }) => S);
 const CounterItem = z.object({ next: NumberAttribute });
 const StateItem = z.object({ size: NumberAttribute, root: BinaryAttribute });
 const BatchItem = z
-  .object({ sk: NumberAttribute, key: StringAttribute, count: NumberAttribute, hash: StringAttribute.optional() })
+  .object({ sk: NumberAttribute, key: StringAttribute, count: NumberAttribute, hash: StringAttribute })
   .transform(({ sk, key, count, hash }) => ({ firstIndex: sk, key, count, hash }));
 const BatchItems = z.array(BatchItem);
 

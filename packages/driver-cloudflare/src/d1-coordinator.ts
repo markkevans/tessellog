@@ -15,9 +15,8 @@ const FirstIndexRow = z.object({ first_index: Count });
 const NextRow = z.object({ next: Count });
 const PayloadRows = z.object({ results: z.array(z.object({ payload: z.string() })) });
 const BatchRows = z.object({
-  results: z.array(z.object({ first_index: Count, count: Count, payload: z.string(), hash: z.string().nullable() })),
+  results: z.array(z.object({ first_index: Count, count: Count, payload: z.string(), hash: z.string() })),
 });
-const HashColumn = z.object({ present: z.number() });
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS tessellog_state (
@@ -30,7 +29,7 @@ const SCHEMA = [
      first_index INTEGER PRIMARY KEY,
      count INTEGER NOT NULL,
      payload TEXT NOT NULL,
-     hash TEXT
+     hash TEXT NOT NULL
    )`,
 ];
 
@@ -45,12 +44,6 @@ export const createD1Coordinator = async ({
     ...SCHEMA.map((sql) => db.prepare(sql)),
     db.prepare("INSERT OR IGNORE INTO tessellog_state (id, next, size, root) VALUES (0, 0, 0, ?)").bind(rootHash([])),
   ]);
-  const { present } = HashColumn.parse(
-    await db.prepare("SELECT COUNT(*) AS present FROM pragma_table_info('tessellog_batches') WHERE name = 'hash'").first(),
-  );
-  if (present === 0) {
-    await db.prepare("ALTER TABLE tessellog_batches ADD COLUMN hash TEXT").run();
-  }
 
   return {
     sequence: async (entries) => {
@@ -79,7 +72,7 @@ export const createD1Coordinator = async ({
           .all(),
       );
       return Promise.all(rows.results.map(({ first_index, payload, count, hash }) =>
-        readStoredBatch(payloads, { firstIndex: first_index, key: payload, count, hash: hash ?? undefined }),
+        readStoredBatch(payloads, { firstIndex: first_index, key: payload, count, hash }),
       ));
     },
     forgetSequencedBefore: async (size) => {

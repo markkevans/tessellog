@@ -28,7 +28,7 @@ export type StoredBatch = {
   readonly firstIndex: bigint;
   readonly key: string;
   readonly count: bigint;
-  readonly hash: string | undefined;
+  readonly hash: string;
 };
 
 export const storeBatchPayload = async (
@@ -47,7 +47,7 @@ export const readStoredBatch = async (payloads: ObjectStore, { firstIndex, key, 
     throw new Error(`missing sequenced batch ${key}`);
   }
   const entries = decodeEntries(key, stored);
-  if (BigInt(entries.length) !== count || (hash !== undefined && payloadHash(stored) !== hash)) {
+  if (BigInt(entries.length) !== count || payloadHash(stored) !== hash) {
     throw new Error(`corrupt sequenced batch ${key}: its entries don't match what was sequenced`);
   }
   return { firstIndex, entries };

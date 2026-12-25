@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.3b of phase 6: batch hashes required; no pre-5.3 batch support.
+Step 6.4 of phase 6: `reportVerdict` in the CLI.
 
 ## Status
 
-🔴 RED - step 6.3b
+🔵 REFACTOR - step 6.4
 
 ## Completed
 
@@ -78,6 +78,7 @@ Step 6.3b of phase 6: batch hashes required; no pre-5.3 batch support.
 - [x] Step 6.1: one `.state/gc` format (`3\n`) written by `formatCollectedSize` and read strictly by `parseCollectedSize` in the appender; Mark: break things now rather than keep compatibility, since nothing uses the library yet.
 - [x] Step 6.2: `TreeStateChangedError` and `CheckpointChangedError` in the appender, thrown by all three drivers, checked by name in the conformance suite.
 - [x] Step 6.3: `storeBatchPayload`/`readStoredBatch` in driver-object-store shared by DynamoDB and D1.
+- [x] Step 6.3b: batch hashes required (DynamoDB item, D1 NOT NULL without ALTER, POSIX header); pre-5.3 batches refused.
 
 ## To do at the end of phase 1
 
@@ -89,4 +90,4 @@ None.
 
 ## Next action
 
-Step 6.3b (Mark asked to drop pre-5.3 hashless batches), then 6.4. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.4. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

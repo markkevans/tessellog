@@ -128,6 +128,19 @@ describe("forgetting integrated batches in DynamoDB", () => {
 });
 
 describe("refusing damaged DynamoDB sequencing state", () => {
+  it("refuses a batch reservation that doesn't record its payload's hash", () =>
+    withStores(async ({ dynamo, table, payloads }) => {
+      const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads });
+      await payloads.put(".state/sequenced/unhashed", Uint8Array.of(0, 0, 0, 1, ...bytes("a")));
+      await dynamo.send(
+        new PutItemCommand({ TableName: table, Item: { pk: { S: "batch" }, sk: { N: "0" }, key: { S: ".state/sequenced/unhashed" }, count: { N: "1" } } }),
+      );
+      await expect(coordinator.readSequenced(0n)).rejects.toMatchObject({
+        name: "ZodError",
+        issues: [expect.objectContaining({ path: [0, "hash"], code: "invalid_type" })],
+      });
+    }));
+
   it("fails rather than restarting from zero when the counter item is damaged", () =>
     withStores(async ({ dynamo, table, payloads }) => {
       const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads });

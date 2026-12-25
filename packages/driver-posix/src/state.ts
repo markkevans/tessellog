@@ -42,10 +42,7 @@ const decodeEntries = (name: string, bytes: Uint8Array): readonly Uint8Array[] =
 const hasHeader = (bytes: Uint8Array): boolean => BATCH_MAGIC.every((byte, i) => bytes[i] === byte);
 
 const decodeBatch = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
-  if (!hasHeader(bytes)) {
-    return decodeEntries(name, bytes);
-  }
-  if (bytes.length < HEADER_BYTES) {
+  if (!hasHeader(bytes) || bytes.length < HEADER_BYTES) {
     throw new Error(`corrupt sequenced batch ${name}`);
   }
   const payload = bytes.slice(HEADER_BYTES);
