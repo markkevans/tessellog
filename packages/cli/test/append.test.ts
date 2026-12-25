@@ -30,6 +30,16 @@ describe("adding files to a log kept in a folder", () => {
       expect((await verifiedIn(cwd, "b.txt", 1n)).ok).toBe(true);
     }));
 
+  it("adds a file named like a help flag when it comes after --", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      await files(cwd, { "-h": "first\n", "--help": "second\n" });
+      const ran = succeeded(
+        await tessellog(["append", "--storage-dir", "my-log", "--private-key", "log.key", "--", "-h", "--help"], { cwd }),
+      );
+      expect(ran.out).toEqual(["-h: 0", "--help: 1"]);
+    }));
+
   it("carries on the same log on a later run", () =>
     withFolder(async (cwd) => {
       await logKeys(cwd);

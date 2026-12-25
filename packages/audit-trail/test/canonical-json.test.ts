@@ -20,4 +20,17 @@ describe("encoding records canonically (RFC 8785)", () => {
     expect(JsonValueSchema.safeParse({ when: new Date(0) }).success).toBe(false);
     expect(JsonValueSchema.safeParse({ amount: Number.NaN }).success).toBe(false);
   });
+
+  it("refuses a value that contains itself", () => {
+    const looped: { readonly items: unknown[] } = { items: [] };
+    looped.items.push({ back: looped });
+    expect(JsonValueSchema.safeParse(looped).error?.issues).toEqual([
+      expect.objectContaining({ path: ["items", "0", "back"], message: "a value can't contain itself" }),
+    ]);
+  });
+
+  it("accepts the same value appearing twice, which is not a loop", () => {
+    const shared = { a: 1 };
+    expect(JsonValueSchema.safeParse({ first: shared, second: [shared] }).success).toBe(true);
+  });
 });

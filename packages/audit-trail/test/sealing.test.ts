@@ -1,6 +1,6 @@
 import { generateNoteKey, parseSignerKey, parseVerifierKey, toHex, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { openSealedEvent, sealEvent, type AuditEvent, type SealedEvent } from "../src/index.js";
+import { openSealedEvent, sealEvent, type AuditEvent, type JsonValue, type SealedEvent } from "../src/index.js";
 
 const PYTHON_COMMITMENT = "87c7d603eb1db467ce69edceac424a51354d28f359f2ca69333951b776b5db09";
 const FIXED_SALT = Uint8Array.from({ length: 16 }, (_, i) => i);
@@ -49,6 +49,13 @@ describe("sealing an event", () => {
     const first = await sealEvent({ event: anEvent(), signer: agent.signer });
     const second = await sealEvent({ event: anEvent(), signer: agent.signer });
     expect(toHex(first.commitment)).not.toBe(toHex(second.commitment));
+  });
+
+  it("refuses to seal content with a key named __proto__, which would otherwise be dropped from the record", async () => {
+    const content: JsonValue = JSON.parse('{"text":"hi","nested":[{"__proto__":{"admin":true}}]}');
+    await expect(sealed(anEvent({ content }))).rejects.toThrow(
+      "content.nested.0.__proto__: a key named __proto__ can't be kept",
+    );
   });
 
   it("refuses to seal an event for another actor", async () => {
@@ -109,6 +116,11 @@ describe("opening sealed evidence", () => {
       "record is not canonical JSON",
     ],
     ["a record that is not JSON", (evidence) => ({ ...evidence, record: "{" }), "record is not JSON"],
+    [
+      "a record whose content has a key named __proto__",
+      (evidence) => replacing(evidence, '"content":{', '"content":{"__proto__":{"admin":true},'),
+      "record is not an audit event: content.__proto__: a key named __proto__ can't be kept",
+    ],
     [
       "a record that is not an audit event",
       (evidence) => replacing(evidence, '"kind":"prompt"', '"kind":""'),

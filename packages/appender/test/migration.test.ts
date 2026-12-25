@@ -1,6 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import {
   consistencyProofFromTiles,
+  encodeBundle,
   leafHash,
   openCheckpoint,
   rootHash,
@@ -147,6 +148,21 @@ describe("migrating a log into a new driver", () => {
         sourceRoot: new Uint8Array(32),
       }),
     ).toEqual({ ok: false, error: "missing entry bundle tile/entries/000.p/5" });
+  });
+
+  it("refuses a source bundle holding fewer entries than its width, before copying any of it", async () => {
+    const added = entries(600);
+    const source = await sourceLog(added);
+    const target = createMemoryDriver();
+    const result = await createMigrationTarget({ driver: target }).migrate({
+      readEntryBundle: async (address) => (address.index === 1n ? encodeBundle(added.slice(256, 511)) : bundlesOf(source)(address)),
+      sourceSize: source.size,
+      sourceRoot: source.root,
+    });
+    expect([result, (await target.readTreeState()).size]).toEqual([
+      { ok: false, error: "the source's entry bundle tile/entries/001 holds 255 entries, not 256" },
+      256n,
+    ]);
   });
 
   it("populates an antispam store with the migrated entries", async () => {

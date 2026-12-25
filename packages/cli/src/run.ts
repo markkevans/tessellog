@@ -35,6 +35,11 @@ const OVERVIEW = [
 
 const HELP = new Set(["--help", "-h"]);
 
+const beforeOptionsEnd = (args: readonly string[]): readonly string[] => {
+  const end = args.indexOf("--");
+  return end === -1 ? args : args.slice(0, end);
+};
+
 export const runCli = async (options: CliOptions): Promise<number> => {
   const [name, ...rest] = options.args;
   if (name === undefined) {
@@ -51,7 +56,7 @@ export const runCli = async (options: CliOptions): Promise<number> => {
     options.err(OVERVIEW);
     return EXIT_CODES.cannotRun;
   }
-  if (rest.some((arg) => HELP.has(arg))) {
+  if (beforeOptionsEnd(rest).some((arg) => HELP.has(arg))) {
     options.out(command.usage);
     return EXIT_CODES.ok;
   }

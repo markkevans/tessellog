@@ -11,6 +11,7 @@ import {
 } from "@tessellog/core";
 import { canonicalJson } from "./canonical-json.js";
 import { AuditEventSchema, type AuditEvent } from "./event.js";
+import type { z } from "zod";
 
 export const DOMAIN = "tessellog/audit-trail/v1";
 const DOMAIN_BYTES = new TextEncoder().encode(`${DOMAIN}\0`);
@@ -27,6 +28,8 @@ export type OpenedEvent = {
   readonly event: AuditEvent;
   readonly commitment: Uint8Array;
 };
+
+const describeIssues = (error: z.ZodError): string => error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`).join("; ");
 
 export const commitmentTo = (record: string, salt: Uint8Array): Uint8Array =>
   sha256(concatBytes(DOMAIN_BYTES, salt, new TextEncoder().encode(record)));
@@ -45,7 +48,11 @@ export const sealEvent = async ({
   if (signer.name !== event.actor) {
     throw new RangeError(`${signer.name} cannot seal an event for ${event.actor}`);
   }
-  const record = canonicalJson(AuditEventSchema.parse(event));
+  const parsed = AuditEventSchema.safeParse(event);
+  if (!parsed.success) {
+    throw new RangeError(`invalid audit event: ${describeIssues(parsed.error)}`);
+  }
+  const record = canonicalJson(parsed.data);
   const commitment = commitmentTo(record, salt);
   const attestation = await signNote({ text: attestationText(commitment), signers: [signer] });
   if (!attestation.ok) {
@@ -69,8 +76,7 @@ const readEvent = (record: string): Result<AuditEvent> => {
   }
   const event = AuditEventSchema.safeParse(json.value);
   if (!event.success) {
-    const issues = event.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
-    return { ok: false, error: `record is not an audit event: ${issues.join("; ")}` };
+    return { ok: false, error: `record is not an audit event: ${describeIssues(event.error)}` };
   }
   return canonicalJson(event.data) === record ? { ok: true, value: event.data } : { ok: false, error: "record is not canonical JSON" };
 };

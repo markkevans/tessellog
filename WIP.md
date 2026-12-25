@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.10b of phase 5: tell a lost lease from a renewal that failed for now.
+Step 5.11 of phase 5: __proto__ keys in audit content (M2), help stops at -- (M4), migration refuses short bundles (M5).
 
 ## Status
 
-⏸️ WAITING - step 5.10b awaiting commit approval
+⏸️ WAITING - step 5.11 awaiting commit approval
 
 ## Completed
 
@@ -71,7 +71,8 @@ Step 5.10b of phase 5: tell a lost lease from a renewal that failed for now.
 - [x] Step 5.8: CheckpointStore.save(signed, replaces) → boolean (compare-and-swap); client re-checks up to 3 times when the store moved; monitor reports a change during a poll; file store locks with <path>.lock (stale after 30 s); browser snippet checks and sets. The client reviewer's race test passes. Committed b574018.
 - [x] Step 5.9: verifyDownload requires `project` (CLI --project on verify); createReleaseWatcher drops `project` and alerts on any unpublished manifest signed with the key, naming its project (CLI watch drops --project). Committed 2a01d7e.
 - [x] Step 5.10a: lock.ts keeps a private set of lock paths this process holds (ADR 4 amendment); our own PID counts as live only if the path is in it. Committed bdf5dbf.
-- [x] Step 5.10b: LeaseLostError (appender, re-exported by driver-object-store), thrown by the DynamoDB and D1 leases on another owner; createLeasedDriver takes leaseDuration/clock/onError (renewInterval removed before release); transient renewal failures go to onError and are retried; writes stop after leaseDuration with no successful renewal. ADR 8 amendment and the unreleased 4.R2 changeset revised.
+- [x] Step 5.10b (cf71bf0): LeaseLostError (appender, re-exported by driver-object-store), thrown by the DynamoDB and D1 leases on another owner; createLeasedDriver takes leaseDuration/clock/onError (renewInterval removed before release); transient renewal failures go to onError and are retried; writes stop after leaseDuration with no successful renewal. ADR 8 amendment and the unreleased 4.R2 changeset revised.
+- [x] Step 5.11: JsonValueSchema refuses __proto__ keys (zod silently dropped them, so sealEvent committed to a record without them) and self-containing values (z.json() accepted cycles); sealEvent throws a RangeError naming the issues. The CLI help check ignores arguments after --. Migration refuses a source bundle shorter than its width before sequencing it.
 
 ## To do at the end of phase 1
 
@@ -83,4 +84,4 @@ None.
 
 ## Next action
 
-Commit 5.10b, then 5.11: refuse __proto__ keys in audit content (M2), help check stops at -- (M4), migration refuses short bundles (M5).
+Commit 5.11, then 5.12 (low-severity code items).
