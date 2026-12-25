@@ -36,6 +36,8 @@ The store keeps the checkpoint exactly as the log signed it. So if the log later
 
 A cache can serve a checkpoint that is *older* than the trusted one for a few seconds. The client accepts it if it is consistent, but it doesn't move the trust backwards.
 
+The client can't tell how old a checkpoint is. A checkpoint holds no time, so a log or a cache could keep serving the same valid checkpoint long after the log has moved on, and every check would pass. Witness cosignatures record when each witness signed, but the client doesn't check how long ago that was. If it matters that you see recent entries, alert when a log you expect to grow hasn't grown for longer than you'd expect, and compare checkpoints with other people who watch the log.
+
 | Store | Keeps the trusted checkpoint |
 |---|---|
 | `createFileCheckpointStore({ path })` from `@tessellog/client/node` | in a file, so it survives restarts |
@@ -102,7 +104,7 @@ A **monitor** watches a log over time:
 - It checks every new checkpoint is consistent with it.
 - It proves every new entry.
 
-Monitors are how people notice a log misbehaving, whether that's a fork, a rollback or an entry that shouldn't be there. `createMonitor` in `@tessellog/client` builds one. Give it a client and a function to call with each new entry. You can also give it a `trustStore`, so it carries on where it left off after a restart. Each `poll()` checks the latest checkpoint and reports the new entries. The monitor moves its trust forward only once every new entry has been proven and handled.
+Monitors are how people notice a log misbehaving, whether that's a fork, a rollback or an entry that shouldn't be there. `createMonitor` in `@tessellog/client` builds one. Give it a client and a function to call with each new entry. You can also give it a `trustStore`, so it carries on where it left off after a restart. Give the monitor its own store, not the one its client uses. A client saves each checkpoint as soon as `latestCheckpoint` accepts it, so a shared store would already hold the new checkpoint when the monitor looked, and the monitor would never report an entry. Each `poll()` checks the latest checkpoint and reports the new entries. The monitor moves its trust forward only once every new entry has been proven and handled.
 
 The `tessellog monitor` command runs a monitor from the command line ([The tessellog command](./cli.md)). It prints each new entry's hash and exits with status 1 on an alarm, so you can drive alerting from it:
 
@@ -113,6 +115,16 @@ npx tessellog monitor --url https://log.example.com/ --log-key my-log.pub --stat
 To catch a log that shows different histories to different people, compare checkpoints with other monitors, or require witness cosignatures. See [Witnessing](./witnessing.md).
 
 A monitor must read every entry, rather than searching for the ones it cares about. A log can prove that an entry is in it, but it can't prove that a search found every matching entry. A log, or a search service in front of it, could leave the dangerous one out.
+
+A monitor catches:
+- a checkpoint that doesn't extend the last one it trusted, such as a rewritten history or a rollback;
+- an entry that doesn't match the checkpoint;
+- an entry that shouldn't be there, if `onEntry` knows what to look for.
+
+On its own, it doesn't catch:
+- a log showing different histories to different people, because each monitor sees only its own;
+- a log that stops growing, or serves an old checkpoint, because a checkpoint holds no time;
+- a problem between polls, until the next one.
 
 Proofs show that the log is honest about *what it holds*. They can't tell you whether an entry should be there. Only someone who understands the entries can spot a release you didn't make or a certificate you didn't ask for. That is the monitor's job. It only helps if it runs often enough for you to act before harm is done.
 

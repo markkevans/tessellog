@@ -8,10 +8,10 @@ For measured figures, such as entries per second and bytes per entry, see [Perfo
 
 | Option | Default | Trade-off |
 |---|---|---|
-| `batching.maxSize` | 256 | A batch this size is stored straight away. Larger batches mean fewer storage writes, so more throughput. While one batch is being stored, the next one collects every entry that arrives, even beyond this size, up to `pushback.maxOutstanding`. |
+| `batching.maxSize` | 256 | A batch this size is stored straight away. Larger batches mean fewer storage writes, so more throughput. While one batch is being stored, the next one collects every entry that arrives, even beyond this size, up to `pushback.maxOutstanding`. So the largest batch is `pushback.maxOutstanding` entries of the largest size: 4,096 entries of 65,535 bytes (268 MB) with the defaults, or 1 GiB for a static-CT log, whose entries can reach 256 KiB. The appender holds a batch in memory and the driver writes it as one file or object. |
 | `batching.maxAge` (ms) | 250 | The longest an entry waits for its batch to fill. Lower it for lower latency on quiet logs. |
 | `checkpointInterval` (ms) | 10,000 | How often a new checkpoint is published. This bounds `awaitPublication`, and is the latency clients see before an entry is provable. Each publication costs a signature, a write and, with witnessing, a round to every witness the quorum refers to. |
-| `checkpointRepublishInterval` (ms) | 600,000 | An unchanged checkpoint is re-signed this often, so readers can tell the log is alive. It must be at least `checkpointInterval`. |
+| `checkpointRepublishInterval` (ms) | 600,000 | An unchanged checkpoint is re-signed this often. With witnessing, it gets fresh cosignatures, and their times show the log is still running. An Ed25519 signature on the same checkpoint is the same each time, so without witnesses a reader can't tell a re-signed checkpoint from the old one. It must be at least `checkpointInterval`. |
 | `pushback.maxOutstanding` | 4,096 | Entries accepted but not yet integrated before `add` throws `PushbackError`. |
 | `garbageCollection.interval` (ms) | 60,000 | How often obsolete partial tiles and integrated sequencing state are deleted. `0` disables it. |
 | `firstPublication` | `false` | Set it once, on the first start after a migration, so the appender signs a checkpoint for entries that have none. A new, empty log doesn't need it: it publishes its empty checkpoint before adding anything. |
@@ -127,7 +127,9 @@ A log has public files and private state ([drivers](./drivers.md)). Back up both
 
 The simplest way to take a consistent copy is to shut the appender down, copy everything, and start it again. A copy taken while the log is writing may catch the private state halfway through an update. Your cloud's own recovery features, such as DynamoDB point-in-time recovery or D1 Time Travel, help too, but only within the rule below.
 
-The one rule for restoring is never to go back in time: don't restore a log to a state older than its last published checkpoint. If the log published entries up to index 100 and you restore a backup from when it had 80, it would hand out indices 80 to 100 again, to different entries. Everyone who saw the original entries now sees a log that has rewritten its history:
+The one rule for restoring is never to go back in time: don't restore a log's private state to a point older than its last integration. The log writes tiles and entry bundles before it publishes a checkpoint that covers them, so the public files can be ahead of the last checkpoint. A backup taken at the last published checkpoint can therefore still be too old. The restored log would give indices that already have tiles to different entries, and its new tiles would disagree with the ones already written.
+
+If the log published entries up to index 100 and you restore a backup from when it had 80, it would hand out indices 80 to 100 again, to different entries. Everyone who saw the original entries now sees a log that has rewritten its history:
 - witnesses refuse to cosign it;
 - monitors raise an alarm;
 - clients holding the newer checkpoint can't prove the log only grew.

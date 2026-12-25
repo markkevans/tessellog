@@ -93,6 +93,17 @@ export const certificatesIn = async (baseUrl: string, verifierKey: string) => {
 
 Streamed entries come back as CT submissions. `decodeTileLeaves` turns them back into `CtEntry` values.
 
+### What a proof covers
+
+The static-ct-api leaf hash covers only part of an entry:
+- the timestamp;
+- whether it is a certificate or a precertificate;
+- the certificate, which for a precertificate is its TBSCertificate;
+- the issuer key hash, for a precertificate;
+- the leaf index.
+
+It doesn't cover the full `precertificate` or the `fingerprintsChain`. A server could swap either for something else, and the entry would still be proven. To trust them, check them yourself: `certificate` should be the precertificate's TBSCertificate, changed as RFC 6962 section 3.2 describes, and each fingerprint is the SHA-256 of an issuer certificate, which you can fetch from `issuer/` and hash.
+
 ## Compatibility
 
 The tests verify a real checkpoint from the Rome static-CT log with RFC 6962 verification. RSA keys aren't supported, because static CT uses P-256. See [ADR 10](../adr/0010-static-ct.md).
