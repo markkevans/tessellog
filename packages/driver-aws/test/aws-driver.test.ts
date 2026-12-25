@@ -82,13 +82,13 @@ describeExpiringLease("the AWS driver on Floci", async () => {
 });
 
 describe("surfacing DynamoDB failures from the AWS driver", () => {
-  it("treats a renewal that fails for any reason as a lost lease, keeping DynamoDB's error as the cause", () =>
+  it("passes on a renewal that fails for a reason other than a lost lease", () =>
     withLog(async ({ options, dynamo, table }) => {
       const driver = await openAwsDriver(options);
       await dynamo.send(new DeleteTableCommand({ TableName: table }));
       await expect(
         driver.writeIntegration({ fromSize: 0n, size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] }),
-      ).rejects.toMatchObject({ message: "lost the single-writer lease", cause: { name: "ResourceNotFoundException" } });
+      ).rejects.toMatchObject({ name: "ResourceNotFoundException" });
       await expect(driver.close()).rejects.toMatchObject({ name: "ResourceNotFoundException" });
     }));
 });

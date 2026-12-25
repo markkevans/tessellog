@@ -37,12 +37,12 @@ export const bucketStore = (bucket: Bucket): ObjectStore => ({
 });
 
 export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Lease) =>
-  createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease, renewInterval: 20_000 });
+  createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease, leaseDuration: 60_000 });
 ```
 
 ## API
 
-- `createObjectStoreDriver({ objects, coordinator, entriesPath?, keepPartialTiles? })` and `createLeasedDriver({ objects, coordinator, lease, renewInterval, entriesPath?, keepPartialTiles? })`. The leased driver renews `lease` every `renewInterval` milliseconds, and after a failed renewal every write rejects with `lost the single-writer lease`. `keepPartialTiles: true` stops garbage collection deleting partial tiles, for storage that locks them; it still clears integrated entries from the sequencing state and moves on. Turning it off later doesn't go back for the partial tiles it skipped.
+- `createObjectStoreDriver({ objects, coordinator, entriesPath?, keepPartialTiles? })` and `createLeasedDriver({ objects, coordinator, lease, leaseDuration, clock?, onError?, entriesPath?, keepPartialTiles? })`. The leased driver renews `lease` every third of `leaseDuration`. A lease that throws `LeaseLostError` from `renew` is lost, and every write then rejects with `lost the single-writer lease`; other renewal failures go to `onError` and are retried, and writes stop only once no renewal has succeeded for `leaseDuration`. `keepPartialTiles: true` stops garbage collection deleting partial tiles, for storage that locks them; it still clears integrated entries from the sequencing state and moves on. Turning it off later doesn't go back for the partial tiles it skipped.
 - The contracts: `ObjectStore`, `Coordinator` and `Lease`.
 - `createMemoryObjectStore` and `createMemoryCoordinator`, for tests.
 - `encodeEntries` and `decodeEntries`, the framing for sequenced batches.

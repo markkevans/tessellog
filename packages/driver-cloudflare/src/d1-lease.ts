@@ -1,4 +1,4 @@
-import type { Lease } from "@tessellog/driver-object-store";
+import { LeaseLostError, type Lease } from "@tessellog/driver-object-store";
 import type { D1DatabaseLike } from "./bindings.js";
 
 
@@ -35,7 +35,7 @@ export const acquireD1Lease = async ({
         .bind(clock() + duration, owner)
         .run();
       if (renewed.meta.changes !== 1) {
-        throw new Error("lost the single-writer lease");
+        throw new LeaseLostError();
       }
     },
     release: async () => {

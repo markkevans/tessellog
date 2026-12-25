@@ -21,3 +21,11 @@ export class EntryTooLargeError extends Error {
     super(`entry of ${size} bytes exceeds the ${limit}-byte limit`);
   }
 }
+
+export class LeaseLostError extends Error {
+  override readonly name: string = "LeaseLostError";
+
+  constructor(message = "lost the single-writer lease") {
+    super(message);
+  }
+}

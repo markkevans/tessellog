@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.10a of phase 5: a lock naming this process is stale unless this process holds it.
+Step 5.10b of phase 5: tell a lost lease from a renewal that failed for now.
 
 ## Status
 
-⏸️ WAITING - step 5.10a awaiting commit approval
+⏸️ WAITING - step 5.10b awaiting commit approval
 
 ## Completed
 
@@ -70,7 +70,8 @@ Step 5.10a of phase 5: a lock naming this process is stale unless this process h
 - [x] Step 5.7: serveNode builds the Request inside the promise chain; a failure to build it answers 400 (not reported to onError) and resumes the body. Reviewer's child-process crash test passes. Committed fbc10aa.
 - [x] Step 5.8: CheckpointStore.save(signed, replaces) → boolean (compare-and-swap); client re-checks up to 3 times when the store moved; monitor reports a change during a poll; file store locks with <path>.lock (stale after 30 s); browser snippet checks and sets. The client reviewer's race test passes. Committed b574018.
 - [x] Step 5.9: verifyDownload requires `project` (CLI --project on verify); createReleaseWatcher drops `project` and alerts on any unpublished manifest signed with the key, naming its project (CLI watch drops --project). Committed 2a01d7e.
-- [x] Step 5.10a: lock.ts keeps a private set of lock paths this process holds (ADR 4 amendment); our own PID counts as live only if the path is in it.
+- [x] Step 5.10a: lock.ts keeps a private set of lock paths this process holds (ADR 4 amendment); our own PID counts as live only if the path is in it. Committed bdf5dbf.
+- [x] Step 5.10b: LeaseLostError (appender, re-exported by driver-object-store), thrown by the DynamoDB and D1 leases on another owner; createLeasedDriver takes leaseDuration/clock/onError (renewInterval removed before release); transient renewal failures go to onError and are retried; writes stop after leaseDuration with no successful renewal. ADR 8 amendment and the unreleased 4.R2 changeset revised.
 
 ## To do at the end of phase 1
 
@@ -82,4 +83,4 @@ None.
 
 ## Next action
 
-Commit 5.10a, then 5.10b: lease renewal retries transient errors until the lease would expire, and reports timer errors (M6).
+Commit 5.10b, then 5.11: refuse __proto__ keys in audit content (M2), help check stops at -- (M4), migration refuses short bundles (M5).

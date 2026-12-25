@@ -1,4 +1,4 @@
-import type { Lease } from "@tessellog/appender";
+import { LeaseLostError, type Lease } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLeasedDriver, createMemoryCoordinator, createMemoryObjectStore } from "../src/index.js";
@@ -6,6 +6,17 @@ import { createLeasedDriver, createMemoryCoordinator, createMemoryObjectStore } 
 const DURATION = 60_000;
 const RENEW_EVERY = 20_000;
 const LOST = new Error("lost the single-writer lease");
+
+const failingRenewals = (lease: Lease, failures: { remaining: number }): Lease => ({
+  ...lease,
+  renew: async () => {
+    if (failures.remaining > 0) {
+      failures.remaining -= 1;
+      throw new Error("throttled");
+    }
+    await lease.renew();
+  },
+});
 
 type LeaseRow = { owner: string; expires: number };
 
@@ -20,7 +31,7 @@ const sharedLease = () => {
     return {
       renew: async () => {
         if (row.owner !== owner) {
-          throw new Error("lost the single-writer lease");
+          throw new LeaseLostError();
         }
         row.expires = Date.now() + DURATION;
       },
@@ -32,12 +43,13 @@ const sharedLease = () => {
   return { acquire, row };
 };
 
-const leasedDriver = (lease: Lease) =>
+const leasedDriver = (lease: Lease, onError: (error: unknown) => void = () => undefined) =>
   createLeasedDriver({
     objects: createMemoryObjectStore(),
     coordinator: createMemoryCoordinator(),
     lease,
-    renewInterval: RENEW_EVERY,
+    leaseDuration: DURATION,
+    onError,
   });
 
 const EMPTY = { fromSize: 0n, size: 0n, rootHash: rootHash([]), tiles: [], bundles: [] };
@@ -70,7 +82,7 @@ describe("holding the single-writer lease for the life of the writer", () => {
     ]);
     expect(refusals).toEqual(Array.from({ length: 4 }, () => ({ status: "rejected", reason: LOST })));
     expect(refusals.map((refusal) => refusal.status === "rejected" && refusal.reason instanceof Error && refusal.reason.cause)).toEqual(
-      Array.from({ length: 4 }, () => LOST),
+      Array.from({ length: 4 }, () => new LeaseLostError()),
     );
     await first.close();
   });
@@ -109,5 +121,57 @@ describe("refusing writes once closed", () => {
       driver.collectGarbage(0n),
     ]);
     expect(refusals).toEqual(Array.from({ length: 4 }, () => ({ status: "rejected", reason: closed })));
+  });
+});
+
+describe("telling a lost lease from a renewal that failed for now", () => {
+  it("keeps writing after a renewal fails for a passing reason, and reports the failure", async () => {
+    vi.useFakeTimers();
+    const { acquire } = sharedLease();
+    const reported: unknown[] = [];
+    const first = leasedDriver(failingRenewals(await acquire("first"), { remaining: 1 }), (error) => reported.push(error));
+    await vi.advanceTimersByTimeAsync(2 * RENEW_EVERY);
+    expect(await first.sequence([new TextEncoder().encode("a")])).toBe(0n);
+    expect(reported).toEqual([new Error("throttled")]);
+    await first.close();
+  });
+
+  it("refuses writes once no renewal has succeeded for a whole lease duration", async () => {
+    vi.useFakeTimers();
+    const { acquire } = sharedLease();
+    const first = leasedDriver(failingRenewals(await acquire("first"), { remaining: 100 }));
+    await vi.advanceTimersByTimeAsync(DURATION);
+    await expect(first.sequence([new TextEncoder().encode("a")])).rejects.toEqual(LOST);
+    await first.close();
+  });
+
+  it("passes on an integration's own renewal failure without giving up the lease", async () => {
+    vi.useFakeTimers();
+    const { acquire } = sharedLease();
+    const first = leasedDriver(failingRenewals(await acquire("first"), { remaining: 1 }));
+    await expect(first.writeIntegration(EMPTY)).rejects.toEqual(new Error("throttled"));
+    await first.writeIntegration(EMPTY);
+    await first.close();
+  });
+});
+
+describe("reporting renewal failures by default", () => {
+  it("logs a renewal that failed for now to the console when no onError is given", async () => {
+    vi.useFakeTimers();
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { acquire } = sharedLease();
+      const first = createLeasedDriver({
+        objects: createMemoryObjectStore(),
+        coordinator: createMemoryCoordinator(),
+        lease: failingRenewals(await acquire("first"), { remaining: 1 }),
+        leaseDuration: DURATION,
+      });
+      await vi.advanceTimersByTimeAsync(RENEW_EVERY);
+      expect(consoleError).toHaveBeenCalledWith("tessellog lease renewal failed", new Error("throttled"));
+      await first.close();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { sameContent, type Coordinator, type Lease, type LogDriver, type ObjectStore } from "@tessellog/appender";
+import { LeaseLostError, sameContent, type Coordinator, type Lease, type LogDriver, type ObjectStore } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPathsOf,
@@ -70,38 +70,60 @@ export type LeasedDriver = LogDriver & {
 
 const lostLease = (cause: unknown): Error => new Error("lost the single-writer lease", { cause });
 
+const logToConsole = (error: unknown): void => {
+  console.error("tessellog lease renewal failed", error);
+};
+
 export const createLeasedDriver = ({
   objects,
   coordinator,
   lease,
-  renewInterval,
+  leaseDuration,
+  clock = Date.now,
+  onError = logToConsole,
   entriesPath,
   keepPartialTiles,
 }: {
   readonly objects: ObjectStore;
   readonly coordinator: Coordinator;
   readonly lease: Lease;
-  readonly renewInterval: number;
+  readonly leaseDuration: number;
+  readonly clock?: () => number;
+  readonly onError?: ((error: unknown) => void) | undefined;
   readonly entriesPath?: EntriesPath | undefined;
   readonly keepPartialTiles?: boolean | undefined;
 }): LeasedDriver => {
   const driver = createObjectStoreDriver({ objects, coordinator, entriesPath, keepPartialTiles });
   let lost: { readonly cause: unknown } | undefined;
   let closed = false;
-  const renew = (): Promise<void> =>
-    lease.renew().catch((cause: unknown) => {
-      lost = { cause };
-      clearInterval(timer);
-      throw lostLease(cause);
+  let renewedAt = clock();
+  const renew = async (): Promise<void> => {
+    await lease.renew().catch((cause: unknown) => {
+      if (cause instanceof LeaseLostError) {
+        lost = { cause };
+        clearInterval(timer);
+        throw lostLease(cause);
+      }
+      throw cause;
     });
+    renewedAt = clock();
+  };
   const timer = setInterval(() => {
-    renew().catch(() => undefined);
-  }, renewInterval);
+    renew().catch((error: unknown) => {
+      if (lost === undefined) {
+        onError(error);
+      }
+    });
+  }, leaseDuration / 3);
   const whileHeld =
     <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
       if (closed) {
         throw new Error("the driver is closed");
+      }
+      if (lost === undefined && clock() - renewedAt >= leaseDuration) {
+        lost = { cause: new Error(`no renewal has succeeded for ${leaseDuration} ms, so the lease may have expired`) };
+        clearInterval(timer);
       }
       if (lost !== undefined) {
         throw lostLease(lost.cause);

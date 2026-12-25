@@ -17,6 +17,7 @@ export type AwsDriverOptions = {
   readonly clock?: () => number;
   readonly entriesPath?: (address: BundleAddress) => string;
   readonly keepPartialTiles?: boolean;
+  readonly onError?: (error: unknown) => void;
 };
 
 export type AwsDriver = LeasedDriver;
@@ -30,9 +31,10 @@ export const openAwsDriver = async ({
   clock = Date.now,
   entriesPath,
   keepPartialTiles,
+  onError,
 }: AwsDriverOptions): Promise<AwsDriver> => {
   const objects = createS3ObjectStore({ client: s3, bucket });
   const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads: objects });
   const lease = await acquireLease({ client: dynamo, table, duration: leaseDuration, clock });
-  return createLeasedDriver({ objects, coordinator, lease, renewInterval: leaseDuration / 3, entriesPath, keepPartialTiles });
+  return createLeasedDriver({ objects, coordinator, lease, leaseDuration, clock, onError, entriesPath, keepPartialTiles });
 };

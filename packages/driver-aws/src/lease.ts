@@ -5,7 +5,7 @@ import {
   UpdateItemCommand,
   type DynamoDBClient,
 } from "@aws-sdk/client-dynamodb";
-import type { Lease } from "@tessellog/driver-object-store";
+import { LeaseLostError, type Lease } from "@tessellog/driver-object-store";
 import { ignoring, replacing } from "./dynamo.js";
 
 const LEASE = { pk: { S: "lease" }, sk: { N: "0" } };
@@ -48,7 +48,7 @@ export const acquireLease = async ({
             ExpressionAttributeValues: { ":expires": expiry(), ":owner": owner },
           }),
         )
-        .catch(replacing(CONDITION_FAILED, () => new Error("lost the single-writer lease")));
+        .catch(replacing(CONDITION_FAILED, () => new LeaseLostError()));
     },
     release: async () => {
       await client
