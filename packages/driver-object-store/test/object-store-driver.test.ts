@@ -156,3 +156,16 @@ describe("keeping partial tiles, for storage that locks them", () => {
     expect([partial, sequenced]).toEqual([undefined, []]);
   });
 });
+
+describe("turning keepPartialTiles off later", () => {
+  it("leaves the partial tiles it skipped, because collection has already moved past them", async () => {
+    const objects = createMemoryObjectStore();
+    const coordinator = createMemoryCoordinator();
+    await objects.put("tile/0/000.p/1", new Uint8Array(32));
+    await coordinator.sequence(Array.from({ length: 512 }, (_, i) => new TextEncoder().encode(`e${i}`)));
+    await createObjectStoreDriver({ objects, coordinator, keepPartialTiles: true }).collectGarbage(256n);
+    await objects.put("tile/0/001.p/1", new Uint8Array(32));
+    await createObjectStoreDriver({ objects, coordinator }).collectGarbage(512n);
+    expect([await objects.get("tile/0/000.p/1"), await objects.get("tile/0/001.p/1")]).toEqual([new Uint8Array(32), undefined]);
+  });
+});

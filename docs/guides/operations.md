@@ -157,7 +157,7 @@ Earlier versions cost storage. With the default intervals, the checkpoint gains 
 
 Add a bucket lock rule for the prefix `tile/`, with a retention period or indefinitely. That prefix holds every tile and entry bundle, including static-CT data tiles, unless you set your own `entriesPath`. Don't lock the `checkpoint` object, which is replaced each time the log publishes, or `.state/`, which holds entries waiting to be added to the tree and is cleared once they are.
 
-Open the driver with `keepPartialTiles: true`. Garbage collection then leaves partial tiles alone, because the lock would refuse to delete them, but still clears `.state/` and the D1 database. Each integration that ends part-way through a tile leaves a partial tile behind.
+Open the driver with `keepPartialTiles: true`. Garbage collection then leaves partial tiles alone, because the lock would refuse to delete them, but still clears `.state/` and the D1 database. Each integration that ends part-way through a tile leaves a partial tile behind. Garbage collection still moves past them, so if you remove the lock and turn the option off, it deletes later partial tiles but not the ones it skipped.
 
 If the writer crashes part-way through writing tiles, the retry finds them locked. The driver reads each one back and carries on when its content matches, so a lock never stops a healthy log.
 
