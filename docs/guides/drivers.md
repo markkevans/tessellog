@@ -22,6 +22,7 @@ All of these drivers pass the same [conformance suite](#testing-a-driver), and y
 ## One writer at a time
 
 A log has exactly one writer. Two appenders could both hand out positions safely, but only one program at a time may build the log's tree, a step called [integration](./life-of-an-entry.md). Each driver enforces this:
+- POSIX keeps entries waiting to be added to the tree in `.state/sequenced/`, one file per batch, each with its entry count and a SHA-256 of its entries. It also records the next index in `.state/next`, so a lost batch file can never make an index be handed out twice. Hidden files, such as macOS's `.DS_Store`, are ignored there; any other unexpected file stops the driver opening.
 - POSIX uses a lock file, `.state/lock`, which records the process and computer holding it. A second `openPosixDriver` on the same directory fails, naming that process, until the first one calls `close()`. If the process that held the lock is no longer running on this computer, the next writer takes the lock over by itself. A lock left by another computer is never taken over, because its process can't be checked from here.
 - AWS and Cloudflare use a lease row, which the writer renews every third of its duration for as long as it is open. It lasts 60 seconds by default, set by `leaseDuration`. If a renewal fails, the writer stops writing and every write fails with `lost the single-writer lease`, so restart it. A second writer fails with `log is held by another writer` until `close()` releases the lease or it expires. A crashed writer's lease runs out.
 

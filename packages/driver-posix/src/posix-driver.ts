@@ -10,14 +10,16 @@ import {
 import { logFiles } from "./files.js";
 import { lockDirectory } from "./lock.js";
 import {
-  batchPath,
   readBatches,
   readCollectedSize,
+  readNextIndex,
   readTreeState,
   writeBatch,
   writeCollectedSize,
+  writeNextIndex,
   writeTreeState,
   type SequencedBatch,
+  type StoredBatch,
 } from "./state.js";
 
 const CHECKPOINT_PATH = "checkpoint";
@@ -37,30 +39,37 @@ export const openPosixDriver = async ({
   await mkdir(root, { recursive: true });
   const lock = await lockDirectory(root);
   const files = logFiles(root);
-  const [storedBatches, storedTreeState, storedCollected] = await Promise.all([
+  const [storedBatches, storedTreeState, storedCollected, storedNext] = await Promise.all([
     readBatches(files),
     readTreeState(files),
     readCollectedSize(files),
+    readNextIndex(files),
   ]).catch(async (error: unknown) => {
     await lock.release();
     throw error;
   });
-  let batches: readonly SequencedBatch[] = storedBatches;
+  let batches: readonly StoredBatch[] = storedBatches;
   let treeState: TreeState = storedTreeState;
   let collected = storedCollected;
-  const nextIndex = (): bigint => {
-    const last = batches.at(-1);
-    return last === undefined ? 0n : last.firstIndex + BigInt(last.entries.length);
-  };
+  const lastBatch = storedBatches.at(-1);
+  let next = [lastBatch === undefined ? 0n : lastBatch.firstIndex + BigInt(lastBatch.entries.length), storedNext, storedTreeState.size].reduce(
+    (highest, candidate) => (candidate > highest ? candidate : highest),
+  );
   return {
     sequence: async (entries) => {
-      const batch = { firstIndex: nextIndex(), entries };
-      await writeBatch(files, batch);
-      batches = [...batches, batch];
-      return batch.firstIndex;
+      if (entries.length === 0) {
+        return next;
+      }
+      const stored = await writeBatch(files, { firstIndex: next, entries });
+      batches = [...batches, stored];
+      next = stored.firstIndex + BigInt(entries.length);
+      await writeNextIndex(files, next);
+      return stored.firstIndex;
     },
     readSequenced: async (fromIndex) =>
-      batches.filter(({ firstIndex, entries }) => firstIndex + BigInt(entries.length) > fromIndex),
+      batches
+        .filter(({ firstIndex, entries }) => firstIndex + BigInt(entries.length) > fromIndex)
+        .map(({ firstIndex, entries }) => ({ firstIndex, entries })),
     readTreeState: async () => treeState,
     readTile: (address) => files.read(tilePath(address)),
     readEntryBundle: (address) => files.read(entriesPath(address)),
@@ -89,7 +98,7 @@ export const openPosixDriver = async ({
       const isIntegrated = ({ firstIndex, entries }: SequencedBatch) =>
         firstIndex + BigInt(entries.length) <= upToSize;
       const obsolete = batches.slice(0, -1).filter(isIntegrated);
-      await Promise.all(obsolete.map(({ firstIndex }) => files.remove(batchPath(firstIndex))));
+      await Promise.all(obsolete.map(({ path }) => files.remove(path)));
       batches = batches.filter((batch) => !obsolete.includes(batch));
       collected = upToSize;
       await writeCollectedSize(files, collected);

@@ -1,6 +1,7 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import type { TreeState } from "@tessellog/appender";
-import { formatCheckpoint, parseCheckpoint, rootHash, splitLengthPrefixed } from "@tessellog/core";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { formatCheckpoint, parseCheckpoint, rootHash, splitLengthPrefixed, toHex } from "@tessellog/core";
 import type { LogFiles } from "./files.js";
 
 const SEQUENCED_DIRECTORY = ".state/sequenced";
@@ -20,27 +21,79 @@ const lengthPrefixed = (entry: Uint8Array): Uint8Array => {
   return concatBytes(length, entry);
 };
 
-const decodeBatch = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
+const BATCH_NAME = /^\d{20}$/;
+const NEXT_INDEX_PATH = ".state/next";
+const DECIMAL = /^(0|[1-9]\d*)\n?$/;
+const BATCH_MAGIC = Uint8Array.of(0x54, 0x4c, 0x42, 0x31);
+const HEADER_BYTES = BATCH_MAGIC.length + LENGTH_BYTES + 32;
+
+export type StoredBatch = SequencedBatch & { readonly path: string };
+
+const batchPath = (firstIndex: bigint): string => `${SEQUENCED_DIRECTORY}/${firstIndex.toString().padStart(INDEX_DIGITS, "0")}`;
+
+const decodeEntries = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
   const entries = splitLengthPrefixed(bytes, LENGTH_BYTES);
-  if (!entries.ok) {
+  if (!entries.ok || entries.value.length === 0) {
     throw new Error(`corrupt sequenced batch ${name}`);
   }
   return entries.value;
 };
 
-export const batchPath = (firstIndex: bigint): string =>
-  `${SEQUENCED_DIRECTORY}/${firstIndex.toString().padStart(INDEX_DIGITS, "0")}`;
+const hasHeader = (bytes: Uint8Array): boolean => BATCH_MAGIC.every((byte, i) => bytes[i] === byte);
 
-export const writeBatch = (files: LogFiles, batch: SequencedBatch): Promise<void> =>
-  files.write(batchPath(batch.firstIndex), concatBytes(...batch.entries.map(lengthPrefixed)));
+const decodeBatch = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
+  if (!hasHeader(bytes)) {
+    return decodeEntries(name, bytes);
+  }
+  if (bytes.length < HEADER_BYTES) {
+    throw new Error(`corrupt sequenced batch ${name}`);
+  }
+  const payload = bytes.slice(HEADER_BYTES);
+  const count = new DataView(bytes.buffer, bytes.byteOffset).getUint32(BATCH_MAGIC.length);
+  const hash = toHex(bytes.slice(BATCH_MAGIC.length + LENGTH_BYTES, HEADER_BYTES));
+  const entries = decodeEntries(name, payload);
+  if (entries.length !== count || toHex(sha256(payload)) !== hash) {
+    throw new Error(`corrupt sequenced batch ${name}: its entries don't match what was sequenced`);
+  }
+  return entries;
+};
 
-export const readBatches = async (files: LogFiles): Promise<readonly SequencedBatch[]> =>
+export const writeBatch = async (files: LogFiles, batch: SequencedBatch): Promise<StoredBatch> => {
+  const payload = concatBytes(...batch.entries.map(lengthPrefixed));
+  const count = new Uint8Array(LENGTH_BYTES);
+  new DataView(count.buffer).setUint32(0, batch.entries.length);
+  const path = batchPath(batch.firstIndex);
+  await files.write(path, concatBytes(BATCH_MAGIC, count, sha256(payload), payload));
+  return { ...batch, path };
+};
+
+const readBatch = async (files: LogFiles, name: string): Promise<StoredBatch> => {
+  if (!BATCH_NAME.test(name)) {
+    throw new Error(`unexpected file ${name} in ${SEQUENCED_DIRECTORY}`);
+  }
+  const path = `${SEQUENCED_DIRECTORY}/${name}`;
+  return { firstIndex: BigInt(name), entries: decodeBatch(name, await files.readExisting(path)), path };
+};
+
+export const readBatches = async (files: LogFiles): Promise<readonly StoredBatch[]> =>
   Promise.all(
-    (await files.list(SEQUENCED_DIRECTORY)).map(async (name) => ({
-      firstIndex: BigInt(name),
-      entries: decodeBatch(name, await files.readExisting(`${SEQUENCED_DIRECTORY}/${name}`)),
-    })),
+    (await files.list(SEQUENCED_DIRECTORY)).filter((name) => !name.startsWith(".")).map((name) => readBatch(files, name)),
   );
+
+export const writeNextIndex = (files: LogFiles, next: bigint): Promise<void> =>
+  files.write(NEXT_INDEX_PATH, new TextEncoder().encode(`${next}\n`));
+
+export const readNextIndex = async (files: LogFiles): Promise<bigint> => {
+  const stored = await files.read(NEXT_INDEX_PATH);
+  if (stored === undefined) {
+    return 0n;
+  }
+  const text = new TextDecoder().decode(stored);
+  if (!DECIMAL.test(text)) {
+    throw new Error(`corrupt ${NEXT_INDEX_PATH}`);
+  }
+  return BigInt(text.trim());
+};
 
 export const writeTreeState = (files: LogFiles, { size, rootHash: root }: TreeState): Promise<void> =>
   files.write(
