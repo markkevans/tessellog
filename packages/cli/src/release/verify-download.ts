@@ -17,6 +17,7 @@ export const verifyDownload = async ({
   logVerifier,
   origin = logVerifier.name,
   witnessPolicy,
+  project: expected,
 }: {
   readonly artifact: Download;
   readonly manifest: string;
@@ -25,6 +26,7 @@ export const verifyDownload = async ({
   readonly logVerifier: NoteVerifier;
   readonly origin?: string;
   readonly witnessPolicy?: Policy;
+  readonly project: string;
 }): Promise<DownloadCheck> => {
   const manifestBytes = new TextEncoder().encode(manifest);
   const signed = await openNote({ message: manifestBytes, verifiers: [publisher] });
@@ -36,6 +38,9 @@ export const verifyDownload = async ({
     return failed(release.error);
   }
   const { project, version, artifacts } = release.value;
+  if (project !== expected) {
+    return failed(`the manifest is for ${project}, not ${expected}`);
+  }
   const listed = artifacts.find(({ name }) => name === artifact.name);
   if (listed === undefined) {
     return failed(`${artifact.name} is not part of ${project} ${version}`);

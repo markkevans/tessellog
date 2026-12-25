@@ -90,14 +90,14 @@ Before anyone uses a download, your installer, package manager or users check it
 
 ```sh
 npx tessellog release verify dist/widget-1.0.0.tar.gz --manifest dist/widget-1.0.0.manifest \
-  --proof dist/widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --policy witnesses.policy
+  --proof dist/widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --project example.com/widget --policy witnesses.policy
 ```
 
 ```text
 verified: widget-1.0.0.tar.gz is example.com/widget 1.0.0, signed by example.com/widget/releases and logged at index 0 of releases.example.com
 ```
 
-This needs no network access. It trusts only the keys and the policy, so ship them with your installer. It exits with:
+This needs no network access. It trusts only the keys, the policy and the project name, so ship them with your installer. `--project` makes it refuse a manifest for any other project, even one that lists a file with the same name and is signed with the same key. It exits with:
 - 0 when the download is verified;
 - 1 when something is proven wrong, such as a changed file, a bad signature or a manifest that isn't in the log;
 - 2 when the witness policy isn't met;
@@ -108,7 +108,7 @@ Refuse to install unless it exits with 0. To watch it catch a tampered download,
 ```sh
 echo "backdoored" > dist/widget-1.0.0.tar.gz
 npx tessellog release verify dist/widget-1.0.0.tar.gz --manifest dist/widget-1.0.0.manifest \
-  --proof dist/widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --policy witnesses.policy
+  --proof dist/widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --project example.com/widget --policy witnesses.policy
 ```
 
 ```text
@@ -123,21 +123,21 @@ Keep every manifest you publish. Here they're in `dist`. Then watch the log:
 
 ```sh
 npx tessellog release watch --url http://127.0.0.1:2024/ --log-key log.pub --publisher-key release.pub \
-  --project example.com/widget --published dist --state watch.state --once
+  --published dist --state watch.state --once
 ```
 
 ```text
 checked releases.example.com up to size 1: no releases you didn't publish
 ```
 
-The watcher reads every new entry and proves each one. It also checks that the log is consistent with the last checkpoint it trusted. If it finds a manifest signed with your key that isn't among your published manifests, it prints an alert and exits with 1. To see this, play the attacker. Publish a release with your key, but keep its manifest out of `dist`:
+The watcher reads every new entry and proves each one. It also checks that the log is consistent with the last checkpoint it trusted. If it finds a manifest signed with your key that isn't among your published manifests, under any project name, it prints an alert and exits with 1. If one key signs releases for several projects, keep all their manifests in the published folder. To see this, play the attacker. Publish a release with your key, but keep its manifest out of `dist`:
 
 ```sh
 mkdir stolen && echo "backdoored" > stolen/widget-1.0.1.tar.gz
 npx tessellog release publish stolen/widget-1.0.1.tar.gz --project example.com/widget --version 1.0.1 \
   --url http://127.0.0.1:2024/ --log-key log.pub --signer-key release.key --out stolen
 npx tessellog release watch --url http://127.0.0.1:2024/ --log-key log.pub --publisher-key release.pub \
-  --project example.com/widget --published dist --state watch.state --once
+  --published dist --state watch.state --once
 ```
 
 ```text

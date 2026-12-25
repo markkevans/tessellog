@@ -101,9 +101,9 @@ It exits with the codes in the table above, and when something is proven wrong i
 npx tessellog release publish dist/widget-1.0.0.tar.gz --project example.com/widget --version 1.0.0 \
   --url https://log.example.com/ --log-key log.pub --signer-key release.key --out dist
 npx tessellog release verify widget-1.0.0.tar.gz --manifest widget-1.0.0.manifest \
-  --proof widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --policy witnesses.policy
+  --proof widget-1.0.0.tlog-proof --publisher-key release.pub --log-key log.pub --project example.com/widget --policy witnesses.policy
 npx tessellog release watch --url https://log.example.com/ --log-key log.pub --publisher-key release.pub \
-  --project example.com/widget --published dist --state watch.state --once
+  --published dist --state watch.state --once
 ```
 
 `publish` signs a *manifest* and adds it to the log. A manifest lists the release's files with the SHA-256 hash of each. `publish` then writes the manifest and an offline proof of it next to the files.

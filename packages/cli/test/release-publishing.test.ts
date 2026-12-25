@@ -33,6 +33,7 @@ const verify = (release: PublishedRelease, overrides: Partial<Parameters<typeof 
     proof: release.proof,
     publisher: maintainer.verifier,
     logVerifier: logKeys.verifier,
+    project: "example.com/widget",
     ...overrides,
   });
 
@@ -157,6 +158,17 @@ describe("verifying a download before installing it", () => {
       expect(report).toEqual({
         verdict: "incomplete",
         message: "incomplete: checkpoint does not satisfy the witness policy: cosigned by no witnesses",
+      });
+    }));
+});
+
+describe("checking which project a release belongs to", () => {
+  it("refuses a release published under another project, even one listing the same file", () =>
+    withReleaseLog(async (log) => {
+      const release = await published(log);
+      expect(await verify(release, { project: "example.com/gadget" })).toEqual({
+        verdict: "failed",
+        message: "failed: the manifest is for example.com/widget, not example.com/gadget",
       });
     }));
 });

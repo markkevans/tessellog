@@ -66,10 +66,10 @@ const publish = async (values: Values, files: readonly string[], context: Contex
 };
 
 const verify = async (values: Values, file: string | undefined, context: Context): Promise<number> => {
-  const { manifest, proof } = values;
+  const { manifest, proof, project } = values;
   const publisherKey = values["publisher-key"];
   const logKey = values["log-key"];
-  if (file === undefined || manifest === undefined || proof === undefined || publisherKey === undefined || logKey === undefined) {
+  if (file === undefined || manifest === undefined || proof === undefined || publisherKey === undefined || logKey === undefined || project === undefined) {
     return usageError(release, context);
   }
   const publisher = await readVerifier(publisherKey, context);
@@ -81,6 +81,7 @@ const verify = async (values: Values, file: string | undefined, context: Context
     proof: await readBytes(proof, context),
     publisher,
     logVerifier,
+    project,
     ...(values.origin === undefined ? {} : { origin: values.origin }),
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
   });
@@ -96,10 +97,10 @@ const publishedManifests = async (directory: string, context: Context): Promise<
 
 const watch = async (values: Values, context: Context): Promise<number> => {
   const fetcher = fetcherFor(values, context);
-  const { project, published } = values;
+  const { published } = values;
   const logKey = values["log-key"];
   const publisherKey = values["publisher-key"];
-  if (fetcher === undefined || logKey === undefined || publisherKey === undefined || project === undefined || published === undefined) {
+  if (fetcher === undefined || logKey === undefined || publisherKey === undefined || published === undefined) {
     return usageError(release, context);
   }
   const interval = wholeNumber("--interval-ms", values["interval-ms"]);
@@ -110,7 +111,6 @@ const watch = async (values: Values, context: Context): Promise<number> => {
   const watcher = createReleaseWatcher({
     client,
     publisher,
-    project,
     wasPublished: (manifest) => known.has(manifest),
     ...(trustStore === undefined ? {} : { trustStore }),
   });
@@ -140,9 +140,9 @@ export const release: Command = {
   usage: `usage: tessellog release publish FILE... --project NAME --version VERSION --url URL
                                 --log-key KEY --signer-key FILE [--out DIR]
        tessellog release verify FILE --manifest FILE --proof FILE --publisher-key KEY
-                                --log-key KEY [--policy FILE] [--origin NAME]
+                                --log-key KEY --project NAME [--policy FILE] [--origin NAME]
        tessellog release watch (--url URL | --dir DIR) --log-key KEY --publisher-key KEY
-                                --project NAME --published DIR [--policy FILE]
+                                --published DIR [--policy FILE]
                                 [--state FILE] [--interval-ms 60000] [--once]
 
 publish signs a manifest listing each file's SHA-256 hash, adds it to the
@@ -150,8 +150,8 @@ log at URL, and writes NAME-VERSION.manifest and NAME-VERSION.tlog-proof
 into --out (or the current folder). Exits 1 if the log won't take it.
 
 verify checks a download before it is installed, with no network: that it
-is listed in a manifest signed with the publisher's key, and that the
-manifest is in the log. Exits 0 if so, 1 if something is proven wrong, 2 if
+is listed in a manifest for --project signed with the publisher's key, and
+that the manifest is in the log. Exits 0 if so, 1 if something is proven wrong, 2 if
 the witness policy isn't met, and 3 if it could not run.
 
 watch reads every new entry in the log and prints "ALERT: ..." and exits 1

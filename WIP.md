@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.8 of phase 5: the trust store only moves forward.
+Step 5.9 of phase 5: release verify checks the project; the watcher watches every project.
 
 ## Status
 
-⏸️ WAITING - step 5.8 awaiting commit approval
+⏸️ WAITING - step 5.9 awaiting commit approval
 
 ## Completed
 
@@ -68,7 +68,8 @@ Step 5.8 of phase 5: the trust store only moves forward.
 - [x] Step 5.5: on a failed writeCheckpoint, read storage; if it holds exactly the checkpoint just written, adopt it and report the error to onError; otherwise rethrow. The POSIX reviewer's directory-sync reproduction passes. Committed 9ee64da.
 - [x] Step 5.6: bundleEntries takes readTile; the partial bundle's entries must hash to the verified level-0 partial tile before extension. Committed 5eb5918.
 - [x] Step 5.7: serveNode builds the Request inside the promise chain; a failure to build it answers 400 (not reported to onError) and resumes the body. Reviewer's child-process crash test passes. Committed fbc10aa.
-- [x] Step 5.8: CheckpointStore.save(signed, replaces) → boolean (compare-and-swap); client re-checks up to 3 times when the store moved; monitor reports a change during a poll; file store locks with <path>.lock (stale after 30 s); browser snippet checks and sets. The client reviewer's race test passes.
+- [x] Step 5.8: CheckpointStore.save(signed, replaces) → boolean (compare-and-swap); client re-checks up to 3 times when the store moved; monitor reports a change during a poll; file store locks with <path>.lock (stale after 30 s); browser snippet checks and sets. The client reviewer's race test passes. Committed b574018.
+- [x] Step 5.9: verifyDownload requires `project` (CLI --project on verify); createReleaseWatcher drops `project` and alerts on any unpublished manifest signed with the key, naming its project (CLI watch drops --project).
 
 ## To do at the end of phase 1
 
@@ -80,4 +81,4 @@ None.
 
 ## Next action
 
-Commit 5.8, then 5.9: release verify --project, and the watcher alerts on any project signed with the key (H4).
+Commit 5.9, then 5.10: lock naming the current process is stale; lease renewal retries transient errors and reports timer errors (H6, M6).

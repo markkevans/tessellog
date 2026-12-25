@@ -10,15 +10,13 @@ const publish = async (log: ReleaseLog, version: string, publisher: NoteSigner =
   return release.value.manifest;
 };
 
-const addRaw = async (log: ReleaseLog, text: string): Promise<void> => {
-  await log.fetch(new URL("add", LOG_URL), { method: "POST", body: new TextEncoder().encode(text) });
-};
+const addRaw = async (log: ReleaseLog, text: string): Promise<bigint> =>
+  BigInt((await (await log.fetch(new URL("add", LOG_URL), { method: "POST", body: new TextEncoder().encode(text) })).text()).trim());
 
 const watcherFor = (log: ReleaseLog, published: ReadonlySet<string>, trustStore?: CheckpointStore): ReleaseWatcher =>
   createReleaseWatcher({
     client: log.client,
     publisher: maintainer.verifier,
-    project: "example.com/widget",
     wasPublished: (manifest) => published.has(manifest),
     ...(trustStore === undefined ? {} : { trustStore }),
   });
@@ -50,18 +48,29 @@ describe("watching the log for releases you did not make", () => {
       ]);
     }));
 
-  it("ignores entries that your key did not sign, or that are not your releases", () =>
+  it("ignores entries that your key did not sign, or that are not releases", () =>
     withReleaseLog(async (log) => {
       await publish(log, "6.6.6", thief.signer);
       await addRaw(log, "an unrelated entry");
       const lunch = await signNote({ text: "lunch at noon\n", signers: [maintainer.signer] });
       await addRaw(log, lunch.ok ? lunch.value : "");
+      expect(await alertsOf(watcherFor(log, new Set()))).toEqual([]);
+    }));
+
+  it("raises an alert for a release signed with your key under another project's name", () =>
+    withReleaseLog(async (log) => {
       const otherProject = await signNote({
-        text: formatManifest({ ...releaseOf("1.0.0"), project: "example.com/gadget" }),
+        text: formatManifest({ ...releaseOf("1.0.1"), project: "example.com/widget-hotfix" }),
         signers: [maintainer.signer],
       });
-      await addRaw(log, otherProject.ok ? otherProject.value : "");
-      expect(await alertsOf(watcherFor(log, new Set()))).toEqual([]);
+      const index = await addRaw(log, otherProject.ok ? otherProject.value : "");
+      expect(await alertsOf(watcherFor(log, new Set()))).toEqual([
+        {
+          index,
+          version: "1.0.1",
+          message: `example.com/widget-hotfix 1.0.1 (log index ${index}) is signed with your release key, but you did not publish it`,
+        },
+      ]);
     }));
 
   it("reports only new entries on later polls", () =>

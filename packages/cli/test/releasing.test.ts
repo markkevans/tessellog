@@ -57,6 +57,8 @@ const verifyArgs = [
   "release.pub",
   "--log-key",
   "log.pub",
+  "--project",
+  "example.com/widget",
 ];
 
 const verify = (cwd: string, extra: readonly string[] = []) => tessellog([...verifyArgs, ...extra], { cwd });
@@ -70,8 +72,6 @@ const watchArgs = (url: string): readonly string[] => [
   "log.pub",
   "--publisher-key",
   "release.pub",
-  "--project",
-  "example.com/widget",
   "--published",
   "dist",
 ];
@@ -194,7 +194,15 @@ describe("verifying a download from the command line", () => {
       expect((await verify(cwd, ["--origin", "releases.example.org"])).code).toBe(1);
     }));
 
-  it.each(["--manifest", "--proof", "--publisher-key", "--log-key"])("needs %s", (option) =>
+  it("exits 1 for a release published under another project", () =>
+    withReleaseLog(async (cwd, log) => {
+      succeeded(await publish(cwd, log.url));
+      const at = verifyArgs.indexOf("--project");
+      const ran = await tessellog([...verifyArgs.slice(0, at + 1), "example.com/gadget", ...verifyArgs.slice(at + 2)], { cwd });
+      expect([ran.code, ran.err]).toEqual([1, ["failed: the manifest is for example.com/widget, not example.com/gadget"]]);
+    }));
+
+  it.each(["--manifest", "--proof", "--publisher-key", "--log-key", "--project"])("needs %s", (option) =>
     withFolder(async (cwd) => {
       const at = verifyArgs.indexOf(option);
       const ran = await tessellog([...verifyArgs.slice(0, at), ...verifyArgs.slice(at + 2)], { cwd });
@@ -299,7 +307,7 @@ describe("watching for releases you didn't make", () => {
       expect(await finished).toBe(0);
     }));
 
-  it.each(["--log-key", "--publisher-key", "--project", "--published"])("needs %s", (option) =>
+  it.each(["--log-key", "--publisher-key", "--published"])("needs %s", (option) =>
     withFolder(async (cwd) => {
       const args = watchArgs("http://127.0.0.1:1/");
       const at = args.indexOf(option);

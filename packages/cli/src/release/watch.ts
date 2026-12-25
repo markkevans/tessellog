@@ -21,13 +21,11 @@ export type ReleaseWatcher = {
 export const createReleaseWatcher = ({
   client,
   publisher,
-  project,
   wasPublished,
   trustStore,
 }: {
   readonly client: LogClient;
   readonly publisher: NoteVerifier;
-  readonly project: string;
   readonly wasPublished: (signedManifest: string) => boolean;
   readonly trustStore?: CheckpointStore;
 }): ReleaseWatcher => {
@@ -36,11 +34,11 @@ export const createReleaseWatcher = ({
   const inspect = async ({ index, entry }: StreamedEntry): Promise<void> => {
     const signed = await openNote({ message: entry, verifiers: [publisher] });
     const release = signed.ok ? parseManifest(signed.value.text) : undefined;
-    if (release === undefined || !release.ok || release.value.project !== project) {
+    if (release === undefined || !release.ok) {
       return;
     }
     if (!wasPublished(new TextDecoder().decode(entry))) {
-      const { version } = release.value;
+      const { project, version } = release.value;
       alerts = [
         ...alerts,
         {
