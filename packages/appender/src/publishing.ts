@@ -1,6 +1,7 @@
 import { formatCheckpoint, signNote, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import type { LogDriver } from "./driver.js";
 import { openStoredCheckpoint, requireConsistent } from "./published.js";
+import { sameContent } from "./same-content.js";
 import { requireTilesReproduce } from "./tile-reading.js";
 import type { Witnessed } from "./witnessing.js";
 import { serialTasks } from "./serial-tasks.js";
@@ -30,7 +31,8 @@ const createPublisher = ({
   origin,
   republishInterval,
   witnessed,
-}: PublisherOptions): Publisher => {
+  onError,
+}: PublisherOptions & { readonly onError: (error: unknown) => void }): Publisher => {
   let last: Publication | undefined;
   const isDue = (size: bigint, now: number): boolean =>
     last === undefined || last.size !== size || now - last.at >= republishInterval;
@@ -59,7 +61,12 @@ const createPublisher = ({
       throw new Error(`cannot sign checkpoint: ${signed.error}`);
     }
     const checkpoint = new TextEncoder().encode(await witnessed(signed.value, size));
-    await driver.writeCheckpoint(checkpoint, replaces);
+    await driver.writeCheckpoint(checkpoint, replaces).catch(async (error: unknown) => {
+      if (!sameContent(await driver.readCheckpoint(), checkpoint)) {
+        throw error;
+      }
+      onError(error);
+    });
     last = { size, rootHash, at: now, checkpoint };
   };
   return { publish, latest: () => last };
@@ -91,7 +98,7 @@ export const startPublishing = ({
   readonly interval: number;
   readonly onError: (error: unknown) => void;
 }): Publishing => {
-  const { publish, latest } = createPublisher(publisher);
+  const { publish, latest } = createPublisher({ ...publisher, onError });
   const tasks = serialTasks(onError);
   let waiters: readonly Waiter[] = [];
   let stopped = false;

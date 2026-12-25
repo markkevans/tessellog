@@ -129,3 +129,52 @@ describe("signing only a tree consistent with what was published before", () => 
     expect(await driver.readCheckpoint()).toEqual(newer);
   });
 });
+
+describe("recovering from a checkpoint write that landed but reported an error", () => {
+  const landingThenFailing = (driver: LogDriver, failOnCall: number): LogDriver => {
+    const calls = { count: 0 };
+    return {
+      ...driver,
+      writeCheckpoint: async (checkpoint, replaces) => {
+        calls.count += 1;
+        await driver.writeCheckpoint(checkpoint, replaces);
+        if (calls.count === failOnCall) {
+          throw new Error("timed out after writing");
+        }
+      },
+    };
+  };
+
+  it("adopts the checkpoint it finds it wrote, and keeps publishing", async () => {
+    const memory = createMemoryDriver();
+    const errors: string[] = [];
+    const appender = createAppender({
+      driver: landingThenFailing(memory, 2),
+      signer: logSigner(),
+      batching: { maxSize: 1 },
+      checkpointInterval: 10,
+      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    });
+    await appender.awaitPublication((await appender.add(entry("a"))).index);
+    const last = await appender.add(entry("b"));
+    await appender.awaitPublication(last.index, { signal: AbortSignal.timeout(2_000) });
+    await appender.shutdown();
+    expect(errors).toEqual(["timed out after writing"]);
+  });
+
+  it("still stops when storage holds a checkpoint it didn't write", async () => {
+    const { driver } = await loggedDriver(["a", "b"]);
+    const other = await loggedDriver(["x"]);
+    const errors = await errorsAfterAdding(
+      {
+        ...driver,
+        writeCheckpoint: async (checkpoint, replaces) => {
+          await driver.writeCheckpoint(other.checkpoint, await driver.readCheckpoint());
+          await driver.writeCheckpoint(checkpoint, replaces);
+        },
+      },
+      "c",
+    );
+    expect(errors[0]).toBe("the checkpoint changed while publishing: is another writer running?");
+  });
+});

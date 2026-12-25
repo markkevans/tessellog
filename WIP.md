@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.4 of phase 5: adds racing shutdown; writes after close.
+Step 5.5 of phase 5: adopt our own checkpoint after an ambiguous write.
 
 ## Status
 
-⏸️ WAITING - step 5.4 awaiting commit approval
+⏸️ WAITING - step 5.5 awaiting commit approval
 
 ## Completed
 
@@ -63,7 +63,9 @@ Step 5.4 of phase 5: adds racing shutdown; writes after close.
 - [x] Step 5.2c: a new empty log publishes its empty checkpoint before integrating (integrator start-up check calls publishing.publishNow); the publisher refuses entries without a stored checkpoint unless `firstPublication: true`. Tests that relied on the first publish waiting for the interval were updated (appending, publishing, GC, status, witnessing, migration, audit-trail). Committed 4c559c3.
 - [x] Step 5.3a (Mark: accept old batches, checking what exists): POSIX batch files keep their index names and gain a header (magic TLB1, count, SHA-256 of the entries); headerless files read as before; empty batch corrupt; `.state/next` written after each batch; next = max(last batch end, .state/next, tree size); hidden files ignored, other names refused; sequence([]) writes nothing. Header in the file, not the name, so a retried write overwrites. POSIX check guards against damage, not a writer who can rewrite the folder (hash not keyed). Damage model: all kinds on, 13/13 pass. Cost: ~8% POSIX throughput (sequence 20 → 35 ms); bench refresh before release. Committed a0446a4.
 - [x] Step 5.3b: shared `decodeSequencedBatch`/`payloadHash` in driver-object-store; DynamoDB items gain `hash` (S); D1 gains a nullable `hash` column (added on open via pragma_table_info + ALTER TABLE); reads check count and, when present, hash. describePayloadCoordinator gains empty, substituted and extended payloads. The cloud reviewer's reproductions now end in refusal (no signature). Committed 65d8847.
-- [x] Step 5.4: appender re-checks shutdown inside the dedup callback, with no await before batch.add; POSIX and leased drivers refuse writes after close. The POSIX reviewer's end-to-end race test passes.
+- [x] Step 5.4: appender re-checks shutdown inside the dedup callback, with no await before batch.add; POSIX and leased drivers refuse writes after close. The POSIX reviewer's end-to-end race test passes. Committed b1873bf.
+- [x] CI fix (88b86e8): witness→http dev dependency made a build cycle (pack-smoke ERR_PNPM_TASK_CYCLE); the serveNode witness test moved to http; interop/migrate-log.ts passes firstPublication. CI had been red since e281612. CLAUDE.md now says when to run pack-smoke and interop.
+- [x] Step 5.5: on a failed writeCheckpoint, read storage; if it holds exactly the checkpoint just written, adopt it and report the error to onError; otherwise rethrow. The POSIX reviewer's directory-sync reproduction passes.
 
 ## To do at the end of phase 1
 
@@ -75,4 +77,4 @@ None.
 
 ## Next action
 
-Commit 5.4, then 5.5: adopt our own checkpoint after an ambiguous write (H1).
+Commit 5.5, then 5.6: check a partial bundle against its tile before extending it (M1).
