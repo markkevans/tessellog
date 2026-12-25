@@ -1,5 +1,5 @@
 import { describeCoordinator, describeLogDriver, describeObjectStore } from "@tessellog/driver-conformance";
-import { encodeBundle, leafHash, rootHash } from "@tessellog/core";
+import { encodeBundle, entriesPath as tlogEntriesPath, leafHash, rootHash, type BundleAddress } from "@tessellog/core";
 import type { ObjectStore } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
 import {
@@ -167,5 +167,41 @@ describe("turning keepPartialTiles off later", () => {
     await objects.put("tile/0/001.p/1", new Uint8Array(32));
     await createObjectStoreDriver({ objects, coordinator }).collectGarbage(512n);
     expect([await objects.get("tile/0/000.p/1"), await objects.get("tile/0/001.p/1")]).toEqual([new Uint8Array(32), undefined]);
+  });
+});
+
+describe("collecting partial bundles at a custom entries path", () => {
+  it("deletes them once their bundle is full", async () => {
+    const objects = createMemoryObjectStore();
+    const coordinator = createMemoryCoordinator();
+    const entriesPath = (address: BundleAddress): string => `tile/data/${tlogEntriesPath(address).slice("tile/entries/".length)}`;
+    await objects.put("tile/data/000.p/3", new Uint8Array(3));
+    await createObjectStoreDriver({ objects, coordinator, entriesPath }).collectGarbage(256n);
+    expect(await objects.get("tile/data/000.p/3")).toBeUndefined();
+  });
+});
+
+describe("a damaged garbage collection mark", () => {
+  const collectingAfter = async (stored: string) => {
+    const objects = createMemoryObjectStore();
+    const coordinator = createMemoryCoordinator();
+    await coordinator.sequence(["a", "b", "c"].map((text) => new TextEncoder().encode(text)));
+    await objects.put(".state/gc", new TextEncoder().encode(stored));
+    const error = await createObjectStoreDriver({ objects, coordinator }).collectGarbage(3n).then(() => undefined, (rejected: unknown) => rejected);
+    return { error, sequenced: await coordinator.readSequenced(0n) };
+  };
+
+  it.each(["", "-1", "12x", "007", "0x10"])("still clears integrated entries, then reports %j in .state/gc", async (stored) => {
+    expect(await collectingAfter(stored)).toEqual({
+      error: new Error("corrupt .state/gc: restore it, or delete it to collect partial tiles from the start"),
+      sequenced: [],
+    });
+  });
+
+  it("reports a mark beyond the size being collected, which would leave partial tiles uncollected", async () => {
+    expect(await collectingAfter("1000000")).toEqual({
+      error: new Error(".state/gc says 1000000 entries were collected, more than the 3 being collected now: restore it, or delete it to collect partial tiles from the start"),
+      sequenced: [],
+    });
   });
 });

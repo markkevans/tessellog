@@ -22,7 +22,7 @@ describe("the agent-audit verify command", () => {
         }),
       ).toEqual({
         exitCode: EXIT_CODES.verified,
-        lines: ["verified: 4 events of session s-1 by support-agent are in audit.example/agents and match their records"],
+        lines: ["verified: 4 events of session s-1 by support-agent are in audit.example/agents and match their records, but the session has no closing event, so later events may have been left out"],
       });
     }));
 

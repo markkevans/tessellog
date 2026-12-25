@@ -225,6 +225,8 @@ export const healthProblems = (appender: Appender, checkpointInterval: number): 
 - *"tree state changed while integrating"* or *"the checkpoint changed while publishing"*: another program is writing to the same log. Stop one of them.
 - *"refusing to replace …, which already holds different content"* (POSIX): a tile or bundle on disk differs from the one the log is writing. Something else has written to the log's folder.
 
+**Garbage collection reports *"corrupt .state/gc"* or *".state/gc says N entries were collected, more than …"*.** The file recording how far partial tiles have been deleted is damaged, or is ahead of the log. Integrated sequencing state is still cleared, so nothing builds up, but no partial tiles are deleted until it's fixed. Restore `.state/gc` from a backup, or delete it: the next collection then goes through every filled tile from the start, which takes longer once but deletes nothing that is still needed.
+
 **Your monitor reports a missing or mismatched file.** A public file has been lost or damaged. Don't edit files by hand. The entry bundles are the source of truth. Rebuild the log into fresh storage with a [migration](#migrating-a-log), then check the result with the monitor.
 
 **Your private state is lost or out of date.** Rebuild from the public files. See [Backing up and restoring](#backing-up-and-restoring).

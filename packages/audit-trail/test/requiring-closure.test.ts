@@ -59,7 +59,12 @@ describe("requiring a session to be closed", () => {
       const store = createMemoryEvidenceStore();
       const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
       const { index } = await session.record("login", {});
-      expect((await auditOf(trail, store, index)).verdict).toBe("verified");
+      expect(await auditOf(trail, store, index)).toEqual({
+        verdict: "verified",
+        message:
+          "verified: 1 events of session s-1 by support-agent are in audit.example/agents and match their records, but the session has no closing event, so later events may have been left out",
+        problems: [],
+      });
     }));
 });
 

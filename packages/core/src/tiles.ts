@@ -125,19 +125,27 @@ export const tilesFilledBetween = ({
 
 export const partialTilesPrefix = ({ level, index }: TileIndex): string => `${tilePath({ level, index })}.p/`;
 
-export const partialBundlesPrefix = ({ index }: { readonly index: bigint }): string =>
-  `${entriesPath({ index })}.p/`;
+export const partialBundlesPrefix = (
+  { index }: { readonly index: bigint },
+  bundlePath: (address: BundleAddress) => string = entriesPath,
+): string => `${bundlePath({ index, width: TILE_WIDTH })}.p/`;
 
 const PARTIAL_WIDTHS = Array.from({ length: TILE_WIDTH - 1 }, (_, i) => i + 1);
 
-export const partialPathsOf = (filled: readonly TileIndex[]): readonly string[] =>
+export const partialPathsOf = (
+  filled: readonly TileIndex[],
+  bundlePath: (address: BundleAddress) => string = entriesPath,
+): readonly string[] =>
   filled.flatMap(({ level, index }) => [
     ...PARTIAL_WIDTHS.map((width) => tilePath({ level, index, width })),
-    ...(level === 0 ? PARTIAL_WIDTHS.map((width) => entriesPath({ index, width })) : []),
+    ...(level === 0 ? PARTIAL_WIDTHS.map((width) => bundlePath({ index, width })) : []),
   ]);
 
-export const partialPrefixesOf = (filled: readonly TileIndex[]): readonly string[] =>
+export const partialPrefixesOf = (
+  filled: readonly TileIndex[],
+  bundlePath: (address: BundleAddress) => string = entriesPath,
+): readonly string[] =>
   filled.flatMap((tile) => [
     partialTilesPrefix(tile),
-    ...(tile.level === 0 ? [partialBundlesPrefix(tile)] : []),
+    ...(tile.level === 0 ? [partialBundlesPrefix(tile, bundlePath)] : []),
   ]);

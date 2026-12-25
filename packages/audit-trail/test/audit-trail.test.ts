@@ -96,7 +96,7 @@ describe("exporting and auditing a session", () => {
       await published(trail, await recordRefund(trail));
       expect(await audit(await exported(trail))).toEqual({
         verdict: "verified",
-        message: `verified: 4 events of session s-1 by support-agent are in ${LOG} and match their records`,
+        message: `verified: 4 events of session s-1 by support-agent are in ${LOG} and match their records, but the session has no closing event, so later events may have been left out`,
         problems: [],
       });
     }));

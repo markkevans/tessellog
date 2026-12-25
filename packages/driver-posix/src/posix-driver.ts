@@ -39,10 +39,9 @@ export const openPosixDriver = async ({
   await mkdir(root, { recursive: true });
   const lock = await lockDirectory(root);
   const files = logFiles(root);
-  const [storedBatches, storedTreeState, storedCollected, storedNext] = await Promise.all([
+  const [storedBatches, storedTreeState, storedNext] = await Promise.all([
     readBatches(files),
     readTreeState(files),
-    readCollectedSize(files),
     readNextIndex(files),
   ]).catch(async (error: unknown) => {
     await lock.release();
@@ -50,7 +49,6 @@ export const openPosixDriver = async ({
   });
   let batches: readonly StoredBatch[] = storedBatches;
   let treeState: TreeState = storedTreeState;
-  let collected = storedCollected;
   const lastBatch = storedBatches.at(-1);
   let next = [lastBatch === undefined ? 0n : lastBatch.firstIndex + BigInt(lastBatch.entries.length), storedNext, storedTreeState.size].reduce(
     (highest, candidate) => (candidate > highest ? candidate : highest),
@@ -102,15 +100,14 @@ export const openPosixDriver = async ({
       await files.write(CHECKPOINT_PATH, checkpoint);
     }),
     collectGarbage: whileOpen(async (upToSize: bigint) => {
-      const filled = tilesFilledBetween({ fromSize: collected, toSize: upToSize });
-      await Promise.all(partialPrefixesOf(filled).map((prefix) => files.remove(prefix)));
       const isIntegrated = ({ firstIndex, entries }: SequencedBatch) =>
         firstIndex + BigInt(entries.length) <= upToSize;
       const obsolete = batches.slice(0, -1).filter(isIntegrated);
       await Promise.all(obsolete.map(({ path }) => files.remove(path)));
       batches = batches.filter((batch) => !obsolete.includes(batch));
-      collected = upToSize;
-      await writeCollectedSize(files, collected);
+      const filled = tilesFilledBetween({ fromSize: await readCollectedSize(files, upToSize), toSize: upToSize });
+      await Promise.all(partialPrefixesOf(filled, entriesPath).map((prefix) => files.remove(prefix)));
+      await writeCollectedSize(files, upToSize);
     }),
     close: async () => {
       closed = true;

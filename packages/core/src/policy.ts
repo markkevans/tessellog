@@ -76,11 +76,15 @@ const parseWitness = (state: ParseState, fields: readonly string[]): Result<Pars
     return failure(`witness ${name} duplicates the key of another witness`);
   }
   const { name: keyName, keyId } = verifier.value;
+  const identity = `witness id ${keyName}+${keyId.toString(16)}`;
+  if (state.keys.has(identity)) {
+    return failure(`witness ${name} has the same key name and key ID as another witness, so their cosignatures can't be told apart`);
+  }
   return success({
     ...state,
     witnesses: [...state.witnesses, { name, verifier: verifier.value, url }],
     rules: new Map([...state.rules, [name, { kind: "witness", key: { name: keyName, keyId } }]]),
-    keys: new Set([...state.keys, key]),
+    keys: new Set([...state.keys, key, identity]),
   });
 };
 

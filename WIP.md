@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.11 of phase 5: __proto__ keys in audit content (M2), help stops at -- (M4), migration refuses short bundles (M5).
+Step 5.12 of phase 5: low-severity code items.
 
 ## Status
 
-⏸️ WAITING - step 5.11 awaiting commit approval
+⏸️ WAITING - step 5.12 awaiting commit approval
 
 ## Completed
 
@@ -72,7 +72,8 @@ Step 5.11 of phase 5: __proto__ keys in audit content (M2), help stops at -- (M4
 - [x] Step 5.9: verifyDownload requires `project` (CLI --project on verify); createReleaseWatcher drops `project` and alerts on any unpublished manifest signed with the key, naming its project (CLI watch drops --project). Committed 2a01d7e.
 - [x] Step 5.10a: lock.ts keeps a private set of lock paths this process holds (ADR 4 amendment); our own PID counts as live only if the path is in it. Committed bdf5dbf.
 - [x] Step 5.10b (cf71bf0): LeaseLostError (appender, re-exported by driver-object-store), thrown by the DynamoDB and D1 leases on another owner; createLeasedDriver takes leaseDuration/clock/onError (renewInterval removed before release); transient renewal failures go to onError and are retried; writes stop after leaseDuration with no successful renewal. ADR 8 amendment and the unreleased 4.R2 changeset revised.
-- [x] Step 5.11: JsonValueSchema refuses __proto__ keys (zod silently dropped them, so sealEvent committed to a record without them) and self-containing values (z.json() accepted cycles); sealEvent throws a RangeError naming the issues. The CLI help check ignores arguments after --. Migration refuses a source bundle shorter than its width before sequencing it.
+- [x] Step 5.11 (f8b3bad): JsonValueSchema refuses __proto__ keys (zod silently dropped them, so sealEvent committed to a record without them) and self-containing values (z.json() accepted cycles); sealEvent throws a RangeError naming the issues. The CLI help check ignores arguments after --. Migration refuses a source bundle shorter than its width before sequencing it.
+- [x] Step 5.12: policy refuses colliding {name, keyId} witnesses (reviewer's seeds seed-163716/seed-184117, ID fc214f96); POSIX antispam ignores hidden files and refuses others; .state/gc parsed strictly and checked against upToSize in POSIX and object store, reported after clearing sequencing state (not at open); partial bundles collected at the driver's entriesPath (core helpers take it; memory, POSIX, object store); static-CT encoders range-check timestamp, issuer key hash and length prefixes, validateEntry refuses empty certificates, proveInclusion returns a Result when leafHash throws; audit D (record clears pending when add rejects), E (verified message says when a session is open); file evidence store writes temp+sync+rename/link and syncs directories.
 
 ## To do at the end of phase 1
 
@@ -84,4 +85,4 @@ None.
 
 ## Next action
 
-Commit 5.11, then 5.12 (low-severity code items).
+Commit 5.12, then 5.13 (docs).

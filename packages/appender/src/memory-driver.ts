@@ -50,7 +50,7 @@ export const createMemoryDriver = ({
       checkpoint = signed;
     },
     collectGarbage: async (upToSize) => {
-      const obsolete = new Set(partialPathsOf(tilesFilledBetween({ fromSize: collected, toSize: upToSize })));
+      const obsolete = new Set(partialPathsOf(tilesFilledBetween({ fromSize: collected, toSize: upToSize }), entriesPath));
       objects = new Map([...objects].filter(([path]) => !obsolete.has(path)));
       sequenced = sequenced.slice(Number(upToSize - retainedFrom));
       retainedFrom = upToSize;

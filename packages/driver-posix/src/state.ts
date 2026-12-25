@@ -115,9 +115,22 @@ export const readTreeState = async (files: LogFiles): Promise<TreeState> => {
   return { size: parsed.value.size, rootHash: parsed.value.rootHash };
 };
 
-export const readCollectedSize = async (files: LogFiles): Promise<bigint> => {
+const RESTORE_GC_STATE = "restore it, or delete it to collect partial tiles from the start";
+
+export const readCollectedSize = async (files: LogFiles, upToSize: bigint): Promise<bigint> => {
   const stored = await files.read(GC_STATE_PATH);
-  return BigInt(stored === undefined ? "0" : new TextDecoder().decode(stored).trim());
+  if (stored === undefined) {
+    return 0n;
+  }
+  const text = new TextDecoder().decode(stored);
+  if (!DECIMAL.test(text)) {
+    throw new Error(`corrupt ${GC_STATE_PATH}: ${RESTORE_GC_STATE}`);
+  }
+  const collected = BigInt(text.trim());
+  if (collected > upToSize) {
+    throw new Error(`${GC_STATE_PATH} says ${collected} entries were collected, more than the ${upToSize} being collected now: ${RESTORE_GC_STATE}`);
+  }
+  return collected;
 };
 
 export const writeCollectedSize = (files: LogFiles, size: bigint): Promise<void> =>

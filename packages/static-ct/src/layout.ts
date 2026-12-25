@@ -16,7 +16,14 @@ const problemWith = (submission: Uint8Array): string | undefined => {
   if (!parsed.ok) {
     return `invalid static-CT submission: ${parsed.error}`;
   }
-  return parsed.value.length === 1 ? undefined : "invalid static-CT submission: expected exactly one TileLeaf";
+  const [only, ...rest] = parsed.value;
+  if (only === undefined || rest.length > 0) {
+    return "invalid static-CT submission: expected exactly one TileLeaf";
+  }
+  if (only.entry.certificate.length === 0) {
+    return "invalid static-CT submission: empty certificate";
+  }
+  return only.entry.isPrecert && only.entry.precertificate.length === 0 ? "invalid static-CT submission: empty precertificate" : undefined;
 };
 
 const entryOf = (submission: Uint8Array): CtEntry => {

@@ -1,12 +1,14 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
 import {
   consistencyProofFromTiles,
+  entriesPath as tlogEntriesPath,
   openCheckpoint,
   rootHash,
   tilePath,
   verifyConsistency,
+  type BundleAddress,
   type Checkpoint,
   type TileAddress,
 } from "@tessellog/core";
@@ -194,6 +196,21 @@ describe("tidying sequenced batches", () => {
       await session(root, async (driver) => {
         expect(await driver.sequence([entry(3)])).toBe(3n);
       });
+    }));
+
+  it("deletes partial bundles kept at a custom entries path once their bundle is full", () =>
+    withTempLog(async (root) => {
+      const entriesPath = (address: BundleAddress): string => `tile/data/${tlogEntriesPath(address).slice("tile/entries/".length)}`;
+      const driver = await openPosixDriver({ root, entriesPath });
+      try {
+        await driver.writeIntegration({ fromSize: 0n, size: 3n, rootHash: rootHash([]), tiles: [], bundles: [{ index: 0n, width: 3, data: entry(0) }] });
+        await driver.writeIntegration({ fromSize: 3n, size: 256n, rootHash: rootHash([]), tiles: [], bundles: [{ index: 0n, width: 256, data: entry(1) }] });
+        await driver.collectGarbage(256n);
+      } finally {
+        await driver.close();
+      }
+      const exists = (path: string) => access(join(root, path)).then(() => true, () => false);
+      expect([await exists("tile/data/000.p"), await exists("tile/data/000")]).toEqual([false, true]);
     }));
 
   it("ignores a temporary file left by a crash part-way through writing a batch", () =>

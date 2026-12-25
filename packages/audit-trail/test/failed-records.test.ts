@@ -30,7 +30,7 @@ describe("recording after an add fails", () => {
       const retried = await session.record("b", { n: 1 });
       expect(retried.sequence).toBe(1);
       const report = await audited(trail, retried.index);
-      expect(report.message).toBe("verified: 2 events of session s-1 by support-agent are in audit.example/agents and match their records");
+      expect(report.message).toBe("verified: 2 events of session s-1 by support-agent are in audit.example/agents and match their records, but the session has no closing event, so later events may have been left out");
     }));
 
   it("numbers concurrent records without a gap when one of them fails", () =>

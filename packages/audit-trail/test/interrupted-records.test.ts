@@ -64,18 +64,22 @@ describe("an event interrupted part-way through recording", () => {
       const { next, report } = await resumeAndAudit(trail, store);
       expect(next.sequence).toBe(2);
       expect(await store.readPending("s-1")).toBeUndefined();
-      expect(report.message).toBe("verified: 3 events of session s-1 by support-agent are in audit.example/agents and match their records");
+      expect(report.message).toBe("verified: 3 events of session s-1 by support-agent are in audit.example/agents and match their records, but the session has no closing event, so later events may have been left out");
     }));
 
-  it("finishes an event whose add may never have reached the log", () =>
+  it("leaves out an event whose add rejected, because the caller was told it failed", () =>
     withTrail(async (trail) => {
       const store = createMemoryEvidenceStore();
       const session = await createAuditRecorder({ appender: losingTheAdd(trail), store, signer: agentKeys.signer }).startSession("s-1");
       await session.record("a", { n: 0 });
       await expect(session.record("b", { n: 1 })).rejects.toThrow("connection reset");
+      expect(await store.readPending("s-1")).toBeUndefined();
       const { next, report } = await resumeAndAudit(trail, store);
-      expect(next.sequence).toBe(2);
-      expect(report.verdict).toBe("verified");
+      expect([next.sequence, report.message, (await store.read("s-1"))?.map(({ record }) => /"kind":"([^"]+)"/.exec(record)?.[1])]).toEqual([
+        1,
+        "verified: 2 events of session s-1 by support-agent are in audit.example/agents and match their records, but the session has no closing event, so later events may have been left out",
+        ["a", "c"],
+      ]);
     }));
 });
 

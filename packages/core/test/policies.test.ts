@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { describeCosigners, parsePolicy, policySatisfied, quorumWitnesses, type Policy } from "../src/index.js";
+import { describeCosigners, generateCosignerKey, parsePolicy, policySatisfied, quorumWitnesses, type Policy } from "../src/index.js";
 import { ALGORITHM_COSIGNATURE_V1, vkeyFor } from "./fixtures/ed25519-speccheck.js";
 import { ENOCH_VKEY, PETER_VKEY } from "./fixtures/keys.js";
 import { keyOf, POLICY_WITNESSES as W, type PolicyWitnessId } from "./fixtures/witnesses.js";
@@ -65,6 +66,28 @@ describe("parsing a tlog-policy file", () => {
     expect(parsePolicy(`witness X1 ${W.x1.vkey}\nwitness X9 ${renamed}\nquorum X1`)).toEqual({
       ok: false,
       error: "witness X9 duplicates the key of another witness",
+    });
+  });
+});
+
+describe("refusing witnesses that quorum rules can't tell apart", () => {
+  const cosignerFrom = (label: string): string => {
+    const keys = generateCosignerKey({ name: "witness.example", algorithm: "ed25519", seed: new Uint8Array(createHash("sha256").update(label).digest()) });
+    if (!keys.ok) throw new Error(keys.error);
+    return keys.value.verifierKey;
+  };
+
+  it("refuses a second witness whose different key shares the first's name and 32-bit key ID", () => {
+    const honest = cosignerFrom("seed-163716");
+    const colliding = cosignerFrom("seed-184117");
+    expect([honest.split("+").slice(0, 2), colliding.split("+").slice(0, 2), honest === colliding]).toEqual([
+      ["witness.example", "fc214f96"],
+      ["witness.example", "fc214f96"],
+      false,
+    ]);
+    expect(parsePolicy(`witness honest ${honest}\nwitness evil ${colliding}\ngroup both all honest evil\nquorum both`)).toEqual({
+      ok: false,
+      error: "witness evil has the same key name and key ID as another witness, so their cosignatures can't be told apart",
     });
   });
 });

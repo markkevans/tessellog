@@ -76,6 +76,47 @@ describe("refusing a damaged next-index mark", () => {
   );
 });
 
+describe("a damaged garbage collection mark", () => {
+  const collectingAfter = async (root: string, stored: string): Promise<{ readonly error: unknown; readonly batches: number }> => {
+    await logThree(root);
+    await writeFile(join(root, ".state/gc"), stored);
+    const driver = await openPosixDriver({ root });
+    try {
+      const error = await driver.collectGarbage(3n).then(() => undefined, (rejected: unknown) => rejected);
+      return { error, batches: (await batchFiles(root)).length };
+    } finally {
+      await driver.close();
+    }
+  };
+
+  it.each(["", "-1\n", "12x\n", "007\n", "0x10\n"])("still forgets integrated batches, then reports %j in .state/gc", (stored) =>
+    withTempLog(async (root) => {
+      expect(await collectingAfter(root, stored)).toEqual({
+        error: new Error("corrupt .state/gc: restore it, or delete it to collect partial tiles from the start"),
+        batches: 1,
+      });
+    }),
+  );
+
+  it("reports a mark beyond the size being collected, which would leave partial tiles uncollected", () =>
+    withTempLog(async (root) => {
+      expect(await collectingAfter(root, "4\n")).toEqual({
+        error: new Error(".state/gc says 4 entries were collected, more than the 3 being collected now: restore it, or delete it to collect partial tiles from the start"),
+        batches: 1,
+      });
+    }));
+
+  it("collects from the start when the mark has been deleted", () =>
+    withTempLog(async (root) => {
+      await logThree(root);
+      await rm(join(root, ".state/gc"), { force: true });
+      const driver = await openPosixDriver({ root });
+      await driver.collectGarbage(3n);
+      await driver.close();
+      expect(await readFile(join(root, ".state/gc"), "utf8")).toBe("3\n");
+    }));
+});
+
 describe("refusing sequenced batches that changed after they were sequenced", () => {
   it("refuses a batch file that has been emptied", () =>
     withTempLog(async (root) => {

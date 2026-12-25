@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createAppender, createMemoryDriver, createMigrationTarget, type LogDriver } from "@tessellog/appender";
+import { createAppender, createLogReader, createMemoryDriver, createMigrationTarget, type LogDriver } from "@tessellog/appender";
 import { createHttpFetcher, createLogClient, type LogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
 import {
@@ -76,6 +76,17 @@ describe("verifying a static-CT log with the client", () => {
       );
       expect(proven.filter((result) => !result.ok)).toEqual([]);
     }), 30_000);
+
+  it("answers with a failed result, not a rejection, when asked to prove a malformed submission", async () => {
+    const driver = createMemoryDriver({ entriesPath: staticCtEntriesPath });
+    await writeLog(driver, certificates(2));
+    const client = createLogClient({ fetcher: createLogReader({ driver }), origin: LOG_NAME, logVerifier: verifier(), layout: staticCtLayout });
+    const checkpoint = await latest(client);
+    expect(await client.proveInclusion({ entry: Uint8Array.of(1, 2, 3), index: 0n, checkpoint })).toEqual({
+      ok: false,
+      error: "can't hash the entry: invalid static-CT submission",
+    });
+  });
 
   it("streams static-CT entries back as submissions, across more than one data tile", () =>
     withTempDir(async (root) => {

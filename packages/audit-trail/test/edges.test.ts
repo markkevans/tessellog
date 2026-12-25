@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -29,6 +29,24 @@ describe("the file evidence store at its edges", () => {
       const store = createFileEvidenceStore({ root });
       await store.save("s-1", anEvent(0));
       await expect(store.save("s-1", anEvent(0))).rejects.toThrow(/EEXIST/);
+    }));
+
+  it("ignores the temporary files a write leaves when the process stops part-way through it", () =>
+    withRoot(async (root) => {
+      const store = createFileEvidenceStore({ root });
+      await store.save("s-1", anEvent(0));
+      await writeFile(join(root, "s-1", "0000000001.json.tmp-crashed"), "{\"seq");
+      await writeFile(join(root, "s-1", "pending.json.tmp-crashed"), "{\"seq");
+      expect([await store.read("s-1"), await store.readPending("s-1")]).toEqual([[anEvent(0)], undefined]);
+    }));
+
+  it("leaves no temporary files behind after writing", () =>
+    withRoot(async (root) => {
+      const store = createFileEvidenceStore({ root });
+      await store.savePending("s-1", { sequence: 0, record: "{}", salt: "", attestation: "" });
+      await store.save("s-1", anEvent(0));
+      await store.savePending("s-1", { sequence: 1, record: "{}", salt: "", attestation: "" });
+      expect((await readdir(join(root, "s-1"))).sort()).toEqual(["0000000000.json", "pending.json"]);
     }));
 
   it("forgets a session it never held without complaint", () =>
@@ -80,7 +98,7 @@ describe("auditing at the edges", () => {
         logVerifier: logKeys.verifier,
         actorVerifiers: [agentKeys.verifier, other.verifier],
       });
-      expect(report.message).toBe("verified: 2 events of session s-1 by billing-agent, support-agent are in audit.example/agents and match their records");
+      expect(report.message).toBe("verified: 2 events of session s-1 by billing-agent, support-agent are in audit.example/agents and match their records, but the session has no closing event, so later events may have been left out");
     }));
 
   it("catches the last event repeated", () =>

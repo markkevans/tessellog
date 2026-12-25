@@ -30,6 +30,27 @@ const bigEndian = (value: bigint, bytes: number): Uint8Array =>
 const prefixed = (lengthBytes: number, data: Uint8Array): Uint8Array =>
   concatBytes(bigEndian(BigInt(data.length), lengthBytes), data);
 
+const fitting = (field: string, lengthBytes: number, data: Uint8Array): Uint8Array => {
+  if (data.length >= 2 ** (8 * lengthBytes)) {
+    throw new RangeError(`${field} of ${data.length} bytes does not fit a ${lengthBytes}-byte length`);
+  }
+  return prefixed(lengthBytes, data);
+};
+
+const timestampBytes = (timestamp: bigint): Uint8Array => {
+  if (timestamp < 0n || timestamp >= 2n ** 64n) {
+    throw new RangeError(`timestamp ${timestamp} does not fit in 64 bits`);
+  }
+  return bigEndian(timestamp, 8);
+};
+
+const issuerKeyHashBytes = (issuerKeyHash: Uint8Array): Uint8Array => {
+  if (issuerKeyHash.length !== HASH_BYTES) {
+    throw new RangeError(`issuer key hash must be ${HASH_BYTES} bytes, not ${issuerKeyHash.length}`);
+  }
+  return issuerKeyHash;
+};
+
 const leafIndexExtensions = (index: bigint): Uint8Array => {
   if (index < 0n || index >= MAX_LEAF_INDEX) {
     throw new RangeError(`leaf index ${index} does not fit in 40 bits`);
@@ -39,19 +60,19 @@ const leafIndexExtensions = (index: bigint): Uint8Array => {
 
 const timestampedEntry = (entry: CtEntry, index: bigint): Uint8Array =>
   concatBytes(
-    bigEndian(entry.timestamp, 8),
+    timestampBytes(entry.timestamp),
     entry.isPrecert
-      ? concatBytes(bigEndian(BigInt(PRECERT_ENTRY), 2), entry.issuerKeyHash)
+      ? concatBytes(bigEndian(BigInt(PRECERT_ENTRY), 2), issuerKeyHashBytes(entry.issuerKeyHash))
       : bigEndian(BigInt(X509_ENTRY), 2),
-    prefixed(3, entry.certificate),
+    fitting("certificate", 3, entry.certificate),
     leafIndexExtensions(index),
   );
 
 export const encodeTileLeaf = (entry: CtEntry, index: bigint): Uint8Array =>
   concatBytes(
     timestampedEntry(entry, index),
-    entry.isPrecert ? prefixed(3, entry.precertificate) : new Uint8Array(),
-    prefixed(2, concatBytes(...entry.fingerprintsChain)),
+    entry.isPrecert ? fitting("precertificate", 3, entry.precertificate) : new Uint8Array(),
+    fitting("fingerprint chain", 2, concatBytes(...entry.fingerprintsChain)),
   );
 
 export const merkleTreeLeafHash = (entry: CtEntry, index: bigint): Uint8Array =>

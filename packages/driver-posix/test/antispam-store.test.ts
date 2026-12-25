@@ -58,6 +58,23 @@ describe("persisting the antispam store", () => {
       }).toEqual({ a: 0n, b: 1n, d: 9n, followed: 10n });
     }));
 
+  it("ignores hidden files such as macOS Finder's .DS_Store", () =>
+    withTempDir(async (root) => {
+      const store = await openPosixAntispamStore({ root });
+      await store.record([{ identity: identity("a"), index: 0n }], 1n);
+      await writeFile(join(root, "segments/.DS_Store"), Uint8Array.of(1, 2, 3));
+      const reopened = await openPosixAntispamStore({ root });
+      expect([await reopened.lookup(identity("a")), await reopened.followedSize()]).toEqual([0n, 1n]);
+    }));
+
+  it.each(["0x10", "notes.txt", "1", "000000000000000000001"])("refuses a file named %j that isn't a segment", (name) =>
+    withTempDir(async (root) => {
+      const store = await openPosixAntispamStore({ root });
+      await store.record([{ identity: identity("a"), index: 0n }], 1n);
+      await writeFile(join(root, "segments", name), new Uint8Array());
+      await expect(openPosixAntispamStore({ root })).rejects.toEqual(new Error(`unexpected file ${name} in the antispam segments folder`));
+    }));
+
   it("refuses to open with a corrupt segment", () =>
     withTempDir(async (root) => {
       const store = await openPosixAntispamStore({ root });

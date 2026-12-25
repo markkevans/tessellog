@@ -47,7 +47,7 @@ describe("auditing evidence from the command line", () => {
       const ran = await audit(cwd);
       expect(ran.code).toBe(0);
       expect(ran.out).toEqual([
-        "verified: 3 events of session refund-1042 by support-agent are in audit.example/log and match their records",
+        "verified: 3 events of session refund-1042 by support-agent are in audit.example/log and match their records, but the session has no closing event, so later events may have been left out",
       ]);
     }));
 

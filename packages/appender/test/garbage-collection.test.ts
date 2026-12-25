@@ -1,3 +1,4 @@
+import { encodeBundle, entriesPath as tlogEntriesPath, rootHash, type BundleAddress } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type AppenderOptions, type LogDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";
@@ -87,5 +88,20 @@ describe("collecting garbage in the background", () => {
     expect(() => appenderWith({ garbageCollection: { interval: -1 } })).toThrow(
       new Error("invalid appender options: garbageCollection.interval: Too small: expected number to be >=0"),
     );
+  });
+});
+
+describe("collecting partial bundles in the memory driver", () => {
+  it("deletes them at the driver's own entries path once their bundle is full", async () => {
+    const entriesPath = (address: BundleAddress): string => `tile/data/${tlogEntriesPath(address).slice("tile/entries/".length)}`;
+    const driver = createMemoryDriver({ entriesPath });
+    const bundle = (width: number) => ({ index: 0n, width, data: encodeBundle(Array.from({ length: width }, (_, i) => entry(i))) });
+    await driver.writeIntegration({ fromSize: 0n, size: 3n, rootHash: rootHash([]), tiles: [], bundles: [bundle(3)] });
+    await driver.writeIntegration({ fromSize: 3n, size: 256n, rootHash: rootHash([]), tiles: [], bundles: [bundle(256)] });
+    await driver.collectGarbage(256n);
+    expect([await driver.readEntryBundle({ index: 0n, width: 3 }), await driver.readEntryBundle({ index: 0n, width: 256 })]).toEqual([
+      undefined,
+      bundle(256).data,
+    ]);
   });
 });

@@ -8,6 +8,7 @@ const SEGMENTS_DIRECTORY = "segments";
 const INDEX_BYTES = 8;
 const RECORD_BYTES = HASH_BYTES + INDEX_BYTES;
 const SIZE_DIGITS = 20;
+const SEGMENT_NAME = new RegExp(`^[0-9]{${SIZE_DIGITS}}$`);
 
 const encodeRecord = ({ identity, index }: FollowedEntry): Uint8Array => {
   const indexBytes = new Uint8Array(INDEX_BYTES);
@@ -36,7 +37,11 @@ export const openPosixAntispamStore = async ({
 }): Promise<AntispamStore> => {
   await mkdir(root, { recursive: true });
   const files = logFiles(root);
-  const names = await files.list(SEGMENTS_DIRECTORY);
+  const names = (await files.list(SEGMENTS_DIRECTORY)).filter((name) => !name.startsWith("."));
+  const stray = names.find((name) => !SEGMENT_NAME.test(name));
+  if (stray !== undefined) {
+    throw new Error(`unexpected file ${stray} in the antispam segments folder`);
+  }
   const segments = await Promise.all(
     names.map(async (name) =>
       decodeSegment(name, await files.readExisting(`${SEGMENTS_DIRECTORY}/${name}`)),

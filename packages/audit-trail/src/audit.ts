@@ -173,9 +173,12 @@ export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { r
   if (first === undefined) {
     const actors = [...new Set(verified.map(({ actor }) => actor))].sort().join(", ");
     const origin = options.origin ?? options.logVerifier.name;
+    const open = verified.some(({ eventKind }) => eventKind === SESSION_CLOSED)
+      ? ""
+      : ", but the session has no closing event, so later events may have been left out";
     return {
       verdict: "verified",
-      message: `verified: ${verified.length} events of session ${bundle.session} by ${actors} are in ${origin} and match their records`,
+      message: `verified: ${verified.length} events of session ${bundle.session} by ${actors} are in ${origin} and match their records${open}`,
       problems: [],
     };
   }

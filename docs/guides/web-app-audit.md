@@ -231,12 +231,12 @@ process.exitCode = { verified: 0, failed: 1, incomplete: 2 }[report.verdict];
 ```
 
 ```text
-verified: 2 events of session day-2026-12-23 by acme-admin are in audit.acme.example/admin and match their records
+verified: 2 events of session day-2026-12-23 by acme-admin are in audit.acme.example/admin and match their records, but the session has no closing event, so later events may have been left out
 ```
 
 You can make the same check without the script, using `npx tessellog audit day.evidence.json --log-key log.pub --actor-key app.pub` ([The tessellog command](./cli.md#auditing-evidence)).
 
-A day's session has no natural end. Evidence exported during the day stops at the latest change. Evidence with its last changes cut off would look complete too. To prove a day's record is whole, call `close()` on the day's session once the day is over, from a scheduled job, say. It records a closing event that counts the day's changes. Then audit with `requireClosed: true`, or `--require-closed` on the command line, so evidence without its closing event fails.
+A day's session has no natural end, which is what the end of that verdict warns about. Evidence exported during the day stops at the latest change. Evidence with its last changes cut off would read the same. To prove a day's record is whole, call `close()` on the day's session once the day is over, from a scheduled job, say. It records a closing event that counts the day's changes. Then audit with `requireClosed: true`, or `--require-closed` on the command line, so evidence without its closing event fails.
 
 Now edit a record in the file, or remove one, and run the audit again. It fails, and says which change was altered or which number is missing. The "Try to cheat" step of the [agent tutorial](./agent-audit.md) shows both.
 

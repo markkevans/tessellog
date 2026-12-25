@@ -1,5 +1,6 @@
 import {
   inclusionProofFromTiles,
+  messageOf,
   verifyInclusion,
   type Checkpoint,
   type Result,
@@ -14,11 +15,23 @@ export type InclusionClaim = {
   readonly checkpoint: Checkpoint;
 };
 
+const hashOf = (layout: ClientLayout, entry: Uint8Array, index: bigint): Result<Uint8Array> => {
+  try {
+    return { ok: true, value: layout.leafHash(entry, index) };
+  } catch (error) {
+    return { ok: false, error: `can't hash the entry: ${messageOf(error)}` };
+  }
+};
+
 export const proveInclusionWith =
   (fetcher: LogFetcher, layout: ClientLayout) =>
   async ({ entry, index, checkpoint: { size, rootHash } }: InclusionClaim): Promise<Result<void>> => {
     if (index >= size) {
       return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
+    }
+    const leafHash = hashOf(layout, entry, index);
+    if (!leafHash.ok) {
+      return leafHash;
     }
     return inclusionProofFromTiles({
       leafIndex: index,
@@ -29,7 +42,7 @@ export const proveInclusionWith =
         verifyInclusion({
           leafIndex: index,
           treeSize: size,
-          leafHash: layout.leafHash(entry, index),
+          leafHash: leafHash.value,
           proof,
           rootHash,
         }),
