@@ -59,6 +59,20 @@ describe("recovering from a writer that crashed", () => {
       await driver.close();
     }));
 
+  it("takes over a lock naming this process when this process doesn't hold it, as after a restart in a container", () =>
+    withTempLog(async (root) => {
+      await leaveLock(root, `${process.pid} ${hostname()}\n`);
+      const driver = await openPosixDriver({ root });
+      await driver.close();
+    }));
+
+  it("still refuses a second driver in this process while the first holds the lock", () =>
+    withTempLog(async (root) => {
+      const first = await openPosixDriver({ root });
+      await expect(openPosixDriver({ root })).rejects.toThrow(`cannot lock log directory ${root}: process ${process.pid} on ${hostname()} is using it`);
+      await first.close();
+    }));
+
   it("refuses a lock held by a running process, even one it can't signal", () =>
     withTempLog(async (root) => {
       await leaveLock(root, `1 ${hostname()}\n`);

@@ -24,6 +24,11 @@ const isRunning = (pid: number): boolean => {
 
 type Holder = { readonly pid: number; readonly host: string };
 
+const heldByThisProcess = new Set<string>();
+
+const isLive = (holder: Holder, lockPath: string): boolean =>
+  holder.pid === process.pid ? heldByThisProcess.has(lockPath) : isRunning(holder.pid);
+
 const holderOf = async (lockPath: string): Promise<Holder | undefined> => {
   const [, pid = "", host = ""] = HOLDER.exec(await readFile(lockPath, "utf8").catch(() => "")) ?? [];
   return pid === "" ? undefined : { pid: Number(pid), host };
@@ -44,7 +49,7 @@ export const lockDirectory = async (root: string, description = "log directory")
       if (holder.host !== hostname()) {
         return refuse(`process ${holder.pid} on ${holder.host} holds it; remove ${lockPath} if no writer is running there`, error);
       }
-      if (isRunning(holder.pid)) {
+      if (isLive(holder, lockPath)) {
         return refuse(`process ${holder.pid} on ${holder.host} is using it`, error);
       }
       await rm(lockPath, { force: true });
@@ -55,9 +60,13 @@ export const lockDirectory = async (root: string, description = "log directory")
     }
     await handle.writeFile(`${process.pid} ${hostname()}\n`);
     await handle.close();
+    heldByThisProcess.add(lockPath);
   };
   await acquire();
   return {
-    release: () => rm(lockPath, { force: true }),
+    release: async () => {
+      heldByThisProcess.delete(lockPath);
+      await rm(lockPath, { force: true });
+    },
   };
 };
