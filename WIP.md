@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.R3 of phase 4: redirects, 500s and HEAD (review P3).
+Step 5.1 of phase 5: test harness (write lands then fails, damage at rest, random seed).
 
 ## Status
 
-⏸️ WAITING - README fix awaiting commit approval
+⏸️ WAITING - step 5.1 awaiting commit approval
 
 ## Completed
 
@@ -57,6 +57,7 @@ Step 4.R3 of phase 4: redirects, 500s and HEAD (review P3).
 - [x] Step 4.R2: `createLeasedDriver({ renewInterval })` renews on a timer; any failed renewal marks the lease lost and every write rejects with "lost the single-writer lease" (cause attached); close stops the timer. ADR 8 amended. AWS test now expects DynamoDB's error as the cause. Committed 0e199be.
 - [x] Step 4.R3: fetcher and witness client `redirect: "error"` (witness client reports a 3xx without its body); serveNode answers 500 or drops the connection when a handler rejects; witness handler returns 500 "internal error" and calls onError; log handler strips HEAD bodies and sets content-length. Witness gained @tessellog/http as a dev dependency for its serveNode test. Committed e281612.
 - [x] Fix (Mark): object-store README's API line now shows `renewInterval`; README and operations guide say turning `keepPartialTiles` off later doesn't delete partials already skipped (pinned by a test).
+- [x] Step 5.1: faultyDriver `land-then-fail`/`land-then-crash`; model test uses them and adds a random seed per run (TESSELLOG_MODEL_SEED to replay); new damage-at-rest model (POSIX) with an independent oracle (signed roots must equal the acknowledged entries; no index acknowledged twice), enabled for flip-tile, flip-bundle and delete-checkpoint. With rewrite-tree and deleting/emptying the newest batch enabled, 11 of 13 seeds fail (C1, C2): those kinds are switched on by steps 5.2 and 5.3. Vitest and ESLint now skip `.claude/` (the reviewers' worktrees had added 620 files to full runs).
 
 ## To do at the end of phase 1
 
@@ -68,4 +69,4 @@ None.
 
 ## Next action
 
-Commit 4.R3, then 4.7 release 0.11.0 (Mark: placeholder npm publish and trusted publisher for @tessellog/signer-aws-kms first). Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
+Commit 5.1, then 5.2a: open the stored checkpoint with the log's own key before using it.

@@ -31,6 +31,10 @@ const randomFrom = (seed: number) => {
   };
 };
 
+const FAULT_KINDS: readonly Fault["kind"][] = ["crash", "land-then-crash", "land-then-fail"];
+
+const RANDOM_SEED = Number(process.env["TESSELLOG_MODEL_SEED"] ?? Math.floor(Math.random() * 1_000_000_000));
+
 const METHODS: readonly Fault["method"][] = ["sequence", "readSequenced", "readTreeState", "readTile", "writeIntegration", "readCheckpoint", "writeCheckpoint"];
 
 type Storage = {
@@ -120,7 +124,7 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
   for (const _ of Array.from({ length: actions })) {
     const choice = random(5);
     if (choice === 0) {
-      const fault: Fault = { method: METHODS[random(METHODS.length)] ?? "sequence", call: 1 + random(6), kind: "crash" };
+      const fault: Fault = { method: METHODS[random(METHODS.length)] ?? "sequence", call: 1 + random(6), kind: FAULT_KINDS[random(FAULT_KINDS.length)] ?? "crash" };
       await session((driver) => faultyDriver(driver, [fault]), 1 + random(3));
     } else if (choice === 1) {
       const inner = await storage.open();
@@ -148,12 +152,12 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
 };
 
 describe("a log under random crashes, restarts and tampering", () => {
-  it.concurrent.each(Array.from({ length: 10 }, (_, i) => 1000 + i))("keeps its invariants on the memory driver (seed %i)", async (seed) => {
+  it.concurrent.each([...Array.from({ length: 10 }, (_, i) => 1000 + i), RANDOM_SEED])("keeps its invariants on the memory driver (seed %i)", async (seed) => {
     const storage = await memoryStorage();
     expect(await runModel(storage, seed, 8)).toEqual([]);
   }, 60_000);
 
-  it.concurrent.each(Array.from({ length: 4 }, (_, i) => 2000 + i))(
+  it.concurrent.each([...Array.from({ length: 4 }, (_, i) => 2000 + i), RANDOM_SEED])(
     "keeps its invariants on the POSIX driver (seed %i)",
     async (seed) => {
       const storage = await posixStorage();

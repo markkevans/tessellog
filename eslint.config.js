@@ -9,6 +9,7 @@ export default tseslint.config(
       "docs/.vitepress/**",
       "reports/**",
       ".stryker-tmp/**",
+      ".claude/**",
       "**/*.js",
       "**/*.mjs",
       "**/*.cjs",

@@ -39,6 +39,21 @@ describe("a fault-injecting driver", () => {
     await expect(driver.readTreeState()).rejects.toThrow("driver crashed");
     expect(await inner.sequence([entry("c")])).toBe(1n);
   });
+
+  it("lets the chosen call land and then reports it failed, as storage that times out after writing does", async () => {
+    const inner = createMemoryDriver();
+    const driver = faultyDriver(inner, [{ method: "sequence", call: 1, kind: "land-then-fail" }]);
+    await expect(driver.sequence([entry("a")])).rejects.toThrow("injected failure after landing: sequence call 1");
+    expect(await driver.sequence([entry("b")])).toBe(1n);
+  });
+
+  it("lets the chosen call land and then crashes", async () => {
+    const inner = createMemoryDriver();
+    const driver = faultyDriver(inner, [{ method: "sequence", call: 1, kind: "land-then-crash" }]);
+    await expect(driver.sequence([entry("a")])).rejects.toThrow("injected crash after landing: sequence call 1");
+    await expect(driver.readTreeState()).rejects.toThrow("driver crashed");
+    expect(await inner.sequence([entry("b")])).toBe(1n);
+  });
 });
 
 describe("checking a log's invariants", () => {

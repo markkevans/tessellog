@@ -15,7 +15,7 @@ import {
 export type Fault = {
   readonly method: keyof LogDriver;
   readonly call: number;
-  readonly kind: "fail" | "crash";
+  readonly kind: "fail" | "crash" | "land-then-fail" | "land-then-crash";
 };
 
 export const faultyDriver = (inner: LogDriver, faults: readonly Fault[]): LogDriver => {
@@ -35,7 +35,15 @@ export const faultyDriver = (inner: LogDriver, faults: readonly Fault[]): LogDri
     if (fault?.kind === "fail") {
       throw new Error(`injected failure: ${method} call ${call}`);
     }
-    return run();
+    const result = await run();
+    if (fault?.kind === "land-then-crash") {
+      crashed = true;
+      throw new Error(`injected crash after landing: ${method} call ${call}`);
+    }
+    if (fault?.kind === "land-then-fail") {
+      throw new Error(`injected failure after landing: ${method} call ${call}`);
+    }
+    return result;
   };
   return {
     sequence: (entries) => guard("sequence", () => inner.sequence(entries)),

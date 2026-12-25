@@ -108,6 +108,26 @@ Make tessellog's write path refuse to sign anything it hasn't verified, close th
 ### Step 4.R1: (external review P1) the POSIX driver updates its in-memory tree state only after `.state/tree` is durable, so the publisher never signs a size a restart won't find; failure, concurrency and reopen tests, plus a model-test step (added 2026-12-25, Mark).
 ### Step 4.R2: (review P2) the cloud lease is renewed on a timer from acquire; after a failed renewal every write rejects with "lost the single-writer lease"; ADR 8 amended.
 ### Step 4.R3: (review P3) the HTTP fetcher and witness client refuse redirects; `serveNode` answers 500 when a handler rejects; the witness handler returns 500 on internal errors; `HEAD` sends no body.
-### Step 4.7: Release 0.11.0.
+### Step 4.7: Release 0.11.0 (after phase 5).
+
+## Phase 5: adversarial review (2026-12-25, Mark approved)
+
+Sources: five adversarial reviewers (worktrees under `.claude/worktrees/`, failing tests reproduced in the main tree), the second external review of e281612 (findings A–G) and a third external adversarial review of e281612. One commit per step, test first.
+
+### Step 5.1: harness: a `faultyDriver` fault that performs the call and then throws; model-test steps that damage stored tiles, bundles and batch files at rest and delete files; one random seed per run, printed on failure.
+### Step 5.2a: the publisher opens the stored checkpoint with the log's own key before using it as the consistency anchor (verifier from the signer where possible, else a `logVerifier` option; refuse to start without one).
+### Step 5.2b: check `rootFromTiles` against the tree state before every signature, not only when there is integration work (C1).
+### Step 5.2c: with no stored checkpoint and a non-empty tree, refuse to sign until the operator confirms (`firstPublication: true`); document that witnesses and pinned clients are the defence against deleting the checkpoint, and that the signature exists before witnesses answer.
+### Step 5.3: sequenced state is bound to its reservation: count and payload hash recorded with each batch (DynamoDB, D1, POSIX); the integrator refuses mismatches, batches starting below the tree size and trees past the counter; POSIX next index is at least the tree size (C2). Decide with Mark how batches pending at upgrade are handled.
+### Step 5.4: adds during or after shutdown are refused; drivers refuse writes after close (C3).
+### Step 5.5: a refused conditional checkpoint write re-reads storage and adopts the checkpoint it just wrote (H1, external B).
+### Step 5.6: a partial entry bundle is checked against its level-0 tile before it is extended (M1, external C).
+### Step 5.7: `serveNode` builds the Request inside its error handling and answers 400 (H2).
+### Step 5.8: the trust store only moves forward, checked at save time; the file store locks (H3).
+### Step 5.9: `release verify --project`, and the watcher alerts on any project signed with the key (H4).
+### Step 5.10: a lock naming the current process is stale (H6, external A); renewal retries transient errors until the lease would expire and reports timer errors to onError (M6, external F).
+### Step 5.11: refuse `__proto__` keys in audit content (M2); the help check stops at `--` (M4); migration refuses short bundles (M5).
+### Step 5.12: low-severity code: duplicate {name, keyId} in policies; stray files in `.state/sequenced` and antispam segments; out-of-range `.state/gc`; GC with a custom entriesPath; static-CT proveInclusion Result, encoder range checks, empty certificates; audit D (failed event resumed) and E (open session in the verdict); file evidence store durability.
+### Step 5.13: docs: restore rule is "not older than the last integrated state" (H5); static-CT fields the proof doesn't cover (M3); worst-case batch size; stale-checkpoint signal or its absence; don't share one trust store between latestCheckpoint and a monitor; what a monitor does and doesn't catch.
 
 Not in scope, for a later decision: a scheduled run against real AWS (needs an account and credentials in CI), and the independent security review the report recommends before 1.0.
