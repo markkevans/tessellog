@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.6 of phase 4: ESLint with typescript-eslint in CI.
+Step 4.R1 of phase 4: POSIX tree state durable before it is reported (review P1).
 
 ## Status
 
-⏸️ WAITING - step 4.6 awaiting commit approval
+⏸️ WAITING - step 4.R1 awaiting commit approval
 
 ## Completed
 
@@ -52,7 +52,8 @@ Step 4.6 of phase 4: ESLint with typescript-eslint in CI.
 - [x] Step 4.4a: `ObjectStore.create` (conditional create); the object-store driver writes tiles and bundles once, accepting identical content (crash retry, or a store that refuses because of a lock) and refusing different content. Found while checking storage locks: S3 Object Lock works as is (Floci: overwrites make versions, deletes make markers, permanent deletes refused, SDK sends CRC32), but R2 bucket locks block overwrites and deletes and check the lock before If-None-Match, so the crash-retry rewrite would have stalled the log. Committed 1019dba.
 - [x] Step 4.4b: operations.md "Locking the stored files" (S3 Object Lock compliance mode, writer permissions to withhold, version costs; R2 lock on tile/ with `keepPartialTiles: true`, don't lock checkpoint or .state/). New `keepPartialTiles` option (Mark chose it over turning GC off, which would have kept every entry twice in .state/). AWS conformance suite also runs on an Object Lock bucket. Committed f675bf4.
 - [x] Step 4.5: SECURITY.md (private reporting, what counts, no audit yet); eight actions pinned by commit with `# vX.Y.Z`; Dependabot for GitHub Actions. Private vulnerability reporting turned on (Mark said yes). Committed a8b51cb.
-- [x] Step 4.6: ESLint 10 + typescript-eslint 8 recommendedTypeChecked; 179 findings: require-await (131) off by design; fixed the rest: async event-listener callbacks in two doc snippets and the interop server, fake fetches stringifying a Request, JSON.parse any in tests and the demo (now the real EvidenceBundleSchema), fast-check asserts awaited, a test `let` replaced with vi.fn, an unused import. `pnpm lint` in CI and in the commit gate.
+- [x] Step 4.6: ESLint 10 + typescript-eslint 8 recommendedTypeChecked; 179 findings: require-await (131) off by design; fixed the rest: async event-listener callbacks in two doc snippets and the interop server, fake fetches stringifying a Request, JSON.parse any in tests and the demo (now the real EvidenceBundleSchema), fast-check asserts awaited, a test `let` replaced with vi.fn, an unused import. `pnpm lint` in CI and in the commit gate. Committed 393665f.
+- [x] Step 4.R1 (external review, 2026-12-25): POSIX `writeIntegration` assigns `treeState` after `writeTreeState`. Tests: failed tree write keeps the old size, a held write hides the new size, an appender never publishes the unstored size and the log reopens. Model test gained a failing-tree-write session; with the bug restored all 4 POSIX seeds fail.
 
 ## To do at the end of phase 1
 
@@ -64,4 +65,4 @@ None.
 
 ## Next action
 
-Commit 4.6, then 4.7: release 0.11.0 (Mark: placeholder npm publish and trusted publisher for @tessellog/signer-aws-kms first). Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
+Commit 4.R1, then 4.R2 (lease for the life of the process, ADR 8), 4.R3 (redirects, 500s, HEAD), then 4.7 release 0.11.0 (Mark: placeholder npm publish and trusted publisher for @tessellog/signer-aws-kms first). Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.

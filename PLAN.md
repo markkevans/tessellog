@@ -105,6 +105,9 @@ Make tessellog's write path refuse to sign anything it hasn't verified, close th
 ### Step 4.4b: Docs: S3 Object Lock and versioning, R2 bucket locks, and a writer that can't rewrite its own storage.
 ### Step 4.5: `SECURITY.md`, and every action in the workflows pinned by commit.
 ### Step 4.6: ESLint with typescript-eslint (including no-floating-promises) in CI, and its findings fixed.
+### Step 4.R1: (external review P1) the POSIX driver updates its in-memory tree state only after `.state/tree` is durable, so the publisher never signs a size a restart won't find; failure, concurrency and reopen tests, plus a model-test step (added 2026-12-25, Mark).
+### Step 4.R2: (review P2) the cloud lease is renewed on a timer from acquire; after a failed renewal every write rejects with "lost the single-writer lease"; ADR 8 amended.
+### Step 4.R3: (review P3) the HTTP fetcher and witness client refuse redirects; `serveNode` answers 500 when a handler rejects; the witness handler returns 500 on internal errors; `HEAD` sends no body.
 ### Step 4.7: Release 0.11.0.
 
 Not in scope, for a later decision: a scheduled run against real AWS (needs an account and credentials in CI), and the independent security review the report recommends before 1.0.

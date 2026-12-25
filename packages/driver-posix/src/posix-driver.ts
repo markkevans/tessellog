@@ -72,8 +72,9 @@ export const openPosixDriver = async ({
         ...tiles.map((tile) => files.writeOnce(tilePath(tile), tile.hashes)),
         ...bundles.map((bundle) => files.writeOnce(entriesPath(bundle), bundle.data)),
       ]);
-      treeState = { size, rootHash: root };
-      await writeTreeState(files, treeState);
+      const integrated = { size, rootHash: root };
+      await writeTreeState(files, integrated);
+      treeState = integrated;
     },
     readCheckpoint: () => files.read(CHECKPOINT_PATH),
     writeCheckpoint: async (checkpoint, replaces) => {

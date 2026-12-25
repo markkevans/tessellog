@@ -1,10 +1,25 @@
 import { createAppender, createMemoryDriver, type Appender, type LogDriver } from "@tessellog/appender";
 import { tilePath } from "@tessellog/core";
 import { checkLogInvariants, faultyDriver, type Acknowledged, type Fault } from "@tessellog/driver-conformance";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
 import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+
+const failingTreeWrites = new Set<string>();
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    rename: async (from: string, to: string) => {
+      if (to.endsWith("/.state/tree") && failingTreeWrites.has(to.slice(0, -"/.state/tree".length))) {
+        throw Object.assign(new Error("input/output error"), { code: "EIO" });
+      }
+      return actual.rename(from, to);
+    },
+  };
+});
 
 const randomFrom = (seed: number) => {
   let state = seed >>> 0;
@@ -20,13 +35,14 @@ const METHODS: readonly Fault["method"][] = ["sequence", "readSequenced", "readT
 
 type Storage = {
   readonly open: () => Promise<LogDriver>;
+  readonly withFailingTreeWrites: (run: () => Promise<void>) => Promise<void>;
   readonly close: (driver: LogDriver) => Promise<void>;
   readonly cleanup: () => Promise<void>;
 };
 
 const memoryStorage = async (): Promise<Storage> => {
   const driver = createMemoryDriver();
-  return { open: async () => driver, close: async () => undefined, cleanup: async () => undefined };
+  return { open: async () => driver, withFailingTreeWrites: (run) => run(), close: async () => undefined, cleanup: async () => undefined };
 };
 
 const posixStorage = async (): Promise<Storage> => {
@@ -37,6 +53,14 @@ const posixStorage = async (): Promise<Storage> => {
       const driver = await openPosixDriver({ root });
       open.set(driver, driver.close);
       return driver;
+    },
+    withFailingTreeWrites: async (run) => {
+      failingTreeWrites.add(root);
+      try {
+        await run();
+      } finally {
+        failingTreeWrites.delete(root);
+      }
     },
     close: async (driver) => {
       await open.get(driver)?.();
@@ -94,7 +118,7 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
     await storage.close(inner);
   };
   for (const _ of Array.from({ length: actions })) {
-    const choice = random(4);
+    const choice = random(5);
     if (choice === 0) {
       const fault: Fault = { method: METHODS[random(METHODS.length)] ?? "sequence", call: 1 + random(6), kind: "crash" };
       await session((driver) => faultyDriver(driver, [fault]), 1 + random(3));
@@ -104,6 +128,8 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
       await storage.close(inner);
       const target = size === 0n ? "tile/0/000.p/1" : tilePath({ level: 0, index: (size - 1n) / 256n, width: Number(((size - 1n) % 256n) + 1n) });
       await session((driver) => tamperingReads(driver, target), 1 + random(2));
+    } else if (choice === 2) {
+      await storage.withFailingTreeWrites(() => session((driver) => driver, 1 + random(2)));
     } else {
       await session((driver) => driver, 1 + random(3));
     }
