@@ -123,7 +123,14 @@ describe("publishing checkpoints", () => {
   it("reports a checkpoint that cannot be signed", async () => {
     vi.useFakeTimers();
     const reported: unknown[] = [];
-    const misnamed: NoteSigner = { ...logSigner(), name: "Peter Neumann" };
+    const signer = logSigner();
+    const verifier = logVerifier();
+    const misnamed: NoteSigner = {
+      name: "Peter Neumann",
+      keyId: signer.keyId,
+      sign: (message) => signer.sign(message),
+      verifier: { name: "Peter Neumann", keyId: signer.keyId, verify: (message, signature) => verifier.verify(message, signature) },
+    };
     appenderWith({
       signer: misnamed,
       origin: "example.com/log",

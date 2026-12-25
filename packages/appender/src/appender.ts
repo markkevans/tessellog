@@ -81,6 +81,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
   const {
     driver,
     signer,
+    logVerifier,
     additionalSigners,
     origin = signer.name,
     checkpointInterval,
@@ -114,12 +115,13 @@ export const createAppender = (options: AppenderOptions): Appender => {
       outstanding.integratedTo(size);
       follower.schedule();
     },
-    checkBeforeStarting: () => requireNotBehind(driver, origin),
+    checkBeforeStarting: () => requireNotBehind(driver, origin, logVerifier),
   });
   integrator.schedule();
   const publishing = startPublishing({
     driver,
     signers: [signer, ...additionalSigners],
+    logVerifier,
     origin,
     interval: checkpointInterval,
     republishInterval: checkpointRepublishInterval,

@@ -1,13 +1,8 @@
-import { consistencyProofFromTiles, parseCheckpoint, verifyConsistency } from "@tessellog/core";
+import { consistencyProofFromTiles, openCheckpoint, parseCheckpoint, verifyConsistency, type NoteVerifier } from "@tessellog/core";
 import type { LogDriver, TreeState } from "./driver.js";
 import { requireTile } from "./tile-reading.js";
 
-export const storedCheckpoint = async (driver: LogDriver, origin: string): Promise<TreeState | undefined> => {
-  const stored = await driver.readCheckpoint();
-  return stored === undefined ? undefined : treeOfCheckpoint(stored, origin);
-};
-
-export const treeOfCheckpoint = (stored: Uint8Array, origin: string): TreeState => {
+const treeOfCheckpoint = (stored: Uint8Array, origin: string): TreeState => {
   const text = new TextDecoder().decode(stored);
   const parsed = parseCheckpoint(text.slice(0, text.indexOf("\n\n") + 1));
   if (!parsed.ok) {
@@ -19,11 +14,21 @@ export const treeOfCheckpoint = (stored: Uint8Array, origin: string): TreeState 
   return { size: parsed.value.size, rootHash: parsed.value.rootHash };
 };
 
+export const openStoredCheckpoint = async (stored: Uint8Array, origin: string, logVerifier: NoteVerifier): Promise<TreeState> => {
+  const tree = treeOfCheckpoint(stored, origin);
+  const opened = await openCheckpoint({ message: stored, origin, logVerifier });
+  if (!opened.ok) {
+    throw new Error(`the stored checkpoint isn't signed by this log's key: ${opened.error}`);
+  }
+  return tree;
+};
+
 const behind = (size: bigint, published: bigint): Error =>
   new Error(`the tree (size ${size}) is behind the published checkpoint (size ${published}): was storage restored from an older backup?`);
 
-export const requireNotBehind = async (driver: LogDriver, origin: string): Promise<void> => {
-  const published = await storedCheckpoint(driver, origin);
+export const requireNotBehind = async (driver: LogDriver, origin: string, logVerifier: NoteVerifier): Promise<void> => {
+  const stored = await driver.readCheckpoint();
+  const published = stored === undefined ? undefined : await openStoredCheckpoint(stored, origin, logVerifier);
   const { size } = await driver.readTreeState();
   if (published !== undefined && size < published.size) {
     throw behind(size, published.size);

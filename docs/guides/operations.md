@@ -14,6 +14,7 @@ For measured figures, such as entries per second and bytes per entry, see [Perfo
 | `checkpointRepublishInterval` (ms) | 600,000 | An unchanged checkpoint is re-signed this often, so readers can tell the log is alive. It must be at least `checkpointInterval`. |
 | `pushback.maxOutstanding` | 4,096 | Entries accepted but not yet integrated before `add` throws `PushbackError`. |
 | `garbageCollection.interval` (ms) | 60,000 | How often obsolete partial tiles and integrated sequencing state are deleted. `0` disables it. |
+| `logVerifier` | the signer's own | The key the appender checks the stored checkpoint with. Signers made from a key (`signerFromKey`, `createRFC6962Signer`, the KMS signers) carry it. A custom `NoteSigner` without a `verifier` needs it. |
 | `onError` | logs to the console | Receives failures from background work: integration, publication, garbage collection, antispam following. |
 
 The appender checks all its options with Zod when you create it. If something is wrong, such as an additional signer with the wrong name, it throws straight away and lists every problem.
@@ -217,6 +218,7 @@ export const healthProblems = (appender: Appender, checkpointInterval: number): 
 - *"the tree … is behind the published checkpoint"*: the private state is older than what the log has already published, usually because it was restored from an old backup. See [Backing up and restoring](#backing-up-and-restoring).
 - *"the tree at size N is not consistent with the last published checkpoint"*: the tree no longer extends what was published. Treat this as an incident. Find out what changed the storage before you rebuild.
 - *"the stored checkpoint is for …"* or *"can't be read"*: the checkpoint in storage belongs to another log or is damaged. Check you pointed the appender at the right storage.
+- *"the stored checkpoint isn't signed by this log's key"*: the checkpoint in storage wasn't signed by the appender's key. Either the appender has the wrong key, or someone without the key has replaced the checkpoint. Treat the second as an incident: the appender uses the stored checkpoint to check that it never signs a different history, so it won't sign until the right checkpoint is back.
 - *"tree state changed while integrating"* or *"the checkpoint changed while publishing"*: another program is writing to the same log. Stop one of them.
 - *"refusing to replace …, which already holds different content"* (POSIX): a tile or bundle on disk differs from the one the log is writing. Something else has written to the log's folder.
 

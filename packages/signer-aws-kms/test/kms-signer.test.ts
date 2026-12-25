@@ -60,6 +60,8 @@ describe("signing checkpoints with an Ed25519 key in AWS KMS", () => {
       const signer = await createKmsSigner({ client, keyId: await freshKey(client, "ECC_NIST_EDWARDS25519"), name: NAME });
       const verifier = verifierFromKey(signer.verifierKey);
       expect([verifier.name, verifier.keyId, signer.name]).toEqual([NAME, signer.keyId, NAME]);
+      const message = new TextEncoder().encode(TEXT);
+      expect([signer.verifier?.keyId, await signer.verifier?.verify(message, await signer.sign(message))]).toEqual([signer.keyId, true]);
     }));
 });
 

@@ -185,6 +185,13 @@ describe("signing RFC 6962 tree heads", () => {
   const checkpointText = (origin: string, extensions: readonly string[] = []) =>
     formatCheckpoint({ origin, size: 5n, rootHash: rootHash([]), extensions });
 
+  it("carries the verifier for its own key", async () => {
+    const created = signer();
+    const signature = await created.sign(utf8(checkpointText(name)));
+    expect([created.verifier?.name, created.verifier?.keyId]).toEqual([matchingVerifier().name, matchingVerifier().keyId]);
+    expect(await created.verifier?.verify(utf8(checkpointText(name)), signature)).toBe(true);
+  });
+
   it("produces signatures its verifier key accepts", async () => {
     const signed = await signNote({ text: checkpointText(name), signers: [signer()] });
     const opened = signed.ok && (await openNote({ message: utf8(signed.value), verifiers: [matchingVerifier()] }));

@@ -70,6 +70,7 @@ export const freeze = async () => {
 | Option | Default |
 |---|---|
 | `driver`, `signer` | required |
+| `logVerifier` | `signer.verifier`; required for a signer without one. The appender trusts a stored checkpoint only if this key signed it. |
 | `additionalSigners` | `[]`, all named like `signer` |
 | `origin` | `signer.name` |
 | `batching` | `{ maxSize: 256, maxAge: 250 }` |

@@ -18,9 +18,9 @@ const randomFrom = (seed: number) => {
   };
 };
 
-type Damage = "flip-tile" | "flip-bundle" | "delete-checkpoint" | "rewrite-tree" | "delete-last-batch" | "empty-last-batch";
+type Damage = "flip-tile" | "flip-bundle" | "delete-checkpoint" | "unsigned-empty-checkpoint" | "rewrite-tree" | "delete-last-batch" | "empty-last-batch";
 
-const DAMAGE: readonly Damage[] = ["flip-tile", "flip-bundle", "delete-checkpoint"];
+const DAMAGE: readonly Damage[] = ["flip-tile", "flip-bundle", "delete-checkpoint", "unsigned-empty-checkpoint"];
 
 const RANDOM_SEED = Number(process.env["TESSELLOG_MODEL_SEED"] ?? Math.floor(Math.random() * 1_000_000_000));
 
@@ -44,6 +44,10 @@ const damage = async (root: string, kind: Damage, random: (below: number) => num
     const size = BigInt(1 + random(2_000));
     const forged = Uint8Array.from({ length: 32 }, () => random(256));
     await writeFile(join(root, ".state/tree"), formatCheckpoint({ origin: "tessellog tree state", size, rootHash: forged, extensions: [] }));
+    return;
+  }
+  if (kind === "unsigned-empty-checkpoint") {
+    await writeFile(join(root, "checkpoint"), `${formatCheckpoint({ origin: LOG_KEY_NAME, size: 0n, rootHash: rootHash([]), extensions: [] })}\n`);
     return;
   }
   if (kind === "delete-last-batch" || kind === "empty-last-batch") {

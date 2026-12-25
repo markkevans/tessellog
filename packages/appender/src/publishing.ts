@@ -1,12 +1,13 @@
-import { formatCheckpoint, signNote, type NoteSigner } from "@tessellog/core";
+import { formatCheckpoint, signNote, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import type { LogDriver } from "./driver.js";
-import { requireConsistent, treeOfCheckpoint } from "./published.js";
+import { openStoredCheckpoint, requireConsistent } from "./published.js";
 import type { Witnessed } from "./witnessing.js";
 import { serialTasks } from "./serial-tasks.js";
 
 type PublisherOptions = {
   readonly driver: LogDriver;
   readonly signers: readonly NoteSigner[];
+  readonly logVerifier: NoteVerifier;
   readonly origin: string;
   readonly republishInterval: number;
   readonly witnessed: Witnessed;
@@ -22,6 +23,7 @@ type Publisher = {
 const createPublisher = ({
   driver,
   signers,
+  logVerifier,
   origin,
   republishInterval,
   witnessed,
@@ -36,7 +38,7 @@ const createPublisher = ({
       return;
     }
     const replaces = last === undefined ? await driver.readCheckpoint() : last.checkpoint;
-    const previous = last ?? (replaces === undefined ? undefined : treeOfCheckpoint(replaces, origin));
+    const previous = last ?? (replaces === undefined ? undefined : await openStoredCheckpoint(replaces, origin, logVerifier));
     if (previous !== undefined) {
       await requireConsistent(driver, previous, tree);
     }

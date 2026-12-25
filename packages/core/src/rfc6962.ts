@@ -39,21 +39,9 @@ const treeHeadSignatureInput = (name: string, timestamp: bigint, message: Uint8A
   return concatBytes(Uint8Array.of(0, 1), uint64(timestamp), uint64(checkpoint.value.size), checkpoint.value.rootHash);
 };
 
-export const parseRFC6962VerifierKey = (vkey: string): Result<NoteVerifier> => {
-  const parts = splitKeyParts(vkey);
-  if (!parts.ok) {
-    return parts;
-  }
-  const { name, keyId, keyMaterial } = parts.value;
-  const publicKeyInfo = keyMaterial.slice(1);
-  if (keyMaterial[0] !== ALGORITHM_RFC6962_STH || !isP256PublicKeyInfo(publicKeyInfo)) {
-    return failure(`${name}: only ECDSA P-256 RFC 6962 keys are supported`);
-  }
-  if (keyIdOf(name, publicKeyInfo) !== keyId) {
-    return failure(`key ID does not match key for ${name}`);
-  }
+const rfc6962Verifier = (name: string, keyId: number, publicKeyInfo: Uint8Array): NoteVerifier => {
   const point = publicKeyInfo.slice(P256_SPKI_PREFIX.length);
-  return success({
+  return {
     name,
     keyId,
     verify: async (message: Uint8Array, signature: Uint8Array) => {
@@ -73,7 +61,23 @@ export const parseRFC6962VerifierKey = (vkey: string): Result<NoteVerifier> => {
         p256.verify(der, sha256(input), point, { prehash: false, lowS: false, format: "der" })
       );
     },
-  });
+  };
+};
+
+export const parseRFC6962VerifierKey = (vkey: string): Result<NoteVerifier> => {
+  const parts = splitKeyParts(vkey);
+  if (!parts.ok) {
+    return parts;
+  }
+  const { name, keyId, keyMaterial } = parts.value;
+  const publicKeyInfo = keyMaterial.slice(1);
+  if (keyMaterial[0] !== ALGORITHM_RFC6962_STH || !isP256PublicKeyInfo(publicKeyInfo)) {
+    return failure(`${name}: only ECDSA P-256 RFC 6962 keys are supported`);
+  }
+  if (keyIdOf(name, publicKeyInfo) !== keyId) {
+    return failure(`key ID does not match key for ${name}`);
+  }
+  return success(rfc6962Verifier(name, keyId, publicKeyInfo));
 };
 
 export const p256PublicKeyInfo = (privateKey: Uint8Array): Uint8Array =>
@@ -113,9 +117,11 @@ export const createRFC6962SignerFrom = ({
   if (!isP256PublicKeyInfo(publicKeyInfo)) {
     return failure(`${name}: only ECDSA P-256 RFC 6962 keys are supported`);
   }
+  const keyId = keyIdOf(name, publicKeyInfo);
   return success({
     name,
-    keyId: keyIdOf(name, publicKeyInfo),
+    keyId,
+    verifier: rfc6962Verifier(name, keyId, publicKeyInfo),
     sign: async (message: Uint8Array) => {
       const timestamp = BigInt(clock());
       const input = treeHeadSignatureInput(name, timestamp, message);

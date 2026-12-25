@@ -64,6 +64,8 @@ describe("signing static-CT checkpoints with a P-256 key in AWS KMS", () => {
       const signer = await createKmsRFC6962Signer({ client, keyId: await freshKey(client, "ECC_NIST_P256"), name: NAME });
       const verifier = verifierFrom(signer.verifierKey);
       expect([verifier.name, verifier.keyId]).toEqual([NAME, signer.keyId]);
+      const message = new TextEncoder().encode(TEXT);
+      expect([signer.verifier?.keyId, await signer.verifier?.verify(message, await signer.sign(message))]).toEqual([signer.keyId, true]);
     }));
 });
 

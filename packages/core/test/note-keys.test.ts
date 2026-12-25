@@ -174,3 +174,14 @@ describe("signing and verifying with a key pair", () => {
     ).toBe(false);
   });
 });
+
+describe("signers that can check their own signatures", () => {
+  it("gives a signer parsed from a key the verifier for that key", async () => {
+    const signer = signerFor(PETER_SKEY);
+    const message = new TextEncoder().encode("a checkpoint\n");
+    const verifier = signer.verifier;
+    expect([verifier?.name, verifier?.keyId]).toEqual([verifierFor(PETER_VKEY).name, verifierFor(PETER_VKEY).keyId]);
+    expect(await verifier?.verify(message, await signer.sign(message))).toBe(true);
+    expect(await verifier?.verify(message, await signerFor(PETER_SKEY).sign(new TextEncoder().encode("other\n")))).toBe(false);
+  });
+});

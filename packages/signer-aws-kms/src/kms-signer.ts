@@ -48,6 +48,7 @@ const checked = (keyId: string, signer: NoteSigner, verifier: NoteVerifier, veri
   name: signer.name,
   keyId: signer.keyId,
   verifierKey,
+  verifier,
   sign: async (message) => {
     const signature = await signer.sign(message);
     if (!(await verifier.verify(message, signature))) {

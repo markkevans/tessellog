@@ -1,4 +1,4 @@
-import { quorumWitnesses, type NoteSigner, type Policy, type PolicyWitness } from "@tessellog/core";
+import { quorumWitnesses, type NoteSigner, type NoteVerifier, type Policy, type PolicyWitness } from "@tessellog/core";
 import { z } from "zod";
 import type { AntispamStore } from "./antispam-store.js";
 import type { LogDriver } from "./driver.js";
@@ -34,6 +34,18 @@ const signerSchema = z.custom<NoteSigner>(
     typeof value["sign"] === "function",
   { message: "signer must be a NoteSigner" },
 );
+
+const verifierSchema = z.custom<NoteVerifier>(
+  (value) =>
+    isRecord(value) &&
+    typeof value["name"] === "string" &&
+    typeof value["keyId"] === "number" &&
+    typeof value["verify"] === "function",
+  { message: "logVerifier must be a NoteVerifier" },
+);
+
+const keyLabel = ({ name, keyId }: { readonly name: string; readonly keyId: number }): string =>
+  `${name}+${keyId.toString(16).padStart(8, "0")}`;
 
 const errorHandlerSchema = z.custom<(error: unknown) => void>(
   (value) => typeof value === "function",
@@ -107,6 +119,7 @@ export const AppenderOptionsSchema = z
   .object({
     driver: driverSchema,
     signer: signerSchema,
+    logVerifier: verifierSchema.optional(),
     additionalSigners: z.array(signerSchema).default([]),
     origin: z.string().regex(SINGLE_LINE_WITHOUT_CONTROL_CHARACTERS).optional(),
     checkpointInterval: positiveInteger.default(10_000),
@@ -149,6 +162,18 @@ export const AppenderOptionsSchema = z
           message: `additional signer ${name} must be named ${options.signer.name}`,
         });
       });
+  })
+  .transform((options, context) => {
+    const logVerifier = options.logVerifier ?? options.signer.verifier;
+    if (logVerifier === undefined) {
+      context.addIssue({ code: "custom", path: ["logVerifier"], message: "the signer can't check its own checkpoints, so pass logVerifier" });
+      return z.NEVER;
+    }
+    if (logVerifier.name !== options.signer.name || logVerifier.keyId !== options.signer.keyId) {
+      context.addIssue({ code: "custom", path: ["logVerifier"], message: `logVerifier must be for the signer's key, ${keyLabel(options.signer)}` });
+      return z.NEVER;
+    }
+    return { ...options, logVerifier };
   });
 
 export type AppenderOptions = z.input<typeof AppenderOptionsSchema>;

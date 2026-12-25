@@ -15,6 +15,7 @@ export interface NoteSigner {
   readonly name: string;
   readonly keyId: number;
   sign(message: Uint8Array): Promise<Uint8Array>;
+  readonly verifier?: NoteVerifier;
 }
 
 export interface NoteVerifier {
@@ -172,9 +173,15 @@ export const parseSignerKey = (skey: string): Result<NoteSigner> => {
     return fields;
   }
   const { name, keyId, seed } = fields.value;
+  const publicKey = ed25519.getPublicKey(seed);
   return success({
     name,
     keyId,
     sign: async (message: Uint8Array) => ed25519.sign(message, seed),
+    verifier: {
+      name,
+      keyId,
+      verify: async (message: Uint8Array, signature: Uint8Array) => verifyEd25519(signature, message, publicKey),
+    },
   });
 };
