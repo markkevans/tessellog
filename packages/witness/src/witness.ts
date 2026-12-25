@@ -119,16 +119,25 @@ const addCheckpoint = async (
   return cosign(cosigners, new TextDecoder().decode(request.value.checkpoint).split("\n\n")[0] + "\n", onError);
 };
 
+const route = async (options: WitnessOptions, request: Request): Promise<Response> => {
+  if (!new URL(request.url).pathname.endsWith("/add-checkpoint")) {
+    return respond(404, "not found");
+  }
+  if (request.method !== "POST") {
+    return respond(405, "add-checkpoint requires POST");
+  }
+  const limit = options.maxRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
+  const body = await readCapped(request.body, limit);
+  return body === undefined ? respond(413, `request body is larger than ${limit} bytes`) : addCheckpoint(options, body);
+};
+
 export const createWitness = (options: WitnessOptions): Witness => ({
   handle: async (request) => {
-    if (!new URL(request.url).pathname.endsWith("/add-checkpoint")) {
-      return respond(404, "not found");
+    try {
+      return await route(options, request);
+    } catch (error) {
+      (options.onError ?? console.error)(error);
+      return respond(500, "internal error\n");
     }
-    if (request.method !== "POST") {
-      return respond(405, "add-checkpoint requires POST");
-    }
-    const limit = options.maxRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
-    const body = await readCapped(request.body, limit);
-    return body === undefined ? respond(413, `request body is larger than ${limit} bytes`) : addCheckpoint(options, body);
   },
 });

@@ -51,5 +51,8 @@
         "default": "./dist/index.js"
       }
     }
+  },
+  "devDependencies": {
+    "@tessellog/http": "workspace:*"
   }
 }

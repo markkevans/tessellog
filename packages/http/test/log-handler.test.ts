@@ -239,6 +239,18 @@ describe("serving a log through the log handler", () => {
       expect(headersOf(await get(handler, "tile/0/000.p/1", "HEAD"))).toEqual(headersOf(await get(handler, "tile/0/000.p/1")));
     }));
 
+  it.each(["checkpoint", "tile/0/000.p/1", "tile/entries/000.p/1", "tile/0/999"])(
+    "answers HEAD %s without a body, giving the length GET would send",
+    (path) =>
+      withHandler(async (handler) => {
+        await addedIndex(handler, "alpha");
+        const head = await get(handler, path, "HEAD");
+        const full = await get(handler, path);
+        const length = (await full.arrayBuffer()).byteLength;
+        expect([head.status, head.body, head.headers.get("content-length")]).toEqual([full.status, null, String(length)]);
+      }),
+  );
+
   it.each([
     "",
     ".state/lock",

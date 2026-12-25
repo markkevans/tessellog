@@ -523,6 +523,10 @@ importers:
       '@tessellog/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@tessellog/http':
+        specifier: workspace:*
+        version: link:../http
 
 packages:
 

@@ -1,5 +1,6 @@
 import { openNote, signNote, type NoteSigner } from "@tessellog/core";
-import { describe, expect, it } from "vitest";
+import { serveNode } from "@tessellog/http/node";
+import { describe, expect, it, vi } from "vitest";
 import {
   createMemoryWitnessStore,
   createWitness,
@@ -291,5 +292,61 @@ describe("refusing oversized requests", () => {
 
   it("refuses a body larger than a mebibyte by default", async () => {
     await expectRefusal(await submit(newWitness(), "x".repeat(1024 * 1024 + 1)), 413, "request body is larger than 1048576 bytes");
+  });
+});
+
+describe("answering when the witness itself fails", () => {
+  const failingWitness = (reported: unknown[]): Witness =>
+    createWitness({
+      cosigners: [witnessCosigner()],
+      logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
+      store: {
+        ...createMemoryWitnessStore(),
+        latest: async () => {
+          throw new Error("cannot read /var/lib/witness/state");
+        },
+      },
+      onError: (error) => reported.push(error),
+    });
+
+  it("answers 500 with a fixed message, and reports the error", async () => {
+    const reported: unknown[] = [];
+    const response = await submit(failingWitness(reported), await addCheckpointBody(0, { size: 1 }));
+    await expectRefusal(response, 500, "internal error\n");
+    expect(reported).toEqual([new Error("cannot read /var/lib/witness/state")]);
+  });
+
+  it("reports the error on the console when no onError is given", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const witness = createWitness({
+        cosigners: [witnessCosigner()],
+        logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
+        store: {
+          ...createMemoryWitnessStore(),
+          latest: async () => {
+            throw new Error("store offline");
+          },
+        },
+      });
+      expect((await submit(witness, await addCheckpointBody(0, { size: 1 }))).status).toBe(500);
+      expect(consoleError).toHaveBeenCalledWith(new Error("store offline"));
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("answers 500 through serveNode and keeps serving", async () => {
+    const server = await serveNode({ handler: failingWitness([]).handle, port: 0, host: "127.0.0.1", onError: () => undefined });
+    try {
+      const body = await addCheckpointBody(0, { size: 1 });
+      const statuses = [
+        (await fetch(new URL("add-checkpoint", server.url), { method: "POST", body })).status,
+        (await fetch(new URL("add-checkpoint", server.url), { method: "POST", body })).status,
+      ];
+      expect(statuses).toEqual([500, 500]);
+    } finally {
+      await server.close();
+    }
   });
 });

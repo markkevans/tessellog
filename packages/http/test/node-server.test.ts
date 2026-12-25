@@ -201,3 +201,53 @@ describe("passing requests on to the handler", () => {
       expect(await response.json()).toEqual({ authorization: "Bearer s3cret", contentType: "text/plain", body: "an entry" });
     }));
 });
+
+describe("answering when a handler fails", () => {
+  it("answers 500 and keeps the connection usable", async () => {
+    const reported: unknown[] = [];
+    const failure = new Error("storage unavailable");
+    const server = await serveNode({
+      handler: async (request) => {
+        if (new URL(request.url).pathname === "/fail") {
+          throw failure;
+        }
+        return new Response("ok\n");
+      },
+      port: 0,
+      host: "127.0.0.1",
+      onError: (error) => reported.push(error),
+    });
+    try {
+      const text = await exchange(
+        server,
+        ["GET /fail HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n", "GET /ok HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"],
+        2,
+      );
+      expect([statusesIn(text), reported]).toEqual([["HTTP/1.1 500", "HTTP/1.1 200"], [failure]]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("drops the connection when a response fails after its headers were sent", async () => {
+    const reported: unknown[] = [];
+    const failure = new Error("body unavailable");
+    const server = await serveNode({
+      handler: async () =>
+        new Response(
+          new ReadableStream({
+            start: (controller) => controller.error(failure),
+          }),
+        ),
+      port: 0,
+      host: "127.0.0.1",
+      onError: (error) => reported.push(error),
+    });
+    try {
+      await expect(fetch(new URL("checkpoint", server.url)).then((response) => response.text())).rejects.toBeInstanceOf(Error);
+      expect(reported).toEqual([failure]);
+    } finally {
+      await server.close();
+    }
+  });
+});

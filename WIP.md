@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.R2 of phase 4: the cloud lease for the life of the writer (review P2).
+Step 4.R3 of phase 4: redirects, 500s and HEAD (review P3).
 
 ## Status
 
-⏸️ WAITING - step 4.R2 awaiting commit approval
+⏸️ WAITING - step 4.R3 awaiting commit approval
 
 ## Completed
 
@@ -54,7 +54,8 @@ Step 4.R2 of phase 4: the cloud lease for the life of the writer (review P2).
 - [x] Step 4.5: SECURITY.md (private reporting, what counts, no audit yet); eight actions pinned by commit with `# vX.Y.Z`; Dependabot for GitHub Actions. Private vulnerability reporting turned on (Mark said yes). Committed a8b51cb.
 - [x] Step 4.6: ESLint 10 + typescript-eslint 8 recommendedTypeChecked; 179 findings: require-await (131) off by design; fixed the rest: async event-listener callbacks in two doc snippets and the interop server, fake fetches stringifying a Request, JSON.parse any in tests and the demo (now the real EvidenceBundleSchema), fast-check asserts awaited, a test `let` replaced with vi.fn, an unused import. `pnpm lint` in CI and in the commit gate. Committed 393665f.
 - [x] Step 4.R1 (external review, 2026-12-25): POSIX `writeIntegration` assigns `treeState` after `writeTreeState`. Tests: failed tree write keeps the old size, a held write hides the new size, an appender never publishes the unstored size and the log reopens. Model test gained a failing-tree-write session; with the bug restored all 4 POSIX seeds fail. Committed 17b5da7.
-- [x] Step 4.R2: `createLeasedDriver({ renewInterval })` renews on a timer; any failed renewal marks the lease lost and every write rejects with "lost the single-writer lease" (cause attached); close stops the timer. ADR 8 amended. AWS test now expects DynamoDB's error as the cause.
+- [x] Step 4.R2: `createLeasedDriver({ renewInterval })` renews on a timer; any failed renewal marks the lease lost and every write rejects with "lost the single-writer lease" (cause attached); close stops the timer. ADR 8 amended. AWS test now expects DynamoDB's error as the cause. Committed 0e199be.
+- [x] Step 4.R3: fetcher and witness client `redirect: "error"` (witness client reports a 3xx without its body); serveNode answers 500 or drops the connection when a handler rejects; witness handler returns 500 "internal error" and calls onError; log handler strips HEAD bodies and sets content-length. Witness gained @tessellog/http as a dev dependency for its serveNode test.
 
 ## To do at the end of phase 1
 
@@ -66,4 +67,4 @@ None.
 
 ## Next action
 
-Commit 4.R2, then 4.R3 (redirects, 500s, HEAD), then 4.7 release 0.11.0 (Mark: placeholder npm publish and trusted publisher for @tessellog/signer-aws-kms first). Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
+Commit 4.R3, then 4.7 release 0.11.0 (Mark: placeholder npm publish and trusted publisher for @tessellog/signer-aws-kms first). Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.

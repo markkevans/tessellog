@@ -59,7 +59,14 @@ export const serveNode = async ({
   const server = createServer((request, response) => {
     handler(toRequest(request, `http://${host}`))
       .then((answer) => send(answer, response))
-      .catch(onError);
+      .catch((error: unknown) => {
+        if (response.headersSent) {
+          response.destroy();
+        } else {
+          response.writeHead(500, { "content-type": "text/plain; charset=utf-8" }).end("internal error\n");
+        }
+        onError(error);
+      });
   });
   server.listen(port, host);
   await once(server, "listening");

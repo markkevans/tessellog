@@ -62,10 +62,14 @@ export const createWitnessClient = ({
     const response = await fetchImpl(endpoint, {
       method: "POST",
       body: await requestBody(oldSize, submission),
+      redirect: "error",
       ...(signal === undefined ? {} : { signal }),
     }).catch((error: unknown) => new Error(messageOf(error)));
     if (response instanceof Error) {
       return { kind: "failed", error: `witness ${name} is unreachable: ${response.message}` };
+    }
+    if (response.status >= 300 && response.status < 400) {
+      return { kind: "failed", error: `witness ${name} answered with a redirect (status ${response.status}), which it must not do` };
     }
     const reply = await readCapped(response.body, maxReplyBytes);
     if (reply === undefined) {

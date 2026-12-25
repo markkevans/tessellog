@@ -28,7 +28,7 @@ export const createHttpFetcher = ({
   const get = async (path: string, limit: number): Promise<Uint8Array | undefined> => {
     const url = new URL(path, base).toString();
     const signal = AbortSignal.timeout(timeout);
-    const response = await fetchImpl(url, { signal }).catch((error: unknown) => {
+    const response = await fetchImpl(url, { signal, redirect: "error" }).catch((error: unknown) => {
       throw signal.aborted ? new Error(`GET ${url} timed out after ${timeout} ms`) : error;
     });
     if (response.status === NOT_FOUND) {

@@ -232,3 +232,20 @@ describe("talking to a witness that misbehaves", () => {
     expect(seen).toEqual([controller.signal]);
   });
 });
+
+describe("refusing redirects from a witness", () => {
+  it("asks fetch not to follow redirects, and reports a redirect without its body", async () => {
+    const calls: (RequestInit | undefined)[] = [];
+    const client = createWitnessClient({
+      url: PREFIX,
+      verifier: witnessVerifier(),
+      fetch: async (_input, init) => {
+        calls.push(init);
+        return new Response("internal details", { status: 307, headers: { location: "http://169.254.169.254/" } });
+      },
+    });
+    const result = await submit(client, 5);
+    expect(result).toEqual({ ok: false, error: "witness WitnessOne answered with a redirect (status 307), which it must not do" });
+    expect(calls.map((init) => init?.redirect)).toEqual(["error"]);
+  });
+});

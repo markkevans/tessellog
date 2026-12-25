@@ -57,6 +57,12 @@ const tileResource = (path: string): Resource | undefined => {
   };
 };
 
+const withoutBody = async (response: Response): Promise<Response> => {
+  const headers = new Headers(response.headers);
+  headers.set("content-length", String((await response.arrayBuffer()).byteLength));
+  return new Response(null, { status: response.status, headers });
+};
+
 const resourceAt = (path: string): Resource | undefined => (path === "checkpoint" ? CHECKPOINT : tileResource(path));
 
 export const createLogHandler = ({
@@ -114,7 +120,7 @@ export const createLogHandler = ({
     return resource === undefined ? text(404, "not found") : serve(request, resource);
   };
 
-  return async (request) => {
+  const handle = async (request: Request): Promise<Response> => {
     try {
       return await route(request);
     } catch (error) {
@@ -127,5 +133,10 @@ export const createLogHandler = ({
       onError(error);
       return text(500, "internal error");
     }
+  };
+
+  return async (request) => {
+    const response = await handle(request);
+    return request.method === "HEAD" ? withoutBody(response) : response;
   };
 };

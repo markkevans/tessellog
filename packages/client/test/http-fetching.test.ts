@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHttpFetcher } from "../src/index.js";
 import { BASE_URL, entriesFor, fakeServer, servedLog } from "./fixtures/served-log.js";
@@ -79,5 +81,45 @@ describe("fetching from a slow or hostile log", () => {
   it("passes on a failure that isn't a timeout", async () => {
     const fetcher = createHttpFetcher({ baseUrl: BASE_URL, fetch: async () => Promise.reject(new TypeError("fetch failed")) });
     await expect(fetcher.readCheckpoint()).rejects.toThrow("fetch failed");
+  });
+});
+
+describe("refusing redirects", () => {
+  it("asks fetch not to follow redirects, and fails on a redirect it is given", async () => {
+    const calls: (RequestInit | undefined)[] = [];
+    const fetcher = createHttpFetcher({
+      baseUrl: "https://log.example/",
+      fetch: async (_input, init) => {
+        calls.push(init);
+        return new Response("moved", { status: 302, headers: { location: "http://169.254.169.254/latest" } });
+      },
+    });
+    await expect(fetcher.readCheckpoint()).rejects.toEqual(new Error("GET https://log.example/checkpoint failed with status 302"));
+    expect(calls.map((init) => init?.redirect)).toEqual(["error"]);
+  });
+
+  it("never sends a request to the host a log redirects to", async () => {
+    const reached: string[] = [];
+    const elsewhere = createServer((request, response) => {
+      reached.push(`${request.url}`);
+      response.end("checkpoint\n");
+    });
+    elsewhere.listen(0, "127.0.0.1");
+    await once(elsewhere, "listening");
+    const target = elsewhere.address();
+    const redirecting = createServer((_request, response) => {
+      response.writeHead(302, { location: `http://127.0.0.1:${typeof target === "object" && target !== null ? target.port : 0}/checkpoint` }).end();
+    });
+    redirecting.listen(0, "127.0.0.1");
+    await once(redirecting, "listening");
+    const address = redirecting.address();
+    try {
+      const fetcher = createHttpFetcher({ baseUrl: `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/` });
+      await expect(fetcher.readCheckpoint()).rejects.toBeInstanceOf(Error);
+      expect(reached).toEqual([]);
+    } finally {
+      redirecting.close();
+      elsewhere.close();
+    }
   });
 });
