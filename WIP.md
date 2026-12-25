@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.13 of phase 5: docs.
+Step 6.2 of phase 6: the "another writer" messages defined once.
 
 ## Status
 
-⏸️ WAITING - step 5.13 awaiting commit approval
+🔵 REFACTOR - step 6.2
 
 ## Completed
 
@@ -74,7 +74,8 @@ Step 5.13 of phase 5: docs.
 - [x] Step 5.10b (cf71bf0): LeaseLostError (appender, re-exported by driver-object-store), thrown by the DynamoDB and D1 leases on another owner; createLeasedDriver takes leaseDuration/clock/onError (renewInterval removed before release); transient renewal failures go to onError and are retried; writes stop after leaseDuration with no successful renewal. ADR 8 amendment and the unreleased 4.R2 changeset revised.
 - [x] Step 5.11 (f8b3bad): JsonValueSchema refuses __proto__ keys (zod silently dropped them, so sealEvent committed to a record without them) and self-containing values (z.json() accepted cycles); sealEvent throws a RangeError naming the issues. The CLI help check ignores arguments after --. Migration refuses a source bundle shorter than its width before sequencing it.
 - [x] Step 5.12 (0544a11): policy refuses colliding {name, keyId} witnesses (reviewer's seeds seed-163716/seed-184117, ID fc214f96); POSIX antispam ignores hidden files and refuses others; .state/gc parsed strictly and checked against upToSize in POSIX and object store, reported after clearing sequencing state (not at open); partial bundles collected at the driver's entriesPath (core helpers take it; memory, POSIX, object store); static-CT encoders range-check timestamp, issuer key hash and length prefixes, validateEntry refuses empty certificates, proveInclusion returns a Result when leafHash throws; audit D (record clears pending when add rejects), E (verified message says when a session is open); file evidence store writes temp+sync+rename/link and syncs directories.
-- [x] Step 5.13: restore rule is "not older than the last integration" (H5); static-CT fields the leaf hash doesn't cover (M3); largest batch (268 MB default, 1 GiB static-CT); no stale-checkpoint signal, and checkpointRepublishInterval only shows liveness through witness cosignatures; monitor needs its own trust store (checked: a shared store reports no entries); what a monitor catches and doesn't.
+- [x] Step 5.13 (7bd1034): restore rule is "not older than the last integration" (H5); static-CT fields the leaf hash doesn't cover (M3); largest batch (268 MB default, 1 GiB static-CT); no stale-checkpoint signal, and checkpointRepublishInterval only shows liveness through witness cosignatures; monitor needs its own trust store (checked: a shared store reports no entries); what a monitor catches and doesn't.
+- [x] Step 6.1: one `.state/gc` format (`3\n`) written by `formatCollectedSize` and read strictly by `parseCollectedSize` in the appender; Mark: break things now rather than keep compatibility, since nothing uses the library yet.
 
 ## To do at the end of phase 1
 
@@ -86,4 +87,4 @@ None.
 
 ## Next action
 
-Commit 5.13. Then 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.2. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

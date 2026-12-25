@@ -130,4 +130,25 @@ Sources: five adversarial reviewers (worktrees under `.claude/worktrees/`, faili
 ### Step 5.12: low-severity code: duplicate {name, keyId} in policies; stray files in `.state/sequenced` and antispam segments; out-of-range `.state/gc`; GC with a custom entriesPath; static-CT proveInclusion Result, encoder range checks, empty certificates; audit D (failed event resumed) and E (open session in the verdict); file evidence store durability.
 ### Step 5.13: docs: restore rule is "not older than the last integrated state" (H5); static-CT fields the proof doesn't cover (M3); worst-case batch size; stale-checkpoint signal or its absence; don't share one trust store between latestCheckpoint and a monitor; what a monitor does and doesn't catch.
 
+## Phase 6: refactoring for readability (2026-12-25, Mark approved items 1–16)
+
+No behaviour or public API changes; the existing tests stay green at every step. One commit per step.
+
+### Step 6.1: one `.state/gc` parser shared by the POSIX and object-store drivers.
+### Step 6.2: the two "is another writer running?" messages defined once, in the appender, used by all three drivers.
+### Step 6.3: DynamoDB and D1 share how a batch payload is stored and read (`driver-object-store/src/entry-framing.ts`).
+### Step 6.4: the CLI maps verdicts to exit codes and output streams in one place (`reportVerdict`).
+### Step 6.5: the witness and witness client share one definition of the text a witness signs.
+### Step 6.6: cosignature helpers (uint64 encoding, byte-length constants, key-pair strings) shared between Ed25519 and ML-DSA-44.
+### Step 6.7: `publish` reads as the ADR 15 sequence: previous checkpoint, sign, write.
+### Step 6.8: the lease keeper is separated from the leased driver's wiring.
+### Step 6.9: the audit recorder's pending-event protocol is two named steps.
+### Step 6.10: `auditEvidence` separates event checks, session checks and the message.
+### Step 6.11: the client's `readLatest`, `tlogProofs` and `streamEntries` are split into named steps.
+### Step 6.12: one promise-to-Result helper in the client.
+### Step 6.13: one name each for hash lists, proofs and the tile width in core and the client.
+### Step 6.14: small helpers deduplicated: `equalBytes`, the CLI's Result unwrapper, `proof.ts` returns a Result and uses core's hex decoder.
+### Step 6.15: the POSIX driver names its next-index rule and batch end.
+### Step 6.16: tidy-ups: the trust comparison's double tests, shared ALARM polling, HTTP method checks in one place.
+
 Not in scope, for a later decision: a scheduled run against real AWS (needs an account and credentials in CI), and the independent security review the report recommends before 1.0.

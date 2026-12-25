@@ -1,5 +1,5 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import type { TreeState } from "@tessellog/appender";
+import { formatCollectedSize, parseCollectedSize, type TreeState } from "@tessellog/appender";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { formatCheckpoint, parseCheckpoint, rootHash, splitLengthPrefixed, toHex } from "@tessellog/core";
 import type { LogFiles } from "./files.js";
@@ -115,23 +115,8 @@ export const readTreeState = async (files: LogFiles): Promise<TreeState> => {
   return { size: parsed.value.size, rootHash: parsed.value.rootHash };
 };
 
-const RESTORE_GC_STATE = "restore it, or delete it to collect partial tiles from the start";
-
-export const readCollectedSize = async (files: LogFiles, upToSize: bigint): Promise<bigint> => {
-  const stored = await files.read(GC_STATE_PATH);
-  if (stored === undefined) {
-    return 0n;
-  }
-  const text = new TextDecoder().decode(stored);
-  if (!DECIMAL.test(text)) {
-    throw new Error(`corrupt ${GC_STATE_PATH}: ${RESTORE_GC_STATE}`);
-  }
-  const collected = BigInt(text.trim());
-  if (collected > upToSize) {
-    throw new Error(`${GC_STATE_PATH} says ${collected} entries were collected, more than the ${upToSize} being collected now: ${RESTORE_GC_STATE}`);
-  }
-  return collected;
-};
+export const readCollectedSize = async (files: LogFiles, upToSize: bigint): Promise<bigint> =>
+  parseCollectedSize(await files.read(GC_STATE_PATH), upToSize);
 
 export const writeCollectedSize = (files: LogFiles, size: bigint): Promise<void> =>
-  files.write(GC_STATE_PATH, new TextEncoder().encode(`${size}\n`));
+  files.write(GC_STATE_PATH, formatCollectedSize(size));

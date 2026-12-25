@@ -89,7 +89,7 @@ describe("a damaged garbage collection mark", () => {
     }
   };
 
-  it.each(["", "-1\n", "12x\n", "007\n", "0x10\n"])("still forgets integrated batches, then reports %j in .state/gc", (stored) =>
+  it.each(["", "-1\n", "12x\n", "007\n", "0x10\n", "3", "3\n\n"])("still forgets integrated batches, then reports %j in .state/gc", (stored) =>
     withTempLog(async (root) => {
       expect(await collectingAfter(root, stored)).toEqual({
         error: new Error("corrupt .state/gc: restore it, or delete it to collect partial tiles from the start"),

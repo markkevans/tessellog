@@ -191,7 +191,7 @@ describe("a damaged garbage collection mark", () => {
     return { error, sequenced: await coordinator.readSequenced(0n) };
   };
 
-  it.each(["", "-1", "12x", "007", "0x10"])("still clears integrated entries, then reports %j in .state/gc", async (stored) => {
+  it.each(["", "-1\n", "12x\n", "007\n", "0x10\n", "3", "3\n\n"])("still clears integrated entries, then reports %j in .state/gc", async (stored) => {
     expect(await collectingAfter(stored)).toEqual({
       error: new Error("corrupt .state/gc: restore it, or delete it to collect partial tiles from the start"),
       sequenced: [],
@@ -199,9 +199,15 @@ describe("a damaged garbage collection mark", () => {
   });
 
   it("reports a mark beyond the size being collected, which would leave partial tiles uncollected", async () => {
-    expect(await collectingAfter("1000000")).toEqual({
+    expect(await collectingAfter("1000000\n")).toEqual({
       error: new Error(".state/gc says 1000000 entries were collected, more than the 3 being collected now: restore it, or delete it to collect partial tiles from the start"),
       sequenced: [],
     });
+  });
+
+  it("records how far it collected in the same format as the POSIX driver", async () => {
+    const objects = createMemoryObjectStore();
+    await createObjectStoreDriver({ objects, coordinator: createMemoryCoordinator() }).collectGarbage(3n);
+    expect(new TextDecoder().decode(await objects.get(".state/gc"))).toBe("3\n");
   });
 });

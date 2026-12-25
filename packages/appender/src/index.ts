@@ -26,6 +26,7 @@ export type {
 } from "./driver.js";
 export { createMemoryDriver } from "./memory-driver.js";
 export { sameContent } from "./same-content.js";
+export { formatCollectedSize, parseCollectedSize } from "./collected-size.js";
 export type { Coordinator, Lease, ObjectStore } from "./object-store-contracts.js";
 export type { BundleReader } from "./bundling.js";
 export { createMigrationTarget, type MigrationSource, type MigrationTarget } from "./migration.js";

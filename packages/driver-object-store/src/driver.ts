@@ -1,4 +1,4 @@
-import { LeaseLostError, sameContent, type Coordinator, type Lease, type LogDriver, type ObjectStore } from "@tessellog/appender";
+import { formatCollectedSize, LeaseLostError, parseCollectedSize, sameContent, type Coordinator, type Lease, type LogDriver, type ObjectStore } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPathsOf,
@@ -11,24 +11,6 @@ const CHECKPOINT_KEY = "checkpoint";
 const GC_STATE_KEY = ".state/gc";
 
 export type EntriesPath = (address: BundleAddress) => string;
-
-const DECIMAL = /^(0|[1-9][0-9]*)$/;
-const RESTORE_GC_STATE = "restore it, or delete it to collect partial tiles from the start";
-
-const collectedSize = (stored: Uint8Array | undefined, upToSize: bigint): bigint => {
-  if (stored === undefined) {
-    return 0n;
-  }
-  const text = new TextDecoder().decode(stored);
-  if (!DECIMAL.test(text)) {
-    throw new Error(`corrupt ${GC_STATE_KEY}: ${RESTORE_GC_STATE}`);
-  }
-  const collected = BigInt(text);
-  if (collected > upToSize) {
-    throw new Error(`${GC_STATE_KEY} says ${collected} entries were collected, more than the ${upToSize} being collected now: ${RESTORE_GC_STATE}`);
-  }
-  return collected;
-};
 
 const writeOnce = async (objects: ObjectStore, key: string, data: Uint8Array): Promise<void> => {
   const created = await objects.create(key, data).catch(async (error: unknown) => {
@@ -75,9 +57,9 @@ export const createObjectStoreDriver = ({
   },
   collectGarbage: async (upToSize) => {
     await coordinator.forgetSequencedBefore(upToSize);
-    const collected = collectedSize(await objects.get(GC_STATE_KEY), upToSize);
+    const collected = parseCollectedSize(await objects.get(GC_STATE_KEY), upToSize);
     await objects.deleteMany(keepPartialTiles ? [] : partialPathsOf(tilesFilledBetween({ fromSize: collected, toSize: upToSize }), entriesPath));
-    await objects.put(GC_STATE_KEY, new TextEncoder().encode(upToSize.toString()));
+    await objects.put(GC_STATE_KEY, formatCollectedSize(upToSize));
   },
 });
 
