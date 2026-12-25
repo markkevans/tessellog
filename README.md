@@ -103,7 +103,7 @@ You don't need to write code for the everyday jobs. The [`tessellog` command](./
 
 ## Status
 
-tessellog is at version 0.x, so a minor release may still contain breaking changes. It hasn't had an independent security audit yet. Offline proofs, which let you check a record without a network connection, are experimental. See [Status](./docs/guides/concepts.md#status) for details.
+tessellog is at version 0.x, so a minor release may still contain breaking changes. It hasn't had an independent security audit yet. To report a security problem, see [SECURITY.md](./SECURITY.md). Offline proofs, which let you check a record without a network connection, are experimental. See [Status](./docs/guides/concepts.md#status) for details.
 
 ## Specifications
 
