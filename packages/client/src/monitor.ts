@@ -48,7 +48,7 @@ export const createMonitor = ({
     if (!compared.ok) {
       return compared;
     }
-    const { trusted, stale } = compared.value;
+    const { trusted, loaded, stale } = compared.value;
     if (stale && trusted !== undefined) {
       return { ok: true, value: { checkpoint: trusted, newEntries: 0n } };
     }
@@ -57,7 +57,12 @@ export const createMonitor = ({
     if (!reported.ok) {
       return reported;
     }
-    const saved = await saveTrusted(trustStore, latest.value);
-    return saved.ok ? { ok: true, value: { checkpoint, newEntries: checkpoint.size - from } } : saved;
+    const saved = await saveTrusted(trustStore, latest.value, loaded);
+    if (!saved.ok) {
+      return saved;
+    }
+    return saved.value
+      ? { ok: true, value: { checkpoint, newEntries: checkpoint.size - from } }
+      : { ok: false, error: "the trusted checkpoint changed while polling: is another monitor using the same trust store?" };
   },
 });

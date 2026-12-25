@@ -83,7 +83,11 @@ import { verifierFromKey } from "@tessellog/core";
 
 const browserTrustStore = (name: string): CheckpointStore => ({
   load: async () => localStorage.getItem(name) ?? undefined,
-  save: async (signedCheckpoint) => localStorage.setItem(name, signedCheckpoint),
+  save: async (signedCheckpoint, replaces) => {
+    if ((localStorage.getItem(name) ?? undefined) !== replaces) return false;
+    localStorage.setItem(name, signedCheckpoint);
+    return true;
+  },
 });
 
 export type Check = {
@@ -124,7 +128,7 @@ form?.addEventListener("submit", (event) => {
 
 `verifyEntry` makes every check in one call. It downloads the log's latest signed summary, which is called its [checkpoint](./glossary.md). It checks the log's signature on that checkpoint. Then it proves the record is at the position you gave. [Verifying and monitoring](./verifying.md) covers this in more depth.
 
-`browserTrustStore` keeps the last checkpoint the page trusted in the browser's `localStorage`. Each later check proves that the log has only grown since then. If the log has rewritten its history, the page refuses it, even if every file it serves looks valid. See [Remembering what you trusted](./verifying.md#remembering-what-you-trusted). Any object with `load` and `save` works as a trust store, which is why this one is only a few lines.
+`browserTrustStore` keeps the last checkpoint the page trusted in the browser's `localStorage`. Each later check proves that the log has only grown since then. If the log has rewritten its history, the page refuses it, even if every file it serves looks valid. See [Remembering what you trusted](./verifying.md#remembering-what-you-trusted). Any object with `load` and `save` works as a trust store. `save` must only replace the checkpoint it was told it replaces, which `localStorage` can check and set in one step.
 
 In the second terminal, in the `browser-check` folder, bundle it and serve the page:
 

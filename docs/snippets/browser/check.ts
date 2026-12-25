@@ -3,7 +3,11 @@ import { verifierFromKey } from "@tessellog/core";
 
 const browserTrustStore = (name: string): CheckpointStore => ({
   load: async () => localStorage.getItem(name) ?? undefined,
-  save: async (signedCheckpoint) => localStorage.setItem(name, signedCheckpoint),
+  save: async (signedCheckpoint, replaces) => {
+    if ((localStorage.getItem(name) ?? undefined) !== replaces) return false;
+    localStorage.setItem(name, signedCheckpoint);
+    return true;
+  },
 });
 
 export type Check = {

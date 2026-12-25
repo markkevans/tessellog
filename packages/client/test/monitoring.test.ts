@@ -202,7 +202,7 @@ describe("monitoring a log", () => {
     return withLogs(keys, [["a"]], async ([log]) => {
       const monitor = createMonitor({
         client: createLogClient({ fetcher: required(log).reader, logVerifier: unwrap(parseVerifierKey(keys.verifierKey)) }),
-        trustStore: { load: () => Promise.reject(new Error("disk unplugged")), save: () => Promise.resolve() },
+        trustStore: { load: () => Promise.reject(new Error("disk unplugged")), save: () => Promise.resolve(true) },
         onEntry: () => Promise.resolve(),
       });
       expect(errorOf(await monitor.poll())).toBe("cannot read the trusted checkpoint: disk unplugged");
