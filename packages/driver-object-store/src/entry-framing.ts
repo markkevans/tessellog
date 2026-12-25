@@ -1,5 +1,6 @@
+import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes } from "@noble/hashes/utils.js";
-import { splitLengthPrefixed } from "@tessellog/core";
+import { splitLengthPrefixed, toHex } from "@tessellog/core";
 
 const LENGTH_BYTES = 4;
 
@@ -18,4 +19,24 @@ export const decodeEntries = (name: string, bytes: Uint8Array): readonly Uint8Ar
     throw new Error(`corrupt sequenced batch ${name}`);
   }
   return entries.value;
+};
+
+export const payloadHash = (payload: Uint8Array): string => toHex(sha256(payload));
+
+export const decodeSequencedBatch = ({
+  key,
+  stored,
+  count,
+  hash,
+}: {
+  readonly key: string;
+  readonly stored: Uint8Array;
+  readonly count: bigint;
+  readonly hash: string | undefined;
+}): readonly Uint8Array[] => {
+  const entries = decodeEntries(key, stored);
+  if (BigInt(entries.length) !== count || (hash !== undefined && payloadHash(stored) !== hash)) {
+    throw new Error(`corrupt sequenced batch ${key}: its entries don't match what was sequenced`);
+  }
+  return entries;
 };

@@ -13,8 +13,9 @@ import {
 import type { SequencedBatch, TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import {
-  decodeEntries,
+  decodeSequencedBatch,
   encodeEntries,
+  payloadHash,
   type Coordinator,
   type ObjectStore,
 } from "@tessellog/driver-object-store";
@@ -29,8 +30,8 @@ const StringAttribute = z.object({ S: z.string() }).transform(({ S }) => S);
 const CounterItem = z.object({ next: NumberAttribute });
 const StateItem = z.object({ size: NumberAttribute, root: BinaryAttribute });
 const BatchItem = z
-  .object({ sk: NumberAttribute, key: StringAttribute, count: NumberAttribute })
-  .transform(({ sk, key, count }) => ({ firstIndex: sk, key, count }));
+  .object({ sk: NumberAttribute, key: StringAttribute, count: NumberAttribute, hash: StringAttribute.optional() })
+  .transform(({ sk, key, count, hash }) => ({ firstIndex: sk, key, count, hash }));
 const BatchItems = z.array(BatchItem);
 
 type Batch = z.output<typeof BatchItem>;
@@ -67,7 +68,7 @@ export const createDynamoCoordinator = async ({
   const read = async (key: Item): Promise<Item | undefined> =>
     (await client.send(new GetItemCommand({ TableName: table, Key: key, ConsistentRead: true }))).Item;
 
-  const reserve = async (count: number, key: string, attempt = 1): Promise<bigint> => {
+  const reserve = async (count: number, key: string, hash: string, attempt = 1): Promise<bigint> => {
     const first = CounterItem.parse(await read(COUNTER)).next;
     const committed = await client
       .send(
@@ -94,6 +95,7 @@ export const createDynamoCoordinator = async ({
                   sk: { N: first.toString() },
                   key: { S: key },
                   count: { N: String(count) },
+                  hash: { S: hash },
                 },
                 ConditionExpression: "attribute_not_exists(pk)",
               },
@@ -120,7 +122,7 @@ export const createDynamoCoordinator = async ({
     }
     const delay = Math.min(reserveBackoffMs * 2 ** (attempt - 1), MAX_RESERVE_BACKOFF_MS);
     await sleep(delay / 2 + Math.random() * (delay / 2));
-    return reserve(count, key, attempt + 1);
+    return reserve(count, key, hash, attempt + 1);
   };
 
   const queryBatches = async (condition: string, values: Item, forward: boolean, limit: number | undefined): Promise<readonly Batch[]> => {
@@ -147,12 +149,12 @@ export const createDynamoCoordinator = async ({
   };
 
 
-  const batchOf = async ({ firstIndex, key }: Batch): Promise<SequencedBatch> => {
+  const batchOf = async ({ firstIndex, key, count, hash }: Batch): Promise<SequencedBatch> => {
     const stored = await payloads.get(key);
     if (stored === undefined) {
       throw new Error(`missing sequenced batch ${key}`);
     }
-    return { firstIndex, entries: decodeEntries(key, stored) };
+    return { firstIndex, entries: decodeSequencedBatch({ key, stored, count, hash }) };
   };
 
   return {
@@ -161,8 +163,9 @@ export const createDynamoCoordinator = async ({
         return CounterItem.parse(await read(COUNTER)).next;
       }
       const key = `.state/sequenced/${randomUUID()}`;
-      await payloads.put(key, encodeEntries(entries));
-      return reserve(entries.length, key);
+      const payload = encodeEntries(entries);
+      await payloads.put(key, payload);
+      return reserve(entries.length, key, payloadHash(payload));
     },
     readSequenced: async (fromIndex) => {
       const from = { ":from": { N: fromIndex.toString() } };

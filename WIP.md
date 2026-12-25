@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5.3a of phase 5: POSIX sequenced batches bound to their contents; next-index mark.
+Step 5.3b of phase 5: DynamoDB and D1 batches bound to their payloads.
 
 ## Status
 
-⏸️ WAITING - step 5.3a awaiting commit approval
+⏸️ WAITING - step 5.3b awaiting commit approval
 
 ## Completed
 
@@ -61,7 +61,8 @@ Step 5.3a of phase 5: POSIX sequenced batches bound to their contents; next-inde
 - [x] Step 5.2a: NoteSigner gains optional `verifier`; key-based and KMS signers carry it; appender `logVerifier` (defaults to signer.verifier, required otherwise, must match the signer's key); requireNotBehind and the publisher open the stored checkpoint with it. Damage model gains unsigned-empty-checkpoint. Committed ffd9f46.
 - [x] Step 5.2b: `requireTilesReproduce` shared by integrator and publisher; the publisher runs it before every signature. Damage model gains rewrite-tree: 13/13 seeds pass, 7/13 fail with the check removed. Committed 9c94fe2.
 - [x] Step 5.2c: a new empty log publishes its empty checkpoint before integrating (integrator start-up check calls publishing.publishNow); the publisher refuses entries without a stored checkpoint unless `firstPublication: true`. Tests that relied on the first publish waiting for the interval were updated (appending, publishing, GC, status, witnessing, migration, audit-trail). Committed 4c559c3.
-- [x] Step 5.3a (Mark: accept old batches, checking what exists): POSIX batch files keep their index names and gain a header (magic TLB1, count, SHA-256 of the entries); headerless files read as before; empty batch corrupt; `.state/next` written after each batch; next = max(last batch end, .state/next, tree size); hidden files ignored, other names refused; sequence([]) writes nothing. Header in the file, not the name, so a retried write overwrites. POSIX check guards against damage, not a writer who can rewrite the folder (hash not keyed). Damage model: all kinds on, 13/13 pass. Cost: ~8% POSIX throughput (sequence 20 → 35 ms); bench refresh before release.
+- [x] Step 5.3a (Mark: accept old batches, checking what exists): POSIX batch files keep their index names and gain a header (magic TLB1, count, SHA-256 of the entries); headerless files read as before; empty batch corrupt; `.state/next` written after each batch; next = max(last batch end, .state/next, tree size); hidden files ignored, other names refused; sequence([]) writes nothing. Header in the file, not the name, so a retried write overwrites. POSIX check guards against damage, not a writer who can rewrite the folder (hash not keyed). Damage model: all kinds on, 13/13 pass. Cost: ~8% POSIX throughput (sequence 20 → 35 ms); bench refresh before release. Committed a0446a4.
+- [x] Step 5.3b: shared `decodeSequencedBatch`/`payloadHash` in driver-object-store; DynamoDB items gain `hash` (S); D1 gains a nullable `hash` column (added on open via pragma_table_info + ALTER TABLE); reads check count and, when present, hash. describePayloadCoordinator gains empty, substituted and extended payloads. The cloud reviewer's reproductions now end in refusal (no signature).
 
 ## To do at the end of phase 1
 
@@ -73,4 +74,4 @@ None.
 
 ## Next action
 
-Commit 5.3a, then 5.3b: DynamoDB and D1 record each batch's hash, readers check count and hash.
+Commit 5.3b, then 5.4: adds during or after shutdown are refused; drivers refuse writes after close (C3).

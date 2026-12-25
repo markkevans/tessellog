@@ -107,6 +107,20 @@ describe("forgetting integrated batches in D1", () => {
     }));
 });
 
+describe("upgrading a D1 database written by an older version", () => {
+  it("adds the hash column, and still reads a batch sequenced before it existed", () =>
+    withCloudflare(async ({ bucket, db }) => {
+      await db.prepare("CREATE TABLE tessellog_batches (first_index INTEGER PRIMARY KEY, count INTEGER NOT NULL, payload TEXT NOT NULL)").run();
+      await createR2ObjectStore({ bucket }).put(".state/sequenced/old", Uint8Array.of(0, 0, 0, 1, ...bytes("a")));
+      await db.prepare("INSERT INTO tessellog_batches (first_index, count, payload) VALUES (0, 1, '.state/sequenced/old')").run();
+      const coordinator = await createD1Coordinator({ db, payloads: createR2ObjectStore({ bucket }) });
+      expect(await coordinator.readSequenced(0n)).toEqual([{ firstIndex: 0n, entries: [bytes("a")] }]);
+      await db.prepare("UPDATE tessellog_state SET next = 1 WHERE id = 0").run();
+      expect(await coordinator.sequence([bytes("b")])).toBe(1n);
+      expect((await coordinator.readSequenced(0n)).map(({ firstIndex }) => firstIndex)).toEqual([0n, 1n]);
+    }));
+});
+
 describe("refusing damaged D1 sequencing state", () => {
   it("fails to read the tree state when the stored root is damaged", () =>
     withCloudflare(async ({ bucket, db }) => {

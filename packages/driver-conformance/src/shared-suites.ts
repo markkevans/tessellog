@@ -174,6 +174,9 @@ export const describePayloadCoordinator = (name: string, setup: PayloadCoordinat
     it.each([
       ["an entry longer than the batch", Uint8Array.of(0, 0, 0, 9, 1)],
       ["a truncated length prefix", Uint8Array.of(0, 0)],
+      ["no entries", new Uint8Array()],
+      ["a different entry of the same length", Uint8Array.of(0, 0, 0, 1, ...bytes("b"))],
+      ["more entries than were sequenced", Uint8Array.of(0, 0, 0, 1, ...bytes("a"), 0, 0, 0, 1, ...bytes("b"))],
     ])("fails when a batch's stored entries hold %s", (_, stored) =>
       using(setup, async ({ openWith, corruptBatchError }) => {
         const coordinator = await openWith(withStoredEntries(stored));
