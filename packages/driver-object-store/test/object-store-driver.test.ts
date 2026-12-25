@@ -1,5 +1,6 @@
 import { describeCoordinator, describeLogDriver, describeObjectStore } from "@tessellog/driver-conformance";
-import { leafHash, rootHash } from "@tessellog/core";
+import { encodeBundle, leafHash, rootHash } from "@tessellog/core";
+import type { ObjectStore } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
 import {
   createMemoryCoordinator,
@@ -75,5 +76,61 @@ describe("choosing where entry bundles live", () => {
       bundles: [{ index: 0n, width: 1, data: Uint8Array.of(5) }],
     });
     expect(await objects.get("custom/0")).toEqual(Uint8Array.of(5));
+  });
+});
+
+const oneEntryIntegration = (hashes: Uint8Array) => ({
+  fromSize: 0n,
+  size: 1n,
+  rootHash: hashes,
+  tiles: [{ level: 0, index: 0n, width: 1, hashes }],
+  bundles: [{ index: 0n, width: 1, data: encodeBundle([Uint8Array.of(1)]) }],
+});
+
+const lockedAfterPlanting = (objects: ObjectStore, refusal: Error): ObjectStore => ({
+  ...objects,
+  create: async (key, data) => ((await objects.get(key)) === undefined ? objects.create(key, data) : Promise.reject(refusal)),
+});
+
+describe("never rewriting a published tile or bundle", () => {
+  it.each([
+    ["tile", "tile/0/000.p/1", new Uint8Array(32).fill(9)],
+    ["entry bundle", "tile/entries/000.p/1", encodeBundle([Uint8Array.of(7)])],
+  ])("refuses to replace a stored %s with different content", async (_, key, planted) => {
+    const objects = createMemoryObjectStore();
+    await objects.put(key, planted);
+    const driver = createObjectStoreDriver({ objects, coordinator: createMemoryCoordinator() });
+    await expect(driver.writeIntegration(oneEntryIntegration(new Uint8Array(32).fill(1)))).rejects.toEqual(
+      new Error(`refusing to replace ${key}, which already holds different content`),
+    );
+    expect([(await driver.readTreeState()).size, await objects.get(key)]).toEqual([0n, planted]);
+  });
+
+  it("accepts a tile and bundle already stored with the same content, as after a crash part-way through", async () => {
+    const objects = createMemoryObjectStore();
+    const update = oneEntryIntegration(new Uint8Array(32).fill(1));
+    await objects.put("tile/0/000.p/1", update.tiles[0]?.hashes ?? new Uint8Array());
+    await objects.put("tile/entries/000.p/1", update.bundles[0]?.data ?? new Uint8Array());
+    const driver = createObjectStoreDriver({ objects, coordinator: createMemoryCoordinator() });
+    await driver.writeIntegration(update);
+    expect((await driver.readTreeState()).size).toBe(1n);
+  });
+
+  it("accepts an object the store refuses to rewrite, as a bucket lock does, when it holds the same content", async () => {
+    const objects = createMemoryObjectStore();
+    const update = oneEntryIntegration(new Uint8Array(32).fill(1));
+    await objects.put("tile/0/000.p/1", update.tiles[0]?.hashes ?? new Uint8Array());
+    const locked = lockedAfterPlanting(objects, new Error("ObjectLockedByBucketPolicy"));
+    const driver = createObjectStoreDriver({ objects: locked, coordinator: createMemoryCoordinator() });
+    await driver.writeIntegration(update);
+    expect((await driver.readTreeState()).size).toBe(1n);
+  });
+
+  it("passes on the store's refusal when the object holds different content", async () => {
+    const objects = createMemoryObjectStore();
+    await objects.put("tile/0/000.p/1", new Uint8Array(32).fill(9));
+    const refusal = new Error("ObjectLockedByBucketPolicy");
+    const driver = createObjectStoreDriver({ objects: lockedAfterPlanting(objects, refusal), coordinator: createMemoryCoordinator() });
+    await expect(driver.writeIntegration(oneEntryIntegration(new Uint8Array(32).fill(1)))).rejects.toBe(refusal);
   });
 });

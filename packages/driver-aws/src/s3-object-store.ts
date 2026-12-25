@@ -47,18 +47,8 @@ export const createS3ObjectStore = ({
       ? undefined
       : { data: new Uint8Array(await response.Body.transformToByteArray()), etag: z.string().parse(response.ETag) };
   };
-  return {
-  get: async (key) => (await read(key))?.data,
-  put: async (key, data) => {
-    await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data }));
-  },
-  replace: async (key, data, expected) => {
-    const current = await read(key);
-    if (!sameContent(current?.data, expected)) {
-      return false;
-    }
-    const condition = current === undefined ? { IfNoneMatch: "*" } : { IfMatch: current.etag };
-    return client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data, ...condition })).then(
+  const putIf = (key: string, data: Uint8Array, condition: { readonly IfNoneMatch: string } | { readonly IfMatch: string }) =>
+    client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data, ...condition })).then(
       () => true,
       (error: unknown) => {
         if (lostRace(error)) {
@@ -67,6 +57,18 @@ export const createS3ObjectStore = ({
         throw error;
       },
     );
+  return {
+  get: async (key) => (await read(key))?.data,
+  put: async (key, data) => {
+    await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data }));
+  },
+  create: (key, data) => putIf(key, data, { IfNoneMatch: "*" }),
+  replace: async (key, data, expected) => {
+    const current = await read(key);
+    if (!sameContent(current?.data, expected)) {
+      return false;
+    }
+    return putIf(key, data, current === undefined ? { IfNoneMatch: "*" } : { IfMatch: current.etag });
   },
   delete: async (key) => {
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));

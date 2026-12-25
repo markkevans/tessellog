@@ -101,7 +101,8 @@ Make tessellog's write path refuse to sign anything it hasn't verified, close th
 ### Step 4.P2: adaptive batching: while a batch is being sequenced, waiting entries collect into the next batch, up to `pushback.maxOutstanding`; `maxSize` still starts a write when nothing is in progress (POSIX was 8,100/s at 256-entry batches, 19,700/s at 4,096).
 ### Step 4.P3: refresh `docs/guides/performance.md` and the batching docs from a new `pnpm bench`.
 ### Step 4.3b: the same package gains an RFC 6962 ECDSA P-256 signer backed by an `ECC_NIST_P256` key, for static-CT logs (added 2026-12-24, Mark).
-### Step 4.4: Docs: S3 Object Lock and versioning, R2 bucket locks, and a writer that can't rewrite its own storage.
+### Step 4.4a: the object-store driver writes tiles and bundles once (`ObjectStore.create`, a conditional create); an existing object with the same content is accepted and different content refused, so R2 bucket locks work on `tile/` (added 2026-12-25, Mark).
+### Step 4.4b: Docs: S3 Object Lock and versioning, R2 bucket locks, and a writer that can't rewrite its own storage.
 ### Step 4.5: `SECURITY.md`, and every action in the workflows pinned by commit.
 ### Step 4.6: ESLint with typescript-eslint (including no-floating-promises) in CI, and its findings fixed.
 ### Step 4.7: Release 0.11.0.

@@ -1,4 +1,4 @@
-import type { Coordinator, Lease, LogDriver, ObjectStore } from "@tessellog/appender";
+import { sameContent, type Coordinator, type Lease, type LogDriver, type ObjectStore } from "@tessellog/appender";
 import {
   entriesPath as tlogEntriesPath,
   partialPathsOf,
@@ -11,6 +11,18 @@ const CHECKPOINT_KEY = "checkpoint";
 const GC_STATE_KEY = ".state/gc";
 
 export type EntriesPath = (address: BundleAddress) => string;
+
+const writeOnce = async (objects: ObjectStore, key: string, data: Uint8Array): Promise<void> => {
+  const created = await objects.create(key, data).catch(async (error: unknown) => {
+    if (sameContent(await objects.get(key), data)) {
+      return true;
+    }
+    throw error;
+  });
+  if (!created && !sameContent(await objects.get(key), data)) {
+    throw new Error(`refusing to replace ${key}, which already holds different content`);
+  }
+};
 
 export const createObjectStoreDriver = ({
   objects,
@@ -28,8 +40,8 @@ export const createObjectStoreDriver = ({
   readEntryBundle: (address) => objects.get(entriesPath(address)),
   writeIntegration: async ({ fromSize, size, rootHash, tiles, bundles }) => {
     await Promise.all([
-      ...tiles.map((tile) => objects.put(tilePath(tile), tile.hashes)),
-      ...bundles.map((bundle) => objects.put(entriesPath(bundle), bundle.data)),
+      ...tiles.map((tile) => writeOnce(objects, tilePath(tile), tile.hashes)),
+      ...bundles.map((bundle) => writeOnce(objects, entriesPath(bundle), bundle.data)),
     ]);
     if (!(await coordinator.advanceTreeState(fromSize, { size, rootHash }))) {
       throw new Error("tree state changed while integrating: is another writer running?");

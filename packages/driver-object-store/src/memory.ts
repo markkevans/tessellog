@@ -8,6 +8,13 @@ export const createMemoryObjectStore = (): ObjectStore => {
     put: async (key, data) => {
       objects.set(key, data);
     },
+    create: async (key, data) => {
+      if (objects.has(key)) {
+        return false;
+      }
+      objects.set(key, data);
+      return true;
+    },
     replace: async (key, data, expected) => {
       if (!sameContent(objects.get(key), expected)) {
         return false;

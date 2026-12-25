@@ -3,6 +3,7 @@ import type { SequencedBatch, TreeState } from "./driver.js";
 export interface ObjectStore {
   get(key: string): Promise<Uint8Array | undefined>;
   put(key: string, data: Uint8Array): Promise<void>;
+  create(key: string, data: Uint8Array): Promise<boolean>;
   replace(key: string, data: Uint8Array, expected: Uint8Array | undefined): Promise<boolean>;
   delete(key: string): Promise<void>;
   deleteMany(keys: readonly string[]): Promise<void>;

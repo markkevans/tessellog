@@ -59,6 +59,11 @@
 - **Context**: timing POSIX driver calls during the append bench.
 - **Issue**: `sequence` runs serially at about 23 ms per batch whatever its size, so 256-entry batches cap throughput near 11,000/s.
 
+### Storage locks must fit every write the driver makes
+- **Context**: step 4.4, documenting S3 Object Lock and R2 bucket locks.
+- **Issue**: the object-store driver rewrote identical tiles after a crash with a plain put. S3 Object Lock allows that (a new version), but an R2 bucket lock refuses it with 409, checked before any If-None-Match, so the log would have stalled.
+- **Solution**: write tiles and bundles once (`ObjectStore.create`), and when the store refuses or the key exists, compare the stored content. Check lock claims against an emulator (Floci implements Object Lock) and the provider's docs.
+
 ## Decisions made
 
 ### The appender reads the stored checkpoint without checking its signature

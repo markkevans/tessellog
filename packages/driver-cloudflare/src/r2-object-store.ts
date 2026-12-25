@@ -11,6 +11,7 @@ export const createR2ObjectStore = ({ bucket }: { readonly bucket: R2BucketLike 
   put: async (key, data) => {
     await bucket.put(key, data);
   },
+  create: async (key, data) => (await bucket.put(key, data, { onlyIf: { etagDoesNotMatch: "*" } })) !== null,
   replace: async (key, data, expected) => {
     const current = await bucket.get(key);
     const stored = current === null ? undefined : new Uint8Array(await current.arrayBuffer());

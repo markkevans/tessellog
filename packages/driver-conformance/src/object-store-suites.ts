@@ -56,6 +56,14 @@ export const describeObjectStore = (name: string, setup: Setup<ObjectStore>): vo
         expect(await store.get("tile/0/000")).toEqual(bytes("c"));
       }));
 
+    it("creates an object only if nothing is stored under its key", () =>
+      using(setup, async (store) => {
+        expect(await store.create("tile/0/000.p/1", bytes("first"))).toBe(true);
+        expect(await store.create("tile/0/000.p/1", bytes("second"))).toBe(false);
+        expect(await store.create("tile/0/000.p/1", bytes("first"))).toBe(false);
+        expect(await store.get("tile/0/000.p/1")).toEqual(bytes("first"));
+      }));
+
     it("creates an object only when it is expected to be absent", () =>
       using(setup, async (store) => {
         expect(await store.replace("checkpoint", bytes("first"), undefined)).toBe(true);

@@ -123,6 +123,7 @@ import { createLeasedDriver, type Coordinator, type Lease, type ObjectStore } fr
 type Bucket = {
   readonly read: (key: string) => Promise<Uint8Array | undefined>;
   readonly write: (key: string, value: Uint8Array) => Promise<void>;
+  readonly writeIfAbsent: (key: string, value: Uint8Array) => Promise<boolean>;
   readonly writeIfUnchanged: (key: string, value: Uint8Array, expected: Uint8Array | undefined) => Promise<boolean>;
   readonly remove: (keys: readonly string[]) => Promise<void>;
 };
@@ -130,6 +131,7 @@ type Bucket = {
 export const bucketStore = (bucket: Bucket): ObjectStore => ({
   get: (key) => bucket.read(key),
   put: (key, value) => bucket.write(key, value),
+  create: (key, value) => bucket.writeIfAbsent(key, value),
   replace: (key, value, expected) => bucket.writeIfUnchanged(key, value, expected),
   delete: (key) => bucket.remove([key]),
   deleteMany: (keys) => bucket.remove(keys),
@@ -139,7 +141,7 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
   createLeasedDriver({ objects: bucketStore(bucket), coordinator, lease });
 ```
 
-The object store's `replace(key, data, expected)` must write only if the object still holds `expected` (or doesn't exist, when `expected` is `undefined`), and return whether it did. On S3 that's a put with `If-Match` or `If-None-Match: *`; on R2, `onlyIf`. The checkpoint is written this way, so a slow writer can never put an older checkpoint back over a newer one.
+The object store's `replace(key, data, expected)` must write only if the object still holds `expected` (or doesn't exist, when `expected` is `undefined`), and return whether it did. On S3 that's a put with `If-Match` or `If-None-Match: *`; on R2, `onlyIf`. The checkpoint is written this way, so a slow writer can never put an older checkpoint back over a newer one. `create(key, data)` must write only if nothing is stored under `key`, and return whether it did: `If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2. Tiles and entry bundles are written this way. If one is already there with the same content, as after a crash, the driver carries on. If its content differs, the driver refuses to write.
 
 The `Coordinator` is the hard part. It must:
 - Give each `sequence(entries)` a contiguous range of indices, atomically and durably. An empty batch reserves nothing and returns the next index.
