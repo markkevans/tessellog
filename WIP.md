@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 4.P2 of phase 4 (performance, before 4.3b): adaptive batching.
+Step 4.P3 of phase 4: refresh the performance page.
 
 ## Status
 
-⏸️ WAITING - step 4.P2 awaiting commit approval
+⏸️ WAITING - step 4.P3 awaiting commit approval
 
 ## Completed
 
@@ -46,7 +46,8 @@ Step 4.P2 of phase 4 (performance, before 4.3b): adaptive batching.
 - [x] Step 4.2: `appender.status()` (sync, in-memory): integratedSize, publishedSize, unpublishedEntries, lastPublishedAt (a timestamp, not an age, so it doesn't go stale), lastFailure `{ message, at }` from the onError wrapper. Documented in operations.md "What to watch" with a health-check snippet. Committed cb4eee7.
 - [x] Step 4.3a: `@tessellog/signer-aws-kms` with `createKmsSigner` (Ed25519, `ECC_NIST_EDWARDS25519`, `ED25519_SHA_512` over the raw message); core `ed25519VerifierKey`. Floci emulates KMS signing for Ed25519 and P-256, checked with node:crypto. Registered in changesets (fourteen packages), pack-smoke, TypeDoc, Stryker and docs. Committed 61ae5b4.
 - [x] Step 4.P1: profile of appending to memory: 45% of CPU in pushback, which copied and filtered its waiting-index array on every add (quadratic in entries in flight). Now a sealed Set (ADR 4 amendment): O(1) per add, O(n) per integration. 200,000 entries: 5.9 s → 4.9 s, with 63% of the rest idle waiting for checkpoints. Committed d099964.
-- [x] Step 4.P2: adaptive batching. One write at a time; entries arriving meanwhile all join the next batch (bounded by pushback); left-overs keep the maxSize/maxAge rule, with age from the oldest arrival, so quiet logs don't flood DynamoDB/D1 with tiny batches. Queue is a sealed array (ADR 4 amendment updated). POSIX bench settings: 8,100 → 18,200/s; sequence calls 196 → 26 per 50,000.
+- [x] Step 4.P2: adaptive batching. One write at a time; entries arriving meanwhile all join the next batch (bounded by pushback); left-overs keep the maxSize/maxAge rule, with age from the oldest arrival, so quiet logs don't flood DynamoDB/D1 with tiny batches. Queue is a sealed array (ADR 4 amendment updated). POSIX bench settings: 8,100 → 18,200/s; sequence calls 196 → 26 per 50,000. Committed ac816e8.
+- [x] Step 4.P3: full `pnpm bench`: memory 30,030 → 39,307/s, POSIX 7,578 → 16,153/s, with antispam 7,521 → 13,728/s, million-entry build 40.8 → 25.1 s; latency, HTTP and proofs unchanged. performance.md refreshed.
 
 ## To do at the end of phase 1
 
@@ -58,4 +59,4 @@ None.
 
 ## Next action
 
-Commit 4.P2, then 4.P3 (performance page), then 4.3b: RFC 6962 P-256 KMS signer for static-CT. Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
+Commit 4.P3, then 4.3b: RFC 6962 P-256 KMS signer for static-CT. Mark: placeholder npm publish and trusted publisher for `@tessellog/signer-aws-kms` before the 0.11.0 release.
