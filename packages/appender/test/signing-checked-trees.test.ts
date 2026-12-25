@@ -1,3 +1,4 @@
+import { encodeBundle } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";
@@ -110,5 +111,31 @@ describe("publishing the first checkpoint", () => {
     const checkpoint = await appender.awaitPublication(2n);
     await appender.shutdown();
     expect(new TextDecoder().decode(checkpoint).split("\n")[1]).toBe("3");
+  });
+});
+
+describe("extending only an entry bundle that matches its tile", () => {
+  it("refuses to extend a partial bundle whose entries were altered, and writes no bundle from it", async () => {
+    const memory = createMemoryDriver();
+    const first = appenderOn(memory);
+    const added = await Promise.all(["a", "b", "c"].map((text) => first.add(entry(text))));
+    await first.awaitPublication(added.at(-1)?.index ?? 0n);
+    await first.shutdown();
+    const altered = encodeBundle(["a", "EVIL", "c"].map(entry));
+    const written: string[] = [];
+    const driver: LogDriver = {
+      ...memory,
+      readEntryBundle: async (address) => (address.index === 0n && address.width === 3 ? altered : memory.readEntryBundle(address)),
+      writeIntegration: async (update) => {
+        written.push(...update.bundles.map(({ width }) => `bundle width ${width}`));
+        await memory.writeIntegration(update);
+      },
+    };
+    const errors: string[] = [];
+    const second = appenderOn(driver, errors);
+    await second.add(entry("d"));
+    await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
+    await second.shutdown();
+    expect([errors[0], written]).toEqual(["the stored entry bundle tile/entries/000.p/3 doesn't match its tile: has storage been altered?", []]);
   });
 });

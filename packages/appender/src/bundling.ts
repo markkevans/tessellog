@@ -1,5 +1,5 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH } from "@tessellog/core";
+import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH, toHex, type TileReader } from "@tessellog/core";
 import type { BundleAddress, EntryBundle } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 
@@ -26,13 +26,28 @@ export const readBundleEntries = async (
   address: BundleAddress,
 ): Promise<readonly Uint8Array[]> => decodeStoredBundle(layout, address, await readBundle(address));
 
+const HASH_BYTES = 32;
+
 const readPartialBundle = async (
   layout: EntryLayout,
   fromSize: bigint,
   readBundle: BundleReader,
+  readTile: TileReader,
 ): Promise<readonly Uint8Array[]> => {
   const address = { index: fromSize / WIDTH, width: Number(fromSize % WIDTH) };
-  return address.width === 0 ? [] : readBundleEntries(layout, readBundle, address);
+  if (address.width === 0) {
+    return [];
+  }
+  const entries = await readBundleEntries(layout, readBundle, address);
+  const tile = await readTile({ level: 0, ...address });
+  const first = address.index * WIDTH;
+  const matches = entries.every(
+    (entry, i) => toHex(layout.leafHash(entry, first + BigInt(i))) === toHex(tile.slice(i * HASH_BYTES, (i + 1) * HASH_BYTES)),
+  );
+  if (!matches) {
+    throw new Error(`the stored entry bundle ${layout.entriesPath(address)} doesn't match its tile: has storage been altered?`);
+  }
+  return entries;
 };
 
 export const bundleEntries = async ({
@@ -40,13 +55,15 @@ export const bundleEntries = async ({
   fromSize,
   entries,
   readBundle,
+  readTile,
 }: {
   readonly layout: EntryLayout;
   readonly fromSize: bigint;
   readonly entries: readonly Uint8Array[];
   readonly readBundle: BundleReader;
+  readonly readTile: TileReader;
 }): Promise<readonly EntryBundle[]> => {
-  const combined = [...(await readPartialBundle(layout, fromSize, readBundle)), ...entries];
+  const combined = [...(await readPartialBundle(layout, fromSize, readBundle, readTile)), ...entries];
   const firstBundle = fromSize / WIDTH;
   return Array.from({ length: Math.ceil(combined.length / TILE_WIDTH) }, (_, i) => {
     const group = combined.slice(i * TILE_WIDTH, (i + 1) * TILE_WIDTH);

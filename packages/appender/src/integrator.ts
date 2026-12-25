@@ -34,6 +34,7 @@ export const integrateOutstanding = async (driver: LogDriver, layout: EntryLayou
     fromSize,
     entries,
     readBundle: (address) => driver.readEntryBundle(address),
+    readTile: requireTile(driver),
   });
   await driver.writeIntegration({ fromSize, size, rootHash, tiles, bundles });
   return size;
