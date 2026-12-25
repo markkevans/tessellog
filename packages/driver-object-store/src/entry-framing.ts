@@ -1,5 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes } from "@noble/hashes/utils.js";
+import type { ObjectStore, SequencedBatch } from "@tessellog/appender";
 import { splitLengthPrefixed, toHex } from "@tessellog/core";
 
 const LENGTH_BYTES = 4;
@@ -21,22 +22,33 @@ export const decodeEntries = (name: string, bytes: Uint8Array): readonly Uint8Ar
   return entries.value;
 };
 
-export const payloadHash = (payload: Uint8Array): string => toHex(sha256(payload));
+const payloadHash = (payload: Uint8Array): string => toHex(sha256(payload));
 
-export const decodeSequencedBatch = ({
-  key,
-  stored,
-  count,
-  hash,
-}: {
+export type StoredBatch = {
+  readonly firstIndex: bigint;
   readonly key: string;
-  readonly stored: Uint8Array;
   readonly count: bigint;
   readonly hash: string | undefined;
-}): readonly Uint8Array[] => {
+};
+
+export const storeBatchPayload = async (
+  payloads: ObjectStore,
+  entries: readonly Uint8Array[],
+): Promise<{ readonly key: string; readonly hash: string }> => {
+  const key = `.state/sequenced/${crypto.randomUUID()}`;
+  const payload = encodeEntries(entries);
+  await payloads.put(key, payload);
+  return { key, hash: payloadHash(payload) };
+};
+
+export const readStoredBatch = async (payloads: ObjectStore, { firstIndex, key, count, hash }: StoredBatch): Promise<SequencedBatch> => {
+  const stored = await payloads.get(key);
+  if (stored === undefined) {
+    throw new Error(`missing sequenced batch ${key}`);
+  }
   const entries = decodeEntries(key, stored);
   if (BigInt(entries.length) !== count || (hash !== undefined && payloadHash(stored) !== hash)) {
     throw new Error(`corrupt sequenced batch ${key}: its entries don't match what was sequenced`);
   }
-  return entries;
+  return { firstIndex, entries };
 };

@@ -1,9 +1,8 @@
-import type { SequencedBatch, TreeState } from "@tessellog/appender";
+import type { TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import {
-  decodeSequencedBatch,
-  encodeEntries,
-  payloadHash,
+  readStoredBatch,
+  storeBatchPayload,
   type Coordinator,
   type ObjectStore,
 } from "@tessellog/driver-object-store";
@@ -53,28 +52,18 @@ export const createD1Coordinator = async ({
     await db.prepare("ALTER TABLE tessellog_batches ADD COLUMN hash TEXT").run();
   }
 
-  const batchOf = async (firstIndex: bigint, payload: string, count: bigint, hash: string | null): Promise<SequencedBatch> => {
-    const stored = await payloads.get(payload);
-    if (stored === undefined) {
-      throw new Error(`missing sequenced batch ${payload}`);
-    }
-    return { firstIndex, entries: decodeSequencedBatch({ key: payload, stored, count, hash: hash ?? undefined }) };
-  };
-
   return {
     sequence: async (entries) => {
       if (entries.length === 0) {
         return NextRow.parse(await db.prepare("SELECT CAST(next AS TEXT) AS next FROM tessellog_state WHERE id = 0").first()).next;
       }
-      const payload = `.state/sequenced/${crypto.randomUUID()}`;
-      const stored = encodeEntries(entries);
-      await payloads.put(payload, stored);
+      const { key, hash } = await storeBatchPayload(payloads, entries);
       const [inserted] = await db.batch([
         db
           .prepare(
             "INSERT INTO tessellog_batches (first_index, count, payload, hash) SELECT next, ?, ?, ? FROM tessellog_state WHERE id = 0 RETURNING CAST(first_index AS TEXT) AS first_index",
           )
-          .bind(entries.length, payload, payloadHash(stored)),
+          .bind(entries.length, key, hash),
         db.prepare("UPDATE tessellog_state SET next = next + CAST(? AS INTEGER) WHERE id = 0").bind(entries.length),
       ]);
       const row = z.object({ results: z.tuple([FirstIndexRow]) }).parse(inserted);
@@ -89,7 +78,9 @@ export const createD1Coordinator = async ({
           .bind(fromIndex.toString())
           .all(),
       );
-      return Promise.all(rows.results.map(({ first_index, payload, count, hash }) => batchOf(first_index, payload, count, hash)));
+      return Promise.all(rows.results.map(({ first_index, payload, count, hash }) =>
+        readStoredBatch(payloads, { firstIndex: first_index, key: payload, count, hash: hash ?? undefined }),
+      ));
     },
     forgetSequencedBefore: async (size) => {
       const { results } = PayloadRows.parse(

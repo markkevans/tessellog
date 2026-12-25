@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   DeleteItemCommand,
@@ -10,12 +9,11 @@ import {
   type AttributeValue,
   type DynamoDBClient,
 } from "@aws-sdk/client-dynamodb";
-import type { SequencedBatch, TreeState } from "@tessellog/appender";
+import type { TreeState } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import {
-  decodeSequencedBatch,
-  encodeEntries,
-  payloadHash,
+  readStoredBatch,
+  storeBatchPayload,
   type Coordinator,
   type ObjectStore,
 } from "@tessellog/driver-object-store";
@@ -148,24 +146,13 @@ export const createDynamoCoordinator = async ({
     }
   };
 
-
-  const batchOf = async ({ firstIndex, key, count, hash }: Batch): Promise<SequencedBatch> => {
-    const stored = await payloads.get(key);
-    if (stored === undefined) {
-      throw new Error(`missing sequenced batch ${key}`);
-    }
-    return { firstIndex, entries: decodeSequencedBatch({ key, stored, count, hash }) };
-  };
-
   return {
     sequence: async (entries) => {
       if (entries.length === 0) {
         return CounterItem.parse(await read(COUNTER)).next;
       }
-      const key = `.state/sequenced/${randomUUID()}`;
-      const payload = encodeEntries(entries);
-      await payloads.put(key, payload);
-      return reserve(entries.length, key, payloadHash(payload));
+      const { key, hash } = await storeBatchPayload(payloads, entries);
+      return reserve(entries.length, key, hash);
     },
     readSequenced: async (fromIndex) => {
       const from = { ":from": { N: fromIndex.toString() } };
@@ -174,7 +161,7 @@ export const createDynamoCoordinator = async ({
       return Promise.all(
         [...containing, ...later]
           .filter(({ firstIndex, count }) => firstIndex + count > fromIndex)
-          .map((batch) => batchOf(batch)),
+          .map((batch) => readStoredBatch(payloads, batch)),
       );
     },
     forgetSequencedBefore: async (size) => {

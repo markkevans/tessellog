@@ -137,6 +137,7 @@ No behaviour or public API changes; the existing tests stay green at every step.
 ### Step 6.1: one `.state/gc` parser shared by the POSIX and object-store drivers.
 ### Step 6.2: the two "is another writer running?" messages defined once, in the appender, used by all three drivers.
 ### Step 6.3: DynamoDB and D1 share how a batch payload is stored and read (`driver-object-store/src/entry-framing.ts`).
+### Step 6.3b: every sequenced batch carries its payload hash: drop support for batches reserved before 5.3 (no hash), including D1's `ALTER TABLE` on open, and POSIX's legacy batch names if any (added 2026-12-25, Mark).
 ### Step 6.4: the CLI maps verdicts to exit codes and output streams in one place (`reportVerdict`).
 ### Step 6.5: the witness and witness client share one definition of the text a witness signs.
 ### Step 6.6: cosignature helpers (uint64 encoding, byte-length constants, key-pair strings) shared between Ed25519 and ML-DSA-44.

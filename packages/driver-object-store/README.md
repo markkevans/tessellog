@@ -46,6 +46,7 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 - The contracts: `ObjectStore`, `Coordinator` and `Lease`.
 - `createMemoryObjectStore` and `createMemoryCoordinator`, for tests.
 - `encodeEntries` and `decodeEntries`, the framing for sequenced batches.
+- `storeBatchPayload(payloads, entries)` and `readStoredBatch(payloads, { firstIndex, key, count, hash })`, for a coordinator that keeps batch payloads in an object store and its reservations in a table. The first writes the payload under `.state/sequenced/` and returns its key and SHA-256; the second reads it back and refuses a payload that has gone, or whose entry count or hash doesn't match the reservation.
 
 Check your parts with `describeObjectStore` and `describeCoordinator` from `@tessellog/driver-conformance`.
 

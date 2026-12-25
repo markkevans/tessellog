@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.3 of phase 6: DynamoDB and D1 share batch payload storage.
+Step 6.3b of phase 6: batch hashes required; no pre-5.3 batch support.
 
 ## Status
 
-🔵 REFACTOR - step 6.3
+🔴 RED - step 6.3b
 
 ## Completed
 
@@ -77,6 +77,7 @@ Step 6.3 of phase 6: DynamoDB and D1 share batch payload storage.
 - [x] Step 5.13 (7bd1034): restore rule is "not older than the last integration" (H5); static-CT fields the leaf hash doesn't cover (M3); largest batch (268 MB default, 1 GiB static-CT); no stale-checkpoint signal, and checkpointRepublishInterval only shows liveness through witness cosignatures; monitor needs its own trust store (checked: a shared store reports no entries); what a monitor catches and doesn't.
 - [x] Step 6.1: one `.state/gc` format (`3\n`) written by `formatCollectedSize` and read strictly by `parseCollectedSize` in the appender; Mark: break things now rather than keep compatibility, since nothing uses the library yet.
 - [x] Step 6.2: `TreeStateChangedError` and `CheckpointChangedError` in the appender, thrown by all three drivers, checked by name in the conformance suite.
+- [x] Step 6.3: `storeBatchPayload`/`readStoredBatch` in driver-object-store shared by DynamoDB and D1.
 
 ## To do at the end of phase 1
 
@@ -88,4 +89,4 @@ None.
 
 ## Next action
 
-Step 6.3. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.3b (Mark asked to drop pre-5.3 hashless batches), then 6.4. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
