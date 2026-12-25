@@ -20,7 +20,7 @@ const randomFrom = (seed: number) => {
 
 type Damage = "flip-tile" | "flip-bundle" | "delete-checkpoint" | "unsigned-empty-checkpoint" | "rewrite-tree" | "delete-last-batch" | "empty-last-batch";
 
-const DAMAGE: readonly Damage[] = ["flip-tile", "flip-bundle", "delete-checkpoint", "unsigned-empty-checkpoint"];
+const DAMAGE: readonly Damage[] = ["flip-tile", "flip-bundle", "delete-checkpoint", "unsigned-empty-checkpoint", "rewrite-tree"];
 
 const RANDOM_SEED = Number(process.env["TESSELLOG_MODEL_SEED"] ?? Math.floor(Math.random() * 1_000_000_000));
 

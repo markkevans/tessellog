@@ -1,6 +1,7 @@
 import { formatCheckpoint, signNote, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import type { LogDriver } from "./driver.js";
 import { openStoredCheckpoint, requireConsistent } from "./published.js";
+import { requireTilesReproduce } from "./tile-reading.js";
 import type { Witnessed } from "./witnessing.js";
 import { serialTasks } from "./serial-tasks.js";
 
@@ -37,6 +38,7 @@ const createPublisher = ({
     if (!isDue(size, now)) {
       return;
     }
+    await requireTilesReproduce(driver, tree);
     const replaces = last === undefined ? await driver.readCheckpoint() : last.checkpoint;
     const previous = last ?? (replaces === undefined ? undefined : await openStoredCheckpoint(replaces, origin, logVerifier));
     if (previous !== undefined) {
