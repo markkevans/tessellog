@@ -153,3 +153,18 @@ No behaviour or public API changes; the existing tests stay green at every step.
 ### Step 6.16: tidy-ups: the trust comparison's double tests, shared ALARM polling, HTTP method checks in one place.
 
 Not in scope, for a later decision: a scheduled run against real AWS (needs an account and credentials in CI), and the independent security review the report recommends before 1.0.
+
+## Phase 7: one changelog and GitHub Releases (2026-12-26, Mark approved)
+
+Changesets writes a changelog per package, but the fourteen packages share one version, so a release's changes are spread over fourteen files, and there are no GitHub Releases.
+
+### Step 7.1: a root `CHANGELOG.md` merged from the package changelogs, kept in sync by a test.
+
+**Test**: merging small package changelogs gives one section per version, each change listed once with the packages it touched, dependency-only bullets dropped, and versions with no changes saying so; a malformed bullet is refused; the committed `CHANGELOG.md` matches what the packages' changelogs give.
+**Implementation**: `scripts/release-notes/src` (pure merge, plus a CLI that rewrites `CHANGELOG.md` and writes one version's notes to a file), inside the coverage gate; generate `CHANGELOG.md` for 0.1.0 to 0.10.0.
+**Done when**: gate green, `CHANGELOG.md` committed.
+
+### Step 7.2: `release.yml` rewrites `CHANGELOG.md` with the release and creates a GitHub Release.
+
+**Implementation**: after `changeset version`, run the CLI, commit `CHANGELOG.md` with the release, and after pushing, `gh release create v<version>` with that version's notes. Update CLAUDE.md and the release docs.
+**Done when**: the workflow change is reviewed; the next release (0.11.0) is its first run.

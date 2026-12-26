@@ -2,11 +2,11 @@
 
 ## Current step
 
-Phase 6 is complete.
+Step 7.2 of phase 7: `release.yml` rewrites `CHANGELOG.md` with the release and creates a GitHub Release.
 
 ## Status
 
-✅ Phase 6 done
+🟢 GREEN - step 7.2 in progress
 
 ## Completed
 
@@ -92,6 +92,7 @@ Phase 6 is complete.
 - [x] Step 6.14: core `equalBytes` and `fromHex`; the CLI's one `valueOf`; `leafHashFrom` returns a Result.
 - [x] Step 6.15: POSIX `batchEnd`, `resumedNextIndex`, `removeIntegratedBatches` and `removeFilledPartials`.
 - [x] Step 6.16: trust checks without double tests, ALARM handling in `keepPolling`, HTTP `allowing`.
+- [x] Step 7.1: root `CHANGELOG.md` merged from the package changelogs by `scripts/release-notes` (`pnpm changelog`), with a drift test.
 
 ## To do at the end of phase 1
 
@@ -103,4 +104,4 @@ None.
 
 ## Next action
 
-Phase 6 is done. Next: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 7.2. After phase 7: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

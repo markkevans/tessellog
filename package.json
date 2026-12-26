@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
     "lint": "eslint .",
     "changeset": "changeset",
+    "changelog": "tsx scripts/release-notes/bin/update-changelog.ts",
     "release": "pnpm build && changeset publish",
     "bench": "pnpm --filter @tessellog/bench bench",
     "bench:streaming": "tsx packages/client/bench/streaming.ts",

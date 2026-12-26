@@ -18,6 +18,9 @@
     "docs/snippets",
     "docs/test",
     "docs/*.ts",
-    "bench/*.ts"
+    "bench/*.ts",
+    "scripts/*/src",
+    "scripts/*/test",
+    "scripts/*/bin"
   ]
 }

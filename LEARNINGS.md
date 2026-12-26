@@ -82,3 +82,8 @@
 ## Edge cases
 
 - Two processes taking over the same stale POSIX lock at once: the loser's create-only open fails and it then sees the winner's live process. A narrow window remains if one reads the stale lock, the other removes and recreates it, and the first then removes the new lock; documented, not solved (Node has no flock).
+
+### A changeset's commit hash doesn't identify it
+- **Context**: merging the package changelogs into one root `CHANGELOG.md` (phase 7).
+- **Issue**: changesets prefixes each entry with the commit that added it, and nine commits added more than one changeset. Matching on the hash silently folded the second change into the first, so `tessellog audit` vanished from 0.9.0.
+- **Solution**: match on the hash and the text together; a test covers two changes from one commit.
