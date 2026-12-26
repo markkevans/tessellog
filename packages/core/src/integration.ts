@@ -1,7 +1,7 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { rootHash } from "./merkle.js";
-import { readTileHashes, subtreeHasher, type Hashes, type TileReader } from "./tile-hashes.js";
-import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH, tilePath, type TileAddress } from "./tiles.js";
+import { rootHash, type Hashes } from "./merkle.js";
+import { readTileHashes, subtreeHasher, type TileReader } from "./tile-hashes.js";
+import { TILE_WIDTH, TILE_WIDTH_BIGINT, tilePath, type TileAddress } from "./tiles.js";
 
 export type Tile = TileAddress & { readonly hashes: Uint8Array };
 
@@ -23,10 +23,10 @@ const readPartialTile = async (
   hashesAtLevel: bigint,
   readTile: TileReader,
 ): Promise<Hashes> => {
-  const width = Number(hashesAtLevel % WIDTH);
+  const width = Number(hashesAtLevel % TILE_WIDTH_BIGINT);
   return width === 0
     ? []
-    : readTileHashes(readTile, { level, index: hashesAtLevel / WIDTH, width });
+    : readTileHashes(readTile, { level, index: hashesAtLevel / TILE_WIDTH_BIGINT, width });
 };
 
 const extendLevel = async (
@@ -38,7 +38,7 @@ const extendLevel = async (
   if (newHashes.length === 0) {
     return [];
   }
-  const firstTile = existingHashesAtLevel / WIDTH;
+  const firstTile = existingHashesAtLevel / TILE_WIDTH_BIGINT;
   const existing = await readPartialTile(level, existingHashesAtLevel, readTile);
   const groups = chunk([...existing, ...newHashes], TILE_WIDTH);
   const tiles = groups.map((group, i) => ({

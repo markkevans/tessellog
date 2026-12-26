@@ -13,7 +13,7 @@ export const leafHash = (entry: Uint8Array): Uint8Array =>
 export const nodeHash = (left: Uint8Array, right: Uint8Array): Uint8Array =>
   sha256(concatBytes(Uint8Array.of(NODE_PREFIX), left, right));
 
-type Hashes = readonly Uint8Array[];
+export type Hashes = readonly Uint8Array[];
 
 export type TreeSplit = {
   readonly split: number;

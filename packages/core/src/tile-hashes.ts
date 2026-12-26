@@ -1,8 +1,7 @@
 import { bitLength, isPowerOfTwo, largestPowerOfTwoBelow } from "./bits.js";
-import { HASH_BYTES, nodeHash, rootHash } from "./merkle.js";
-import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH, tilePath, type TileAddress } from "./tiles.js";
+import { HASH_BYTES, nodeHash, rootHash, type Hashes } from "./merkle.js";
+import { TILE_WIDTH, TILE_WIDTH_BIGINT, tilePath, type TileAddress } from "./tiles.js";
 
-export type Hashes = readonly Uint8Array[];
 
 export type TileReader = (address: TileAddress) => Promise<Uint8Array>;
 
@@ -27,7 +26,7 @@ export const readTileHashes = async (readTile: TileReader, address: TileAddress)
 
 const tileWidth = (treeSize: bigint, level: number, index: bigint): number => {
   const hashesAtLevel = treeSize >> BigInt(BITS_PER_LEVEL * level);
-  return index < hashesAtLevel / WIDTH ? TILE_WIDTH : Number(hashesAtLevel % WIDTH);
+  return index < hashesAtLevel / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(hashesAtLevel % TILE_WIDTH_BIGINT);
 };
 
 export const subtreeHasher = (treeSize: bigint, readTile: TileReader): SubtreeHasher => {
@@ -36,8 +35,8 @@ export const subtreeHasher = (treeSize: bigint, readTile: TileReader): SubtreeHa
     const level = Math.floor(height / BITS_PER_LEVEL);
     const count = 2 ** (height % BITS_PER_LEVEL);
     const position = start >> BigInt(BITS_PER_LEVEL * level);
-    const index = position / WIDTH;
-    const offset = Number(position % WIDTH);
+    const index = position / TILE_WIDTH_BIGINT;
+    const offset = Number(position % TILE_WIDTH_BIGINT);
     const tile = await readTileBytes(readTile, {
       level,
       index,

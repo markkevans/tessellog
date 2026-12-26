@@ -1,6 +1,6 @@
 import { largestPowerOfTwoBelow } from "./bits.js";
-import { nodeHash, rootHash } from "./merkle.js";
-import { subtreeHasher, type Hashes, type SubtreeHasher, type TileReader } from "./tile-hashes.js";
+import { nodeHash, rootHash, type Hashes } from "./merkle.js";
+import { subtreeHasher, type SubtreeHasher, type TileReader } from "./tile-hashes.js";
 
 const path = async (
   index: bigint,

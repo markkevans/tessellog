@@ -1,5 +1,5 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { TILE_WIDTH, TILE_WIDTH_BIGINT as WIDTH, toHex, type TileReader } from "@tessellog/core";
+import { TILE_WIDTH, TILE_WIDTH_BIGINT, toHex, type TileReader } from "@tessellog/core";
 import type { BundleAddress, EntryBundle } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 
@@ -13,7 +13,7 @@ export const decodeStoredBundle = (
   if (stored === undefined) {
     throw new Error(`missing entry bundle ${layout.entriesPath(address)}`);
   }
-  const decoded = layout.decodeBundle(stored, address.index * WIDTH);
+  const decoded = layout.decodeBundle(stored, address.index * TILE_WIDTH_BIGINT);
   if (!decoded.ok) {
     throw new Error(`corrupt entry bundle ${layout.entriesPath(address)}: ${decoded.error}`);
   }
@@ -34,13 +34,13 @@ const readPartialBundle = async (
   readBundle: BundleReader,
   readTile: TileReader,
 ): Promise<readonly Uint8Array[]> => {
-  const address = { index: fromSize / WIDTH, width: Number(fromSize % WIDTH) };
+  const address = { index: fromSize / TILE_WIDTH_BIGINT, width: Number(fromSize % TILE_WIDTH_BIGINT) };
   if (address.width === 0) {
     return [];
   }
   const entries = await readBundleEntries(layout, readBundle, address);
   const tile = await readTile({ level: 0, ...address });
-  const first = address.index * WIDTH;
+  const first = address.index * TILE_WIDTH_BIGINT;
   const matches = entries.every(
     (entry, i) => toHex(layout.leafHash(entry, first + BigInt(i))) === toHex(tile.slice(i * HASH_BYTES, (i + 1) * HASH_BYTES)),
   );
@@ -64,10 +64,10 @@ export const bundleEntries = async ({
   readonly readTile: TileReader;
 }): Promise<readonly EntryBundle[]> => {
   const combined = [...(await readPartialBundle(layout, fromSize, readBundle, readTile)), ...entries];
-  const firstBundle = fromSize / WIDTH;
+  const firstBundle = fromSize / TILE_WIDTH_BIGINT;
   return Array.from({ length: Math.ceil(combined.length / TILE_WIDTH) }, (_, i) => {
     const group = combined.slice(i * TILE_WIDTH, (i + 1) * TILE_WIDTH);
-    const first = (firstBundle + BigInt(i)) * WIDTH;
+    const first = (firstBundle + BigInt(i)) * TILE_WIDTH_BIGINT;
     return {
       index: firstBundle + BigInt(i),
       width: group.length,
@@ -79,4 +79,4 @@ export const bundleEntries = async ({
 export const bundlesBetween = (from: bigint, to: bigint): readonly bigint[] =>
   from >= to
     ? []
-    : Array.from({ length: Number((to - 1n) / WIDTH - from / WIDTH + 1n) }, (_, i) => from / WIDTH + BigInt(i));
+    : Array.from({ length: Number((to - 1n) / TILE_WIDTH_BIGINT - from / TILE_WIDTH_BIGINT + 1n) }, (_, i) => from / TILE_WIDTH_BIGINT + BigInt(i));

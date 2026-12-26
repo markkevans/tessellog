@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.13 of phase 6: one name each for hash lists, proofs and the tile width in core and the client.
+Step 6.14 of phase 6: `equalBytes`, the CLI's Result unwrapper, and `proof.ts` returning a Result with core's hex decoder.
 
 ## Status
 
-🔵 REFACTOR - step 6.13 in progress
+🔵 REFACTOR - step 6.14 in progress
 
 ## Completed
 
@@ -88,6 +88,7 @@ Step 6.13 of phase 6: one name each for hash lists, proofs and the tile width in
 - [x] Step 6.10: `auditEvidence` reads as `checkEvents`, `sessionProblems`, `verifiedMessage`.
 - [x] Step 6.11: client `openTrusted`, `allOrFirstFailure`, `bundleEntries` and `provenOneByOne`.
 - [x] Step 6.12: client `resultOf` replaces `failureFrom`, `attempt` and inline conversions; two tests for missing tiles during a bundle check.
+- [x] Step 6.13: one `Hashes` type (merkle.ts), tlog-proof's `ProofLines`, no `WIDTH` alias.
 
 ## To do at the end of phase 1
 
@@ -99,4 +100,4 @@ None.
 
 ## Next action
 
-Step 6.13. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.14. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

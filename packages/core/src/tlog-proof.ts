@@ -1,7 +1,7 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import { decodeBase64, encodeBase64 } from "./base64.js";
 import type { Checkpoint } from "./checkpoint.js";
-import { HASH_BYTES } from "./merkle.js";
+import { HASH_BYTES, type Hashes } from "./merkle.js";
 import { sameKey } from "./note-format.js";
 import type { NoteVerifier } from "./note-keys.js";
 import { describeCosigners, policySatisfied, type Policy } from "./policy.js";
@@ -11,7 +11,7 @@ import { openCheckpoint } from "./signed-checkpoint.js";
 
 export type TlogProof = {
   readonly index: bigint;
-  readonly proof: readonly Uint8Array[];
+  readonly proof: Hashes;
   readonly checkpoint: Uint8Array;
   readonly extra?: Uint8Array | undefined;
 };
@@ -91,11 +91,11 @@ const readIndex = (line: string): Result<bigint> => {
     : failure(INDEX_VALUE_ERROR);
 };
 
-type Hashes = { readonly proof: readonly Uint8Array[]; readonly checkpointStart: number };
+type ProofLines = { readonly proof: Hashes; readonly checkpointStart: number };
 
 const isHash = (hash: Uint8Array | undefined): hash is Uint8Array => hash !== undefined && hash.length === HASH_BYTES;
 
-const readHashes = (bytes: Uint8Array, start: number): Result<Hashes> => {
+const readProofLines = (bytes: Uint8Array, start: number): Result<ProofLines> => {
   const blank = bytes.findIndex((byte, i) => i >= start && byte === NEWLINE && (i === start || bytes[i - 1] === NEWLINE));
   if (blank < 0) {
     return failure(BLANK_LINE_ERROR);
@@ -125,7 +125,7 @@ export const parseTlogProof = (bytes: Uint8Array): Result<TlogProof> => {
   if (!index.ok) {
     return index;
   }
-  const hashes = readHashes(bytes, indexLine.next);
+  const hashes = readProofLines(bytes, indexLine.next);
   if (!hashes.ok) {
     return hashes;
   }

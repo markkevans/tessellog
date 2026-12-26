@@ -2,7 +2,7 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import {
   HASH_BYTES,
   TILE_WIDTH,
-  TILE_WIDTH_BIGINT as WIDTH,
+  TILE_WIDTH_BIGINT,
   type BundleAddress,
   type TileAddress,
 } from "@tessellog/core";
@@ -22,7 +22,7 @@ const firstEntries = (
   if (bundle === undefined) {
     return undefined;
   }
-  const first = address.index * WIDTH;
+  const first = address.index * TILE_WIDTH_BIGINT;
   const decoded = layout.decodeBundle(bundle, first);
   if (!decoded.ok) {
     throw new Error(

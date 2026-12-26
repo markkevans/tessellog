@@ -1,26 +1,24 @@
 import { equalBytes } from "@noble/curves/utils.js";
 import { bitLength, onesCount, trailingZeros } from "./bits.js";
-import { HASH_BYTES, nodeHash } from "./merkle.js";
+import { HASH_BYTES, nodeHash, type Hashes } from "./merkle.js";
 import { failure, success, type Result } from "./result.js";
-
-type Proof = readonly Uint8Array[];
 
 const bitAt = (n: bigint, position: number): bigint => (n >> BigInt(position)) & 1n;
 
-const chainInner = (seed: Uint8Array, proof: Proof, index: bigint): Uint8Array =>
+const chainInner = (seed: Uint8Array, proof: Hashes, index: bigint): Uint8Array =>
   proof.reduce(
     (hash, sibling, level) =>
       bitAt(index, level) === 0n ? nodeHash(hash, sibling) : nodeHash(sibling, hash),
     seed,
   );
 
-const chainInnerRight = (seed: Uint8Array, proof: Proof, index: bigint): Uint8Array =>
+const chainInnerRight = (seed: Uint8Array, proof: Hashes, index: bigint): Uint8Array =>
   proof.reduce(
     (hash, sibling, level) => (bitAt(index, level) === 1n ? nodeHash(sibling, hash) : hash),
     seed,
   );
 
-const chainBorderRight = (seed: Uint8Array, proof: Proof): Uint8Array =>
+const chainBorderRight = (seed: Uint8Array, proof: Hashes): Uint8Array =>
   proof.reduce((hash, sibling) => nodeHash(sibling, hash), seed);
 
 const decomposeInclusionProof = (
@@ -31,7 +29,7 @@ const decomposeInclusionProof = (
   return { inner, border: onesCount(index >> BigInt(inner)) };
 };
 
-const hasShortOrLongHash = (proof: Proof): boolean => proof.some((hash) => hash.length !== HASH_BYTES);
+const hasShortOrLongHash = (proof: Hashes): boolean => proof.some((hash) => hash.length !== HASH_BYTES);
 
 const BAD_PROOF_HASH = `proof hashes must be ${HASH_BYTES} bytes`;
 
@@ -50,7 +48,7 @@ export const verifyInclusion = ({
   readonly leafIndex: bigint;
   readonly treeSize: bigint;
   readonly leafHash: Uint8Array;
-  readonly proof: Proof;
+  readonly proof: Hashes;
   readonly rootHash: Uint8Array;
 }): Result<void> => {
   if (leafIndex < 0n) {
@@ -87,7 +85,7 @@ export const verifyConsistency = ({
   readonly newSize: bigint;
   readonly oldRoot: Uint8Array;
   readonly newRoot: Uint8Array;
-  readonly proof: Proof;
+  readonly proof: Hashes;
 }): Result<void> => {
   if (oldSize < 0n) {
     return failure(`old size ${oldSize} must not be negative`);

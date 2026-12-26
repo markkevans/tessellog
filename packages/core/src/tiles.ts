@@ -78,7 +78,6 @@ export type TileLevel = {
   readonly partialWidth: number;
 };
 
-const WIDTH = TILE_WIDTH_BIGINT;
 
 const levelsFrom = (hashesAtLevel: bigint, level: number): readonly TileLevel[] =>
   hashesAtLevel === 0n
@@ -86,10 +85,10 @@ const levelsFrom = (hashesAtLevel: bigint, level: number): readonly TileLevel[] 
     : [
         {
           level,
-          fullTiles: hashesAtLevel / WIDTH,
-          partialWidth: Number(hashesAtLevel % WIDTH),
+          fullTiles: hashesAtLevel / TILE_WIDTH_BIGINT,
+          partialWidth: Number(hashesAtLevel % TILE_WIDTH_BIGINT),
         },
-        ...levelsFrom(hashesAtLevel / WIDTH, level + 1),
+        ...levelsFrom(hashesAtLevel / TILE_WIDTH_BIGINT, level + 1),
       ];
 
 export const tileLayout = (size: bigint): readonly TileLevel[] => {
@@ -115,7 +114,7 @@ export const tilesFilledBetween = ({
     throw new RangeError(`tree size ${toSize} is smaller than ${fromSize}`);
   }
   return tileLayout(toSize).flatMap(({ level, fullTiles }) => {
-    const fullBefore = (fromSize >> BigInt(8 * level)) / WIDTH;
+    const fullBefore = (fromSize >> BigInt(8 * level)) / TILE_WIDTH_BIGINT;
     return Array.from({ length: Number(fullTiles - fullBefore) }, (_, i) => ({
       level,
       index: fullBefore + BigInt(i),

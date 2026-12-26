@@ -1,6 +1,4 @@
-import { rootHash, splitTree } from "./merkle.js";
-
-type Hashes = readonly Uint8Array[];
+import { rootHash, splitTree, type Hashes } from "./merkle.js";
 
 const path = (index: number, leafHashes: Hashes): Hashes => {
   if (leafHashes.length <= 1) {

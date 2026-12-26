@@ -1,7 +1,7 @@
 import {
   TILE_WIDTH,
   messageOf,
-  TILE_WIDTH_BIGINT as WIDTH,
+  TILE_WIDTH_BIGINT,
   toHex,
   type BundleAddress,
   type Result,
@@ -43,10 +43,10 @@ const copyBundle = async (
   { readEntryBundle, sourceSize }: MigrationSource,
   bundleIndex: bigint,
 ): Promise<void> => {
-  const width = bundleIndex < sourceSize / WIDTH ? TILE_WIDTH : Number(sourceSize % WIDTH);
+  const width = bundleIndex < sourceSize / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(sourceSize % TILE_WIDTH_BIGINT);
   const entries = await sourceEntries(layout, readEntryBundle, { index: bundleIndex, width });
   const { size } = await driver.readTreeState();
-  await driver.sequence(entries.slice(Number(size - bundleIndex * WIDTH)));
+  await driver.sequence(entries.slice(Number(size - bundleIndex * TILE_WIDTH_BIGINT)));
   await integrateOutstanding(driver, layout);
 };
 

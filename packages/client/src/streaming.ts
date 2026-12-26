@@ -2,7 +2,7 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import {
   rootFromTilesAndLeaves,
   TILE_WIDTH,
-  TILE_WIDTH_BIGINT as WIDTH,
+  TILE_WIDTH_BIGINT,
   tilePath,
   type BundleAddress,
   type Checkpoint,
@@ -37,13 +37,13 @@ type BundleCheck = {
 
 const bundleAddress = (index: bigint, size: bigint): BundleAddress => ({
   index,
-  width: index < size / WIDTH ? TILE_WIDTH : Number(size % WIDTH),
+  width: index < size / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(size % TILE_WIDTH_BIGINT),
 });
 
 const bundleIndices = (from: bigint, to: bigint): readonly bigint[] =>
   from >= to
     ? []
-    : Array.from({ length: Number((to - 1n) / WIDTH - from / WIDTH + 1n) }, (_, i) => from / WIDTH + BigInt(i));
+    : Array.from({ length: Number((to - 1n) / TILE_WIDTH_BIGINT - from / TILE_WIDTH_BIGINT + 1n) }, (_, i) => from / TILE_WIDTH_BIGINT + BigInt(i));
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);
@@ -57,7 +57,7 @@ const readBundle = async (
   if (bytes === undefined) {
     return { ok: false, error: `missing entry bundle ${layout.entriesPath(address)}` };
   }
-  const decoded = layout.decodeBundle(bytes, address.index * WIDTH);
+  const decoded = layout.decodeBundle(bytes, address.index * TILE_WIDTH_BIGINT);
   if (!decoded.ok) {
     return { ok: false, error: `corrupt entry bundle ${layout.entriesPath(address)}: ${decoded.error}` };
   }
@@ -81,7 +81,7 @@ const checkBundle = async ({ fetcher, cached, layout, checkpoint, address, entri
   if (!sameBytes(ownTile.value, concatBytes(...leafHashes))) {
     return { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match tile ${tilePath(tileAddress)}` };
   }
-  const root = await resultOf(rootFromTilesAndLeaves({ treeSize: checkpoint.size, start: address.index * WIDTH, leafHashes, readTile }));
+  const root = await resultOf(rootFromTilesAndLeaves({ treeSize: checkpoint.size, start: address.index * TILE_WIDTH_BIGINT, leafHashes, readTile }));
   if (!root.ok) {
     return root;
   }
@@ -125,7 +125,7 @@ async function* bundleEntries(stream: Stream, bundleIndex: bigint): AsyncGenerat
     yield bundle;
     return false;
   }
-  const first = bundleIndex * WIDTH;
+  const first = bundleIndex * TILE_WIDTH_BIGINT;
   const entries = bundle.value.map((entry, i) => ({ index: first + BigInt(i), entry }));
   const checked = await checkBundle({ fetcher, cached, layout, checkpoint, address, entries });
   if (checked.ok) {
