@@ -7,7 +7,8 @@ import {
 } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
 import type { ClientLayout } from "./layouts.js";
-import { failureFrom, requireTile } from "./tiles.js";
+import { resultOf } from "./result-of.js";
+import { requireTile } from "./tiles.js";
 
 export type InclusionClaim = {
   readonly entry: Uint8Array;
@@ -33,19 +34,6 @@ export const proveInclusionWith =
     if (!leafHash.ok) {
       return leafHash;
     }
-    return inclusionProofFromTiles({
-      leafIndex: index,
-      treeSize: size,
-      readTile: requireTile(fetcher),
-    }).then(
-      (proof) =>
-        verifyInclusion({
-          leafIndex: index,
-          treeSize: size,
-          leafHash: leafHash.value,
-          proof,
-          rootHash,
-        }),
-      failureFrom,
-    );
+    const proof = await resultOf(inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }));
+    return proof.ok ? verifyInclusion({ leafIndex: index, treeSize: size, leafHash: leafHash.value, proof: proof.value, rootHash }) : proof;
   };

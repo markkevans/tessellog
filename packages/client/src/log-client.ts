@@ -2,7 +2,6 @@ import {
   describeCosigners,
   formatTlogProof,
   inclusionProofFromTiles,
-  messageOf,
   openCheckpoint,
   policySatisfied,
   sameKey,
@@ -17,7 +16,8 @@ import type { LogFetcher } from "./fetcher.js";
 import { proveInclusionWith, type InclusionClaim } from "./inclusion.js";
 import { tlogTilesClientLayout, type ClientLayout } from "./layouts.js";
 import { streamEntries, type EntryRange, type StreamedEntry } from "./streaming.js";
-import { failureFrom, requireTile } from "./tiles.js";
+import { resultOf } from "./result-of.js";
+import { requireTile } from "./tiles.js";
 import { checkAgainstTrust, type CheckpointStore } from "./trust.js";
 
 export type LogClientOptions = {
@@ -95,11 +95,13 @@ export const createLogClient = ({
   const proveInclusion = proveInclusionWith(fetcher, layout);
   const trusts = checkAgainstTrust(trustStore, checkConsistency);
   const verifiers = [...otherVerifiers, ...(witnessPolicy?.witnesses.map(({ verifier }) => verifier) ?? [])];
-  const readCheckpoint = (): Promise<Result<Uint8Array>> =>
-    fetcher.readCheckpoint().then(
-      (message) => (message === undefined ? { ok: false, error: "log has no published checkpoint" } : { ok: true, value: message }),
-      (error: unknown) => ({ ok: false, error: `cannot read the checkpoint: ${messageOf(error)}` }),
-    );
+  const readCheckpoint = async (): Promise<Result<Uint8Array>> => {
+    const read = await resultOf(fetcher.readCheckpoint(), "cannot read the checkpoint");
+    if (!read.ok) {
+      return read;
+    }
+    return read.value === undefined ? { ok: false, error: "log has no published checkpoint" } : { ok: true, value: read.value };
+  };
   const openTrusted = async (message: Uint8Array): Promise<Result<OpenedCheckpoint>> => {
     const opened = await openCheckpoint({ message, origin, logVerifier, otherVerifiers: verifiers });
     const checked = opened.ok ? meetsPolicy(opened.value, witnessPolicy, logVerifier) : opened;
@@ -122,10 +124,8 @@ export const createLogClient = ({
     if (index >= size) {
       return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
     }
-    return inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }).then(
-      (proof) => ({ ok: true, value: formatTlogProof({ index, proof, checkpoint: message, extra }) }),
-      failureFrom,
-    );
+    const proof = await resultOf(inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }));
+    return proof.ok ? { ok: true, value: formatTlogProof({ index, proof: proof.value, checkpoint: message, extra }) } : proof;
   };
   const tlogProofs = async ({ indices, extra }: TlogProofsRequest): Promise<Result<readonly Uint8Array[]>> => {
     const latest = await readLatest();

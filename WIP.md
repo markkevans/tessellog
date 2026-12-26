@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.12 of phase 6: one promise-to-Result helper in the client.
+Step 6.13 of phase 6: one name each for hash lists, proofs and the tile width in core and the client.
 
 ## Status
 
-🔵 REFACTOR - step 6.12 in progress
+🔵 REFACTOR - step 6.13 in progress
 
 ## Completed
 
@@ -87,6 +87,7 @@ Step 6.12 of phase 6: one promise-to-Result helper in the client.
 - [x] Step 6.9: the audit recorder's `addPending` and `completePending`.
 - [x] Step 6.10: `auditEvidence` reads as `checkEvents`, `sessionProblems`, `verifiedMessage`.
 - [x] Step 6.11: client `openTrusted`, `allOrFirstFailure`, `bundleEntries` and `provenOneByOne`.
+- [x] Step 6.12: client `resultOf` replaces `failureFrom`, `attempt` and inline conversions; two tests for missing tiles during a bundle check.
 
 ## To do at the end of phase 1
 
@@ -98,4 +99,4 @@ None.
 
 ## Next action
 
-Step 6.12. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.13. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

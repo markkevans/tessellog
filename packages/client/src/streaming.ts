@@ -12,7 +12,8 @@ import type { LogFetcher } from "./fetcher.js";
 import { proveInclusionWith } from "./inclusion.js";
 import type { ClientLayout } from "./layouts.js";
 import { withTileCache } from "./tile-cache.js";
-import { failureFrom, requireTile } from "./tiles.js";
+import { resultOf } from "./result-of.js";
+import { requireTile } from "./tiles.js";
 
 export type StreamedEntry = {
   readonly index: bigint;
@@ -73,24 +74,20 @@ const checkBundle = async ({ fetcher, cached, layout, checkpoint, address, entri
   const readOwnTile = address.width === TILE_WIDTH ? requireTile(fetcher) : readTile;
   const tileAddress = { level: 0, index: address.index, width: address.width };
   const leafHashes = entries.map(({ entry, index }) => layout.leafHash(entry, index));
-  const compared = async (): Promise<Result<void>> => {
-    if (!sameBytes(await readOwnTile(tileAddress), concatBytes(...leafHashes))) {
-      return {
-        ok: false,
-        error: `entry bundle ${layout.entriesPath(address)} does not match tile ${tilePath(tileAddress)}`,
-      };
-    }
-    const root = await rootFromTilesAndLeaves({
-      treeSize: checkpoint.size,
-      start: address.index * WIDTH,
-      leafHashes,
-      readTile,
-    });
-    return sameBytes(root, checkpoint.rootHash)
-      ? { ok: true, value: undefined }
-      : { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match the checkpoint` };
-  };
-  return compared().catch(failureFrom);
+  const ownTile = await resultOf(readOwnTile(tileAddress));
+  if (!ownTile.ok) {
+    return ownTile;
+  }
+  if (!sameBytes(ownTile.value, concatBytes(...leafHashes))) {
+    return { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match tile ${tilePath(tileAddress)}` };
+  }
+  const root = await resultOf(rootFromTilesAndLeaves({ treeSize: checkpoint.size, start: address.index * WIDTH, leafHashes, readTile }));
+  if (!root.ok) {
+    return root;
+  }
+  return sameBytes(root.value, checkpoint.rootHash)
+    ? { ok: true, value: undefined }
+    : { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match the checkpoint` };
 };
 
 type Stream = {

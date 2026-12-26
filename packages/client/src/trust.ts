@@ -1,4 +1,5 @@
-import { messageOf, noteText, parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
+import { noteText, parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
+import { resultOf } from "./result-of.js";
 
 export type CheckpointStore = {
   readonly load: () => Promise<string | undefined>;
@@ -29,12 +30,6 @@ export type Comparison = {
   readonly stale: boolean;
 };
 
-const attempt = <T>(work: () => Promise<T>, failure: string): Promise<Result<T>> =>
-  work().then(
-    (value) => ({ ok: true, value }),
-    (error: unknown) => ({ ok: false, error: `${failure}: ${messageOf(error)}` }),
-  );
-
 const signedTextOf = ({ note }: OpenedCheckpoint): string =>
   `${note.text}\n${[...note.verifiedSignatures, ...note.unverifiedSignatures].map(({ name, base64 }) => `\u2014 ${name} ${base64}\n`).join("")}`;
 
@@ -48,7 +43,7 @@ export const compareWithTrusted = async (
   latest: Checkpoint,
   checkConsistency: ConsistencyCheck,
 ): Promise<Result<Comparison>> => {
-  const loaded = await attempt(() => store.load(), "cannot read the trusted checkpoint");
+  const loaded = await resultOf(store.load(), "cannot read the trusted checkpoint");
   if (!loaded.ok) {
     return loaded;
   }
@@ -69,7 +64,7 @@ export const compareWithTrusted = async (
 };
 
 export const saveTrusted = (store: CheckpointStore, opened: OpenedCheckpoint, replaces: string | undefined): Promise<Result<boolean>> =>
-  attempt(() => store.save(signedTextOf(opened), replaces), "cannot save the trusted checkpoint");
+  resultOf(store.save(signedTextOf(opened), replaces), "cannot save the trusted checkpoint");
 
 export const checkAgainstTrust =
   (store: CheckpointStore | undefined, checkConsistency: ConsistencyCheck) =>

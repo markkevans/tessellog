@@ -229,6 +229,22 @@ describe("refusing tiles the server tampered with", () => {
     ]);
   });
 
+  it("stops at the first entry when the bundle's level-0 tile is missing", async () => {
+    const entries = entriesFor(3);
+    const { files } = await servedLog(entries);
+    const withoutTile = new Map([...files].filter(([path]) => path !== "tile/0/000.p/3"));
+    expect(await streamOf(withoutTile, files)).toEqual([{ ok: false, error: "entry 0: missing tile tile/0/000.p/3" }]);
+  });
+
+  it("stops at the first entry when a tile the checkpoint root needs is missing", async () => {
+    const entries = entriesFor(257);
+    const { files } = await servedLog(entries);
+    const withoutTiles = new Map([...files].filter(([path]) => path !== "tile/1/000.p/1"));
+    expect(await streamOf(withoutTiles, files, { from: 256n })).toEqual([
+      { ok: false, error: "entry 256: missing tile tile/1/000.p/1" },
+    ]);
+  });
+
   it("stops at the first entry whose proof needs a changed level-1 tile", async () => {
     const entries = entriesFor(600);
     const { files } = await servedLog(entries);
