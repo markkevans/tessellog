@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.14 of phase 6: `equalBytes`, the CLI's Result unwrapper, and `proof.ts` returning a Result with core's hex decoder.
+Step 6.15 of phase 6: the POSIX driver names its next-index rule and batch end.
 
 ## Status
 
-🔵 REFACTOR - step 6.14 in progress
+🔵 REFACTOR - step 6.15 in progress
 
 ## Completed
 
@@ -89,6 +89,7 @@ Step 6.14 of phase 6: `equalBytes`, the CLI's Result unwrapper, and `proof.ts` r
 - [x] Step 6.11: client `openTrusted`, `allOrFirstFailure`, `bundleEntries` and `provenOneByOne`.
 - [x] Step 6.12: client `resultOf` replaces `failureFrom`, `attempt` and inline conversions; two tests for missing tiles during a bundle check.
 - [x] Step 6.13: one `Hashes` type (merkle.ts), tlog-proof's `ProofLines`, no `WIDTH` alias.
+- [x] Step 6.14: core `equalBytes` and `fromHex`; the CLI's one `valueOf`; `leafHashFrom` returns a Result.
 
 ## To do at the end of phase 1
 
@@ -100,4 +101,4 @@ None.
 
 ## Next action
 
-Step 6.14. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.15. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

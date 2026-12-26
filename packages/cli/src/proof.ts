@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { HASH_BYTES, leafHash, verifyTlogProof } from "@tessellog/core";
+import { fromHex, HASH_BYTES, leafHash, verifyTlogProof, type Result } from "@tessellog/core";
 import { parse, position, usageError, type Command, type Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readVerifier } from "./files.js";
@@ -17,27 +17,24 @@ const OPTIONS = {
 
 type Values = ReturnType<typeof parse<typeof OPTIONS>>["values"];
 
-const HEX_HASH = /^[0-9a-f]{64}$/;
-
 const cannotVerify = (reason: string, context: Context): number => {
   context.err(`cannot verify: ${reason}`);
   return EXIT_CODES.cannotRun;
 };
 
-const leafHashFrom = async (values: Values, context: Context): Promise<Uint8Array | string> => {
+const leafHashFrom = async (values: Values, context: Context): Promise<Result<Uint8Array>> => {
   const hex = values["leaf-hash"];
   if (values.entry !== undefined && hex !== undefined) {
-    return "give either an entry or a leaf hash, not both";
+    return { ok: false, error: "give either an entry or a leaf hash, not both" };
   }
   if (values.entry !== undefined) {
-    return leafHash(await readBytes(values.entry, context));
+    return { ok: true, value: leafHash(await readBytes(values.entry, context)) };
   }
   if (hex === undefined) {
-    return "give either an entry or a leaf hash";
+    return { ok: false, error: "give either an entry or a leaf hash" };
   }
-  return HEX_HASH.test(hex)
-    ? Uint8Array.from({ length: HASH_BYTES }, (_, i) => parseInt(hex.slice(2 * i, 2 * i + 2), 16))
-    : "a leaf hash must be 64 hex digits";
+  const decoded = fromHex(hex);
+  return decoded.ok && decoded.value.length === HASH_BYTES ? decoded : { ok: false, error: "a leaf hash must be 64 hex digits" };
 };
 
 const make = async (values: Values, context: Context): Promise<number> => {
@@ -71,13 +68,13 @@ const check = async (values: Values, proofFile: string | undefined, context: Con
   const logVerifier = await readVerifier(logKey, context);
   const witnessPolicy = await readOptionalPolicy(values.policy, context);
   const hash = await leafHashFrom(values, context);
-  if (typeof hash === "string") {
-    return cannotVerify(hash, context);
+  if (!hash.ok) {
+    return cannotVerify(hash.error, context);
   }
   const origin = values.origin ?? logVerifier.name;
   const verdict = await verifyTlogProof({
     proof: await readBytes(proofFile, context),
-    leafHash: hash,
+    leafHash: hash.value,
     origin,
     logVerifier,
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),

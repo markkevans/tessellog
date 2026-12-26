@@ -1,17 +1,11 @@
 import { writeFile } from "node:fs/promises";
-import { cosignatureVerifierKeyFrom, generateCosignerKey, generateNoteKey, type Result } from "@tessellog/core";
+import { cosignatureVerifierKeyFrom, generateCosignerKey, generateNoteKey } from "@tessellog/core";
 import { parse, usageError, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
+import { valueOf } from "./results.js";
 
 const PRIVATE = 0o600;
 const PUBLIC = 0o644;
-
-const valueOf = <T>(result: Result<T>): T => {
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
-};
 
 export const keygen: Command = {
   name: "keygen",

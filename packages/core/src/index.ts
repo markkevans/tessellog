@@ -87,5 +87,5 @@ export {
 } from "./tlog-proof.js";
 export type { Result } from "./result.js";
 export { decodeBase64, encodeBase64 } from "./base64.js";
-export { toHex } from "./hex.js";
+export { equalBytes, fromHex, toHex } from "./hex.js";
 export { messageOf } from "./error-message.js";

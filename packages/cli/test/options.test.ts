@@ -61,7 +61,7 @@ describe("refusing numbers that aren't whole numbers", () => {
       expect(ran.err).toEqual([`cannot run: ${message}`]);
     }));
 
-  it.each(["0".repeat(65), `x${"0".repeat(64)}`])("refuses a leaf hash that isn't exactly 64 hex digits: %s", (hash) =>
+  it.each(["0".repeat(65), "0".repeat(66), "A".repeat(64), `x${"0".repeat(64)}`])("refuses a leaf hash that isn't exactly 64 hex digits: %s", (hash) =>
     withFolder(async (cwd) => {
       await logKeys(cwd);
       await writeFile(join(cwd, "b.proof"), "not used");

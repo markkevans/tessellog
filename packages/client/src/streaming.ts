@@ -1,5 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import {
+  equalBytes,
   rootFromTilesAndLeaves,
   TILE_WIDTH,
   TILE_WIDTH_BIGINT,
@@ -45,9 +46,6 @@ const bundleIndices = (from: bigint, to: bigint): readonly bigint[] =>
     ? []
     : Array.from({ length: Number((to - 1n) / TILE_WIDTH_BIGINT - from / TILE_WIDTH_BIGINT + 1n) }, (_, i) => from / TILE_WIDTH_BIGINT + BigInt(i));
 
-const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
-  a.length === b.length && a.every((byte, i) => byte === b[i]);
-
 const readBundle = async (
   fetcher: LogFetcher,
   layout: ClientLayout,
@@ -78,14 +76,14 @@ const checkBundle = async ({ fetcher, cached, layout, checkpoint, address, entri
   if (!ownTile.ok) {
     return ownTile;
   }
-  if (!sameBytes(ownTile.value, concatBytes(...leafHashes))) {
+  if (!equalBytes(ownTile.value, concatBytes(...leafHashes))) {
     return { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match tile ${tilePath(tileAddress)}` };
   }
   const root = await resultOf(rootFromTilesAndLeaves({ treeSize: checkpoint.size, start: address.index * TILE_WIDTH_BIGINT, leafHashes, readTile }));
   if (!root.ok) {
     return root;
   }
-  return sameBytes(root.value, checkpoint.rootHash)
+  return equalBytes(root.value, checkpoint.rootHash)
     ? { ok: true, value: undefined }
     : { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match the checkpoint` };
 };
