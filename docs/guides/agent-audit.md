@@ -113,7 +113,7 @@ Two folders now exist:
 - `evidence/refund-1042` holds the six events, with their salts and the agent's signatures. It's private, so keep it as safe as the data it describes.
 - `agent-log` is the public log. Each entry is a 32-byte commitment and nothing else. The order number, the amount and the customer's words appear nowhere in it.
 
-In a real agent, you call `session.record` from the agent framework's hooks as each step happens: when the model replies, before and after each tool call, and when a person approves something. You choose the event kinds. The [`agent-audit`](../../examples/agent-audit) example shows the hooks for AWS Strands. One of them makes a person approve every refund before it happens.
+In a real agent, you call `session.record` from the agent framework's hooks as each step happens: when the model replies, before and after each tool call, and when a person approves something. You choose the event kinds. For an AWS Strands agent, `recordAgent({ agent, session })` from `@tessellog/audit-trail/strands` adds the hooks for prompts, replies, tool calls and tool results. The [`agent-audit`](../../examples/agent-audit) example uses it, and adds one hook of its own that makes a person approve every refund before it happens.
 
 ## 4. Export the evidence
 

@@ -2,16 +2,17 @@
 
 ## Current step
 
-Step 8.2: `@tessellog/audit-trail/strands`.
+Step 8.3: a browser verifier on the docs site.
 
 ## Status
 
-🔴 RED - step 8.2
+🔴 RED - writing the verifier logic's first test
 
 ## Completed
 
 - [x] Step 8.1: mixed-order keys and torsion in R refused (Wycheproof + crafted vector), ADR 12 amendment.
-- [ ] Step 8.2 ← current
+- [x] Step 8.2: `@tessellog/audit-trail/strands` (`recordAgent`, optional Strands peer, pack-smoke type check).
+- [ ] Step 8.3 ← current
 
 ## Blockers
 
@@ -19,4 +20,4 @@ None.
 
 ## Next action
 
-8.2: move recordAgent into the audit-trail strands subpath, test first.
+Write the first failing test for `docs/verifier` (verify a `.tlog-proof` against a key).

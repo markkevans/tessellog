@@ -62,7 +62,7 @@ describe("a Strands agent backed by Claude, recorded as it works", () => {
       "tool_result",
       "model_response",
     ]);
-    expect(recorded[0]?.content).toEqual({ role: "customer", text: CUSTOMER_MESSAGE });
+    expect(recorded[0]?.content).toEqual({ text: CUSTOMER_MESSAGE });
     expect(recorded[2]?.content).toEqual({ toolUseId: "toolu_lookup", tool: "lookup_order", input: { orderId: "1042" } });
     expect(recorded[3]?.content).toEqual({
       toolUseId: "toolu_lookup",

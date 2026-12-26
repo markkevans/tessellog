@@ -11,7 +11,7 @@ const packages = Object.fromEntries(
 
 process.stdout.write(
   JSON.stringify(
-    { name: "tessellog-pack-smoke", private: true, type: "module", dependencies: packages, overrides: packages },
+    { name: "tessellog-pack-smoke", private: true, type: "module", dependencies: { ...packages, "@strands-agents/sdk": "1.29.0", "@types/node": "24.19.5" }, overrides: packages },
     null,
     2,
   ),

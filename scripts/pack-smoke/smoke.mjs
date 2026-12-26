@@ -36,6 +36,7 @@ const entryPoints = {
   "@tessellog/signer-aws-kms": "createKmsSigner",
   "@tessellog/audit-trail": "createAuditRecorder",
   "@tessellog/audit-trail/node": "createFileEvidenceStore",
+  "@tessellog/audit-trail/strands": "recordAgent",
   "@tessellog/cli": "runCli",
 };
 

@@ -15,8 +15,10 @@ done
 
 node "$root/scripts/pack-smoke/app-manifest.mjs" "$work/tarballs" >"$work/app/package.json"
 cp "$root/scripts/pack-smoke/smoke.mjs" "$root/scripts/pack-smoke/smoke-types.ts" "$root/scripts/pack-smoke/tsconfig.json" "$work/app/"
+cp -R "$root/scripts/pack-smoke/strands" "$work/app/strands"
 (cd "$work/app" && npm install --no-audit --no-fund --silent)
 (cd "$work/app" && node smoke.mjs)
 (cd "$work/app" && node "$root/node_modules/typescript/bin/tsc" -p tsconfig.json)
+(cd "$work/app" && node "$root/node_modules/typescript/bin/tsc" -p strands/tsconfig.json)
 (cd "$work/app" && bash "$root/scripts/pack-smoke/cli-smoke.sh")
 echo "pack smoke test passed"

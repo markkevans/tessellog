@@ -1,10 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { Agent, BeforeToolCallEvent, MessageAddedEvent, ModelMessageEvent, tool, type ContentBlock, type Message } from "@strands-agents/sdk";
+import { Agent, BeforeToolCallEvent, tool } from "@strands-agents/sdk";
 import { AnthropicModel } from "@strands-agents/sdk/models/anthropic";
 import { z } from "zod";
-import { JsonValueSchema, type JsonValue, type SessionRecorder } from "@tessellog/audit-trail";
+import { recordAgent, type EventRecorder } from "@tessellog/audit-trail/strands";
 
-export type EventRecorder = Pick<SessionRecorder, "record">;
+export type { EventRecorder };
 
 export const SUPPORT_MODEL_ID = "claude-sonnet-5-5";
 
@@ -27,31 +27,6 @@ export type Refund = { readonly orderId: string; readonly amount: number; readon
 export type SupportAgent = {
   readonly handle: (customerMessage: string) => Promise<void>;
   readonly refunds: () => readonly Refund[];
-};
-
-const asJson = (value: unknown): JsonValue => JsonValueSchema.parse(JSON.parse(JSON.stringify(value)));
-
-const recordBlock = async (session: EventRecorder, role: string, block: ContentBlock): Promise<void> => {
-  switch (block.type) {
-    case "textBlock":
-      await session.record(
-        role === "user" ? "prompt" : "model_response",
-        role === "user" ? { role: "customer", text: block.text } : { text: block.text },
-      );
-      return;
-    case "toolUseBlock":
-      await session.record("tool_call", { toolUseId: block.toolUseId, tool: block.name, input: asJson(block.input) });
-      return;
-    case "toolResultBlock":
-      await session.record("tool_result", {
-        toolUseId: block.toolUseId,
-        status: block.status,
-        output: asJson(block.content.map((content) => content.toJSON())),
-      });
-      return;
-    default:
-      return;
-  }
 };
 
 export const claudeIsConfigured = (env: Readonly<Record<string, string | undefined>>): boolean =>
@@ -107,18 +82,7 @@ export const createSupportAgent = ({
     printer: false,
   });
 
-  const recordMessage = async (message: Message): Promise<void> => {
-    await message.content.reduce(
-      async (previous, block) => {
-        await previous;
-        await recordBlock(session, message.role, block);
-      },
-      Promise.resolve(),
-    );
-  };
-
-  agent.addHook(ModelMessageEvent, async ({ message }) => recordMessage(message));
-  agent.addHook(MessageAddedEvent, async ({ message }) => (message.role === "user" ? recordMessage(message) : undefined));
+  recordAgent({ agent, session });
 
   agent.addHook(BeforeToolCallEvent, async (event) => {
     if (event.toolUse.name !== "issue_refund") {
