@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.8 of phase 6: the lease keeper is separate from the leased driver's wiring.
+Step 6.9 of phase 6: the audit recorder's pending protocol as two named steps.
 
 ## Status
 
-🔵 REFACTOR - step 6.8 in progress
+🔵 REFACTOR - step 6.9 in progress
 
 ## Completed
 
@@ -83,6 +83,7 @@ Step 6.8 of phase 6: the lease keeper is separate from the leased driver's wirin
 - [x] Step 6.5: core `noteText` (last blank line); witness cosigns the verified text; witness client and trust store use noteText.
 - [x] Step 6.6: `encodeUint64`/`decodeUint64` (cosignatures, ML-DSA, RFC 6962), `encodeKeyPair` and `SEED_BYTES` (note, Ed25519 and ML-DSA keys).
 - [x] Step 6.7: `publish` reads as the ADR 15 sequence (`anchorFor`, `signAndWitness`, `store`).
+- [x] Step 6.8: `startLeaseKeeper` (renewal, loss, expiry, release) separate from `createLeasedDriver`'s wiring.
 
 ## To do at the end of phase 1
 
@@ -94,4 +95,4 @@ None.
 
 ## Next action
 
-Step 6.8. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.9. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
