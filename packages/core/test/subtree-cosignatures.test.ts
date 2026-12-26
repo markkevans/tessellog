@@ -96,6 +96,29 @@ describe("ML-DSA-44 subtree cosignatures (c2sp.org/tlog-cosignature)", () => {
     await expect(goCosigner().signSubtree({ ...subtreeOf(goCase), ...change })).rejects.toThrow(new RangeError(message));
   });
 
+  it("carries a verifier for its own subtree cosignatures and checkpoint cosignatures", async () => {
+    const cosigner = goCosigner();
+    const signature = await cosigner.signSubtree(subtreeOf(goCase));
+    expect(cosigner.verifier.keyId).toBe(cosigner.keyId);
+    expect(await cosigner.verifier.verifySubtree(subtreeOf(goCase), signature)).toBe(true);
+    const signed = await signNote({ text: mldsaVectors.checkpoint, signers: [cosigner] });
+    if (!signed.ok) {
+      throw new Error(signed.error);
+    }
+    expect((await openNote({ message: new TextEncoder().encode(signed.value), verifiers: [cosigner.verifier] })).ok).toBe(true);
+  });
+
+  it("gives ML-DSA-44 cosigners from parseCosignerKey subtree signing, and Ed25519 ones none", async () => {
+    const mldsa = parseCosignerKey(mldsaVectors.cosigners[0].signerKey);
+    const ed25519 = parseCosignerKey(ed25519Keys().signerKey);
+    if (!mldsa.ok || !ed25519.ok) {
+      throw new Error("the keys should parse");
+    }
+    const signature = await mldsa.value.signSubtree?.(subtreeOf(goCase));
+    expect(signature === undefined ? false : await goVerifier().verifySubtree(subtreeOf(goCase), signature)).toBe(true);
+    expect(ed25519.value.signSubtree).toBeUndefined();
+  });
+
   it("refuses Ed25519 keys, which can't sign subtrees", () => {
     const keys = ed25519Keys();
     expect(parseSubtreeCosignerKey(keys.signerKey)).toEqual({ ok: false, error: "only ML-DSA-44 keys can sign subtrees" });

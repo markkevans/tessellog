@@ -4,6 +4,7 @@ import { parseCheckpoint, type Checkpoint } from "./checkpoint.js";
 import { encodeKeyPair, SEED_BYTES, type NoteKeyPair } from "./key-generation.js";
 import {
   checkKeyId,
+  type CosignedSubtree,
   type KeyFields,
   type NoteSigner,
   type NoteVerifier,
@@ -29,15 +30,9 @@ const checkpointOf = (message: Uint8Array): Checkpoint | undefined => {
   return parsed.ok ? parsed.value : undefined;
 };
 
-export type CosignedSubtree = {
-  readonly origin: string;
-  readonly start: bigint;
-  readonly end: bigint;
-  readonly hash: Uint8Array;
-};
-
 export type SubtreeCosigner = NoteSigner & {
   readonly signSubtree: (subtree: CosignedSubtree) => Promise<Uint8Array>;
+  readonly verifier: SubtreeVerifier;
 };
 
 export type SubtreeVerifier = NoteVerifier & {
@@ -65,29 +60,30 @@ const cosignedSubtree = (name: string, timestamp: bigint, checkpoint: Checkpoint
 
 const mldsaKey = (publicKey: Uint8Array): Uint8Array => concatBytes(Uint8Array.of(ALGORITHM_MLDSA44), publicKey);
 
+const verifierFor = (name: string, keyId: number, publicKey: Uint8Array): SubtreeVerifier => ({
+  name,
+  keyId,
+  verify: async (message: Uint8Array, signature: Uint8Array) => {
+    const checkpoint = checkpointOf(message);
+    if (checkpoint === undefined || signature.length !== UINT64_BYTES + SIGNATURE_BYTES) {
+      return false;
+    }
+    const timestamp = decodeUint64(signature);
+    const signed = cosignedSubtree(name, timestamp, checkpoint);
+    return signed !== undefined && ml_dsa44.verify(signature.slice(UINT64_BYTES), signed, publicKey);
+  },
+  verifySubtree: async (subtree: CosignedSubtree, signature: Uint8Array) => {
+    const encoded = encodeCosignedSubtree(name, 0n, subtree);
+    return encoded.ok && signature.length === SIGNATURE_BYTES && ml_dsa44.verify(signature, encoded.value, publicKey);
+  },
+});
+
 export const mldsaVerifier = (fields: KeyFields): Result<SubtreeVerifier> => {
   const { name, keyId, keyMaterial } = fields;
   if (keyMaterial.length !== PUBLIC_KEY_BYTES + 1) {
     return failure(`wrong key length for ${name}`);
   }
-  const publicKey = keyMaterial.slice(1);
-  return checkKeyId(fields, keyMaterial, () => ({
-    name,
-    keyId,
-    verify: async (message: Uint8Array, signature: Uint8Array) => {
-      const checkpoint = checkpointOf(message);
-      if (checkpoint === undefined || signature.length !== UINT64_BYTES + SIGNATURE_BYTES) {
-        return false;
-      }
-      const timestamp = decodeUint64(signature);
-      const signed = cosignedSubtree(name, timestamp, checkpoint);
-      return signed !== undefined && ml_dsa44.verify(signature.slice(UINT64_BYTES), signed, publicKey);
-    },
-    verifySubtree: async (subtree: CosignedSubtree, signature: Uint8Array) => {
-      const encoded = encodeCosignedSubtree(name, 0n, subtree);
-      return encoded.ok && signature.length === SIGNATURE_BYTES && ml_dsa44.verify(signature, encoded.value, publicKey);
-    },
-  }));
+  return checkKeyId(fields, keyMaterial, () => verifierFor(name, keyId, keyMaterial.slice(1)));
 };
 
 export const mldsaSigner = (fields: KeyFields, clock: () => number): Result<SubtreeCosigner> => {
@@ -99,6 +95,7 @@ export const mldsaSigner = (fields: KeyFields, clock: () => number): Result<Subt
   return checkKeyId(fields, mldsaKey(publicKey), () => ({
     name,
     keyId,
+    verifier: verifierFor(name, keyId, publicKey),
     sign: async (message: Uint8Array) => {
       const timestamp = BigInt(clock());
       const checkpoint = checkpointOf(message);

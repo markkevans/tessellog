@@ -128,6 +128,14 @@ The `logs` list says which logs the witness accepts and which keys they sign wit
 
 A witness only accepts checkpoints from logs it knows, and only signs checkpoints that check out, so it's safe to make it publicly reachable. You should still put it behind HTTPS, and rate-limit it so a flood of requests can't take it down.
 
-## Not yet supported
+## Signing subtrees
 
-- The optional `sign-subtree` endpoint, and subtree cosignatures. Only ML-DSA-44 supports these.
+A witness with an ML-DSA-44 key can also sign **subtrees**: it states that the entries in `[start, end)` of a log, with a given hash, are part of the history it cosigned. [tlog-mirror](https://c2sp.org/tlog-mirror) and Merkle Tree Certificates use these subtree cosignatures. They need ML-DSA-44, because only its signature covers the start and end. An Ed25519 witness answers `sign-subtree` with `501`.
+
+`witness.handle` serves `POST …/sign-subtree` as well as `add-checkpoint`. The request carries the subtree, its hash, a subtree consistency proof and a checkpoint signed only by the witness: a checkpoint the witness has already cosigned, with the log's signature removed. The witness checks the proof against that checkpoint and replies with the signature. It answers:
+- `400`: the request is malformed, the checkpoint doesn't carry exactly one signature, or the subtree is invalid, empty or beyond the checkpoint.
+- `403`: the signature isn't from one of its ML-DSA-44 keys, or doesn't verify.
+- `404`: the log is unknown.
+- `422`: the proof is bad.
+
+On the client side, `signSubtree({ start, end, hash, proof, checkpoint })` asks a witness for a subtree cosignature and returns it only once `verifySubtree` accepts it. `subtreeConsistencyProofFromTiles` from `@tessellog/core` builds the proof from a log's tiles. See [ADR 16](../adr/0016-subtree-cosignatures-and-sign-subtree.md).

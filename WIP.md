@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 8.5: the witness's `sign-subtree` endpoint and client.
+Step 8.6: the tlog-mirror server and its store.
 
 ## Status
 
-🔴 RED - step 8.5 part 2: `sign-subtree` request parsing
+🔴 RED - starting step 8.6
 
 ## Completed
 
@@ -14,7 +14,8 @@ Step 8.5: the witness's `sign-subtree` endpoint and client.
 - [x] Step 8.2: `@tessellog/audit-trail/strands` (`recordAgent`, optional Strands peer, pack-smoke type check).
 - [x] Step 8.3: "Verify a proof" docs page (`docs/verifier/check.ts`, Go tlog-proof vector).
 - [x] Step 8.4: subtree consistency proofs in core (torchwood v0.11.0 accumulated digest).
-- [ ] Step 8.5 ← current (part 1, core subtree cosignatures, committed)
+- [x] Step 8.5: ML-DSA-44 subtree cosignatures in core; witness `sign-subtree` and client `signSubtree`, interop both ways with transparency-dev/witness (ADR 16).
+- [ ] Step 8.6 ← current
 
 ## Blockers
 
@@ -22,4 +23,4 @@ None.
 
 ## Next action
 
-Part 2: the witness's `sign-subtree` endpoint, the client's `signSubtree` and interop with transparency-dev/witness.
+Write the first failing test for the mirror server.

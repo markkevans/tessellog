@@ -6,6 +6,7 @@ repo="$(cd "$here/.." && pwd)"
 work="$(mktemp -d)"
 cleanup() {
   pkill -f "witness-server.ts --instance $work" 2>/dev/null || true
+  pkill -f "sign-subtree --mode serve" 2>/dev/null || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -165,6 +166,36 @@ tlog_proof make --dir "$work/mldsa-witnessed" --log-key "$vkey" --origin "$origi
   --policy "$work/mldsa-witness.policy" --index 7 --out "$work/mldsa.tlog-proof"
 (cd "$here/go" && go run ./cmd/tlog-proof --mode verify --proof "$work/mldsa.tlog-proof" \
   --vkey "$vkey" --origin "$origin" --witness_vkey "$mldsa_vkey" --entry "$work/first/entry-007")
+
+echo "== transparency-dev/witness's client asks tessellog's ML-DSA-44 witness to sign subtrees, formats/note verifies them"
 stop_witness mldsa-witness
+for range in "8 13 14" "0 14 14" "256 300 300"; do
+  set -- $range
+  start_witness "subtree-witness-$1-$2" "$work/mldsa-witness.key" "$mldsa_vkey"
+  (cd "$here/go" && go run ./cmd/sign-subtree --mode ask --witness_url "$url" --log_skey "$skey" \
+    --witness_key "$mldsa_vkey" --start "$1" --end "$2" --size "$3")
+  stop_witness "subtree-witness-$1-$2"
+done
+
+echo "== tessellog's client asks transparency-dev/witness to sign subtrees with Go's ML-DSA-44 key, and verifies them"
+mldsa_skey="$(cat "$work/mldsa-witness.key")"
+(cd "$here/go" && go run ./cmd/sign-subtree --mode serve --log_vkey "$vkey" --witness_key "$mldsa_skey") > "$work/go-witness.out" 2>&1 &
+go_witness=$!
+for _ in $(seq 1 300); do
+  grep -q '^listening ' "$work/go-witness.out" 2>/dev/null && break
+  sleep 0.1
+done
+go_url="$(sed -n 's/^listening //p' "$work/go-witness.out")"
+if [ -z "$go_url" ]; then
+  cat "$work/go-witness.out" >&2
+  exit 1
+fi
+for range in "8 13 14" "0 14 14" "256 300 300"; do
+  set -- $range
+  (cd "$here" && pnpm exec tsx sign-subtree.ts --witness-url "$go_url" --log-key "$work/log.key" \
+    --witness-vkey "$mldsa_vkey" --start "$1" --end "$2" --size "$3")
+done
+pkill -f "sign-subtree --mode serve" 2>/dev/null || true
+wait "$go_witness" 2>/dev/null || true
 
 echo "interop OK"

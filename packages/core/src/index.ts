@@ -38,6 +38,7 @@ export { readCapped } from "./capped-reading.js";
 export {
   parseSignerKey,
   parseVerifierKey,
+  type CosignedSubtree,
   type NoteSigner,
   type NoteVerifier,
 } from "./note-keys.js";
@@ -52,7 +53,7 @@ export {
   parseSubtreeVerifierKey,
   type Clock,
 } from "./cosignatures.js";
-export type { CosignedSubtree, SubtreeCosigner, SubtreeVerifier } from "./mldsa-cosignatures.js";
+export type { SubtreeCosigner, SubtreeVerifier } from "./mldsa-cosignatures.js";
 export {
   describeCosigners,
   parsePolicy,

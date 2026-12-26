@@ -1,0 +1,58 @@
+import { readFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
+import {
+  consistencyProof,
+  formatCheckpoint,
+  leafHash,
+  parseSignerKey,
+  parseSubtreeVerifierKey,
+  rootHash,
+  signNote,
+  subtreeConsistencyProof,
+} from "@tessellog/core";
+import { createWitnessClient } from "@tessellog/witness";
+
+const fail = (message: string): never => {
+  console.error(`sign-subtree: ${message}`);
+  process.exit(1);
+};
+
+const { values } = parseArgs({
+  options: {
+    "witness-url": { type: "string" },
+    "log-key": { type: "string" },
+    "witness-vkey": { type: "string" },
+    size: { type: "string", default: "14" },
+    start: { type: "string", default: "8" },
+    end: { type: "string", default: "13" },
+  },
+});
+
+const url = values["witness-url"] ?? fail("--witness-url is required");
+const logSigner = parseSignerKey((await readFile(values["log-key"] ?? fail("--log-key is required"), "utf8")).trim());
+const verifier = parseSubtreeVerifierKey(values["witness-vkey"] ?? fail("--witness-vkey is required"));
+const size = Number(values.size);
+const start = BigInt(values.start);
+const end = BigInt(values.end);
+
+const signer = logSigner.ok ? logSigner.value : fail(logSigner.error);
+const witnessVerifier = verifier.ok ? verifier.value : fail(verifier.error);
+const leafHashes = Array.from({ length: size }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
+const text = formatCheckpoint({ origin: signer.name, size: BigInt(size), rootHash: rootHash(leafHashes), extensions: [] });
+const signed = await signNote({ text, signers: [signer] });
+const checkpoint = signed.ok ? signed.value : fail(signed.error);
+
+const client = createWitnessClient({ url, verifier: witnessVerifier });
+const cosigned = await client.addCheckpoint({ checkpoint, size: BigInt(size), proof: async (oldSize) => consistencyProof({ leafHashes, oldSize }) });
+const lines = cosigned.ok ? cosigned.value : fail(`add-checkpoint: ${cosigned.error}`);
+const subtree = await client.signSubtree({
+  start,
+  end,
+  hash: rootHash(leafHashes.slice(Number(start), Number(end))),
+  proof: subtreeConsistencyProof({ leafHashes, start, end }),
+  checkpoint: `${text}\n${lines}`,
+});
+if (!subtree.ok) {
+  fail(`sign-subtree: ${subtree.error}`);
+}
+console.log(`tessellog's client got a subtree cosignature for [${start}, ${end}) from ${url} and verified it`);

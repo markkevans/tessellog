@@ -2,6 +2,7 @@ import {
   consistencyProof,
   encodeBase64,
   formatCheckpoint,
+  generateCosignerKey,
   leafHash,
   parseCosignerKey,
   parseCosignerVerifierKey,
@@ -9,6 +10,7 @@ import {
   parseVerifierKey,
   rootHash,
   signNote,
+  subtreeConsistencyProof,
   type NoteSigner,
   type NoteVerifier,
 } from "@tessellog/core";
@@ -70,3 +72,38 @@ export const addCheckpointBody = async (
   state: LogState,
   proof: readonly string[] = proofLines(oldSize, state.size, state.label),
 ): Promise<string> => `old ${oldSize}\n${proof.map((line) => `${line}\n`).join("")}\n${await signedCheckpoint(state)}`;
+
+const MLDSA_SEED = Uint8Array.from({ length: 32 }, (_, i) => i + 7);
+
+export const mldsaWitnessKeys = () =>
+  required(generateCosignerKey({ name: "witness.example/subtrees", algorithm: "ml-dsa-44", seed: MLDSA_SEED }));
+
+export const mldsaWitness = (): NoteSigner => required(parseCosignerKey(mldsaWitnessKeys().signerKey, { clock: () => WITNESS_TIME }));
+
+export type SubtreeRequest = {
+  readonly start: number;
+  readonly end: number;
+  readonly size: number;
+  readonly origin?: string;
+  readonly signers?: readonly NoteSigner[];
+  readonly hash?: Uint8Array;
+  readonly proof?: readonly string[];
+};
+
+export const subtreeHashOf = (start: number, end: number): Uint8Array => rootHash(leafHashes(end).slice(start, end));
+
+export const witnessSignedCheckpoint = async ({ size, origin = ORIGIN, signers = [mldsaWitness()] }: SubtreeRequest): Promise<string> =>
+  required(
+    await signNote({
+      text: formatCheckpoint({ origin, size: BigInt(size), rootHash: rootHash(leafHashes(size)), extensions: [] }),
+      signers,
+    }),
+  );
+
+export const signSubtreeBody = async (request: SubtreeRequest): Promise<string> => {
+  const { start, end, size } = request;
+  const hash = request.hash ?? subtreeHashOf(start, end);
+  const proof =
+    request.proof ?? subtreeConsistencyProof({ leafHashes: leafHashes(size), start: BigInt(start), end: BigInt(end) }).map(encodeBase64);
+  return `subtree ${start} ${end}\n${encodeBase64(hash)}\n${proof.map((line) => `${line}\n`).join("")}\n${await witnessSignedCheckpoint(request)}`;
+};

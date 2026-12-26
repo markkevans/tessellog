@@ -3,5 +3,6 @@ export { createWitness, type Witness, type WitnessedLog, type WitnessOptions } f
 export {
   createWitnessClient,
   type CheckpointSubmission,
+  type SubtreeSigningRequest,
   type WitnessClient,
 } from "./witness-client.js";

@@ -99,6 +99,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
       ["0013-offline-proofs-with-tlog-proof", "13. Offline proofs with tlog-proof"],
       ["0014-ml-dsa-44-cosignatures", "14. ML-DSA-44 cosignatures"],
       ["0015-the-write-path-refuses-what-it-cannot-verify", "15. The write path refuses what it can't verify"],
+      ["0016-subtree-cosignatures-and-sign-subtree", "16. Subtree cosignatures and sign-subtree"],
     ].map(([file, text]) => ({ text, link: `/adr/${file}` })),
   },
 ];
