@@ -32,3 +32,10 @@
 - **Rationale**: no new npm placeholder or trusted-publisher setup, and the audit trail's main entry stays free of Strands.
 
 ## Edge cases
+
+## Mirror (8.6)
+
+- **Building subtree proofs from leaves is O(n) per package.** A 70,000-entry mirror test spent 54s in the fixture (274 packages, each proof rehashing the whole tree). Mirror tests stay at tile-boundary sizes; core already covers level-2 tiles.
+- **`Promise.withResolvers` is outside our TypeScript lib**, so lint reports it as unresolved. Gate with a `let release` captured from `new Promise`, as the appender tests do.
+- **`fetch` with a streamed body needs `duplex: "half"`, which `RequestInit` doesn't declare.** Pass the options as a variable rather than a literal.
+- **Hand mutants found a redundant check** (upload end behind the mirror checkpoint): without tickets no target can be behind it. Checks that only tickets make reachable come back with the ticket tests.

@@ -6,3 +6,5 @@ export {
   type SubtreeSigningRequest,
   type WitnessClient,
 } from "./witness-client.js";
+export { createMemoryMirrorStore, type MirrorStore } from "./mirror-store.js";
+export { createMirror, type Mirror, type MirroredLog, type MirrorOptions } from "./mirror.js";

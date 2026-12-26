@@ -148,3 +148,27 @@ export const partialPrefixesOf = (
     partialTilesPrefix(tile),
     ...(tile.level === 0 ? [partialBundlesPrefix(tile, bundlePath)] : []),
   ]);
+
+export type ParsedTilePath =
+  | (TileAddress & { readonly kind: "tile" })
+  | (BundleAddress & { readonly kind: "entries" });
+
+const TILE_PATH = /^tile\/([0-9]|[1-5][0-9]|6[0-3]|entries)\/((?:x\d{3}\/)*\d{3})(?:\.p\/([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))?$/;
+
+const MAX_UINT64 = 2n ** 64n - 1n;
+
+export const parseTilePath = (path: string): ParsedTilePath | undefined => {
+  const match = TILE_PATH.exec(path);
+  if (match === null) {
+    return undefined;
+  }
+  const [, level = "", digits = "", partialWidth] = match;
+  const index = BigInt(digits.replaceAll("x", "").replaceAll("/", ""));
+  if (index > MAX_UINT64) {
+    return undefined;
+  }
+  const address = { index, width: partialWidth === undefined ? TILE_WIDTH : Number(partialWidth) };
+  const parsed: ParsedTilePath = level === "entries" ? { kind: "entries", ...address } : { kind: "tile", level: Number(level), ...address };
+  const canonical = parsed.kind === "entries" ? entriesPath(parsed) : tilePath(parsed);
+  return canonical === path ? parsed : undefined;
+};

@@ -1,5 +1,5 @@
 import { EntryTooLargeError, PushbackError, tlogTilesLayout, type Appender, type LogReader } from "@tessellog/appender";
-import { entriesPath, readCapped, TILE_WIDTH, tilePath } from "@tessellog/core";
+import { parseTilePath, readCapped, TILE_WIDTH } from "@tessellog/core";
 
 export type LogHandler = (request: Request) => Promise<Response>;
 
@@ -13,8 +13,6 @@ export type LogHandlerOptions = {
 const DEFAULT_PUBLICATION_TIMEOUT_MS = 30_000;
 const RETRY_PUBLICATION_SECONDS = "10";
 
-const TILE = /^tile\/([0-9]|[1-5][0-9]|6[0-3]|entries)\/((?:x\d{3}\/)*\d{3})(?:\.p\/([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))?$/;
-const MAX_UINT64 = 2n ** 64n - 1n;
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const ONE_HOUR = "public, max-age=3600";
 
@@ -34,25 +32,13 @@ const CHECKPOINT: Resource = {
 };
 
 const tileResource = (path: string): Resource | undefined => {
-  const match = TILE.exec(path);
-  if (match === null) {
-    return undefined;
-  }
-  const [, level = "", digits = "", partialWidth] = match;
-  const index = BigInt(digits.replaceAll("x", "").replaceAll("/", ""));
-  if (index > MAX_UINT64) {
-    return undefined;
-  }
-  const address = { index, width: partialWidth === undefined ? TILE_WIDTH : Number(partialWidth) };
-  const isBundle = level === "entries";
-  const canonical = isBundle ? entriesPath(address) : tilePath({ level: Number(level), ...address });
-  if (canonical !== path) {
+  const address = parseTilePath(path);
+  if (address === undefined) {
     return undefined;
   }
   return {
-    read: (reader) =>
-      isBundle ? reader.readEntryBundle(address) : reader.readTile({ level: Number(level), ...address }),
-    cacheControl: partialWidth === undefined ? IMMUTABLE : ONE_HOUR,
+    read: (reader) => (address.kind === "entries" ? reader.readEntryBundle(address) : reader.readTile(address)),
+    cacheControl: address.width === TILE_WIDTH ? IMMUTABLE : ONE_HOUR,
     contentType: "application/octet-stream",
   };
 };

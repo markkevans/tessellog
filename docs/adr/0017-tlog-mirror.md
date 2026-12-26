@@ -1,0 +1,29 @@
+# 17. A tlog-mirror in the witness package
+
+- Status: accepted (experimental)
+- Date: 2026-12-26
+
+## Context
+
+C2SP `tlog-mirror` describes a **mirror**: a cosigner that keeps its own copy of a log, serves it through `tlog-tiles`, and cosigns a checkpoint only once it holds every entry the checkpoint commits to. Its cosignature is the additional statement that the log's contents are durably stored somewhere the log's operator doesn't control. Sunlight implements a mirror in Go.
+
+A client updates a mirror in three steps. `add-checkpoint`, as for a witness, moves the mirror's **pending checkpoint** forward with a consistency proof, without a cosignature. `add-entries` then streams the entries up to that checkpoint in **entry packages** aligned to 256, each with a subtree consistency proof. Once the mirror holds every entry, it commits the checkpoint as its **mirror checkpoint**, cosigns it and answers with the cosignature.
+
+## Decision
+
+**Where it lives.** `createMirror` and `MirrorStore` are in `@tessellog/witness`, beside `createWitness`. A mirror is a cosigner that reuses the witness's `add-checkpoint` checks (`checkpoint-submission.ts`), so a new package would add a publishing target and nothing else.
+
+**What it signs.** Every entry package is checked against the checkpoint it names before anything is stored: the mirror hashes the package's entries (plus any earlier entries of the same bundle that it already holds), and checks the subtree consistency proof against the checkpoint's root. Before signing, it computes the root from its stored tiles and refuses with a 500 if that root differs from the checkpoint's, as the write path does (ADR 15). It commits the cosigned checkpoint with a compare-and-swap and never moves it back. A smaller upload that finishes after a larger one gets a 409.
+
+**Storage.** `MirrorStore` holds, per origin, the pending checkpoint and the mirror checkpoint, each replaced with a compare-and-swap of the stored bytes, plus tiles and entry bundles in tlog-tiles' layout. Tiles and bundles are deterministic, because every package is proven against consistent checkpoints, so concurrent uploads may write the same tile. The pending checkpoint is kept as the log sent it. The served checkpoint keeps only the log's verified signatures, followed by the mirror's cosignature.
+
+**The next entry is kept in memory**, starting at the mirror checkpoint's size. The spec allows acting on stale state, and a restarted mirror just asks clients to resend entries it may already hold.
+
+**Status codes** follow the spec and Sunlight: 415 for a body that isn't `application/octet-stream`, 400 for a malformed header or a truncated first package, 404 for an unknown log, 422 when the log has sent no checkpoint or a package fails its proof, 409 with `text/x.tlog.mirror-info` when the upload end or start doesn't match, 202 with the same body after a partial upload, and 200 with the cosignature lines. A client may resend at most 2,048 entries the mirror already holds, as in Sunlight.
+
+**Not supported yet.** The optional `sign-subtree` endpoint, a minimum index other than zero (the spec forbids pruning without a retention policy), and running a mirror and a witness under one cosigner.
+
+## Consequences
+
+- The mirror is experimental while `tlog-mirror` is a draft.
+- Serving tiles needs nothing beyond `MirrorStore`. The mirror answers `GET <prefix>/<origin hash>/checkpoint` and `tile/…`, and a tlog-tiles client reads it as it would read the log.

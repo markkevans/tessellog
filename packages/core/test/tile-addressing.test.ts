@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entriesPath, tilePath } from "../src/index.js";
+import { entriesPath, parseTilePath, tilePath } from "../src/index.js";
 
 describe("addressing hash tiles (tlog-tiles)", () => {
   it("writes the level and a zero-padded three-digit index", () => {
@@ -67,5 +67,36 @@ describe("rejecting addresses outside the tlog-tiles spec", () => {
     expect(() => tilePath({ level: 0, index: 0n, width: 2.5 })).toThrow(
       new RangeError("tile width 2.5 must be an integer in 1..256"),
     );
+  });
+});
+
+describe("reading tile and bundle paths", () => {
+  it.each([
+    ["tile/0/000", { kind: "tile", level: 0, index: 0n, width: 256 }],
+    ["tile/2/x001/x234/067", { kind: "tile", level: 2, index: 1_234_067n, width: 256 }],
+    ["tile/0/273.p/112", { kind: "tile", level: 0, index: 273n, width: 112 }],
+    ["tile/63/x018/x446/x744/x073/x709/x551/615", { kind: "tile", level: 63, index: 2n ** 64n - 1n, width: 256 }],
+    ["tile/entries/000.p/1", { kind: "entries", index: 0n, width: 1 }],
+    ["tile/entries/x001/x234/067", { kind: "entries", index: 1_234_067n, width: 256 }],
+  ])("reads %j", (path, address) => {
+    expect(parseTilePath(path)).toEqual(address);
+  });
+
+  it.each([
+    "",
+    "checkpoint",
+    ".state/lock",
+    "tile/0/x1/000",
+    "tile/0/000.p/0",
+    "tile/0/000.p/256",
+    "tile/0/x000/000",
+    "tile/64/000",
+    "tile/0/x000/000.p/1",
+    "tile/entries/x000/000.p/1",
+    "xtile/0/000.p/1",
+    "tile/0/000/",
+    "tile/0/x018/x446/x744/x073/x709/x551/616",
+  ])("refuses %j, which is not a canonical tlog-tiles path", (path) => {
+    expect(parseTilePath(path)).toBeUndefined();
   });
 });
