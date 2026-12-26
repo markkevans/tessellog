@@ -1,5 +1,35 @@
 # @tessellog/client
 
+## 0.11.0
+
+### Minor Changes
+
+- 3f97686: The HTTP fetcher gives up on a request after `timeout` (30 seconds by default) and refuses a tile larger than 8 KiB, a checkpoint larger than 1 MiB and an entry bundle larger than `maxResponseBytes` (64 MiB by default), so a slow or hostile log can't hang a verifier or exhaust its memory. Core exports `readCapped`, the capped stream reader the fetcher, the HTTP handler and the witness now share.
+- 2ff307d: The trust store keeps the checkpoint exactly as the log signed it, so if the log later rewrites its history you hold signed evidence. **Breaking for custom stores:** `CheckpointStore` now loads and saves the signed checkpoint as text (`load(): Promise<string | undefined>`, `save(signedCheckpoint: string)`), and `createMemoryCheckpointStore` takes text. A state file written by an older version, which holds only the checkpoint's text, is still read and is replaced with the signed checkpoint on the next save.
+- b574018: The trust store can no longer move backwards when checks run at the same time. Two checks sharing a store used to save in the order they finished, so a slower one could put an older checkpoint back, after which a fork of that older point was accepted. **Breaking for custom stores:** `CheckpointStore.save(signedCheckpoint, replaces)` must write only if the store still holds `replaces`, and return whether it did. When the store has changed, the client checks again against what it holds now and doesn't save an older checkpoint over a newer one; a monitor reports the change. `createFileCheckpointStore` takes a lock file, `<path>.lock`, so two processes can share one `--state` file, and treats a lock older than 30 seconds as left by a crash.
+
+### Patch Changes
+
+- c3a8dcd: `equalBytes(a, b)` compares two byte arrays, and `fromHex(hex)` decodes lowercase hex into bytes, returning a `Result`. The client, the appender's `sameContent` and core's proof checks use `equalBytes`, and `tessellog proof verify --leaf-hash` uses `fromHex`.
+- e281612: HTTP hardening from an external review. The HTTP fetcher and the witness client refuse redirects (`redirect: "error"`), so a log or witness can't send a monitor or an appender's next request to another host; a redirect is reported against the configured URL, without its body. `serveNode` answers 500 when a handler fails before its headers are sent, and drops the connection if the failure comes later, instead of leaving the request hanging. The witness handler returns a fixed "internal error" 500 when its store fails, and reports the error to `onError`. The log handler answers `HEAD` with no body and the `content-length` that `GET` would send.
+- b9d4a01: `noteText(note)` gives the text a signed note's signatures cover, split at the last blank line as `openNote` does. The witness client and the client's trust store use it, and the witness cosigns the text it has just verified rather than slicing the request again.
+- 9590c57: Errors thrown or rejected with something other than an `Error`, such as a custom `fetch` rejecting with a string, are now reported by what they were rather than as "undefined"; core exports `messageOf`. `openSealedEvent` and `auditEvidence` try every key given for an actor, so evidence signed after a key rotation verifies when the auditor holds both keys.
+- 0544a11: `encodeTileLeaf` and `merkleTreeLeafHash` throw `RangeError` for a timestamp outside 64 bits, an issuer key hash that isn't 32 bytes, and a certificate, precertificate or fingerprint chain too long for its length prefix, instead of wrapping them. The static-CT layout refuses an empty certificate or precertificate at `add`. `proveInclusion` returns a failed result for an entry the layout can't hash, instead of rejecting.
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [0544a11]
+- Updated dependencies [3230477]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [9590c57]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+  - @tessellog/core@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

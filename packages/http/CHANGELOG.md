@@ -1,5 +1,44 @@
 # @tessellog/http
 
+## 0.11.0
+
+### Patch Changes
+
+- 3f97686: The HTTP fetcher gives up on a request after `timeout` (30 seconds by default) and refuses a tile larger than 8 KiB, a checkpoint larger than 1 MiB and an entry bundle larger than `maxResponseBytes` (64 MiB by default), so a slow or hostile log can't hang a verifier or exhaust its memory. Core exports `readCapped`, the capped stream reader the fetcher, the HTTP handler and the witness now share.
+- e281612: HTTP hardening from an external review. The HTTP fetcher and the witness client refuse redirects (`redirect: "error"`), so a log or witness can't send a monitor or an appender's next request to another host; a redirect is reported against the configured URL, without its body. `serveNode` answers 500 when a handler fails before its headers are sent, and drops the connection if the failure comes later, instead of leaving the request hanging. The witness handler returns a fixed "internal error" 500 when its store fails, and reports the error to `onError`. The log handler answers `HEAD` with no body and the `content-length` that `GET` would send.
+- 2a63465: Reading a request body, an object store's evidence and DynamoDB pages no longer copies an array on every step. A full-size entry sent one byte at a time used to cost a server several seconds of CPU per request; it now takes milliseconds.
+- fbc10aa: `serveNode` answers 400 to a request it can't turn into a fetch `Request`, such as the `TRACE` method or a target like `//`. Before, building the request threw outside the error handling and the uncaught exception stopped `tessellog serve`, `tessellog witness` or any other server built on `serveNode`.
+- Updated dependencies [ac816e8]
+- Updated dependencies [9ee64da]
+- Updated dependencies [cb4eee7]
+- Updated dependencies [5eb5918]
+- Updated dependencies [9c94fe2]
+- Updated dependencies [46dab30]
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [4c559c3]
+- Updated dependencies [0544a11]
+- Updated dependencies [3230477]
+- Updated dependencies [cf71bf0]
+- Updated dependencies [f8b3bad]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [41e42df]
+- Updated dependencies [d099964]
+- Updated dependencies [9590c57]
+- Updated dependencies [ca5646b]
+- Updated dependencies [b1873bf]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+- Updated dependencies [78d89c7]
+- Updated dependencies [1019dba]
+  - @tessellog/appender@0.11.0
+  - @tessellog/core@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes

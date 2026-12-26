@@ -1,5 +1,50 @@
 # @tessellog/driver-conformance
 
+## 0.11.0
+
+### Minor Changes
+
+- 65d8847: Each sequenced batch's reservation in DynamoDB or D1 now records a SHA-256 of its payload, and reading a batch checks the payload's entry count and hash against the reservation. Before, someone who could write the bucket's `.state/` could replace entries that were already acknowledged, or add extra entries that moved later ones onto other indices, and the appender signed the result. A mismatch is now refused as "corrupt sequenced batch …: its entries don't match what was sequenced". Batches reserved by older versions have no hash and are checked on their count. Opening a D1 coordinator adds the new `hash` column to an existing `tessellog_batches` table. `@tessellog/driver-object-store` exports `decodeSequencedBatch` and `payloadHash` for other coordinators, and `describePayloadCoordinator` checks empty, substituted and extended payloads.
+- 46dab30: A driver that loses a compare-and-swap now rejects with `TreeStateChangedError` (the tree moved on from `fromSize`) or `CheckpointChangedError` (the stored checkpoint isn't `replaces`), both exported from `@tessellog/appender`. The messages are unchanged. The conformance suite checks the error's name as well as its message, so a third-party driver must throw these classes.
+- f7b10d7: `faultyDriver` takes two new fault kinds, `land-then-fail` and `land-then-crash`, which let the chosen call reach the real driver and then report a failure, as storage that times out after writing does.
+- 1019dba: **Breaking for custom object stores:** `ObjectStore` gains `create(key, data)`, which writes only if nothing is stored under the key and returns whether it did (`If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2). The object-store driver now writes tiles and entry bundles with it. An object that is already there with the same content, as after a crash, is accepted. Different content is refused with "refusing to replace …, which already holds different content", as the POSIX driver does. If the store refuses the write itself, as an R2 bucket lock does, the driver accepts the object when it already holds the same content. `describeObjectStore` checks `create`.
+
+### Patch Changes
+
+- 10ac0a9: The conformance suites check more: later sequenced entries survive repeated garbage collection, a restarted driver resumes collecting from where it stopped, a renewed lease lasts its full duration, and refusals must be real `Error`s rather than any rejection. A driver that passed before may now fail if it rejects with something other than an `Error` or renews its lease incorrectly.
+- Updated dependencies [ac816e8]
+- Updated dependencies [9ee64da]
+- Updated dependencies [cb4eee7]
+- Updated dependencies [5eb5918]
+- Updated dependencies [9c94fe2]
+- Updated dependencies [46dab30]
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [4c559c3]
+- Updated dependencies [0544a11]
+- Updated dependencies [e281612]
+- Updated dependencies [3230477]
+- Updated dependencies [cf71bf0]
+- Updated dependencies [f8b3bad]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [41e42df]
+- Updated dependencies [d099964]
+- Updated dependencies [9590c57]
+- Updated dependencies [ca5646b]
+- Updated dependencies [b1873bf]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+- Updated dependencies [78d89c7]
+- Updated dependencies [1019dba]
+  - @tessellog/appender@0.11.0
+  - @tessellog/core@0.11.0
+  - @tessellog/witness@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

@@ -1,5 +1,58 @@
 # @tessellog/driver-aws
 
+## 0.11.0
+
+### Minor Changes
+
+- 1b8196b: Every sequenced batch must record its payload's hash. Batches reserved by versions before the hash was added are refused as corrupt instead of being checked on their count alone: a DynamoDB reservation without `hash`, and a POSIX batch file without its header. The D1 coordinator no longer adds a `hash` column to an older `tessellog_batches` table, and the column is `NOT NULL` in new databases. Integrate or discard pending batches before upgrading a log written by such a version.
+- 65d8847: Each sequenced batch's reservation in DynamoDB or D1 now records a SHA-256 of its payload, and reading a batch checks the payload's entry count and hash against the reservation. Before, someone who could write the bucket's `.state/` could replace entries that were already acknowledged, or add extra entries that moved later ones onto other indices, and the appender signed the result. A mismatch is now refused as "corrupt sequenced batch …: its entries don't match what was sequenced". Batches reserved by older versions have no hash and are checked on their count. Opening a D1 coordinator adds the new `hash` column to an existing `tessellog_batches` table. `@tessellog/driver-object-store` exports `decodeSequencedBatch` and `payloadHash` for other coordinators, and `describePayloadCoordinator` checks empty, substituted and extended payloads.
+- 0e199be: The cloud lease now covers the life of the writer. **Breaking:** `createLeasedDriver` takes `leaseDuration` (with optional `clock` and `onError`) and renews the lease every third of it. Before, the lease was renewed only by integration, so a quiet log lost it after 60 seconds while still publishing, and a second writer could open the log beside it. A `Lease` reports another owner by throwing the new `LeaseLostError`; then `sequence`, `writeIntegration`, `writeCheckpoint` and `collectGarbage` reject with "lost the single-writer lease", so restart the writer. Other renewal failures go to `onError` and are retried, and writes stop only if no renewal succeeds for a whole lease duration. The AWS and Cloudflare drivers take an optional `onError`. `close()` stops the timer.
+- cf71bf0: The appender exports `LeaseLostError`, which a `Lease` throws from `renew` when another writer holds the lease. The DynamoDB and D1 leases now throw it. A leased driver treats only that as a lost lease; other renewal failures, such as a throttled request, go to `onError` and are retried until a whole lease duration passes without a successful renewal.
+- f675bf4: The object-store, AWS and Cloudflare drivers take `keepPartialTiles: true`, which stops garbage collection deleting partial tiles while it still clears integrated entries from `.state/`. Use it under an R2 bucket lock on `tile/`. The operations guide explains how to lock a log's stored files with S3 Object Lock or R2 bucket locks. The AWS driver's conformance suite now also runs on a bucket with Object Lock in compliance mode.
+- 1019dba: **Breaking for custom object stores:** `ObjectStore` gains `create(key, data)`, which writes only if nothing is stored under the key and returns whether it did (`If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2). The object-store driver now writes tiles and entry bundles with it. An object that is already there with the same content, as after a crash, is accepted. Different content is refused with "refusing to replace …, which already holds different content", as the POSIX driver does. If the store refuses the write itself, as an R2 bucket lock does, the driver accepts the object when it already holds the same content. `describeObjectStore` checks `create`.
+
+### Patch Changes
+
+- 603a643: DynamoDB index reservation adds jitter to its backoff. Writers that lost a race together used to wait exactly as long as each other and collide again in lockstep until they ran out of attempts.
+- 2a63465: Reading a request body, an object store's evidence and DynamoDB pages no longer copies an array on every step. A full-size entry sent one byte at a time used to cost a server several seconds of CPU per request; it now takes milliseconds.
+- 7a40500: `storeBatchPayload` and `readStoredBatch` replace `decodeSequencedBatch` and `payloadHash`: they name, store, read and check a sequenced batch's payload in one place, and the DynamoDB and D1 coordinators both use them.
+- Updated dependencies [ac816e8]
+- Updated dependencies [9ee64da]
+- Updated dependencies [cb4eee7]
+- Updated dependencies [1b8196b]
+- Updated dependencies [5eb5918]
+- Updated dependencies [9c94fe2]
+- Updated dependencies [65d8847]
+- Updated dependencies [46dab30]
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [4c559c3]
+- Updated dependencies [0544a11]
+- Updated dependencies [3230477]
+- Updated dependencies [0e199be]
+- Updated dependencies [cf71bf0]
+- Updated dependencies [f8b3bad]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [41e42df]
+- Updated dependencies [d099964]
+- Updated dependencies [9590c57]
+- Updated dependencies [7a40500]
+- Updated dependencies [ca5646b]
+- Updated dependencies [b1873bf]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [f675bf4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+- Updated dependencies [78d89c7]
+- Updated dependencies [1019dba]
+  - @tessellog/appender@0.11.0
+  - @tessellog/driver-object-store@0.11.0
+  - @tessellog/core@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

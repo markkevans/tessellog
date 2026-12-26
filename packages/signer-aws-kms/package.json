@@ -1,6 +1,6 @@
 {
   "name": "@tessellog/signer-aws-kms",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Signs tessellog checkpoints with a key held in AWS KMS.",
   "keywords": [
     "transparency-log",

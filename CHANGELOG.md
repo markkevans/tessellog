@@ -2,6 +2,212 @@
 
 Every tessellog package shares one version number. This file lists each release's changes once, with the packages they touched. Each package's own `CHANGELOG.md` lists only the changes to that package.
 
+## 0.11.0
+
+### Minor changes
+
+- Batches adapt to load. Only one batch is sequenced at a time, as before, but entries that arrive while it is being stored now all go into the next batch, even beyond `batching.maxSize`, instead of queueing up as further batches of `maxSize`. A quiet log behaves as before. On disk, a busy log with the default settings went from about 8,100 to 18,000 entries a second.
+
+  Packages: `@tessellog/appender`.
+
+- `appender.status()` reports the integrated and published sizes, how many entries are waiting to be published, when the last checkpoint was written and the most recent background failure, so a health check can see a stuck log from inside the writer.
+
+  Packages: `@tessellog/appender`.
+
+- A driver that loses a compare-and-swap now rejects with `TreeStateChangedError` (the tree moved on from `fromSize`) or `CheckpointChangedError` (the stored checkpoint isn't `replaces`), both exported from `@tessellog/appender`. The messages are unchanged. The conformance suite checks the error's name as well as its message, so a third-party driver must throw these classes.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-conformance`, `@tessellog/driver-object-store`, `@tessellog/driver-posix`.
+
+- A new, empty log publishes its empty checkpoint before it integrates anything. After that, an appender that finds entries but no stored checkpoint refuses to sign ("no checkpoint is stored, but the tree already holds N entries"), because a deleted checkpoint looks the same and signing would let whoever deleted it choose the history. After a migration, start the appender once with the new `firstPublication: true` option.
+
+  Packages: `@tessellog/appender`.
+
+- The appender exports `LeaseLostError`, which a `Lease` throws from `renew` when another writer holds the lease. The DynamoDB and D1 leases now throw it. A leased driver treats only that as a lost lease; other renewal failures, such as a throttled request, go to `onError` and are retried until a whole lease duration passes without a successful renewal.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store`.
+
+- The appender trusts the stored checkpoint only if this log's key signed it. Before, it parsed the checkpoint without checking the signature, so someone who could write the storage but didn't have the key could replace it with an unsigned checkpoint for the empty tree, or a forged one, and turn off the check that stops the log signing a different history. **Breaking:** `NoteSigner` gains an optional `verifier`, which the signers made from keys (`parseSignerKey`, `signerFromKey`, `createRFC6962Signer`, `createRFC6962SignerFrom`) and both KMS signers carry. `createAppender` takes `logVerifier`, which defaults to `signer.verifier`; a custom signer without one must pass it, and a verifier for another key is refused. A stored checkpoint that this key didn't sign stops publication with "the stored checkpoint isn't signed by this log's key".
+
+  Packages: `@tessellog/appender`, `@tessellog/core`, `@tessellog/signer-aws-kms`.
+
+- **Breaking for custom object stores:** `ObjectStore` gains `create(key, data)`, which writes only if nothing is stored under the key and returns whether it did (`If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2). The object-store driver now writes tiles and entry bundles with it. An object that is already there with the same content, as after a crash, is accepted. Different content is refused with "refusing to replace …, which already holds different content", as the POSIX driver does. If the store refuses the write itself, as an R2 bucket lock does, the driver accepts the object when it already holds the same content. `describeObjectStore` checks `create`.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-conformance`, `@tessellog/driver-object-store`.
+
+- `equalBytes(a, b)` compares two byte arrays, and `fromHex(hex)` decodes lowercase hex into bytes, returning a `Result`. The client, the appender's `sameContent` and core's proof checks use `equalBytes`, and `tessellog proof verify --leaf-hash` uses `fromHex`.
+
+  Packages: `@tessellog/appender`, `@tessellog/cli`, `@tessellog/client`, `@tessellog/core`.
+
+- Errors thrown or rejected with something other than an `Error`, such as a custom `fetch` rejecting with a string, are now reported by what they were rather than as "undefined"; core exports `messageOf`. `openSealedEvent` and `auditEvidence` try every key given for an actor, so evidence signed after a key rotation verifies when the auditor holds both keys.
+
+  Packages: `@tessellog/appender`, `@tessellog/audit-trail`, `@tessellog/cli`, `@tessellog/client`, `@tessellog/core`, `@tessellog/witness`.
+
+- The witness refuses a request body larger than `maxRequestBytes` (1 MiB by default) with 413, without reading it all. The witness client refuses a reply larger than `maxReplyBytes` (256 KiB by default) and takes an abort signal; the appender uses it so a witness that doesn't answer within the timeout has its request cancelled, not just ignored.
+
+  Packages: `@tessellog/appender`, `@tessellog/witness`.
+
+- When the add behind `record` rejects, the recorder clears the pending event, so `resumeSession` no longer adds an event the caller was told had failed. A pending event is still finished after the process stops part-way through. A verified audit of a session with no closing event now says so: "…, but the session has no closing event, so later events may have been left out". The file evidence store writes each file to a synced temporary file and renames or links it into place, so a power cut can't leave a truncated event or pending file.
+
+  Packages: `@tessellog/audit-trail`.
+
+- A release signed with a stolen key under another project name was accepted by `release verify` and missed by `release watch --project`. **Breaking:** `release verify` and `verifyDownload` now require the expected project (`--project NAME`, `project`) and refuse a manifest for any other. `release watch` and `createReleaseWatcher` now alert on every unpublished manifest signed with the key, whatever its project, and no longer take `--project` or `project`.
+
+  Packages: `@tessellog/cli`.
+
+- The trust store can no longer move backwards when checks run at the same time. Two checks sharing a store used to save in the order they finished, so a slower one could put an older checkpoint back, after which a fork of that older point was accepted. **Breaking for custom stores:** `CheckpointStore.save(signedCheckpoint, replaces)` must write only if the store still holds `replaces`, and return whether it did. When the store has changed, the client checks again against what it holds now and doesn't save an older checkpoint over a newer one; a monitor reports the change. `createFileCheckpointStore` takes a lock file, `<path>.lock`, so two processes can share one `--state` file, and treats a lock older than 30 seconds as left by a crash.
+
+  Packages: `@tessellog/cli`, `@tessellog/client`.
+
+- The HTTP fetcher gives up on a request after `timeout` (30 seconds by default) and refuses a tile larger than 8 KiB, a checkpoint larger than 1 MiB and an entry bundle larger than `maxResponseBytes` (64 MiB by default), so a slow or hostile log can't hang a verifier or exhaust its memory. Core exports `readCapped`, the capped stream reader the fetcher, the HTTP handler and the witness now share.
+
+  Packages: `@tessellog/client`, `@tessellog/core`, `@tessellog/http`, `@tessellog/witness`.
+
+- The trust store keeps the checkpoint exactly as the log signed it, so if the log later rewrites its history you hold signed evidence. **Breaking for custom stores:** `CheckpointStore` now loads and saves the signed checkpoint as text (`load(): Promise<string | undefined>`, `save(signedCheckpoint: string)`), and `createMemoryCheckpointStore` takes text. A state file written by an older version, which holds only the checkpoint's text, is still read and is replaced with the signed checkpoint on the next save.
+
+  Packages: `@tessellog/client`.
+
+- `noteText(note)` gives the text a signed note's signatures cover, split at the last blank line as `openNote` does. The witness client and the client's trust store use it, and the witness cosigns the text it has just verified rather than slicing the request again.
+
+  Packages: `@tessellog/client`, `@tessellog/core`, `@tessellog/witness`.
+
+- `createKmsRFC6962Signer` signs static-CT checkpoints with an ECDSA P-256 key held in AWS KMS (key spec `ECC_NIST_P256`), refusing other key types, key-agreement keys and log names a verifier key would spell differently, and checking every signature KMS returns. Core exports `createRFC6962SignerFrom`, which builds an RFC 6962 signer around any function that signs the tree-head input; `createRFC6962Signer` now uses it.
+
+  Packages: `@tessellog/core`, `@tessellog/signer-aws-kms`.
+
+- Entry bundles and sequenced batches are decoded without recursion, so a batch of very many entries no longer overflows the stack and leaves a log unable to restart. Core exports `splitLengthPrefixed`, the one decoder they now share.
+
+  Packages: `@tessellog/core`, `@tessellog/driver-object-store`, `@tessellog/driver-posix`.
+
+- New package `@tessellog/signer-aws-kms`: `createKmsSigner` signs checkpoints with an Ed25519 key held in AWS KMS (key spec `ECC_NIST_EDWARDS25519`), so the log's private key never reaches the writer. It refuses keys of any other type and checks every signature KMS returns. Core exports `ed25519VerifierKey`, which formats a verifier key from a name and a raw Ed25519 public key.
+
+  Packages: `@tessellog/core`, `@tessellog/signer-aws-kms`.
+
+- Every sequenced batch must record its payload's hash. Batches reserved by versions before the hash was added are refused as corrupt instead of being checked on their count alone: a DynamoDB reservation without `hash`, and a POSIX batch file without its header. The D1 coordinator no longer adds a `hash` column to an older `tessellog_batches` table, and the column is `NOT NULL` in new databases. Integrate or discard pending batches before upgrading a log written by such a version.
+
+  Packages: `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store`, `@tessellog/driver-posix`.
+
+- Each sequenced batch's reservation in DynamoDB or D1 now records a SHA-256 of its payload, and reading a batch checks the payload's entry count and hash against the reservation. Before, someone who could write the bucket's `.state/` could replace entries that were already acknowledged, or add extra entries that moved later ones onto other indices, and the appender signed the result. A mismatch is now refused as "corrupt sequenced batch …: its entries don't match what was sequenced". Batches reserved by older versions have no hash and are checked on their count. Opening a D1 coordinator adds the new `hash` column to an existing `tessellog_batches` table. `@tessellog/driver-object-store` exports `decodeSequencedBatch` and `payloadHash` for other coordinators, and `describePayloadCoordinator` checks empty, substituted and extended payloads.
+
+  Packages: `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-conformance`, `@tessellog/driver-object-store`.
+
+- The cloud lease now covers the life of the writer. **Breaking:** `createLeasedDriver` takes `leaseDuration` (with optional `clock` and `onError`) and renews the lease every third of it. Before, the lease was renewed only by integration, so a quiet log lost it after 60 seconds while still publishing, and a second writer could open the log beside it. A `Lease` reports another owner by throwing the new `LeaseLostError`; then `sequence`, `writeIntegration`, `writeCheckpoint` and `collectGarbage` reject with "lost the single-writer lease", so restart the writer. Other renewal failures go to `onError` and are retried, and writes stop only if no renewal succeeds for a whole lease duration. The AWS and Cloudflare drivers take an optional `onError`. `close()` stops the timer.
+
+  Packages: `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store`.
+
+- The object-store, AWS and Cloudflare drivers take `keepPartialTiles: true`, which stops garbage collection deleting partial tiles while it still clears integrated entries from `.state/`. Use it under an R2 bucket lock on `tile/`. The operations guide explains how to lock a log's stored files with S3 Object Lock or R2 bucket locks. The AWS driver's conformance suite now also runs on a bucket with Object Lock in compliance mode.
+
+  Packages: `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store`.
+
+- `storeBatchPayload` and `readStoredBatch` replace `decodeSequencedBatch` and `payloadHash`: they name, store, read and check a sequenced batch's payload in one place, and the DynamoDB and D1 coordinators both use them.
+
+  Packages: `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store`.
+
+- `faultyDriver` takes two new fault kinds, `land-then-fail` and `land-then-crash`, which let the chosen call reach the real driver and then report a failure, as storage that times out after writing does.
+
+  Packages: `@tessellog/driver-conformance`.
+
+- Sequenced batches carry their entry count and a SHA-256 of their entries, checked when the log opens, and a batch with no entries is corrupt. The next index is recorded in `.state/next` and is never below the tree size, so a deleted or emptied batch file can no longer make the log hand out an index twice. Batches written by older versions are still read. Hidden files such as `.DS_Store` in `.state/sequenced` are ignored, and other unexpected files stop the driver opening instead of being misread. `sequence([])` no longer writes a file. On the POSIX benchmark the extra write costs about 8% of throughput.
+
+  Packages: `@tessellog/driver-posix`.
+
+### Patch changes
+
+- A checkpoint write that landed but reported an error, such as a timeout after an S3 put or a failed directory sync after the rename, stopped publication until restart: every later write was refused as "the checkpoint changed while publishing". When a write fails, the publisher now reads the stored checkpoint, and if it holds exactly the checkpoint just written, carries on from it. The original error still goes to `onError`. A stored checkpoint it didn't write still stops publication.
+
+  Packages: `@tessellog/appender`.
+
+- Before extending the right-edge partial entry bundle, the integrator checks each stored entry's leaf hash against the level-0 tile it has just verified against the root. Before, an entry altered at rest was copied into the next bundle and eventually into a full bundle that can only be written once, with nothing reported. A mismatch is now refused as "the stored entry bundle … doesn't match its tile".
+
+  Packages: `@tessellog/appender`.
+
+- The publisher checks that the stored tiles reproduce the tree state before every signature. Before, that check ran only before integrating new entries, so with nothing to integrate and a stored checkpoint for the empty tree, or none, a tampered tree state was signed as it stood.
+
+  Packages: `@tessellog/appender`.
+
+- Garbage collection deletes partial entry bundles at the driver's own `entriesPath`, so static-CT data tiles (`tile/data/…`) are collected too. `partialPathsOf`, `partialPrefixesOf` and `partialBundlesPrefix` take an optional entries path. A damaged `.state/gc`, or one ahead of the size being collected, no longer fails with a bare `SyntaxError` or `RangeError`: integrated sequencing state is still cleared, then collection reports the problem and how to fix it. The POSIX antispam store ignores hidden files such as `.DS_Store` in its segments folder and refuses any other file it doesn't recognise.
+
+  Packages: `@tessellog/appender`, `@tessellog/core`, `@tessellog/driver-object-store`, `@tessellog/driver-posix`.
+
+- Migration refuses a source entry bundle that holds fewer entries than its width before copying any of it. It used to copy the short bundle and shift every later entry to the wrong index in the target.
+
+  Packages: `@tessellog/appender`.
+
+- Pushback now counts only the entries this appender accepted and that aren't yet in the tree. A backlog left by a previous run could previously drive the count below zero and let far more entries in than `pushback.maxOutstanding` allows.
+
+  Packages: `@tessellog/appender`.
+
+- Pushback no longer copies its list of acknowledged entries on every `add`. With thousands of entries in flight, that copy took nearly half the CPU time spent appending.
+
+  Packages: `@tessellog/appender`.
+
+- The POSIX and object-store drivers record garbage collection in one format, a decimal size and a newline (`3\n`), written by `formatCollectedSize` and read by `parseCollectedSize`, both exported from `@tessellog/appender`. The object-store driver used to write the size without a newline; a marker in that form is now reported as corrupt, so delete it to collect partial tiles from the start.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-object-store`.
+
+- An `add` still waiting on the antispam store when `shutdown()` began could be sequenced and acknowledged after shutdown returned and the lock was released, so the next writer acknowledged another entry at the same index. The appender now checks again just before an entry is batched, and the POSIX and leased drivers refuse writes after `close()`.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-object-store`, `@tessellog/driver-posix`.
+
+- `JsonValueSchema`, and so `sealEvent`, refuse content with a key named `__proto__`, which used to be dropped from the sealed record without a word, and content that contains itself. `sealEvent` reports an invalid event as a `RangeError` naming each problem, and opening a record with such a key reports it rather than "record is not canonical JSON".
+
+  Packages: `@tessellog/audit-trail`.
+
+- Reading a request body, an object store's evidence and DynamoDB pages no longer copies an array on every step. A full-size entry sent one byte at a time used to cost a server several seconds of CPU per request; it now takes milliseconds.
+
+  Packages: `@tessellog/audit-trail`, `@tessellog/driver-aws`, `@tessellog/http`.
+
+- `verifyInclusion` and `verifyConsistency` refuse negative indices and sizes, and proof hashes that aren't 32 bytes. `auditEvidence` reports a gap in a session's numbering as a range ("missing events 5 to 9") found by sorting, instead of counting through every number up to the highest: forged evidence with an event numbered in the billions used to run the auditor out of memory.
+
+  Packages: `@tessellog/audit-trail`, `@tessellog/core`.
+
+- A `--help` or `-h` after `--` is a file name, not a request for help, so `tessellog append … -- -h` adds the file `-h`.
+
+  Packages: `@tessellog/cli`.
+
+- HTTP hardening from an external review. The HTTP fetcher and the witness client refuse redirects (`redirect: "error"`), so a log or witness can't send a monitor or an appender's next request to another host; a redirect is reported against the configured URL, without its body. `serveNode` answers 500 when a handler fails before its headers are sent, and drops the connection if the failure comes later, instead of leaving the request hanging. The witness handler returns a fixed "internal error" 500 when its store fails, and reports the error to `onError`. The log handler answers `HEAD` with no body and the `content-length` that `GET` would send.
+
+  Packages: `@tessellog/client`, `@tessellog/http`, `@tessellog/witness`.
+
+- `encodeTileLeaf` and `merkleTreeLeafHash` throw `RangeError` for a timestamp outside 64 bits, an issuer key hash that isn't 32 bytes, and a certificate, precertificate or fingerprint chain too long for its length prefix, instead of wrapping them. The static-CT layout refuses an empty certificate or precertificate at `add`. `proveInclusion` returns a failed result for an entry the layout can't hash, instead of rejecting.
+
+  Packages: `@tessellog/client`, `@tessellog/static-ct`.
+
+- `parsePolicy` refuses a second witness whose key has the same name and 32-bit key ID as another witness's, since cosignatures are matched by name and key ID and one cosigner could otherwise count for both. Two such keys can be found in seconds.
+
+  Packages: `@tessellog/core`.
+
+- `parsePolicy` no longer throws, or returns something that isn't a result, for a line whose keyword names an object property such as `valueOf` or `__proto__`. It reports `unknown keyword` like any other word. Found by the new property-based tests of every untrusted parser.
+
+  Packages: `@tessellog/core`.
+
+- `parseTlogProof` no longer reads hash lines by recursion, so a very long proof returns a failure instead of overflowing the stack, and it refuses more than 63 hashes, the most a proof for an index below 2^63 can need.
+
+  Packages: `@tessellog/core`.
+
+- DynamoDB index reservation adds jitter to its backoff. Writers that lost a race together used to wait exactly as long as each other and collide again in lockstep until they ran out of attempts.
+
+  Packages: `@tessellog/driver-aws`.
+
+- The conformance suites check more: later sequenced entries survive repeated garbage collection, a restarted driver resumes collecting from where it stopped, a renewed lease lasts its full duration, and refusals must be real `Error`s rather than any rejection. A driver that passed before may now fail if it rejects with something other than an `Error` or renews its lease incorrectly.
+
+  Packages: `@tessellog/driver-conformance`.
+
+- A writer restarted in a container usually has the same process ID and host name as the one that crashed, so it found its own process ID in the lock, decided the holder was alive, and refused to start. A lock naming this process is now treated as stale unless this process actually holds it. A second driver opened in the same process is still refused.
+
+  Packages: `@tessellog/driver-posix`.
+
+- The POSIX driver reports a new tree size only once `.state/tree` is on disk. Before, it reported the size while the file was still being written, and kept reporting it if the write failed, so the appender could sign a checkpoint for a tree a restart wouldn't find, and the log then refused to start ("the tree … is behind the published checkpoint").
+
+  Packages: `@tessellog/driver-posix`.
+
+- `add` resolves sooner on the POSIX driver: a batch and the next-index mark are now written and flushed side by side, and the mark is only made visible once the batch is safely on disk. On the benchmark machine a quiet log's `add` went from 21 ms to 16 ms.
+
+  Packages: `@tessellog/driver-posix`.
+
+- `serveNode` answers 400 to a request it can't turn into a fetch `Request`, such as the `TRACE` method or a target like `//`. Before, building the request threw outside the error handling and the uncaught exception stopped `tessellog serve`, `tessellog witness` or any other server built on `serveNode`.
+
+  Packages: `@tessellog/http`.
+
 ## 0.10.0
 
 ### Minor changes

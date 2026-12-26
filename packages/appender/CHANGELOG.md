@@ -1,5 +1,49 @@
 # @tessellog/appender
 
+## 0.11.0
+
+### Minor Changes
+
+- ac816e8: Batches adapt to load. Only one batch is sequenced at a time, as before, but entries that arrive while it is being stored now all go into the next batch, even beyond `batching.maxSize`, instead of queueing up as further batches of `maxSize`. A quiet log behaves as before. On disk, a busy log with the default settings went from about 8,100 to 18,000 entries a second.
+- cb4eee7: `appender.status()` reports the integrated and published sizes, how many entries are waiting to be published, when the last checkpoint was written and the most recent background failure, so a health check can see a stuck log from inside the writer.
+- 46dab30: A driver that loses a compare-and-swap now rejects with `TreeStateChangedError` (the tree moved on from `fromSize`) or `CheckpointChangedError` (the stored checkpoint isn't `replaces`), both exported from `@tessellog/appender`. The messages are unchanged. The conformance suite checks the error's name as well as its message, so a third-party driver must throw these classes.
+- 4c559c3: A new, empty log publishes its empty checkpoint before it integrates anything. After that, an appender that finds entries but no stored checkpoint refuses to sign ("no checkpoint is stored, but the tree already holds N entries"), because a deleted checkpoint looks the same and signing would let whoever deleted it choose the history. After a migration, start the appender once with the new `firstPublication: true` option.
+- cf71bf0: The appender exports `LeaseLostError`, which a `Lease` throws from `renew` when another writer holds the lease. The DynamoDB and D1 leases now throw it. A leased driver treats only that as a lost lease; other renewal failures, such as a throttled request, go to `onError` and are retried until a whole lease duration passes without a successful renewal.
+- ffd9f46: The appender trusts the stored checkpoint only if this log's key signed it. Before, it parsed the checkpoint without checking the signature, so someone who could write the storage but didn't have the key could replace it with an unsigned checkpoint for the empty tree, or a forged one, and turn off the check that stops the log signing a different history. **Breaking:** `NoteSigner` gains an optional `verifier`, which the signers made from keys (`parseSignerKey`, `signerFromKey`, `createRFC6962Signer`, `createRFC6962SignerFrom`) and both KMS signers carry. `createAppender` takes `logVerifier`, which defaults to `signer.verifier`; a custom signer without one must pass it, and a verifier for another key is refused. A stored checkpoint that this key didn't sign stops publication with "the stored checkpoint isn't signed by this log's key".
+- 1019dba: **Breaking for custom object stores:** `ObjectStore` gains `create(key, data)`, which writes only if nothing is stored under the key and returns whether it did (`If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2). The object-store driver now writes tiles and entry bundles with it. An object that is already there with the same content, as after a crash, is accepted. Different content is refused with "refusing to replace …, which already holds different content", as the POSIX driver does. If the store refuses the write itself, as an R2 bucket lock does, the driver accepts the object when it already holds the same content. `describeObjectStore` checks `create`.
+
+### Patch Changes
+
+- 9ee64da: A checkpoint write that landed but reported an error, such as a timeout after an S3 put or a failed directory sync after the rename, stopped publication until restart: every later write was refused as "the checkpoint changed while publishing". When a write fails, the publisher now reads the stored checkpoint, and if it holds exactly the checkpoint just written, carries on from it. The original error still goes to `onError`. A stored checkpoint it didn't write still stops publication.
+- 5eb5918: Before extending the right-edge partial entry bundle, the integrator checks each stored entry's leaf hash against the level-0 tile it has just verified against the root. Before, an entry altered at rest was copied into the next bundle and eventually into a full bundle that can only be written once, with nothing reported. A mismatch is now refused as "the stored entry bundle … doesn't match its tile".
+- 9c94fe2: The publisher checks that the stored tiles reproduce the tree state before every signature. Before, that check ran only before integrating new entries, so with nothing to integrate and a stored checkpoint for the empty tree, or none, a tampered tree state was signed as it stood.
+- c3a8dcd: `equalBytes(a, b)` compares two byte arrays, and `fromHex(hex)` decodes lowercase hex into bytes, returning a `Result`. The client, the appender's `sameContent` and core's proof checks use `equalBytes`, and `tessellog proof verify --leaf-hash` uses `fromHex`.
+- 0544a11: Garbage collection deletes partial entry bundles at the driver's own `entriesPath`, so static-CT data tiles (`tile/data/…`) are collected too. `partialPathsOf`, `partialPrefixesOf` and `partialBundlesPrefix` take an optional entries path. A damaged `.state/gc`, or one ahead of the size being collected, no longer fails with a bare `SyntaxError` or `RangeError`: integrated sequencing state is still cleared, then collection reports the problem and how to fix it. The POSIX antispam store ignores hidden files such as `.DS_Store` in its segments folder and refuses any other file it doesn't recognise.
+- f8b3bad: Migration refuses a source entry bundle that holds fewer entries than its width before copying any of it. It used to copy the short bundle and shift every later entry to the wrong index in the target.
+- 41e42df: Pushback now counts only the entries this appender accepted and that aren't yet in the tree. A backlog left by a previous run could previously drive the count below zero and let far more entries in than `pushback.maxOutstanding` allows.
+- d099964: Pushback no longer copies its list of acknowledged entries on every `add`. With thousands of entries in flight, that copy took nearly half the CPU time spent appending.
+- 9590c57: Errors thrown or rejected with something other than an `Error`, such as a custom `fetch` rejecting with a string, are now reported by what they were rather than as "undefined"; core exports `messageOf`. `openSealedEvent` and `auditEvidence` try every key given for an actor, so evidence signed after a key rotation verifies when the auditor holds both keys.
+- ca5646b: The POSIX and object-store drivers record garbage collection in one format, a decimal size and a newline (`3\n`), written by `formatCollectedSize` and read by `parseCollectedSize`, both exported from `@tessellog/appender`. The object-store driver used to write the size without a newline; a marker in that form is now reported as corrupt, so delete it to collect partial tiles from the start.
+- b1873bf: An `add` still waiting on the antispam store when `shutdown()` began could be sequenced and acknowledged after shutdown returned and the lock was released, so the next writer acknowledged another entry at the same index. The appender now checks again just before an entry is batched, and the POSIX and leased drivers refuse writes after `close()`.
+- 78d89c7: The witness refuses a request body larger than `maxRequestBytes` (1 MiB by default) with 413, without reading it all. The witness client refuses a reply larger than `maxReplyBytes` (256 KiB by default) and takes an abort signal; the appender uses it so a witness that doesn't answer within the timeout has its request cancelled, not just ignored.
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [0544a11]
+- Updated dependencies [e281612]
+- Updated dependencies [3230477]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [9590c57]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+- Updated dependencies [78d89c7]
+  - @tessellog/core@0.11.0
+  - @tessellog/witness@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

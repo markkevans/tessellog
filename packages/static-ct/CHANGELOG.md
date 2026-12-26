@@ -1,5 +1,41 @@
 # @tessellog/static-ct
 
+## 0.11.0
+
+### Patch Changes
+
+- 0544a11: `encodeTileLeaf` and `merkleTreeLeafHash` throw `RangeError` for a timestamp outside 64 bits, an issuer key hash that isn't 32 bytes, and a certificate, precertificate or fingerprint chain too long for its length prefix, instead of wrapping them. The static-CT layout refuses an empty certificate or precertificate at `add`. `proveInclusion` returns a failed result for an entry the layout can't hash, instead of rejecting.
+- Updated dependencies [ac816e8]
+- Updated dependencies [9ee64da]
+- Updated dependencies [cb4eee7]
+- Updated dependencies [5eb5918]
+- Updated dependencies [9c94fe2]
+- Updated dependencies [46dab30]
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [4c559c3]
+- Updated dependencies [0544a11]
+- Updated dependencies [3230477]
+- Updated dependencies [cf71bf0]
+- Updated dependencies [f8b3bad]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [41e42df]
+- Updated dependencies [d099964]
+- Updated dependencies [9590c57]
+- Updated dependencies [ca5646b]
+- Updated dependencies [b1873bf]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+- Updated dependencies [78d89c7]
+- Updated dependencies [1019dba]
+  - @tessellog/appender@0.11.0
+  - @tessellog/core@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes

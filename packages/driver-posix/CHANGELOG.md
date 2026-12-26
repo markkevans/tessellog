@@ -1,5 +1,54 @@
 # @tessellog/driver-posix
 
+## 0.11.0
+
+### Minor Changes
+
+- 1b8196b: Every sequenced batch must record its payload's hash. Batches reserved by versions before the hash was added are refused as corrupt instead of being checked on their count alone: a DynamoDB reservation without `hash`, and a POSIX batch file without its header. The D1 coordinator no longer adds a `hash` column to an older `tessellog_batches` table, and the column is `NOT NULL` in new databases. Integrate or discard pending batches before upgrading a log written by such a version.
+- a0446a4: Sequenced batches carry their entry count and a SHA-256 of their entries, checked when the log opens, and a batch with no entries is corrupt. The next index is recorded in `.state/next` and is never below the tree size, so a deleted or emptied batch file can no longer make the log hand out an index twice. Batches written by older versions are still read. Hidden files such as `.DS_Store` in `.state/sequenced` are ignored, and other unexpected files stop the driver opening instead of being misread. `sequence([])` no longer writes a file. On the POSIX benchmark the extra write costs about 8% of throughput.
+
+### Patch Changes
+
+- 46dab30: A driver that loses a compare-and-swap now rejects with `TreeStateChangedError` (the tree moved on from `fromSize`) or `CheckpointChangedError` (the stored checkpoint isn't `replaces`), both exported from `@tessellog/appender`. The messages are unchanged. The conformance suite checks the error's name as well as its message, so a third-party driver must throw these classes.
+- 0544a11: Garbage collection deletes partial entry bundles at the driver's own `entriesPath`, so static-CT data tiles (`tile/data/…`) are collected too. `partialPathsOf`, `partialPrefixesOf` and `partialBundlesPrefix` take an optional entries path. A damaged `.state/gc`, or one ahead of the size being collected, no longer fails with a bare `SyntaxError` or `RangeError`: integrated sequencing state is still cleared, then collection reports the problem and how to fix it. The POSIX antispam store ignores hidden files such as `.DS_Store` in its segments folder and refuses any other file it doesn't recognise.
+- bdf5dbf: A writer restarted in a container usually has the same process ID and host name as the one that crashed, so it found its own process ID in the lock, decided the holder was alive, and refused to start. A lock naming this process is now treated as stale unless this process actually holds it. A second driver opened in the same process is still refused.
+- 19a2bdb: Entry bundles and sequenced batches are decoded without recursion, so a batch of very many entries no longer overflows the stack and leaves a log unable to restart. Core exports `splitLengthPrefixed`, the one decoder they now share.
+- 17b5da7: The POSIX driver reports a new tree size only once `.state/tree` is on disk. Before, it reported the size while the file was still being written, and kept reporting it if the write failed, so the appender could sign a checkpoint for a tree a restart wouldn't find, and the log then refused to start ("the tree … is behind the published checkpoint").
+- 83c4cec: `add` resolves sooner on the POSIX driver: a batch and the next-index mark are now written and flushed side by side, and the mark is only made visible once the batch is safely on disk. On the benchmark machine a quiet log's `add` went from 21 ms to 16 ms.
+- b1873bf: An `add` still waiting on the antispam store when `shutdown()` began could be sequenced and acknowledged after shutdown returned and the lock was released, so the next writer acknowledged another entry at the same index. The appender now checks again just before an entry is batched, and the POSIX and leased drivers refuse writes after `close()`.
+- Updated dependencies [ac816e8]
+- Updated dependencies [9ee64da]
+- Updated dependencies [cb4eee7]
+- Updated dependencies [5eb5918]
+- Updated dependencies [9c94fe2]
+- Updated dependencies [46dab30]
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [4c559c3]
+- Updated dependencies [0544a11]
+- Updated dependencies [e281612]
+- Updated dependencies [3230477]
+- Updated dependencies [cf71bf0]
+- Updated dependencies [f8b3bad]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [41e42df]
+- Updated dependencies [d099964]
+- Updated dependencies [9590c57]
+- Updated dependencies [ca5646b]
+- Updated dependencies [b1873bf]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+- Updated dependencies [78d89c7]
+- Updated dependencies [1019dba]
+  - @tessellog/appender@0.11.0
+  - @tessellog/core@0.11.0
+  - @tessellog/witness@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

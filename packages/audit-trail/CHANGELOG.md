@@ -1,5 +1,32 @@
 # @tessellog/audit-trail
 
+## 0.11.0
+
+### Minor Changes
+
+- 0544a11: When the add behind `record` rejects, the recorder clears the pending event, so `resumeSession` no longer adds an event the caller was told had failed. A pending event is still finished after the process stops part-way through. A verified audit of a session with no closing event now says so: "…, but the session has no closing event, so later events may have been left out". The file evidence store writes each file to a synced temporary file and renames or links it into place, so a power cut can't leave a truncated event or pending file.
+
+### Patch Changes
+
+- f8b3bad: `JsonValueSchema`, and so `sealEvent`, refuse content with a key named `__proto__`, which used to be dropped from the sealed record without a word, and content that contains itself. `sealEvent` reports an invalid event as a `RangeError` naming each problem, and opening a record with such a key reports it rather than "record is not canonical JSON".
+- 2a63465: Reading a request body, an object store's evidence and DynamoDB pages no longer copies an array on every step. A full-size entry sent one byte at a time used to cost a server several seconds of CPU per request; it now takes milliseconds.
+- 9590c57: Errors thrown or rejected with something other than an `Error`, such as a custom `fetch` rejecting with a string, are now reported by what they were rather than as "undefined"; core exports `messageOf`. `openSealedEvent` and `auditEvidence` try every key given for an actor, so evidence signed after a key rotation verifies when the auditor holds both keys.
+- ff5de09: `verifyInclusion` and `verifyConsistency` refuse negative indices and sizes, and proof hashes that aren't 32 bytes. `auditEvidence` reports a gap in a session's numbering as a range ("missing events 5 to 9") found by sorting, instead of counting through every number up to the highest: forged evidence with an event numbered in the billions used to run the auditor out of memory.
+- Updated dependencies [c3a8dcd]
+- Updated dependencies [3f97686]
+- Updated dependencies [0544a11]
+- Updated dependencies [3230477]
+- Updated dependencies [19a2bdb]
+- Updated dependencies [b9d4a01]
+- Updated dependencies [0544a11]
+- Updated dependencies [e6bc556]
+- Updated dependencies [9590c57]
+- Updated dependencies [61ae5b4]
+- Updated dependencies [3c5cf53]
+- Updated dependencies [ffd9f46]
+- Updated dependencies [ff5de09]
+  - @tessellog/core@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes
