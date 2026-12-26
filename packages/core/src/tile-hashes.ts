@@ -2,7 +2,6 @@ import { bitLength, isPowerOfTwo, largestPowerOfTwoBelow } from "./bits.js";
 import { HASH_BYTES, nodeHash, rootHash, type Hashes } from "./merkle.js";
 import { TILE_WIDTH, TILE_WIDTH_BIGINT, tilePath, type TileAddress } from "./tiles.js";
 
-
 export type TileReader = (address: TileAddress) => Promise<Uint8Array>;
 
 export type SubtreeHasher = (start: bigint, end: bigint) => Promise<Uint8Array>;

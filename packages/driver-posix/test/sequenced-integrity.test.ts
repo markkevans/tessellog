@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender, type LogDriver } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
@@ -64,6 +64,20 @@ describe("never handing out an index twice", () => {
       const files = await batchFiles(root);
       await rm(join(root, ".state/sequenced", files.at(-1) ?? ""));
       expect(await nextIndexAfterReopening(root)).toBe(2n);
+    }));
+});
+
+describe("keeping the next-index mark behind the batches", () => {
+  it("doesn't move the mark past a batch that couldn't be written", () =>
+    withTempLog(async (root) => {
+      await sequencedOnly(root, ["a"]);
+      const driver = await openPosixDriver({ root });
+      const blocker = join(root, ".state/sequenced/00000000000000000001");
+      await mkdir(join(blocker, "in-the-way"), { recursive: true });
+      await expect(driver.sequence([text("b")])).rejects.toMatchObject({ code: "EISDIR" });
+      await driver.close();
+      await rm(blocker, { recursive: true });
+      expect(await nextIndexAfterReopening(root)).toBe(1n);
     }));
 });
 

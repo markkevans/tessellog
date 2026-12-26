@@ -55,12 +55,19 @@ const decodeBatch = (name: string, bytes: Uint8Array): readonly Uint8Array[] => 
   return entries;
 };
 
+export const batchEnd = ({ firstIndex, entries }: SequencedBatch): bigint => firstIndex + BigInt(entries.length);
+
+const encodeNextIndex = (next: bigint): Uint8Array => new TextEncoder().encode(`${next}\n`);
+
 export const writeBatch = async (files: LogFiles, batch: SequencedBatch): Promise<StoredBatch> => {
   const payload = concatBytes(...batch.entries.map(lengthPrefixed));
   const count = new Uint8Array(LENGTH_BYTES);
   new DataView(count.buffer).setUint32(0, batch.entries.length);
   const path = batchPath(batch.firstIndex);
-  await files.write(path, concatBytes(BATCH_MAGIC, count, sha256(payload), payload));
+  await files.writeInOrder([
+    { path, data: concatBytes(BATCH_MAGIC, count, sha256(payload), payload) },
+    { path: NEXT_INDEX_PATH, data: encodeNextIndex(batchEnd(batch)) },
+  ]);
   return { ...batch, path };
 };
 
@@ -76,9 +83,6 @@ export const readBatches = async (files: LogFiles): Promise<readonly StoredBatch
   Promise.all(
     (await files.list(SEQUENCED_DIRECTORY)).filter((name) => !name.startsWith(".")).map((name) => readBatch(files, name)),
   );
-
-export const writeNextIndex = (files: LogFiles, next: bigint): Promise<void> =>
-  files.write(NEXT_INDEX_PATH, new TextEncoder().encode(`${next}\n`));
 
 export const readNextIndex = async (files: LogFiles): Promise<bigint> => {
   const stored = await files.read(NEXT_INDEX_PATH);

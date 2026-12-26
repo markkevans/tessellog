@@ -24,10 +24,13 @@ export type LogFiles = {
   readonly read: (relativePath: string) => Promise<Uint8Array | undefined>;
   readonly readExisting: (relativePath: string) => Promise<Uint8Array>;
   readonly write: (relativePath: string, data: Uint8Array) => Promise<void>;
+  readonly writeInOrder: (writes: readonly FileWrite[]) => Promise<void>;
   readonly writeOnce: (relativePath: string, data: Uint8Array) => Promise<void>;
   readonly list: (relativeDirectory: string) => Promise<readonly string[]>;
   readonly remove: (relativePath: string) => Promise<void>;
 };
+
+export type FileWrite = { readonly path: string; readonly data: Uint8Array };
 
 type Placed = { readonly target: string; readonly temporary: string; readonly directories: readonly string[] };
 
@@ -46,6 +49,11 @@ const placeTemporary = async (root: string, relativePath: string, data: Uint8Arr
   return { target, temporary, directories: directoriesUpTo(directory, created === undefined ? directory : dirname(created)) };
 };
 
+const commit = async ({ target, temporary, directories }: Placed): Promise<void> => {
+  await rename(temporary, target);
+  await Promise.all(directories.map(syncDirectory));
+};
+
 export const logFiles = (root: string): LogFiles => ({
   read: async (relativePath) => {
     try {
@@ -58,10 +66,10 @@ export const logFiles = (root: string): LogFiles => ({
     }
   },
   readExisting: async (relativePath) => new Uint8Array(await readFile(join(root, relativePath))),
-  write: async (relativePath, data) => {
-    const { target, temporary, directories } = await placeTemporary(root, relativePath, data);
-    await rename(temporary, target);
-    await Promise.all(directories.map(syncDirectory));
+  write: async (relativePath, data) => commit(await placeTemporary(root, relativePath, data)),
+  writeInOrder: async (writes) => {
+    const placed = await Promise.all(writes.map(({ path, data }) => placeTemporary(root, path, data)));
+    await placed.reduce<Promise<void>>((committed, next) => committed.then(() => commit(next)), Promise.resolve());
   },
   writeOnce: async (relativePath, data) => {
     const { target, temporary, directories } = await placeTemporary(root, relativePath, data);

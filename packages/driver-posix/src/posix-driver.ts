@@ -10,15 +10,14 @@ import {
 import { logFiles } from "./files.js";
 import { lockDirectory } from "./lock.js";
 import {
+  batchEnd,
   readBatches,
   readCollectedSize,
   readNextIndex,
   readTreeState,
   writeBatch,
   writeCollectedSize,
-  writeNextIndex,
   writeTreeState,
-  type SequencedBatch,
   type StoredBatch,
 } from "./state.js";
 
@@ -27,8 +26,6 @@ const CHECKPOINT_PATH = "checkpoint";
 export type PosixDriver = LogDriver & {
   readonly close: () => Promise<void>;
 };
-
-const batchEnd = ({ firstIndex, entries }: SequencedBatch): bigint => firstIndex + BigInt(entries.length);
 
 const highest = (values: readonly bigint[]): bigint => values.reduce((top, value) => (value > top ? value : top), 0n);
 
@@ -82,7 +79,6 @@ export const openPosixDriver = async ({
       const stored = await writeBatch(files, { firstIndex: next, entries });
       batches = [...batches, stored];
       next = batchEnd(stored);
-      await writeNextIndex(files, next);
       return stored.firstIndex;
     }),
     readSequenced: async (fromIndex) =>
