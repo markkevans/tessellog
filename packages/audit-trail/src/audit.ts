@@ -148,6 +148,35 @@ const checkpointProblems = (verified: readonly VerifiedEvent[]): readonly string
   return [`the events are proven against different checkpoints (sizes ${sizes}): export the evidence again, against one checkpoint`];
 };
 
+type EventChecks = {
+  readonly failed: readonly string[];
+  readonly incomplete: readonly string[];
+  readonly verified: readonly VerifiedEvent[];
+};
+
+const checkEvents = async (bundle: EvidenceBundle, options: AuditOptions): Promise<EventChecks> => {
+  const checks = await Promise.all(bundle.events.map((evidence, position) => checkEvent(bundle, evidence, position, options)));
+  return {
+    failed: checks.flatMap((check) => (check.kind === "failed" ? [check.problem] : [])),
+    incomplete: checks.flatMap((check) => (check.kind === "incomplete" ? [check.problem] : [])),
+    verified: checks.flatMap((check) => (check.kind === "verified" ? [check] : [])),
+  };
+};
+
+const sessionProblems = (session: string, verified: readonly VerifiedEvent[], requireClosed: boolean): readonly string[] => [
+  ...gapsIn(session, verified.map(({ sequence }) => sequence)),
+  ...closureProblems(session, verified, requireClosed),
+  ...checkpointProblems(verified),
+];
+
+const verifiedMessage = (session: string, verified: readonly VerifiedEvent[], origin: string): string => {
+  const actors = [...new Set(verified.map(({ actor }) => actor))].sort().join(", ");
+  const open = verified.some(({ eventKind }) => eventKind === SESSION_CLOSED)
+    ? ""
+    : ", but the session has no closing event, so later events may have been left out";
+  return `verified: ${verified.length} events of session ${session} by ${actors} are in ${origin} and match their records${open}`;
+};
+
 export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { readonly evidence: string }): Promise<AuditReport> => {
   const bundle = parseBundle(evidence);
   if ("verdict" in bundle) {
@@ -156,32 +185,13 @@ export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { r
   if (bundle.events.length === 0) {
     return failedWith("evidence holds no events");
   }
-  const checks = await Promise.all(bundle.events.map((evidence, position) => checkEvent(bundle, evidence, position, options)));
-  const failed = checks.flatMap((check) => (check.kind === "failed" ? [check.problem] : []));
-  const incomplete = checks.flatMap((check) => (check.kind === "incomplete" ? [check.problem] : []));
-  const verified = checks.flatMap((check) => (check.kind === "verified" ? [check] : []));
-  const gaps =
-    failed.length === 0
-      ? [
-          ...gapsIn(bundle.session, verified.map(({ sequence }) => sequence)),
-          ...closureProblems(bundle.session, verified, options.requireClosed === true),
-          ...checkpointProblems(verified),
-        ]
-      : [];
-  const problems = [...failed, ...gaps, ...incomplete];
+  const { failed, incomplete, verified } = await checkEvents(bundle, options);
+  const session = failed.length === 0 ? sessionProblems(bundle.session, verified, options.requireClosed === true) : [];
+  const problems = [...failed, ...session, ...incomplete];
   const [first] = problems;
   if (first === undefined) {
-    const actors = [...new Set(verified.map(({ actor }) => actor))].sort().join(", ");
-    const origin = options.origin ?? options.logVerifier.name;
-    const open = verified.some(({ eventKind }) => eventKind === SESSION_CLOSED)
-      ? ""
-      : ", but the session has no closing event, so later events may have been left out";
-    return {
-      verdict: "verified",
-      message: `verified: ${verified.length} events of session ${bundle.session} by ${actors} are in ${origin} and match their records${open}`,
-      problems: [],
-    };
+    return { verdict: "verified", message: verifiedMessage(bundle.session, verified, options.origin ?? options.logVerifier.name), problems: [] };
   }
-  const verdict = failed.length + gaps.length > 0 ? "failed" : "incomplete";
+  const verdict = failed.length + session.length > 0 ? "failed" : "incomplete";
   return { verdict, message: `${verdict}: ${first}`, problems };
 };

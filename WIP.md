@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.10 of phase 6: `auditEvidence` separates event checks, session checks and the message.
+Step 6.11 of phase 6: the client's `readLatest`, `tlogProofs` and `streamEntries` are split into named steps.
 
 ## Status
 
-🔵 REFACTOR - step 6.10 in progress
+🔵 REFACTOR - step 6.11 in progress
 
 ## Completed
 
@@ -85,6 +85,7 @@ Step 6.10 of phase 6: `auditEvidence` separates event checks, session checks and
 - [x] Step 6.7: `publish` reads as the ADR 15 sequence (`anchorFor`, `signAndWitness`, `store`).
 - [x] Step 6.8: `startLeaseKeeper` (renewal, loss, expiry, release) separate from `createLeasedDriver`'s wiring.
 - [x] Step 6.9: the audit recorder's `addPending` and `completePending`.
+- [x] Step 6.10: `auditEvidence` reads as `checkEvents`, `sessionProblems`, `verifiedMessage`.
 
 ## To do at the end of phase 1
 
@@ -96,4 +97,4 @@ None.
 
 ## Next action
 
-Step 6.10. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.11. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
