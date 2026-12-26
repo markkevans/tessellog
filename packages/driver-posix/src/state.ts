@@ -1,7 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { formatCollectedSize, parseCollectedSize, type TreeState } from "@tessellog/appender";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { formatCheckpoint, parseCheckpoint, rootHash, splitLengthPrefixed, toHex } from "@tessellog/core";
+import { decodeBatchPayload, encodeBatchPayload, formatCollectedSize, parseCollectedSize, type TreeState } from "@tessellog/appender";
+import { formatCheckpoint, parseCheckpoint, rootHash } from "@tessellog/core";
 import type { LogFiles } from "./files.js";
 
 const SEQUENCED_DIRECTORY = ".state/sequenced";
@@ -15,12 +14,6 @@ import type { SequencedBatch } from "@tessellog/appender";
 
 export type { SequencedBatch };
 
-const lengthPrefixed = (entry: Uint8Array): Uint8Array => {
-  const length = new Uint8Array(LENGTH_BYTES);
-  new DataView(length.buffer).setUint32(0, entry.length);
-  return concatBytes(length, entry);
-};
-
 const BATCH_NAME = /^\d{20}$/;
 const NEXT_INDEX_PATH = ".state/next";
 const DECIMAL = /^(0|[1-9]\d*)\n?$/;
@@ -31,28 +24,15 @@ export type StoredBatch = SequencedBatch & { readonly path: string };
 
 const batchPath = (firstIndex: bigint): string => `${SEQUENCED_DIRECTORY}/${firstIndex.toString().padStart(INDEX_DIGITS, "0")}`;
 
-const decodeEntries = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
-  const entries = splitLengthPrefixed(bytes, LENGTH_BYTES);
-  if (!entries.ok || entries.value.length === 0) {
-    throw new Error(`corrupt sequenced batch ${name}`);
-  }
-  return entries.value;
-};
-
 const hasHeader = (bytes: Uint8Array): boolean => BATCH_MAGIC.every((byte, i) => bytes[i] === byte);
 
 const decodeBatch = (name: string, bytes: Uint8Array): readonly Uint8Array[] => {
   if (!hasHeader(bytes) || bytes.length < HEADER_BYTES) {
     throw new Error(`corrupt sequenced batch ${name}`);
   }
-  const payload = bytes.slice(HEADER_BYTES);
   const count = new DataView(bytes.buffer, bytes.byteOffset).getUint32(BATCH_MAGIC.length);
-  const hash = toHex(bytes.slice(BATCH_MAGIC.length + LENGTH_BYTES, HEADER_BYTES));
-  const entries = decodeEntries(name, payload);
-  if (entries.length !== count || toHex(sha256(payload)) !== hash) {
-    throw new Error(`corrupt sequenced batch ${name}: its entries don't match what was sequenced`);
-  }
-  return entries;
+  const digest = bytes.slice(BATCH_MAGIC.length + LENGTH_BYTES, HEADER_BYTES);
+  return decodeBatchPayload(name, bytes.slice(HEADER_BYTES), { count: BigInt(count), digest });
 };
 
 export const batchEnd = ({ firstIndex, entries }: SequencedBatch): bigint => firstIndex + BigInt(entries.length);
@@ -60,12 +40,12 @@ export const batchEnd = ({ firstIndex, entries }: SequencedBatch): bigint => fir
 const encodeNextIndex = (next: bigint): Uint8Array => new TextEncoder().encode(`${next}\n`);
 
 export const writeBatch = async (files: LogFiles, batch: SequencedBatch): Promise<StoredBatch> => {
-  const payload = concatBytes(...batch.entries.map(lengthPrefixed));
+  const { payload, digest } = encodeBatchPayload(batch.entries);
   const count = new Uint8Array(LENGTH_BYTES);
   new DataView(count.buffer).setUint32(0, batch.entries.length);
   const path = batchPath(batch.firstIndex);
   await files.writeInOrder([
-    { path, data: concatBytes(BATCH_MAGIC, count, sha256(payload), payload) },
+    { path, data: concatBytes(BATCH_MAGIC, count, digest, payload) },
     { path: NEXT_INDEX_PATH, data: encodeNextIndex(batchEnd(batch)) },
   ]);
   return { ...batch, path };
