@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.15 of phase 6: the POSIX driver names its next-index rule and batch end.
+Step 6.16 of phase 6: tidy-ups: the trust comparison's double tests, shared ALARM polling, HTTP method checks in one place.
 
 ## Status
 
-🔵 REFACTOR - step 6.15 in progress
+🔵 REFACTOR - step 6.16 in progress
 
 ## Completed
 
@@ -90,6 +90,7 @@ Step 6.15 of phase 6: the POSIX driver names its next-index rule and batch end.
 - [x] Step 6.12: client `resultOf` replaces `failureFrom`, `attempt` and inline conversions; two tests for missing tiles during a bundle check.
 - [x] Step 6.13: one `Hashes` type (merkle.ts), tlog-proof's `ProofLines`, no `WIDTH` alias.
 - [x] Step 6.14: core `equalBytes` and `fromHex`; the CLI's one `valueOf`; `leafHashFrom` returns a Result.
+- [x] Step 6.15: POSIX `batchEnd`, `resumedNextIndex`, `removeIntegratedBatches` and `removeFilledPartials`.
 
 ## To do at the end of phase 1
 
@@ -101,4 +102,4 @@ None.
 
 ## Next action
 
-Step 6.15. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.16. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

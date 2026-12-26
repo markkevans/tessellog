@@ -28,6 +28,13 @@ export type PosixDriver = LogDriver & {
   readonly close: () => Promise<void>;
 };
 
+const batchEnd = ({ firstIndex, entries }: SequencedBatch): bigint => firstIndex + BigInt(entries.length);
+
+const highest = (values: readonly bigint[]): bigint => values.reduce((top, value) => (value > top ? value : top), 0n);
+
+const resumedNextIndex = (batches: readonly StoredBatch[], treeState: TreeState, storedNext: bigint): bigint =>
+  highest([...batches.map(batchEnd), storedNext, treeState.size]);
+
 export const openPosixDriver = async ({
   root,
   entriesPath = tlogEntriesPath,
@@ -48,11 +55,17 @@ export const openPosixDriver = async ({
   });
   let batches: readonly StoredBatch[] = storedBatches;
   let treeState: TreeState = storedTreeState;
-  const lastBatch = storedBatches.at(-1);
-  let next = [lastBatch === undefined ? 0n : lastBatch.firstIndex + BigInt(lastBatch.entries.length), storedNext, storedTreeState.size].reduce(
-    (highest, candidate) => (candidate > highest ? candidate : highest),
-  );
+  let next = resumedNextIndex(storedBatches, storedTreeState, storedNext);
   let closed = false;
+  const removeIntegratedBatches = async (upToSize: bigint): Promise<void> => {
+    const obsolete = batches.slice(0, -1).filter((batch) => batchEnd(batch) <= upToSize);
+    await Promise.all(obsolete.map(({ path }) => files.remove(path)));
+    batches = batches.filter((batch) => !obsolete.includes(batch));
+  };
+  const removeFilledPartials = async (upToSize: bigint): Promise<void> => {
+    const filled = tilesFilledBetween({ fromSize: await readCollectedSize(files, upToSize), toSize: upToSize });
+    await Promise.all(partialPrefixesOf(filled, entriesPath).map((prefix) => files.remove(prefix)));
+  };
   const whileOpen =
     <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
@@ -68,13 +81,13 @@ export const openPosixDriver = async ({
       }
       const stored = await writeBatch(files, { firstIndex: next, entries });
       batches = [...batches, stored];
-      next = stored.firstIndex + BigInt(entries.length);
+      next = batchEnd(stored);
       await writeNextIndex(files, next);
       return stored.firstIndex;
     }),
     readSequenced: async (fromIndex) =>
       batches
-        .filter(({ firstIndex, entries }) => firstIndex + BigInt(entries.length) > fromIndex)
+        .filter((batch) => batchEnd(batch) > fromIndex)
         .map(({ firstIndex, entries }) => ({ firstIndex, entries })),
     readTreeState: async () => treeState,
     readTile: (address) => files.read(tilePath(address)),
@@ -99,13 +112,8 @@ export const openPosixDriver = async ({
       await files.write(CHECKPOINT_PATH, checkpoint);
     }),
     collectGarbage: whileOpen(async (upToSize: bigint) => {
-      const isIntegrated = ({ firstIndex, entries }: SequencedBatch) =>
-        firstIndex + BigInt(entries.length) <= upToSize;
-      const obsolete = batches.slice(0, -1).filter(isIntegrated);
-      await Promise.all(obsolete.map(({ path }) => files.remove(path)));
-      batches = batches.filter((batch) => !obsolete.includes(batch));
-      const filled = tilesFilledBetween({ fromSize: await readCollectedSize(files, upToSize), toSize: upToSize });
-      await Promise.all(partialPrefixesOf(filled, entriesPath).map((prefix) => files.remove(prefix)));
+      await removeIntegratedBatches(upToSize);
+      await removeFilledPartials(upToSize);
       await writeCollectedSize(files, upToSize);
     }),
     close: async () => {
