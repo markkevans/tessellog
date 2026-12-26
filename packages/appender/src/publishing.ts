@@ -1,5 +1,5 @@
 import { formatCheckpoint, signNote, type NoteSigner, type NoteVerifier } from "@tessellog/core";
-import type { LogDriver } from "./driver.js";
+import type { LogDriver, TreeState } from "./driver.js";
 import { openStoredCheckpoint, requireConsistent } from "./published.js";
 import { sameContent } from "./same-content.js";
 import { requireTilesReproduce } from "./tile-reading.js";
@@ -17,6 +17,11 @@ type PublisherOptions = {
 };
 
 type Publication = { readonly size: bigint; readonly rootHash: Uint8Array; readonly at: number; readonly checkpoint: Uint8Array };
+
+type Anchor = { readonly replaces: Uint8Array | undefined; readonly previous: TreeState | undefined };
+
+const noStoredCheckpoint = (size: bigint): string =>
+  `no checkpoint is stored, but the tree already holds ${size} entries: if this storage was just filled by a migration, start the appender once with firstPublication: true; otherwise the checkpoint has been deleted, so restore it rather than signing a new one`;
 
 type Publisher = {
   readonly publish: (now: number) => Promise<void>;
@@ -36,38 +41,46 @@ const createPublisher = ({
   let last: Publication | undefined;
   const isDue = (size: bigint, now: number): boolean =>
     last === undefined || last.size !== size || now - last.at >= republishInterval;
-  const publish = async (now: number): Promise<void> => {
-    const tree = await driver.readTreeState();
-    const { size, rootHash } = tree;
-    if (!isDue(size, now)) {
-      return;
+  const anchorFor = async (tree: TreeState): Promise<Anchor> => {
+    if (last !== undefined) {
+      return { replaces: last.checkpoint, previous: last };
     }
-    await requireTilesReproduce(driver, tree);
-    const replaces = last === undefined ? await driver.readCheckpoint() : last.checkpoint;
-    if (last === undefined && replaces === undefined && size > 0n && !firstPublication) {
-      throw new Error(
-        `no checkpoint is stored, but the tree already holds ${size} entries: if this storage was just filled by a migration, start the appender once with firstPublication: true; otherwise the checkpoint has been deleted, so restore it rather than signing a new one`,
-      );
+    const stored = await driver.readCheckpoint();
+    if (stored !== undefined) {
+      return { replaces: stored, previous: await openStoredCheckpoint(stored, origin, logVerifier) };
     }
-    const previous = last ?? (replaces === undefined ? undefined : await openStoredCheckpoint(replaces, origin, logVerifier));
-    if (previous !== undefined) {
-      await requireConsistent(driver, previous, tree);
+    if (tree.size > 0n && !firstPublication) {
+      throw new Error(noStoredCheckpoint(tree.size));
     }
-    const signed = await signNote({
-      text: formatCheckpoint({ origin, size, rootHash, extensions: [] }),
-      signers,
-    });
+    return { replaces: undefined, previous: undefined };
+  };
+  const signAndWitness = async ({ size, rootHash }: TreeState): Promise<Uint8Array> => {
+    const signed = await signNote({ text: formatCheckpoint({ origin, size, rootHash, extensions: [] }), signers });
     if (!signed.ok) {
       throw new Error(`cannot sign checkpoint: ${signed.error}`);
     }
-    const checkpoint = new TextEncoder().encode(await witnessed(signed.value, size));
-    await driver.writeCheckpoint(checkpoint, replaces).catch(async (error: unknown) => {
+    return new TextEncoder().encode(await witnessed(signed.value, size));
+  };
+  const store = (checkpoint: Uint8Array, replaces: Uint8Array | undefined): Promise<void> =>
+    driver.writeCheckpoint(checkpoint, replaces).catch(async (error: unknown) => {
       if (!sameContent(await driver.readCheckpoint(), checkpoint)) {
         throw error;
       }
       onError(error);
     });
-    last = { size, rootHash, at: now, checkpoint };
+  const publish = async (now: number): Promise<void> => {
+    const tree = await driver.readTreeState();
+    if (!isDue(tree.size, now)) {
+      return;
+    }
+    await requireTilesReproduce(driver, tree);
+    const { replaces, previous } = await anchorFor(tree);
+    if (previous !== undefined) {
+      await requireConsistent(driver, previous, tree);
+    }
+    const checkpoint = await signAndWitness(tree);
+    await store(checkpoint, replaces);
+    last = { ...tree, at: now, checkpoint };
   };
   return { publish, latest: () => last };
 };
