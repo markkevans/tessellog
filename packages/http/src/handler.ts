@@ -95,10 +95,7 @@ export const createLogHandler = ({
       : text(202, index.toString(), { "retry-after": RETRY_PUBLICATION_SECONDS });
   };
 
-  const serve = async (request: Request, resource: Resource): Promise<Response> => {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return text(405, "method not allowed", { allow: "GET, HEAD" });
-    }
+  const serve = async (resource: Resource): Promise<Response> => {
     const body = await resource.read(appender.reader);
     return body === undefined
       ? text(404, "not found")
@@ -111,13 +108,16 @@ export const createLogHandler = ({
         });
   };
 
+  const allowing = (methods: readonly string[], request: Request, respond: () => Promise<Response>): Promise<Response> =>
+    methods.includes(request.method) ? respond() : Promise.resolve(text(405, "method not allowed", { allow: methods.join(", ") }));
+
   const route = async (request: Request): Promise<Response> => {
     const path = new URL(request.url).pathname.slice(1);
     if (path === "add") {
-      return request.method === "POST" ? add(request) : text(405, "method not allowed", { allow: "POST" });
+      return allowing(["POST"], request, () => add(request));
     }
     const resource = resourceAt(path);
-    return resource === undefined ? text(404, "not found") : serve(request, resource);
+    return resource === undefined ? text(404, "not found") : allowing(["GET", "HEAD"], request, () => serve(resource));
   };
 
   const handle = async (request: Request): Promise<Response> => {

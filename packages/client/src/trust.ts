@@ -66,20 +66,28 @@ export const compareWithTrusted = async (
 export const saveTrusted = (store: CheckpointStore, opened: OpenedCheckpoint, replaces: string | undefined): Promise<Result<boolean>> =>
   resultOf(store.save(signedTextOf(opened), replaces), "cannot save the trusted checkpoint");
 
+const TRUSTED: Result<void> = { ok: true, value: undefined };
+
 export const checkAgainstTrust =
   (store: CheckpointStore | undefined, checkConsistency: ConsistencyCheck) =>
   async (latest: OpenedCheckpoint): Promise<Result<void>> => {
     if (store === undefined) {
-      return { ok: true, value: undefined };
+      return TRUSTED;
     }
     const settle = async (attemptsLeft: number): Promise<Result<void>> => {
       const compared = await compareWithTrusted(store, latest.checkpoint, checkConsistency);
-      if (!compared.ok || compared.value.stale) {
-        return compared.ok ? { ok: true, value: undefined } : compared;
+      if (!compared.ok) {
+        return compared;
+      }
+      if (compared.value.stale) {
+        return TRUSTED;
       }
       const saved = await saveTrusted(store, latest, compared.value.loaded);
-      if (!saved.ok || saved.value) {
-        return saved.ok ? { ok: true, value: undefined } : saved;
+      if (!saved.ok) {
+        return saved;
+      }
+      if (saved.value) {
+        return TRUSTED;
       }
       return attemptsLeft > 1
         ? settle(attemptsLeft - 1)

@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { createMonitor } from "@tessellog/client";
 import { parse, usageError, wholeNumber, type Command } from "./context.js";
-import { EXIT_CODES } from "./exit-codes.js";
 import { clientFor, fetcherFor, LOG_OPTIONS, trustStoreFor } from "./logs.js";
 import { keepPolling } from "./polling.js";
 
@@ -43,14 +42,7 @@ it prints "ALARM: ..." and exits 1.
       },
     });
     return keepPolling(
-      async () => {
-        const polled = await watched.poll();
-        if (polled.ok) {
-          return undefined;
-        }
-        context.err(`ALARM: ${polled.error}`);
-        return EXIT_CODES.failed;
-      },
+      { poll: () => watched.poll(), onPolled: () => undefined },
       context,
       { once: values.once, interval },
     );

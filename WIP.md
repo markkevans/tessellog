@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.16 of phase 6: tidy-ups: the trust comparison's double tests, shared ALARM polling, HTTP method checks in one place.
+Phase 6 is complete.
 
 ## Status
 
-🔵 REFACTOR - step 6.16 in progress
+✅ Phase 6 done
 
 ## Completed
 
@@ -91,6 +91,7 @@ Step 6.16 of phase 6: tidy-ups: the trust comparison's double tests, shared ALAR
 - [x] Step 6.13: one `Hashes` type (merkle.ts), tlog-proof's `ProofLines`, no `WIDTH` alias.
 - [x] Step 6.14: core `equalBytes` and `fromHex`; the CLI's one `valueOf`; `leafHashFrom` returns a Result.
 - [x] Step 6.15: POSIX `batchEnd`, `resumedNextIndex`, `removeIntegratedBatches` and `removeFilledPartials`.
+- [x] Step 6.16: trust checks without double tests, ALARM handling in `keepPolling`, HTTP `allowing`.
 
 ## To do at the end of phase 1
 
@@ -102,4 +103,4 @@ None.
 
 ## Next action
 
-Step 6.16. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Phase 6 is done. Next: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

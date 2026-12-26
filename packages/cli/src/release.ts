@@ -113,19 +113,16 @@ const watch = async (values: Values, context: Context): Promise<number> => {
     ...(trustStore === undefined ? {} : { trustStore }),
   });
   return keepPolling(
-    async () => {
-      const polled = await watcher.poll();
-      if (!polled.ok) {
-        context.err(`ALARM: ${polled.error}`);
-        return EXIT_CODES.failed;
-      }
-      const { checkpoint, alerts } = polled.value;
-      if (alerts.length > 0) {
-        alerts.forEach(({ message }) => context.err(`ALERT: ${message}`));
-        return EXIT_CODES.failed;
-      }
-      context.out(`checked ${checkpoint.origin} up to size ${checkpoint.size}: no releases you didn't publish`);
-      return undefined;
+    {
+      poll: () => watcher.poll(),
+      onPolled: ({ checkpoint, alerts }) => {
+        if (alerts.length > 0) {
+          alerts.forEach(({ message }) => context.err(`ALERT: ${message}`));
+          return EXIT_CODES.failed;
+        }
+        context.out(`checked ${checkpoint.origin} up to size ${checkpoint.size}: no releases you didn't publish`);
+        return undefined;
+      },
     },
     context,
     { once: values.once, interval },
