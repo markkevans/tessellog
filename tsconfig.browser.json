@@ -14,7 +14,8 @@
     "packages/http/src",
     "packages/appender/src",
     "packages/driver-object-store/src",
-    "packages/driver-cloudflare/src"
+    "packages/driver-cloudflare/src",
+    "docs/verifier"
   ],
   "exclude": [
     "packages/client/src/node.ts",

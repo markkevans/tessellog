@@ -7,6 +7,16 @@
 - **Issue**: `ed25519.verify(..., { zip215: false })` accepts a signature whose R carries a torsion point, which Go and OpenSSL refuse. A signature made that way by an honest key's owner was accepted by tessellog alone.
 - **Solution**: refuse R with a torsion component (and torsion in A at parse time); then the cofactored and exact equations agree. A crafted vector, checked against `node:crypto`, pins it.
 
+### `gh run list --commit` needs the full SHA
+- **Context**: watching CI after pushing 8.2.
+- **Issue**: a short SHA matches nothing, so an until-loop waiting for `completed` never ends.
+- **Solution**: pass `$(git rev-parse HEAD)`.
+
+### V8 coverage can't parse `.vue` files
+- **Context**: adding `docs/verifier/**` to the coverage include.
+- **Issue**: `PARSE_ERROR` on `Verifier.vue`.
+- **Solution**: include `docs/verifier/**/*.ts` and keep every decision in `check.ts`, so the component only reads the form.
+
 ## Patterns that worked
 
 ## Decisions made

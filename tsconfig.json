@@ -17,6 +17,7 @@
     "vitest.mutation.config.ts",
     "docs/snippets",
     "docs/test",
+    "docs/verifier",
     "docs/*.ts",
     "bench/*.ts",
     "scripts/*/src",

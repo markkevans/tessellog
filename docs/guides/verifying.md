@@ -187,6 +187,8 @@ npx tessellog proof verify release.tlog-proof --log-key my-log.pub --policy witn
 
 A proof shows that the entry is in one checkpoint. To show that the checkpoint belongs to the same history everyone else sees, require witnesses in the policy.
 
+To check a proof without installing anything, use the [Verify a proof](../verify.md) page. It runs the same checks in your browser and uploads nothing.
+
 ## Reading other layouts
 
 Pass `layout` to the client and fetcher to read a log whose entry bundles use another format. For example, `staticCtLayout` from `@tessellog/static-ct` reads static-CT logs. See [Static CT](./static-ct.md).

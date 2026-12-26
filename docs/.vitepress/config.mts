@@ -71,6 +71,7 @@ const guides: DefaultTheme.SidebarItem[] = [
     text: "Trust and operations",
     items: [
       { text: "Verifying and monitoring", link: "/guides/verifying" },
+      { text: "Verify a proof in your browser", link: "/verify" },
       { text: "Witnessing", link: "/guides/witnessing" },
       { text: "Operating a log", link: "/guides/operations" },
       { text: "Performance", link: "/guides/performance" },
@@ -108,7 +109,7 @@ export default withMermaid(defineConfig({
   base: "/tessellog/",
   cleanUrls: true,
   lastUpdated: true,
-  srcExclude: ["README.md", "snippets/**", "test/**"],
+  srcExclude: ["README.md", "snippets/**", "test/**", "verifier/**"],
   head: [
     ["meta", { name: "theme-color", content: "#3c6e71" }],
     ["link", { rel: "icon", type: "image/svg+xml", href: "/tessellog/favicon.svg" }],
@@ -132,6 +133,7 @@ export default withMermaid(defineConfig({
     nav: [
       { text: "Guide", link: "/guides/getting-started", activeMatch: "/guides/" },
       { text: "API", link: "/api/", activeMatch: "/api/" },
+      { text: "Verify a proof", link: "/verify" },
       { text: "Examples", link: `${REPOSITORY}/tree/main/examples` },
       { text: "Decisions", link: "/adr/0001-stricter-than-go-where-c2sp-is-stricter", activeMatch: "/adr/" },
       { text: "npm", link: "https://www.npmjs.com/org/tessellog" },

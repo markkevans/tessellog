@@ -194,6 +194,8 @@ An auditor who doesn't write code can run the same check with the `tessellog` co
 npx tessellog audit refund-1042.evidence.json --log-key log.pub --actor-key agent.pub --policy witnesses.policy --require-closed
 ```
 
+An auditor without Node.js can check the same file on the [Verify a proof](../verify.md) page, which runs in the browser and uploads nothing.
+
 ## 6. Try to cheat
 
 Events are numbered from 0, so the agent's decision is event 4 and the person's approval is event 3. Keep a copy of the evidence, then change the refund in the decision from 49.99 to 499.99:
