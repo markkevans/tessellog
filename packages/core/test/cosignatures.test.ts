@@ -106,7 +106,7 @@ describe("parsing cosigner keys", () => {
       ),
     ).toEqual({
       ok: false,
-      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+      error: "Speccheck is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding",
     });
   });
 
@@ -117,7 +117,7 @@ describe("parsing cosigner keys", () => {
       ),
     ).toEqual({
       ok: false,
-      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+      error: "Speccheck is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding",
     });
   });
 

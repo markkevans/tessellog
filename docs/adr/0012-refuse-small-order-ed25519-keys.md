@@ -20,3 +20,13 @@ Keys of mixed order (with a torsion component) are still accepted. Honest keys a
 ## Consequences
 
 This is an exception to ADR 1: we refuse keys that Go accepts, even though no spec forbids them. An honest key is never of small order, so no real log, witness or Go-produced key is affected, and we still never produce output that Go rejects.
+
+## Amendment (2026-12-26): mixed-order keys, and torsion in R
+
+Verifier keys with a torsion component (mixed order) are now refused when they are parsed too, and a signature whose R has a torsion component is refused when it is checked. Wycheproof's `MixedOrderPublicKey` keys (`packages/core/test/vectors/wycheproof-ed25519`) pin the first; the error now reads "it has small order, a torsion component or a non-canonical encoding".
+
+The second closes a disagreement between verifiers. noble's strict mode is still cofactored: it accepts S·B = R + k·A up to a torsion point. Go's `crypto/ed25519` and OpenSSL check the equation exactly. So the owner of an honest key could sign with R plus a point of order 8, and tessellog would accept a signature that Go and OpenSSL refuse (`packages/core/test/vectors/ed25519-torsioned-r`, checked against `node:crypto`). With A and R both torsion-free, the cofactored and exact equations agree, so tessellog now gives the same answer as Go on every key it accepts.
+
+Neither rule is required by RFC 8032, ZIP-215 or C2SP; Wycheproof rates mixed-order keys "acceptable" and notes that verifiers with different subgroup policies may disagree. No honest key or signature has a torsion component, so no real log, witness or Go-produced signature is affected.
+
+After this change `zip215: false` matters only for non-canonical encodings of R, which no signature under an accepted key can be made with in practice, so no test can tell it from `zip215: true`. It stays, as the stricter setting.

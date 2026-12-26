@@ -45,6 +45,6 @@ tessellog behaves like Tessera and its Go dependencies except in these ways.
 
 - It follows the C2SP specs where they are stricter than Go ([ADR 1](../adr/0001-stricter-than-go-where-c2sp-is-stricter.md)). It refuses checkpoints with non-canonical sizes, with root hashes that aren't 32 bytes, or with blank extension lines. It also refuses notes with non-canonical base64. Go accepts all of these. tessellog never produces output that Go rejects.
 - It allows only one writer at a time. Tessera lets several copies of a writer run against one log, for availability. tessellog drivers allow exactly one and refuse a second ([drivers](./drivers.md#one-writer-at-a-time)). If the writer crashes, another can take over once its lease runs out.
-- It refuses Ed25519 verifier keys of small order, which Go accepts ([ADR 12](../adr/0012-refuse-small-order-ed25519-keys.md)). No honest key is affected.
+- It refuses Ed25519 verifier keys of small order or with a torsion component, which Go accepts, and signatures whose R has a torsion component, which Go refuses but a cofactored check would accept ([ADR 12](../adr/0012-refuse-small-order-ed25519-keys.md)). No honest key or signature is affected.
 
 Indices and sizes are `bigint`, because they are uint64 on the wire. Parsing untrusted input returns a `Result<T>` rather than Go's `(value, error)` pair.

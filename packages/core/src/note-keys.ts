@@ -7,6 +7,7 @@ import { failure, success, type Result } from "./result.js";
 export const ALGORITHM_ED25519 = 0x01;
 const ED25519_KEY_BYTES = 32;
 const ED25519_SIGNATURE_BYTES = 64;
+const ED25519_POINT_BYTES = 32;
 export const SIGNER_KEY_PREFIX = "PRIVATE+KEY+";
 const KEY_ID_HEX = /^[0-9a-fA-F]{8}$/;
 const WHITESPACE = /\p{White_Space}/u;
@@ -100,20 +101,28 @@ export type SignerKeyFields = {
   readonly seed: Uint8Array;
 };
 
+type EdwardsPoint = ReturnType<typeof ed25519.Point.fromBytes>;
+
+const strictlyDecoded = (encoded: Uint8Array): EdwardsPoint | undefined => {
+  try {
+    return ed25519.Point.fromBytes(encoded, false);
+  } catch {
+    return undefined;
+  }
+};
+
 export const verifyEd25519 = (
   signature: Uint8Array,
   message: Uint8Array,
   publicKey: Uint8Array,
 ): boolean =>
   signature.length === ED25519_SIGNATURE_BYTES &&
+  strictlyDecoded(signature.slice(0, ED25519_POINT_BYTES))?.isTorsionFree() === true &&
   ed25519.verify(signature, message, publicKey, { zip215: false });
 
 const isSafeEd25519PublicKey = (publicKey: Uint8Array): boolean => {
-  try {
-    return !ed25519.Point.fromBytes(publicKey, false).isSmallOrder();
-  } catch {
-    return false;
-  }
+  const point = strictlyDecoded(publicKey);
+  return point !== undefined && !point.isSmallOrder() && point.isTorsionFree();
 };
 
 export const checkEd25519PublicKey = <T>(
@@ -124,7 +133,7 @@ export const checkEd25519PublicKey = <T>(
   const publicKey = keyMaterial.slice(1);
   return isSafeEd25519PublicKey(publicKey)
     ? checkKeyId(fields, keyMaterial, () => build(publicKey))
-    : failure(`${name} is not a safe Ed25519 public key: it has small order or a non-canonical encoding`);
+    : failure(`${name} is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding`);
 };
 
 export const ed25519VerifierFields = (vkey: string): Result<VerifierKeyFields> => {

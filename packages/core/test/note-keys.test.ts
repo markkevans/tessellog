@@ -1,3 +1,4 @@
+import { createPublicKey, verify } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseSignerKey, parseVerifierKey } from "../src/index.js";
 import {
@@ -10,6 +11,7 @@ import {
   vkeyFor,
 } from "./fixtures/ed25519-speccheck.js";
 import { PETER_SKEY, PETER_VKEY, signerFor, verifierFor } from "./fixtures/keys.js";
+import { MIXED_ORDER_KEYS, SIGNATURES_UNDER_ACCEPTED_KEYS, SMALL_ORDER_KEYS, TORSIONED_R, VALID_KEYS } from "./fixtures/wycheproof-ed25519.js";
 
 const message = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -93,31 +95,56 @@ describe("refusing Ed25519 verifier keys that can verify forged signatures", () 
   it("refuses a public key of small order", () => {
     expect(parseVerifierKey(verifierKey(SMALL_ORDER_KEY))).toEqual({
       ok: false,
-      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+      error: "Speccheck is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding",
     });
   });
 
   it("refuses a non-canonical encoding of a small-order public key", () => {
     expect(parseVerifierKey(verifierKey(NON_CANONICAL_SMALL_ORDER_KEY))).toEqual({
       ok: false,
-      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+      error: "Speccheck is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding",
     });
   });
 
   it("refuses a non-canonical encoding of a public key that is not of small order", () => {
     expect(parseVerifierKey(verifierKey(NON_CANONICAL_MIXED_ORDER_KEY))).toEqual({
       ok: false,
-      error: "Speccheck is not a safe Ed25519 public key: it has small order or a non-canonical encoding",
+      error: "Speccheck is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding",
     });
+  });
+
+  it.each(MIXED_ORDER_KEYS)("refuses a public key with a torsion component (Wycheproof tcId $tcIds)", ({ publicKey }) => {
+    expect(parseVerifierKey(verifierKey(publicKey))).toEqual({
+      ok: false,
+      error: "Speccheck is not a safe Ed25519 public key: it has small order, a torsion component or a non-canonical encoding",
+    });
+  });
+
+  it.each(SMALL_ORDER_KEYS)("refuses a public key of small order (Wycheproof tcId $tcIds)", ({ publicKey }) => {
+    expect(parseVerifierKey(verifierKey(publicKey)).ok).toBe(false);
+  });
+
+  it.each(VALID_KEYS)("accepts an honest public key (Wycheproof tcId $tcIds)", ({ publicKey }) => {
+    expect(parseVerifierKey(verifierKey(publicKey)).ok).toBe(true);
   });
 
   it("accepts a public key of full order", () => {
     expect(parseVerifierKey(verifierKey(FULL_ORDER_KEY)).ok).toBe(true);
   });
 
-  it.each(NON_CANONICAL_R_CASES)("refuses speccheck case $index, whose R is not canonically encoded", async (vector) => {
-    const verifier = verifierFor(verifierKey(vector.pub_key));
-    expect(await verifier.verify(vector.message, vector.signature)).toBe(false);
+  it.each(NON_CANONICAL_R_CASES)("refuses the key of speccheck case $index, so its non-canonical R is never checked", (vector) => {
+    expect(parseVerifierKey(verifierKey(vector.pub_key)).ok).toBe(false);
+  });
+
+  it("refuses a signature whose R has a torsion component, as OpenSSL and Go do", async () => {
+    const { publicKey, message, signature } = TORSIONED_R;
+    const openssl = createPublicKey({ key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), publicKey]), format: "der", type: "spki" });
+    expect(verify(null, message, openssl, signature)).toBe(false);
+    expect(await verifierFor(verifierKey(publicKey)).verify(message, signature)).toBe(false);
+  });
+
+  it.each(SIGNATURES_UNDER_ACCEPTED_KEYS)("agrees with Wycheproof tcId $tcId under a key it accepts", async ({ publicKey, message, signature, valid }) => {
+    expect(await verifierFor(verifierKey(publicKey)).verify(message, signature)).toBe(valid);
   });
 });
 
