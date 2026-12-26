@@ -2,7 +2,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { concatBytes } from "@noble/hashes/utils.js";
 import { encodeBase64 } from "./base64.js";
 import { encodeKeyPair, SEED_BYTES, type NoteKeyPair } from "./key-generation.js";
-import { ALGORITHM_MLDSA44, mldsaKeyPair, mldsaSigner, mldsaVerifier } from "./mldsa-cosignatures.js";
+import { ALGORITHM_MLDSA44, mldsaKeyPair, mldsaSigner, mldsaVerifier, type SubtreeCosigner, type SubtreeVerifier } from "./mldsa-cosignatures.js";
 import { keyLabel } from "./note-format.js";
 import {
   ALGORITHM_ED25519,
@@ -123,4 +123,27 @@ export const generateCosignerKey = ({
     return failure(`seed must be ${SEED_BYTES} bytes`);
   }
   return success(algorithm === "ed25519" ? ed25519KeyPair(name, seed) : mldsaKeyPair(name, seed));
+};
+
+const ONLY_MLDSA = "only ML-DSA-44 keys can sign subtrees";
+
+export const parseSubtreeVerifierKey = (vkey: string): Result<SubtreeVerifier> => {
+  const parts = splitKeyParts(vkey);
+  if (parts.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
+    return mldsaVerifier(parts.value);
+  }
+  const verifier = parseCosignerVerifierKey(vkey);
+  return verifier.ok ? failure(ONLY_MLDSA) : verifier;
+};
+
+export const parseSubtreeCosignerKey = (
+  skey: string,
+  { clock = nowInSeconds }: { readonly clock?: Clock } = {},
+): Result<SubtreeCosigner> => {
+  const parts = skey.startsWith(SIGNER_KEY_PREFIX) ? splitKeyParts(skey.slice(SIGNER_KEY_PREFIX.length)) : undefined;
+  if (parts?.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
+    return mldsaSigner(parts.value, clock);
+  }
+  const signer = parseCosignerKey(skey, { clock });
+  return signer.ok ? failure(ONLY_MLDSA) : signer;
 };

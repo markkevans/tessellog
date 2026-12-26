@@ -1,0 +1,74 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"log"
+	"os"
+
+	"github.com/transparency-dev/formats/note"
+)
+
+type cosigners struct {
+	Cosigners []struct {
+		Name        string `json:"name"`
+		SignerKey   string `json:"signerKey"`
+		VerifierKey string `json:"verifierKey"`
+	} `json:"cosigners"`
+}
+
+type subtreeCase struct {
+	Origin    string `json:"origin"`
+	Start     uint64 `json:"start"`
+	End       uint64 `json:"end"`
+	Hash      string `json:"hash"`
+	Signature string `json:"signature"`
+}
+
+func main() {
+	raw, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		log.Fatal(err)
+	}
+	var c cosigners
+	if err := json.Unmarshal(raw, &c); err != nil {
+		log.Fatal(err)
+	}
+	signer, err := note.NewMLDSASigner(c.Cosigners[0].SignerKey)
+	if err != nil {
+		log.Fatal(err)
+	}
+	verifier, err := note.NewMLDSAVerifier(c.Cosigners[0].VerifierKey)
+	if err != nil {
+		log.Fatal(err)
+	}
+	inputs := []struct {
+		start, end uint64
+		label      string
+	}{{8, 13, "subtree 8 13"}, {0, 14, "subtree 0 14"}, {4, 8, "subtree 4 8"}}
+	cases := []subtreeCase{}
+	for _, in := range inputs {
+		hash := sha256.Sum256([]byte(in.label))
+		sig, err := signer.SignSubtree("example.com/behind-the-sofa", in.start, in.end, hash[:])
+		if err != nil {
+			log.Fatal(err)
+		}
+		if !verifier.VerifySubtree("example.com/behind-the-sofa", in.start, in.end, hash[:], sig) {
+			log.Fatal("formats does not verify its own subtree cosignature")
+		}
+		cases = append(cases, subtreeCase{
+			Origin:    "example.com/behind-the-sofa",
+			Start:     in.start,
+			End:       in.end,
+			Hash:      base64.StdEncoding.EncodeToString(hash[:]),
+			Signature: base64.StdEncoding.EncodeToString(sig),
+		})
+	}
+	out := map[string]any{"cosigner": c.Cosigners[0].Name, "verifierKey": c.Cosigners[0].VerifierKey, "subtrees": cases}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(out); err != nil {
+		log.Fatal(err)
+	}
+}

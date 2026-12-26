@@ -8,7 +8,9 @@ import {
   type NoteSigner,
   type NoteVerifier,
 } from "./note-keys.js";
-import { failure, type Result } from "./result.js";
+import { failure, success, type Result } from "./result.js";
+import { HASH_BYTES } from "./merkle.js";
+import { isValidSubtree } from "./subtrees.js";
 import { decodeUint64, encodeUint64, UINT64_BYTES } from "./uint64.js";
 
 export const ALGORITHM_MLDSA44 = 0x06;
@@ -27,17 +29,43 @@ const checkpointOf = (message: Uint8Array): Checkpoint | undefined => {
   return parsed.ok ? parsed.value : undefined;
 };
 
-const cosignedSubtree = (name: string, timestamp: bigint, checkpoint: Checkpoint): Uint8Array | undefined => {
+export type CosignedSubtree = {
+  readonly origin: string;
+  readonly start: bigint;
+  readonly end: bigint;
+  readonly hash: Uint8Array;
+};
+
+export type SubtreeCosigner = NoteSigner & {
+  readonly signSubtree: (subtree: CosignedSubtree) => Promise<Uint8Array>;
+};
+
+export type SubtreeVerifier = NoteVerifier & {
+  readonly verifySubtree: (subtree: CosignedSubtree, signature: Uint8Array) => Promise<boolean>;
+};
+
+const encodeCosignedSubtree = (name: string, timestamp: bigint, { origin, start, end, hash }: CosignedSubtree): Result<Uint8Array> => {
+  if (!isValidSubtree({ start, end })) {
+    return failure(`[${start}, ${end}) is not a valid subtree`);
+  }
+  if (hash.length !== HASH_BYTES) {
+    return failure(`a subtree hash must be ${HASH_BYTES} bytes`);
+  }
   const cosigner = shortField(name);
-  const origin = shortField(checkpoint.origin);
-  return cosigner === undefined || origin === undefined
-    ? undefined
-    : concatBytes(LABEL, cosigner, encodeUint64(timestamp), origin, encodeUint64(0n), encodeUint64(checkpoint.size), checkpoint.rootHash);
+  const log = origin === "" ? undefined : shortField(origin);
+  return cosigner === undefined || log === undefined
+    ? failure("a log name must be 1 to 255 bytes")
+    : success(concatBytes(LABEL, cosigner, encodeUint64(timestamp), log, encodeUint64(start), encodeUint64(end), hash));
+};
+
+const cosignedSubtree = (name: string, timestamp: bigint, checkpoint: Checkpoint): Uint8Array | undefined => {
+  const encoded = encodeCosignedSubtree(name, timestamp, { origin: checkpoint.origin, start: 0n, end: checkpoint.size, hash: checkpoint.rootHash });
+  return encoded.ok ? encoded.value : undefined;
 };
 
 const mldsaKey = (publicKey: Uint8Array): Uint8Array => concatBytes(Uint8Array.of(ALGORITHM_MLDSA44), publicKey);
 
-export const mldsaVerifier = (fields: KeyFields): Result<NoteVerifier> => {
+export const mldsaVerifier = (fields: KeyFields): Result<SubtreeVerifier> => {
   const { name, keyId, keyMaterial } = fields;
   if (keyMaterial.length !== PUBLIC_KEY_BYTES + 1) {
     return failure(`wrong key length for ${name}`);
@@ -55,10 +83,14 @@ export const mldsaVerifier = (fields: KeyFields): Result<NoteVerifier> => {
       const signed = cosignedSubtree(name, timestamp, checkpoint);
       return signed !== undefined && ml_dsa44.verify(signature.slice(UINT64_BYTES), signed, publicKey);
     },
+    verifySubtree: async (subtree: CosignedSubtree, signature: Uint8Array) => {
+      const encoded = encodeCosignedSubtree(name, 0n, subtree);
+      return encoded.ok && signature.length === SIGNATURE_BYTES && ml_dsa44.verify(signature, encoded.value, publicKey);
+    },
   }));
 };
 
-export const mldsaSigner = (fields: KeyFields, clock: () => number): Result<NoteSigner> => {
+export const mldsaSigner = (fields: KeyFields, clock: () => number): Result<SubtreeCosigner> => {
   const { name, keyId, keyMaterial } = fields;
   if (keyMaterial.length !== SEED_BYTES + 1) {
     return failure(`wrong key length for ${name}`);
@@ -75,6 +107,13 @@ export const mldsaSigner = (fields: KeyFields, clock: () => number): Result<Note
         throw new RangeError("ML-DSA-44 cosigners can only sign checkpoints");
       }
       return concatBytes(encodeUint64(timestamp), ml_dsa44.sign(signed, secretKey));
+    },
+    signSubtree: async (subtree: CosignedSubtree) => {
+      const encoded = encodeCosignedSubtree(name, 0n, subtree);
+      if (!encoded.ok) {
+        throw new RangeError(encoded.error);
+      }
+      return ml_dsa44.sign(encoded.value, secretKey);
     },
   }));
 };
