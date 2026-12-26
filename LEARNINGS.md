@@ -19,6 +19,11 @@
 
 ## Patterns that worked
 
+### An upstream accumulated digest is a compact vector
+- **What**: torchwood's tests hash every proof they build into one SHA-256; reproducing that digest checks 42,893 subtree proofs against Go with no vector file.
+- **Why it works**: the line format is in the test source, and the constant is upstream's own expected value.
+- **Cost**: build each case's hashes once; recomputing roots per assertion took minutes under coverage.
+
 ## Decisions made
 
 ### The Strands adapter is a subpath, not a package

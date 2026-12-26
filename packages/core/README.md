@@ -45,6 +45,7 @@ console.log(tilePath({ level: 0, index: 1234067n, width: 8 }));
 | Keys | `generateNoteKey`, `generateCosignerKey` (Ed25519 or ML-DSA-44 witnesses), `parseSignerKey`, `parseVerifierKey`, `parseCosignerKey`, `parseCosignerVerifierKey`, `cosignatureVerifierKeyFrom`, `createRFC6962Signer`, `parseRFC6962VerifierKey`, `rfc6962VerifierKey`, `p256PublicKeyInfo` |
 | Notes and checkpoints | `signNote`, `openNote`, `formatCheckpoint`, `parseCheckpoint`, `openCheckpoint` |
 | Witness policies | `parsePolicy`, `policySatisfied`, `describeCosigners` |
+| Subtree consistency proofs (experimental) | `isValidSubtree`, `subtreeConsistencyProof` (from leaves), `subtreeConsistencyProofFromTiles`, `verifySubtreeConsistency`, from draft-ietf-plants-merkle-tree-certs §4, used by tlog-mirror and witness subtree signing. The draft may change, so these may change in a minor release. |
 | Offline proofs (experimental) | `formatTlogProof`, `parseTlogProof`, `verifyTlogProof`, for [C2SP tlog-proof](https://c2sp.org/tlog-proof). The spec is a draft, so these may change in a minor release. |
 | Utilities | `Result`, `encodeBase64`, `decodeBase64`, `toHex` |
 

@@ -3,6 +3,13 @@ export { consistencyProof, inclusionProof } from "./proof-building.js";
 export { consistencyProofFromTiles, inclusionProofFromTiles, rootFromTilesAndLeaves } from "./tile-proofs.js";
 export { verifyConsistency, verifyInclusion } from "./proofs.js";
 export {
+  isValidSubtree,
+  subtreeConsistencyProof,
+  subtreeConsistencyProofFromTiles,
+  verifySubtreeConsistency,
+  type SubtreeBounds,
+} from "./subtrees.js";
+export {
   entriesPath,
   TILE_WIDTH,
   TILE_WIDTH_BIGINT,

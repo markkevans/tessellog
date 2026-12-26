@@ -41,5 +41,11 @@ copied from C2SP/wycheproof (https://github.com/C2SP/wycheproof), Copyright
 2016-2026 The Wycheproof Authors, licensed under the Apache License,
 Version 2.0.
 
+The subtree consistency proof tests in
+packages/core/test/subtree-consistency.test.ts use the accumulated proof
+digest and the valid-subtree cases from filippo.io/torchwood v0.11.0
+(https://github.com/FiloSottile/torchwood), Copyright 2023 The Torchwood
+Authors, licensed under a BSD-style licence.
+
 tessellog is an independent project. It is not affiliated with or endorsed
 by the Tessera authors or the transparency-dev project.
