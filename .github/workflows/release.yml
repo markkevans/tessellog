@@ -47,12 +47,19 @@ jobs:
           pnpm changeset version
           pnpm install --lockfile-only
           version="$(node -p "require('./packages/core/package.json').version")"
+          pnpm changelog "${version}" "${RUNNER_TEMP}/release-notes.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .changeset packages pnpm-lock.yaml
+          git add .changeset packages pnpm-lock.yaml CHANGELOG.md
           git commit -m "chore: release v${version}"
       - run: bash scripts/pack-smoke/run.sh
       - name: Publish to npm through trusted publishing, with provenance
         run: pnpm release
       - name: Push the release commit and tags
         run: git push --follow-tags
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./packages/core/package.json').version")"
+          gh release create "v${version}" --target "$(git rev-parse HEAD)" --title "v${version}" --notes-file "${RUNNER_TEMP}/release-notes.md"

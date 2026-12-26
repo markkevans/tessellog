@@ -34,7 +34,9 @@ A test fails if they drift, or if a TypeScript block isn't a snippet. Preview th
 
 ## Releasing
 
-Each user-visible change adds a changeset (`pnpm changeset`). All packages are released together at the same version. A maintainer publishes by running the **Release** workflow by hand. It runs every gate, applies the changesets, smoke-tests the tarballs, publishes to npm through trusted publishing (no npm token; provenance is automatic), and pushes the release commit and tags.
+Each user-visible change adds a changeset (`pnpm changeset`). All packages are released together at the same version. A maintainer publishes by running the **Release** workflow by hand. It runs every gate, applies the changesets, rewrites the root `CHANGELOG.md`, smoke-tests the tarballs, publishes to npm through trusted publishing (no npm token; provenance is automatic), pushes the release commit and tags, and creates a GitHub Release with that version's notes.
+
+The root `CHANGELOG.md` is generated from the packages' changelogs, listing each change once with the packages it touched. Don't edit it by hand: if a package's `CHANGELOG.md` changes, run `pnpm changelog`, or a test fails.
 
 ## Licence
 
