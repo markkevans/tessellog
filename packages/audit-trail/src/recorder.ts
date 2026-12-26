@@ -39,7 +39,18 @@ export const createAuditRecorder = ({
   readonly signer: NoteSigner;
   readonly clock?: () => Date;
 }): AuditRecorder => {
-  const complete = async (session: string, pending: PendingEvent, index: bigint): Promise<bigint> => {
+  const addPending = async (session: string, pending: PendingEvent, commitment: Uint8Array): Promise<bigint> => {
+    await store.savePending(session, pending);
+    return appender.add(commitment).then(
+      ({ index }) => index,
+      async (error: unknown) => {
+        await store.clearPending(session);
+        throw error;
+      },
+    );
+  };
+
+  const completePending = async (session: string, pending: PendingEvent, index: bigint): Promise<bigint> => {
     await store.save(session, { ...pending, index });
     await store.clearPending(session);
     return index;
@@ -57,12 +68,7 @@ export const createAuditRecorder = ({
       const event = { actor: signer.name, session, sequence, time: clock().toISOString(), kind, content: contentFor(sequence) };
       const { record, salt, attestation, commitment } = await sealEvent({ event, signer });
       const pending = { sequence, record, salt, attestation };
-      await store.savePending(session, pending);
-      const added = await appender.add(commitment).catch(async (error: unknown) => {
-        await store.clearPending(session);
-        throw error;
-      });
-      const index = await complete(session, pending, added.index);
+      const index = await completePending(session, pending, await addPending(session, pending, commitment));
       next = sequence + 1;
       isClosed = kind === SESSION_CLOSED;
       return { sequence, index };
@@ -96,7 +102,7 @@ export const createAuditRecorder = ({
     if (salt === undefined) {
       throw new RangeError(`pending event ${pending.sequence} of session ${session} has an invalid salt`);
     }
-    await complete(session, pending, (await appender.add(commitmentTo(pending.record, salt))).index);
+    await completePending(session, pending, (await appender.add(commitmentTo(pending.record, salt))).index);
   };
 
   return {
