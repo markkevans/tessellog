@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 6.11 of phase 6: the client's `readLatest`, `tlogProofs` and `streamEntries` are split into named steps.
+Step 6.12 of phase 6: one promise-to-Result helper in the client.
 
 ## Status
 
-🔵 REFACTOR - step 6.11 in progress
+🔵 REFACTOR - step 6.12 in progress
 
 ## Completed
 
@@ -86,6 +86,7 @@ Step 6.11 of phase 6: the client's `readLatest`, `tlogProofs` and `streamEntries
 - [x] Step 6.8: `startLeaseKeeper` (renewal, loss, expiry, release) separate from `createLeasedDriver`'s wiring.
 - [x] Step 6.9: the audit recorder's `addPending` and `completePending`.
 - [x] Step 6.10: `auditEvidence` reads as `checkEvents`, `sessionProblems`, `verifiedMessage`.
+- [x] Step 6.11: client `openTrusted`, `allOrFirstFailure`, `bundleEntries` and `provenOneByOne`.
 
 ## To do at the end of phase 1
 
@@ -97,4 +98,4 @@ None.
 
 ## Next action
 
-Step 6.11. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.
+Step 6.12. After phase 6: 4.7 (release 0.11.0, after the signer-aws-kms placeholder publish), the performance refresh, merging LEARNINGS, and removing the planning docs and reviewer worktrees.

@@ -93,6 +93,52 @@ const checkBundle = async ({ fetcher, cached, layout, checkpoint, address, entri
   return compared().catch(failureFrom);
 };
 
+type Stream = {
+  readonly fetcher: LogFetcher;
+  readonly cached: LogFetcher;
+  readonly layout: ClientLayout;
+  readonly checkpoint: Checkpoint;
+  readonly inRange: (entry: StreamedEntry) => boolean;
+};
+
+async function* provenOneByOne(
+  { cached, layout, checkpoint, inRange }: Stream,
+  entries: readonly StreamedEntry[],
+  bundleProblem: string,
+): AsyncGenerator<Result<StreamedEntry>> {
+  const prove = proveInclusionWith(cached, layout);
+  for (const streamed of entries) {
+    const proven = await prove({ ...streamed, checkpoint });
+    if (!proven.ok) {
+      yield { ok: false, error: `entry ${streamed.index}: ${proven.error}` };
+      return;
+    }
+    if (inRange(streamed)) {
+      yield { ok: true, value: streamed };
+    }
+  }
+  yield { ok: false, error: bundleProblem };
+}
+
+async function* bundleEntries(stream: Stream, bundleIndex: bigint): AsyncGenerator<Result<StreamedEntry>, boolean> {
+  const { fetcher, cached, layout, checkpoint, inRange } = stream;
+  const address = bundleAddress(bundleIndex, checkpoint.size);
+  const bundle = await readBundle(cached, layout, address);
+  if (!bundle.ok) {
+    yield bundle;
+    return false;
+  }
+  const first = bundleIndex * WIDTH;
+  const entries = bundle.value.map((entry, i) => ({ index: first + BigInt(i), entry }));
+  const checked = await checkBundle({ fetcher, cached, layout, checkpoint, address, entries });
+  if (checked.ok) {
+    yield* entries.filter(inRange).map((value): Result<StreamedEntry> => ({ ok: true, value }));
+    return true;
+  }
+  yield* provenOneByOne(stream, entries, checked.error);
+  return false;
+}
+
 export async function* streamEntries(
   fetcher: LogFetcher,
   layout: ClientLayout,
@@ -102,34 +148,16 @@ export async function* streamEntries(
     yield { ok: false, error: `range [${from}, ${to}) is outside a checkpoint of size ${checkpoint.size}` };
     return;
   }
-  const cached = withTileCache(fetcher);
-  const prove = proveInclusionWith(cached, layout);
-  const inRange = ({ index }: StreamedEntry): boolean => index >= from && index < to;
+  const stream: Stream = {
+    fetcher,
+    cached: withTileCache(fetcher),
+    layout,
+    checkpoint,
+    inRange: ({ index }) => index >= from && index < to,
+  };
   for (const bundleIndex of bundleIndices(from, to)) {
-    const address = bundleAddress(bundleIndex, checkpoint.size);
-    const bundle = await readBundle(cached, layout, address);
-    if (!bundle.ok) {
-      yield bundle;
+    if (!(yield* bundleEntries(stream, bundleIndex))) {
       return;
     }
-    const first = bundleIndex * WIDTH;
-    const entries = bundle.value.map((entry, i) => ({ index: first + BigInt(i), entry }));
-    const checked = await checkBundle({ fetcher, cached, layout, checkpoint, address, entries });
-    if (checked.ok) {
-      yield* entries.filter(inRange).map((value): Result<StreamedEntry> => ({ ok: true, value }));
-      continue;
-    }
-    for (const streamed of entries) {
-      const proven = await prove({ ...streamed, checkpoint });
-      if (!proven.ok) {
-        yield { ok: false, error: `entry ${streamed.index}: ${proven.error}` };
-        return;
-      }
-      if (inRange(streamed)) {
-        yield { ok: true, value: streamed };
-      }
-    }
-    yield { ok: false, error: checked.error };
-    return;
   }
 }
