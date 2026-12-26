@@ -88,7 +88,7 @@ describe("recovering from a writer that crashed", () => {
     }));
 
   it.each([
-    ["one from an older version", () => "4242\n"],
+    ["one with no host", () => "4242\n"],
     ["one with text before the holder", () => `x${finishedProcess()} ${hostname()}\n`],
     ["one with text after the holder", () => `${finishedProcess()} ${hostname()}\nmore`],
   ])("refuses a lock it can't read, such as %s", (_, contents) =>

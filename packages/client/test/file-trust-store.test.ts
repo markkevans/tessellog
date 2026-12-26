@@ -51,8 +51,8 @@ describe("remembering a trusted checkpoint in a file", () => {
     }));
 });
 
-describe("carrying on from a file written by an older version", () => {
-  it("trusts a checkpoint saved without its signatures, then saves the signed one", () =>
+describe("carrying on from a stored checkpoint without signatures", () => {
+  it("trusts a stored checkpoint without signatures, then saves the signed one", () =>
     withFolder(async (folder) => {
       const path = join(folder, "trusted");
       const older = await aCheckpoint(5);
