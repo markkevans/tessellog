@@ -47,13 +47,13 @@ export const witnessVerifier = (): NoteVerifier =>
 const leafHashes = (count: number, label = "leaf"): readonly Uint8Array[] =>
   Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`${label} ${i}`)));
 
-export type LogState = { readonly size: number; readonly label?: string; readonly signer?: NoteSigner };
+export type LogState = { readonly size: number; readonly label?: string; readonly signer?: NoteSigner; readonly origin?: string };
 
-export const signedCheckpoint = async ({ size, label, signer = logSigner() }: LogState): Promise<string> =>
+export const signedCheckpoint = async ({ size, label, signer = logSigner(), origin = ORIGIN }: LogState): Promise<string> =>
   required(
     await signNote({
       text: formatCheckpoint({
-        origin: ORIGIN,
+        origin,
         size: BigInt(size),
         rootHash: rootHash(leafHashes(size, label)),
         extensions: [],

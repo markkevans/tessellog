@@ -6,7 +6,7 @@ Step 8.6: the tlog-mirror server and its store.
 
 ## Status
 
-🔴 RED - step 8.6 part 2 (tickets, gzip, concurrent uploads)
+🔴 RED - step 8.6 part 3 (POSIX MirrorStore and describeMirrorStore)
 
 ## Completed
 
@@ -23,4 +23,4 @@ None.
 
 ## Next action
 
-Part 1 committed. Part 2 (tickets, gzip, the cut tile when committing an older checkpoint, the upload-end-behind-mirror check).
+Part 3: describeMirrorStore in driver-conformance, run against the memory store, then a POSIX MirrorStore.

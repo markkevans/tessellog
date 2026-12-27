@@ -19,9 +19,15 @@ A client updates a mirror in three steps. `add-checkpoint`, as for a witness, mo
 
 **The next entry is kept in memory**, starting at the mirror checkpoint's size. The spec allows acting on stale state, and a restarted mirror just asks clients to resend entries it may already hold.
 
+**Tickets.** Every 409 and 202 carries a ticket for the checkpoint on its first line, so a client can finish an upload to a pending checkpoint that has since moved on. A ticket is the checkpoint as the log signed it, followed by an HMAC-SHA-256 tag over the origin and the checkpoint. The key is random and lives only in memory, so a ticket works only with the mirror instance that issued it and only for its own log, and a restart makes old tickets worthless (clients then resume from the current pending checkpoint). The mirror still opens a redeemed checkpoint with the log's keys, and accepts it only if its size is the upload end and it isn't behind the mirror checkpoint. Sunlight encrypts its tickets with XAES-256-GCM; the spec only asks that tickets be authenticated, and the checkpoint inside is public anyway.
+
+**Compression and broken streams.** `add-entries` accepts `Content-Encoding: gzip` (through `DecompressionStream`) or none, answers 415 for anything else, and sends `Accept-Encoding: gzip` on every reply. A body that breaks off, or a gzip stream that stops decoding, counts as the end of the body: a 400 if no package arrived whole, a 202 otherwise.
+
+**The cut tile.** Before signing a checkpoint whose size isn't a multiple of 256, the mirror writes the partial bundle and tiles at that size, taking the entries from the widest bundle it holds. A checkpoint redeemed from a ticket can be smaller than entries already uploaded, so the cut bundle may exist only inside a wider one.
+
 **Status codes** follow the spec and Sunlight: 415 for a body that isn't `application/octet-stream`, 400 for a malformed header or a truncated first package, 404 for an unknown log, 422 when the log has sent no checkpoint or a package fails its proof, 409 with `text/x.tlog.mirror-info` when the upload end or start doesn't match, 202 with the same body after a partial upload, and 200 with the cosignature lines. A client may resend at most 2,048 entries the mirror already holds, as in Sunlight.
 
-**Not supported yet.** The optional `sign-subtree` endpoint, a minimum index other than zero (the spec forbids pruning without a retention policy), and running a mirror and a witness under one cosigner.
+**Not supported yet.** Sharing tickets between mirror instances, the optional `sign-subtree` endpoint, a minimum index other than zero (the spec forbids pruning without a retention policy), and running a mirror and a witness under one cosigner.
 
 ## Consequences
 

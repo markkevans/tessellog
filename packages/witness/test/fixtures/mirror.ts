@@ -32,12 +32,14 @@ export const ORIGIN_HASH = createHash("sha256").update(ORIGIN).digest("hex");
 
 const concatBytes = (...parts: readonly Uint8Array[]): Uint8Array => Uint8Array.from(Buffer.concat(parts));
 
-export const newMirror = (store: MirrorStore = createMemoryMirrorStore()): Mirror =>
+export const mirrorWith = ({ store = createMemoryMirrorStore(), logs = [ORIGIN] }: { readonly store?: MirrorStore; readonly logs?: readonly string[] }): Mirror =>
   createMirror({
     cosigners: [mirrorCosigner()],
-    logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
+    logs: logs.map((origin) => ({ origin, verifiers: [logVerifier()] })),
     store,
   });
+
+export const newMirror = (store: MirrorStore = createMemoryMirrorStore()): Mirror => mirrorWith({ store });
 
 export const entry = (index: number): Uint8Array => new TextEncoder().encode(`leaf ${index}`);
 
@@ -93,8 +95,8 @@ export const addEntries = (mirror: Mirror, body: Uint8Array, contentType = "appl
     new Request(`${MIRROR_URL}/add-entries`, { method: "POST", body: Uint8Array.from(body), headers: { "content-type": contentType } }),
   );
 
-export const addPending = async (mirror: Mirror, oldSize: number, size: number): Promise<Response> =>
-  mirror.handle(new Request(`${MIRROR_URL}/add-checkpoint`, { method: "POST", body: await addCheckpointBody(oldSize, { size }) }));
+export const addPending = async (mirror: Mirror, oldSize: number, size: number, origin = ORIGIN): Promise<Response> =>
+  mirror.handle(new Request(`${MIRROR_URL}/add-checkpoint`, { method: "POST", body: await addCheckpointBody(oldSize, { size, origin }) }));
 
 export const read = (mirror: Mirror, path: string): Promise<Response> => mirror.handle(new Request(`${MIRROR_URL}/${ORIGIN_HASH}/${path}`));
 

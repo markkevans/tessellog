@@ -1,4 +1,5 @@
 import { encodeBundle, integrate, leafHash, openNote, parseCheckpoint, signNote, tilePath, type NoteSigner } from "@tessellog/core";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryMirrorStore, createMirror, type MirrorStore } from "../src/index.js";
 import { addCheckpointBody, logSigner, logVerifier, ORIGIN, otherSigner, signedCheckpoint } from "./fixtures/log.js";
@@ -12,6 +13,7 @@ import {
   MIRROR_URL,
   mirrorCosigner,
   mirrorInfo,
+  mirrorWith,
   mirrorVerifier,
   newMirror,
   ORIGIN_HASH,
@@ -29,8 +31,30 @@ const expectResponse = async (response: Response, status: number, body: string, 
   });
 };
 
-const expectInfo = (response: Response, status: number, pending: number, next: number) =>
-  expectResponse(response, status, mirrorInfo(pending, next), "text/x.tlog.mirror-info");
+const infoOf = async (response: Response) => {
+  const [pending, next, ticket = "", ...rest] = (await response.text()).split("\n");
+  return {
+    status: response.status,
+    contentType: response.headers.get("content-type"),
+    acceptEncoding: response.headers.get("accept-encoding"),
+    lines: `${pending}\n${next}\n`,
+    ticket: Buffer.from(ticket, "base64"),
+    canonical: Buffer.from(ticket, "base64").toString("base64") === ticket && rest.join("\n") === "",
+  };
+};
+
+const expectInfo = async (response: Response, status: number, pending: number, next: number) => {
+  const info = await infoOf(response);
+  expect({ ...info, ticket: info.ticket.length > 0 }).toEqual({
+    status,
+    contentType: "text/x.tlog.mirror-info",
+    acceptEncoding: "gzip",
+    lines: mirrorInfo(pending, next).split("\n").slice(0, 2).join("\n") + "\n",
+    ticket: true,
+    canonical: true,
+  });
+  return info.ticket;
+};
 
 const mirrored = async (size: number, mirror = newMirror()) => {
   await addPending(mirror, 0, size);
@@ -123,6 +147,155 @@ describe("mirroring a log (tlog-mirror add-entries)", () => {
     const [first] = packagesFor(2_100, 3_000).map((bounds) => encodePackage(bounds, 3_000));
     await addEntries(mirror, addEntriesBody({ start: 2_100, end: 3_000, packages: [first ?? new Uint8Array()] }));
     await expectInfo(await addEntries(mirror, addEntriesBody({ start: 0, end: 2_100, packages: [] })), 409, 3_000, 2_304);
+  });
+});
+
+describe("resuming uploads with tickets (tlog-mirror add-entries)", () => {
+  const stoppedAt256Of300 = async (mirror = newMirror()) => {
+    await addPending(mirror, 0, 300);
+    const [first] = packagesFor(0, 300).map((bounds) => encodePackage(bounds, 300));
+    const ticket = await expectInfo(await addEntries(mirror, addEntriesBody({ start: 0, end: 300, packages: [first ?? new Uint8Array()] })), 202, 300, 256);
+    await addPending(mirror, 300, 600);
+    return { mirror, ticket };
+  };
+
+  it("finishes an upload to a pending checkpoint that has since moved on, given the ticket", async () => {
+    const { mirror, ticket } = await stoppedAt256Of300();
+    expect((await addEntries(mirror, addEntriesBody({ start: 256, end: 300, ticket }))).status).toBe(200);
+    expect(await servedCheckpoint(mirror)).toMatchObject({ ok: true, value: { size: 300n } });
+  });
+
+  it("refuses the same upload without the ticket, pointing at the new pending checkpoint", async () => {
+    const { mirror } = await stoppedAt256Of300();
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 256, end: 300 })), 409, 600, 256);
+  });
+
+  it("ignores a ticket that has been tampered with", async () => {
+    const { mirror, ticket } = await stoppedAt256Of300();
+    const tampered = Uint8Array.from(ticket, (byte, i) => (i === ticket.length - 1 ? byte ^ 1 : byte));
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 256, end: 300, ticket: tampered })), 409, 600, 256);
+  });
+
+  it("ignores a ticket too short to hold a tag", async () => {
+    const { mirror } = await stoppedAt256Of300();
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 256, end: 300, ticket: Uint8Array.of(1, 2, 3) })), 409, 600, 256);
+  });
+
+  it("ignores a ticket another mirror issued", async () => {
+    const { ticket } = await stoppedAt256Of300();
+    const { mirror } = await stoppedAt256Of300();
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 256, end: 300, ticket })), 409, 600, 256);
+  });
+
+  it("ignores a ticket issued for another log, even one signed with the same key", async () => {
+    const mirror = mirrorWith({ logs: [ORIGIN, "example.com/other"] });
+    const { ticket } = await stoppedAt256Of300(mirror);
+    await addPending(mirror, 0, 600, "example.com/other");
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 0, end: 300, ticket, origin: "example.com/other" })), 409, 600, 0);
+  });
+
+  it("refuses a ticket for a checkpoint behind its mirror checkpoint, without signing anything", async () => {
+    const signatures = { count: 0 };
+    const counting: NoteSigner = {
+      ...mirrorCosigner(),
+      sign: async (message) => {
+        signatures.count += 1;
+        return mirrorCosigner().sign(message);
+      },
+    };
+    const mirror = createMirror({ cosigners: [counting], logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }], store: createMemoryMirrorStore() });
+    const { ticket } = await stoppedAt256Of300(mirror);
+    expect((await addEntries(mirror, addEntriesBody({ start: 256, end: 600 }))).status).toBe(200);
+    const signed = signatures.count;
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 300, end: 300, ticket })), 409, 600, 600);
+    expect(signatures.count).toBe(signed);
+  });
+
+  it("refuses a ticket for a checkpoint of another size than the upload end", async () => {
+    const { mirror, ticket } = await stoppedAt256Of300();
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 256, end: 299, ticket })), 409, 600, 256);
+  });
+
+  it("cosigns an older checkpoint whose cut bundle it holds only inside a wider one", async () => {
+    const { mirror, ticket } = await stoppedAt256Of300();
+    const [ahead] = packagesFor(256, 600).map((bounds) => encodePackage(bounds, 600));
+    await expectInfo(await addEntries(mirror, addEntriesBody({ start: 256, end: 600, packages: [ahead ?? new Uint8Array()] })), 202, 600, 512);
+    expect((await addEntries(mirror, addEntriesBody({ start: 300, end: 300, ticket }))).status).toBe(200);
+    expect(await bytesOf(await read(mirror, "tile/entries/001.p/44"))).toEqual(encodeBundle(Array.from({ length: 44 }, (_, i) => entry(256 + i))));
+    expect(await servedCheckpoint(mirror)).toMatchObject({ ok: true, value: { size: 300n } });
+  });
+});
+
+describe("compressed and concurrent uploads (tlog-mirror add-entries)", () => {
+  it("takes a gzip-compressed upload", async () => {
+    const mirror = newMirror();
+    await addPending(mirror, 0, 300);
+    const response = await mirror.handle(
+      new Request(`${MIRROR_URL}/add-entries`, {
+        method: "POST",
+        body: Uint8Array.from(gzipSync(addEntriesBody({ start: 0, end: 300 }))),
+        headers: { "content-type": "application/octet-stream", "content-encoding": "gzip" },
+      }),
+    );
+    expect([response.status, response.headers.get("accept-encoding")]).toEqual([200, "gzip"]);
+  });
+
+  it("treats a gzip stream that breaks off as the end of the body", async () => {
+    const mirror = newMirror();
+    await addPending(mirror, 0, 300);
+    const compressed = gzipSync(addEntriesBody({ start: 0, end: 300 }));
+    const corrupt = Uint8Array.from(compressed.subarray(0, compressed.length / 2));
+    const response = await mirror.handle(
+      new Request(`${MIRROR_URL}/add-entries`, {
+        method: "POST",
+        body: corrupt,
+        headers: { "content-type": "application/octet-stream", "content-encoding": "gzip" },
+      }),
+    );
+    await expectResponse(response, 400, "missing or truncated request body");
+  });
+
+  it("refuses a gzip request with no body as a bad request", async () => {
+    const response = await newMirror().handle(
+      new Request(`${MIRROR_URL}/add-entries`, {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream", "content-encoding": "gzip" },
+      }),
+    );
+    await expectResponse(response, 400, "malformed add-entries request");
+  });
+
+  it("takes an upload declared as identity-encoded", async () => {
+    const mirror = newMirror();
+    await addPending(mirror, 0, 5);
+    const response = await mirror.handle(
+      new Request(`${MIRROR_URL}/add-entries`, {
+        method: "POST",
+        body: Uint8Array.from(addEntriesBody({ start: 0, end: 5 })),
+        headers: { "content-type": "application/octet-stream", "content-encoding": "identity" },
+      }),
+    );
+    expect(response.status).toBe(200);
+  });
+
+  it("refuses a content encoding it doesn't support", async () => {
+    const mirror = newMirror();
+    await addPending(mirror, 0, 5);
+    const response = await mirror.handle(
+      new Request(`${MIRROR_URL}/add-entries`, {
+        method: "POST",
+        body: Uint8Array.from(addEntriesBody({ start: 0, end: 5 })),
+        headers: { "content-type": "application/octet-stream", "content-encoding": "br" },
+      }),
+    );
+    await expectResponse(response, 415, "add-entries accepts gzip or no content encoding");
+  });
+
+  it("cosigns for two clients uploading the same entries at once", async () => {
+    const mirror = newMirror();
+    await addPending(mirror, 0, 600);
+    const responses = await Promise.all([0, 1].map(() => addEntries(mirror, addEntriesBody({ start: 0, end: 600 }))));
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
   });
 });
 
@@ -243,45 +416,64 @@ describe("refusing uploads (tlog-mirror add-entries)", () => {
   });
 });
 
-const secondCheckpointReadHeld = (): { store: MirrorStore; reads: () => number; release: () => void } => {
+const checkpointReads = () => {
   const memory = createMemoryMirrorStore();
-  let release: () => void = () => undefined;
   let reads = 0;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return {
-    store: {
-      ...memory,
-      readCheckpoint: async (origin) => {
-        reads += 1;
-        if (reads === 2) {
-          await gate;
-        }
-        return memory.readCheckpoint(origin);
-      },
-    },
-    reads: () => reads,
-    release: () => {
-      release();
+  let held: { readonly at: number; readonly gate: Promise<void> } | undefined;
+  const store: MirrorStore = {
+    ...memory,
+    readCheckpoint: async (origin) => {
+      reads += 1;
+      if (held?.at === reads) {
+        await held.gate;
+      }
+      return memory.readCheckpoint(origin);
     },
   };
+  const holdRead = (ahead: number): { readonly reached: () => boolean; readonly release: () => void } => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const at = reads + ahead;
+    held = { at, gate };
+    return { reached: () => reads >= at, release: () => release() };
+  };
+  return { store, holdRead };
 };
 
 describe("keeping the mirror consistent (tlog-mirror)", () => {
   it("never moves its checkpoint back when a smaller upload finishes after a larger one", async () => {
-    const { store, reads, release } = secondCheckpointReadHeld();
+    const { store, holdRead } = checkpointReads();
     const mirror = newMirror(store);
     await addPending(mirror, 0, 300);
+    const { reached, release } = holdRead(2);
     const smaller = addEntries(mirror, addEntriesBody({ start: 0, end: 300 }));
     await vi.waitFor(() => {
-      expect(reads()).toBe(2);
+      expect(reached()).toBe(true);
     });
     await addPending(mirror, 300, 600);
     expect((await addEntries(mirror, addEntriesBody({ start: 300, end: 600 }))).status).toBe(200);
     release();
     await expectInfo(await smaller, 409, 600, 600);
     expect(await servedCheckpoint(mirror)).toMatchObject({ ok: true, value: { size: 600n } });
+  });
+
+  it("points a client that lost a commit race at the pending checkpoint when it is the newest", async () => {
+    const { store, holdRead } = checkpointReads();
+    const mirror = newMirror(store);
+    await addPending(mirror, 0, 300);
+    const [first] = packagesFor(0, 300).map((bounds) => encodePackage(bounds, 300));
+    const ticket = await expectInfo(await addEntries(mirror, addEntriesBody({ start: 0, end: 300, packages: [first ?? new Uint8Array()] })), 202, 300, 256);
+    await addPending(mirror, 300, 900);
+    const { reached, release } = holdRead(2);
+    const older = addEntries(mirror, addEntriesBody({ start: 256, end: 300, ticket }));
+    await vi.waitFor(() => {
+      expect(reached()).toBe(true);
+    });
+    expect((await addEntries(mirror, addEntriesBody({ start: 256, end: 900 }))).status).toBe(200);
+    release();
+    await expectInfo(await older, 409, 900, 900);
   });
 
   it("retries its checkpoint write when another writer lands first with the same size", async () => {
@@ -328,9 +520,11 @@ describe("keeping the mirror consistent (tlog-mirror)", () => {
   it("reports a missing entry bundle when completing a mid-bundle upload", async () => {
     const store = createMemoryMirrorStore();
     const onError = vi.fn();
-    const forgetful: MirrorStore = { ...store, readEntryBundle: async () => undefined };
+    const broken = { now: false };
+    const forgetful: MirrorStore = { ...store, readEntryBundle: async (origin, address) => (broken.now ? undefined : store.readEntryBundle(origin, address)) };
     const mirror = createMirror({ cosigners: [mirrorCosigner()], logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }], store: forgetful, onError });
     await mirrored(100, mirror);
+    broken.now = true;
     await addPending(mirror, 100, 300);
     await expectResponse(await addEntries(mirror, addEntriesBody({ start: 100, end: 300 })), 500, "internal error\n");
     expect(onError).toHaveBeenCalledWith(new Error(`the mirror of ${ORIGIN} has no readable tile/entries/000.p/100`));
@@ -339,9 +533,14 @@ describe("keeping the mirror consistent (tlog-mirror)", () => {
   it("reports an entry bundle that does not decode", async () => {
     const store = createMemoryMirrorStore();
     const onError = vi.fn();
-    const garbled: MirrorStore = { ...store, readEntryBundle: async () => Uint8Array.of(0, 9) };
+    const broken = { now: false };
+    const garbled: MirrorStore = {
+      ...store,
+      readEntryBundle: async (origin, address) => (broken.now ? Uint8Array.of(0, 9) : store.readEntryBundle(origin, address)),
+    };
     const mirror = createMirror({ cosigners: [mirrorCosigner()], logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }], store: garbled, onError });
     await mirrored(100, mirror);
+    broken.now = true;
     await addPending(mirror, 100, 300);
     await expectResponse(await addEntries(mirror, addEntriesBody({ start: 100, end: 300 })), 500, "internal error\n");
     expect(onError).toHaveBeenCalledWith(new Error(`the mirror of ${ORIGIN} has no readable tile/entries/000.p/100`));

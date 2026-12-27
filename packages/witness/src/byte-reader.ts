@@ -21,7 +21,7 @@ export const byteReader = (stream: ReadableStream<Uint8Array> | null): ByteReade
     const chunks: Uint8Array[] = [buffered];
     let total = buffered.length;
     while (total < length) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch((): ReadableStreamReadResult<Uint8Array> => ({ done: true, value: undefined }));
       if (done) {
         buffered = joined(chunks, total);
         return false;

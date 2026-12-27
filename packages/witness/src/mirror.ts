@@ -1,5 +1,6 @@
 import {
   decodeBundle,
+  encodeBase64,
   encodeBundle,
   entriesPath,
   equalBytes,
@@ -22,6 +23,7 @@ import { byteReader, type ByteReader } from "./byte-reader.js";
 import { checkSubmission, type WitnessedLog } from "./checkpoint-submission.js";
 import type { MirrorStore } from "./mirror-store.js";
 import { respond } from "./responses.js";
+import { createTickets, type Tickets } from "./tickets.js";
 
 export type MirroredLog = WitnessedLog;
 
@@ -53,6 +55,7 @@ type Header = {
   readonly origin: string;
   readonly uploadStart: bigint;
   readonly uploadEnd: bigint;
+  readonly ticket: Uint8Array;
 };
 
 type EntryPackage = {
@@ -63,6 +66,7 @@ type EntryPackage = {
 type Context = MirrorOptions & {
   readonly nextEntries: Map<string, bigint>;
   readonly originsByHash: Promise<ReadonlyMap<string, MirroredLog>>;
+  readonly tickets: Tickets;
 };
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
@@ -128,8 +132,14 @@ const advanceNextEntry = ({ nextEntries }: Context, origin: string, end: bigint)
   nextEntries.set(origin, max(nextEntries.get(origin) ?? 0n, end));
 };
 
-const info = (status: number, pendingSize: bigint, nextEntry: bigint): Response =>
-  respond(status, `${pendingSize}\n${nextEntry}\n\n`, MIRROR_INFO);
+const info = async (
+  status: number,
+  { tickets }: Context,
+  log: MirroredLog,
+  checkpoint: StoredCheckpoint,
+  nextEntry: bigint,
+): Promise<Response> =>
+  respond(status, `${checkpoint.size}\n${nextEntry}\n${encodeBase64(await tickets.issue(log.origin, checkpoint.note))}\n`, MIRROR_INFO);
 
 const readHeader = async (reader: ByteReader): Promise<Header | undefined> => {
   const originLength = await readUint(reader, 1);
@@ -140,7 +150,7 @@ const readHeader = async (reader: ByteReader): Promise<Header | undefined> => {
   const ticket = ticketLength === undefined ? undefined : await reader.read(Number(ticketLength));
   return origin === undefined || uploadStart === undefined || uploadEnd === undefined || ticket === undefined
     ? undefined
-    : { origin, uploadStart, uploadEnd };
+    : { origin, uploadStart, uploadEnd, ticket };
 };
 
 const readEntries = (reader: ByteReader, count: number): Promise<readonly Uint8Array[] | undefined> =>
@@ -222,9 +232,9 @@ const storePackage = async (
   return undefined;
 };
 
-const progress = (upload: Upload, status: number): Response => {
+const progress = (upload: Upload, status: number): Promise<Response> => {
   const nextEntry = nextEntryOf(upload.context, upload.log.origin, upload.mirrorSize);
-  return info(status, nextEntry <= upload.target.size ? upload.target.size : upload.pending.size, nextEntry);
+  return info(status, upload.context, upload.log, nextEntry <= upload.target.size ? upload.target : upload.pending, nextEntry);
 };
 
 const storePackages = async (upload: Upload, reader: ByteReader): Promise<Response | undefined> => {
@@ -256,17 +266,29 @@ const storePackages = async (upload: Upload, reader: ByteReader): Promise<Respon
 const publish = async (upload: Upload, served: Uint8Array, cosignatures: string): Promise<Response> => {
   const { store } = upload.context;
   const current = await store.readCheckpoint(upload.log.origin);
-  const currentSize = (await readStored(current, upload.log))?.size ?? 0n;
-  if (upload.target.size < currentSize) {
-    return info(409, max(upload.pending.size, currentSize), nextEntryOf(upload.context, upload.log.origin, currentSize));
+  const stored = await readStored(current, upload.log);
+  if (stored !== undefined && upload.target.size < stored.size) {
+    const newest = stored.size > upload.pending.size ? stored : upload.pending;
+    return info(409, upload.context, upload.log, newest, nextEntryOf(upload.context, upload.log.origin, stored.size));
   }
   return (await store.replaceCheckpoint(upload.log.origin, served, current))
     ? respond(200, cosignatures)
     : publish(upload, served, cosignatures);
 };
 
+const ensureCut = async ({ context, log, target, mirrorSize }: Upload): Promise<void> => {
+  const cutWidth = target.size % PACKAGE_WIDTH;
+  if (cutWidth === 0n) {
+    return;
+  }
+  const cutStart = target.size - cutWidth;
+  const entries = await storedEntries(context.store, log.origin, cutStart, cutWidth, nextEntryOf(context, log.origin, mirrorSize));
+  await writeBundleAndTiles(context.store, log.origin, cutStart, entries, entries.map(leafHash));
+};
+
 const commit = async (upload: Upload): Promise<Response> => {
   const { context, log, target } = upload;
+  await ensureCut(upload);
   const root = await rootFromTiles({ treeSize: target.size, readTile: requiredTile(context.store, log.origin) });
   if (!equalBytes(root, target.rootHash)) {
     throw new Error(`the mirror's tiles of ${log.origin} do not reproduce the root of checkpoint ${target.size}`);
@@ -279,11 +301,37 @@ const commit = async (upload: Upload): Promise<Response> => {
   return publish(upload, new TextEncoder().encode(`${target.logSigned}${cosignatures}`), cosignatures);
 };
 
-const addEntries = async (context: Context, request: Request): Promise<Response> => {
+const targetOf = async (
+  { tickets }: Context,
+  log: MirroredLog,
+  { uploadEnd, ticket }: Header,
+  known: readonly (StoredCheckpoint | undefined)[],
+): Promise<StoredCheckpoint | undefined> => {
+  const found = known.find((candidate) => candidate?.size === uploadEnd);
+  if (found !== undefined || ticket.length === 0) {
+    return found;
+  }
+  const redeemed = await readStored(await tickets.redeem(log.origin, ticket), log);
+  return redeemed?.size === uploadEnd ? redeemed : undefined;
+};
+
+const decodedBody = (request: Request): ReadableStream<Uint8Array> | null | undefined => {
+  const encoding = request.headers.get("content-encoding");
+  if (encoding === null || encoding === "identity") {
+    return request.body;
+  }
+  return encoding === "gzip" ? request.body?.pipeThrough(new DecompressionStream("gzip")) ?? null : undefined;
+};
+
+const uploadEntries = async (context: Context, request: Request): Promise<Response> => {
   if (request.headers.get("content-type") !== "application/octet-stream") {
     return respond(415, "add-entries requires application/octet-stream");
   }
-  const reader = byteReader(request.body);
+  const body = decodedBody(request);
+  if (body === undefined) {
+    return respond(415, "add-entries accepts gzip or no content encoding");
+  }
+  const reader = byteReader(body);
   const header = await readHeader(reader);
   if (header === undefined) {
     return respond(400, MALFORMED_HEADER);
@@ -302,15 +350,21 @@ const addEntries = async (context: Context, request: Request): Promise<Response>
   const mirrored = await readStored(await context.store.readCheckpoint(log.origin), log);
   const mirrorSize = mirrored?.size ?? 0n;
   const nextEntry = nextEntryOf(context, log.origin, mirrorSize);
-  const target = [pending, mirrored].find((candidate) => candidate?.size === header.uploadEnd);
-  if (target === undefined) {
-    return info(409, pending.size, nextEntry);
+  const target = await targetOf(context, log, header, [pending, mirrored]);
+  if (header.uploadEnd < mirrorSize || target === undefined) {
+    return info(409, context, log, pending, nextEntry);
   }
   if (header.uploadStart > nextEntry || min(header.uploadEnd, nextEntry) - header.uploadStart > MAX_EXCESS_ENTRIES) {
-    return info(409, nextEntry <= header.uploadEnd ? target.size : pending.size, nextEntry);
+    return info(409, context, log, nextEntry <= header.uploadEnd ? target : pending, nextEntry);
   }
   const upload = { context, log, header, target, pending, mirrorSize };
   return (await storePackages(upload, reader)) ?? commit(upload);
+};
+
+const addEntries = async (context: Context, request: Request): Promise<Response> => {
+  const response = await uploadEntries(context, request);
+  response.headers.set("accept-encoding", "gzip");
+  return response;
 };
 
 const updatePending = async (context: Context, body: Uint8Array): Promise<Response> => {
@@ -381,6 +435,7 @@ export const createMirror = (options: MirrorOptions): Mirror => {
     originsByHash: Promise.all(
       options.logs.map(async (log): Promise<[string, MirroredLog]> => [await sha256Hex(log.origin), log]),
     ).then((pairs) => new Map(pairs)),
+    tickets: createTickets(),
   };
   return {
     handle: async (request) => {
