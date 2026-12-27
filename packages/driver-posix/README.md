@@ -9,7 +9,7 @@ Stores a tessellog log in an **ordinary folder on disk** (on Linux, macOS and ot
 - After a restart it carries on where it left off, without losing records.
 - A lock file stops two programs writing to the same log at once.
 
-It also provides disk-backed stores for antispam (remembering records already logged) and for a witness.
+It also provides disk-backed stores for antispam (remembering records already logged) for a witness and for a mirror.
 
 ```sh
 npm install @tessellog/driver-posix @tessellog/appender
@@ -39,6 +39,7 @@ await driver.close();
 - `openPosixDriver({ root, entriesPath? })` returns a `LogDriver` with `close()`, which releases `.state/lock`.
 - `openPosixAntispamStore({ root })` returns a persistent `AntispamStore`.
 - `openPosixWitnessStore({ root })` returns a persistent `WitnessStore` with compare-and-swap, plus `close()`.
+- `openPosixMirrorStore({ root })` returns a persistent `MirrorStore` (tlog-mirror, experimental), plus `close()`. Each log lives under the hex SHA-256 of its origin, holding `pending`, `checkpoint` and its tiles in tlog-tiles' layout, so `<hash>/checkpoint` and `<hash>/tile/…` are the paths the mirror serves. The directory also holds `lock` (the process ID and host name), so serve only the origin directories.
 
 Serve the directory with any web server, but **not** its `.state/` directory.
 

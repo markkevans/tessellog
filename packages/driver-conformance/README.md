@@ -30,6 +30,7 @@ describeLogDriver("my driver", async () => {
 | `describeCoordinator(name, setup)` | a `Coordinator` |
 | `describeAntispamStore(name, setup)` | an `AntispamStore` |
 | `describeWitnessStore(name, setup)` | a `WitnessStore` |
+| `describeMirrorStore(name, setup)` | a `MirrorStore` (tlog-mirror) |
 | `describeLogDriverRestarts(name, setup)` | a driver that persists: reopening continues, and a second writer is refused while one is open |
 | `describeExpiringLease(name, setup)` | a driver with an expiring lease: a new writer takes over, and the stale one then fails |
 | `describeSharedCoordinator(name, setup)` | a `Coordinator` whose second instance over the same storage continues where the first stopped |

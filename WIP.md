@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 8.6: the tlog-mirror server and its store.
+Step 8.7: the log pushes to mirrors.
 
 ## Status
 
-🔴 RED - step 8.6 part 3 (POSIX MirrorStore and describeMirrorStore)
+🔴 RED - step 8.7 (mirror client and the appender's `mirrors` option)
 
 ## Completed
 
@@ -15,7 +15,8 @@ Step 8.6: the tlog-mirror server and its store.
 - [x] Step 8.3: "Verify a proof" docs page (`docs/verifier/check.ts`, Go tlog-proof vector).
 - [x] Step 8.4: subtree consistency proofs in core (torchwood v0.11.0 accumulated digest).
 - [x] Step 8.5: ML-DSA-44 subtree cosignatures in core; witness `sign-subtree` and client `signSubtree`, interop both ways with transparency-dev/witness (ADR 16).
-- [ ] Step 8.6 ← current (part 1: createMirror + memory store; part 2: tickets, gzip, concurrent uploads; part 3: POSIX store + describeMirrorStore)
+- [x] Step 8.6: tlog-mirror (`createMirror`, tickets, gzip, memory and POSIX stores, `describeMirrorStore`, ADR 17).
+- [ ] Step 8.7 ← current
 
 ## Blockers
 
@@ -23,4 +24,4 @@ None.
 
 ## Next action
 
-Part 3: describeMirrorStore in driver-conformance, run against the memory store, then a POSIX MirrorStore.
+Step 8.7: a mirror client and the appender's `mirrors` option.
