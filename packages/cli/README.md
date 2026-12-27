@@ -12,6 +12,7 @@ This package is the **`tessellog` command**. It does the everyday jobs without a
 | `append` | adds files to a log kept in a folder |
 | `serve` | runs a log over HTTP, kept in a folder |
 | `witness` | runs a witness over HTTP |
+| `mirror` | runs a tlog-mirror over HTTP, which keeps its own copy of a log (experimental) |
 | `monitor` | watches a log, and raises the alarm if it misbehaves |
 | `verify` | checks that a file is in a log |
 | `proof` | makes or checks an offline proof (experimental) |

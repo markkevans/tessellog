@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import {
   parseCosignerKey,
+  parseCosignerVerifierKey,
   parsePolicy,
   parseSignerKey,
   parseVerifierKey,
@@ -39,6 +40,14 @@ export const readVerifier = async (keyOrFile: string, context: Context): Promise
     throw new Error(`${keyOrFile} is neither a verifier key nor a file holding one`);
   });
   return valueOf(parseVerifierKey(text.trim()), (error) => `invalid verifier key in ${path}: ${error}`);
+};
+
+export const readMirror = (option: string): { readonly url: string; readonly verifier: NoteVerifier } => {
+  const [key = "", url, ...rest] = option.trim().split(/\s+/);
+  if (url === undefined || rest.length > 0) {
+    throw new Error(`--mirror needs a mirror's key and its URL, separated by a space: ${JSON.stringify(option)}`);
+  }
+  return { url, verifier: valueOf(parseCosignerVerifierKey(key), (error) => `invalid mirror key in --mirror: ${error}`) };
 };
 
 export const readBytes = async (file: string, context: Context): Promise<Uint8Array> =>

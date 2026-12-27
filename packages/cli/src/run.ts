@@ -10,6 +10,7 @@ import { release } from "./release.js";
 import { serve } from "./serve.js";
 import { verify } from "./verify.js";
 import { witness } from "./witness.js";
+import { mirror } from "./mirror.js";
 
 export type CliOptions = {
   readonly args: readonly string[];
@@ -20,7 +21,7 @@ export type CliOptions = {
   readonly signal: AbortSignal;
 };
 
-const COMMANDS: readonly Command[] = [keygen, append, serve, witness, monitor, verify, proof, audit, release];
+const COMMANDS: readonly Command[] = [keygen, append, serve, witness, mirror, monitor, verify, proof, audit, release];
 
 const OVERVIEW = [
   "usage: tessellog <command> [options]",

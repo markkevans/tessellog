@@ -2,7 +2,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
-import { parsePolicy, verifierFromKey, type Policy } from "@tessellog/core";
+import { openNote, parseCosignerVerifierKey, parsePolicy, verifierFromKey, type Policy } from "@tessellog/core";
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { logKeys, started, succeeded, tessellog, withFolder, type Running } from "./run.js";
 
@@ -219,3 +220,62 @@ describe("running a witness", () => {
       );
     }));
 });
+
+const mirrorKey = async (cwd: string): Promise<string> => {
+  const ran = succeeded(await tessellog(["keygen", "--name", "mirror.example", "--out", "mirror"], { cwd }));
+  return (ran.out.find((line) => line.startsWith("as a witness:")) ?? "").replace("as a witness:", "").trim();
+};
+
+const startMirror = (cwd: string): Promise<Running> =>
+  started(["mirror", "--storage-dir", "mirror-state", "--cosigner-key", "mirror.key", "--log", "log.pub", "--port", "0"], { cwd });
+
+const ORIGIN_HASH = createHash("sha256").update("example.com/log").digest("hex");
+
+describe("running a mirror", () => {
+  it("keeps a copy of a log served with --mirror, which clients can check entries against", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      const key = await mirrorKey(cwd);
+      const mirror = await startMirror(cwd);
+      const log = await started(
+        ["serve", "--storage-dir", "my-log", "--private-key", "log.key", "--mirror", `${key} ${mirror.url}`, ...FAST],
+        { cwd },
+      );
+      try {
+        expect(mirror.out[0]).toBe(`mirror.example is mirroring example.com/log at ${mirror.url}`);
+        expect((await add(log.url, "a")).status).toBe(200);
+        expect((await add(log.url, "b")).status).toBe(200);
+        const copy = createLogClient({ fetcher: createHttpFetcher({ baseUrl: `${mirror.url}${ORIGIN_HASH}/` }), logVerifier: await logVerifier(cwd) });
+        await vi.waitFor(async () => expect((await copy.verifyEntry({ entry: new TextEncoder().encode("b"), index: 1n })).ok).toBe(true), {
+          timeout: 5_000,
+        });
+        const served = await fetch(new URL(`${ORIGIN_HASH}/checkpoint`, mirror.url));
+        const mirrorVerifier = parseCosignerVerifierKey(key);
+        const opened = mirrorVerifier.ok
+          ? await openNote({ message: new Uint8Array(await served.arrayBuffer()), verifiers: [await logVerifier(cwd), mirrorVerifier.value] })
+          : undefined;
+        expect(opened?.ok && opened.value.verifiedSignatures.map(({ name }) => name)).toEqual(["example.com/log", "mirror.example"]);
+      } finally {
+        await log.stop();
+        await mirror.stop();
+      }
+    }));
+
+  it.each(["http://127.0.0.1:2026/", "KEY http://127.0.0.1:2026/ extra"])("refuses a --mirror that isn't a mirror's key followed by its URL: %s", (option) =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      const ran = await tessellog(["serve", "--storage-dir", "my-log", "--private-key", "log.key", "--mirror", option], { cwd });
+      expect(ran.code).toBe(3);
+      expect(ran.err).toEqual([`cannot run: --mirror needs a mirror's key and its URL, separated by a space: ${JSON.stringify(option)}`]);
+    }));
+
+  it("refuses a --mirror whose key isn't a witness key", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      const logKey = (await readFile(join(cwd, "log.pub"), "utf8")).trim();
+      const ran = await tessellog(["serve", "--storage-dir", "my-log", "--private-key", "log.key", "--mirror", `${logKey} http://127.0.0.1:2026/`], { cwd });
+      expect(ran.code).toBe(3);
+      expect(ran.err[0]).toMatch(/^cannot run: invalid mirror key in --mirror: /);
+    }));
+});
+

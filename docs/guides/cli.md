@@ -60,6 +60,22 @@ npx tessellog witness --storage-dir witness-state --cosigner-key witness.key --l
 
 `witness` runs a witness on port 2025 until you stop it. It countersigns checkpoints from the logs you name with `--log`, and you can repeat the option for several logs. It signs a checkpoint only if the log proves it has grown without changing earlier entries. The `witness-state` folder remembers what the witness has signed. Back it up, but never restore an older copy, or the witness could sign a history that goes backwards ([Looking after a witness](./witnessing.md#looking-after-a-witness)).
 
+## Running a mirror (experimental)
+
+```sh
+npx tessellog mirror --storage-dir mirror-state --cosigner-key mirror.key --log my-log.pub
+```
+
+`mirror` runs a [tlog-mirror](https://c2sp.org/tlog-mirror) on port 2026 until you stop it. A mirror keeps its own copy of each log you name with `--log`, and countersigns a checkpoint only once it holds every entry the checkpoint covers. So its signature also says that the log's entries are stored somewhere the log's operator doesn't control. It serves each copy under `/<SHA-256 of the log's name, in hex>/`, and a client reads the log from there as it would from the log itself. Make its key with `keygen`, as for a witness.
+
+The log pushes its entries to the mirror. Give `serve` the mirror's key (the "as a witness" line that `keygen` printed) and its URL, and repeat the option for several mirrors:
+
+```sh
+npx tessellog serve --storage-dir my-log --private-key my-log.key --mirror "mirror.example+1a2b3c4d+AQ… http://127.0.0.1:2026/"
+```
+
+After each checkpoint it publishes, `serve` sends the mirror the checkpoint and the entries it lacks. Problems are printed and retried with the next checkpoint, and the log carries on regardless.
+
 ## Checking a log
 
 These commands read a log over HTTP (`--url`) or from a folder (`--dir`). They check everything against the log's key (`--log-key`). Add `--policy FILE` to require the policy's witnesses as well.

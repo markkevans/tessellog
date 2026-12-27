@@ -6,7 +6,7 @@ Step 8.8: `tessellog mirror`, interop and docs.
 
 ## Status
 
-🔴 RED - step 8.8 (`tessellog mirror`, Sunlight interop, guides)
+🔴 RED - step 8.8 part 2 (interop with Sunlight's mirror)
 
 ## Completed
 
@@ -17,7 +17,7 @@ Step 8.8: `tessellog mirror`, interop and docs.
 - [x] Step 8.5: ML-DSA-44 subtree cosignatures in core; witness `sign-subtree` and client `signSubtree`, interop both ways with transparency-dev/witness (ADR 16).
 - [x] Step 8.6: tlog-mirror (`createMirror`, tickets, gzip, memory and POSIX stores, `describeMirrorStore`, ADR 17).
 - [x] Step 8.7: `createMirrorClient` and the appender's `mirroring` option.
-- [ ] Step 8.8 ← current
+- [ ] Step 8.8 ← current (part 1: CLI; part 2: Sunlight interop; part 3: guides and pack-smoke)
 
 ## Blockers
 
@@ -25,4 +25,4 @@ None.
 
 ## Next action
 
-Step 8.8: `tessellog mirror` CLI, interop with Sunlight's mirror, guides and pack-smoke.
+Part 2: interop with Sunlight's mirror (Go) in `interop/run.sh`.
