@@ -5,7 +5,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 ## Layout
 
 - `packages/core` (`@tessellog/core`): pure, does no I/O. RFC 6962 hashing, tile paths and layout, entry bundles, signed notes, checkpoints, proof building and verification, integration of leaves into tiles, and inclusion proofs from tiles.
-- `packages/appender` (`@tessellog/appender`): batching, sequencing, background integration, checkpoint publishing, pushback, shutdown, a Zod options schema, and the in-memory driver.
+- `packages/appender` (`@tessellog/appender`): batching, sequencing, background integration, checkpoint publishing, pushing to tlog-mirrors (`mirroring.ts`: one push per mirror, newest publication waits, failures to `onError`), pushback, shutdown, a Zod options schema, and the in-memory driver.
 - `packages/driver-posix`: stores a log in a directory. Atomic write-then-rename, `.state/` holds sequenced batches and tree state, and `.state/lock` enforces a single writer.
 - `packages/client`: verifying client. `@tessellog/client/node` adds the file fetcher, keeping the main entry browser-safe.
 - `packages/driver-object-store`: `ObjectStore` + `Coordinator` + `Lease` compose into a `LogDriver` (ADR 8). `packages/driver-aws` (S3 + DynamoDB) and `packages/driver-cloudflare` (R2 + D1) build on it.

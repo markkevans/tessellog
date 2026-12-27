@@ -14,6 +14,7 @@ type PublisherOptions = {
   readonly origin: string;
   readonly republishInterval: number;
   readonly witnessed: Witnessed;
+  readonly onPublished: (checkpoint: Uint8Array, size: bigint) => void;
 };
 
 type Publication = { readonly size: bigint; readonly rootHash: Uint8Array; readonly at: number; readonly checkpoint: Uint8Array };
@@ -36,6 +37,7 @@ const createPublisher = ({
   origin,
   republishInterval,
   witnessed,
+  onPublished,
   onError,
 }: PublisherOptions & { readonly onError: (error: unknown) => void }): Publisher => {
   let last: Publication | undefined;
@@ -81,6 +83,7 @@ const createPublisher = ({
     const checkpoint = await signAndWitness(tree);
     await store(checkpoint, replaces);
     last = { ...tree, at: now, checkpoint };
+    onPublished(checkpoint, tree.size);
   };
   return { publish, latest: () => last };
 };

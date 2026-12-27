@@ -108,6 +108,16 @@ const witnessingSchema = z
     };
   });
 
+const mirroringSchema = z.object({
+  mirrors: z.array(z.object({ url: z.string().min(1), verifier: verifierSchema })).min(1),
+  fetch: fetchSchema.optional(),
+});
+
+const usesTlogTilesEntries = (layout: EntryLayout): boolean =>
+  layout.entriesPath === tlogTilesLayout.entriesPath &&
+  layout.leafHash === tlogTilesLayout.leafHash &&
+  layout.decodeBundle === tlogTilesLayout.decodeBundle;
+
 export const DEFAULT_ANTISPAM_IN_MEMORY_ENTRIES = 256 << 10;
 export const DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD = 2048;
 
@@ -132,6 +142,7 @@ export const AppenderOptionsSchema = z
       .prefault({}),
     pushback: z.object({ maxOutstanding: positiveInteger.default(4096) }).prefault({}),
     witnessing: witnessingSchema.optional(),
+    mirroring: mirroringSchema.optional(),
     layout: layoutSchema.default(() => tlogTilesLayout),
     garbageCollection: z
       .object({ interval: z.number().int().nonnegative().default(DEFAULT_GARBAGE_COLLECTION_INTERVAL_MS) })
@@ -147,6 +158,13 @@ export const AppenderOptionsSchema = z
     firstPublication: z.boolean().default(false),
   })
   .superRefine((options, context) => {
+    if (options.mirroring !== undefined && !usesTlogTilesEntries(options.layout)) {
+      context.addIssue({
+        code: "custom",
+        path: ["mirroring"],
+        message: "mirroring needs the tlog-tiles entry layout: a tlog-mirror stores tlog-tiles entries",
+      });
+    }
     if (options.checkpointRepublishInterval < options.checkpointInterval) {
       context.addIssue({
         code: "custom",

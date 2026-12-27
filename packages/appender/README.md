@@ -79,6 +79,7 @@ export const freeze = async () => {
 | `pushback` | `{ maxOutstanding: 4096 }` |
 | `antispam` | off; `{ inMemoryEntries: 262144, store?, pushbackThreshold: 2048 }` |
 | `witnessing` | off; `{ policy, timeout: 1000, failOpen: false, fetch? }` |
+| `mirroring` (experimental) | off; `{ mirrors: [{ url, verifier }], fetch? }`. After each publication the appender pushes the checkpoint and the entries each mirror lacks, one push per mirror at a time; a mirror that falls behind gets only the newest checkpoint. Failures go to `onError`, shutdown abandons a push in progress, and mirror cosignatures are not added to the published checkpoint. Needs the tlog-tiles layout. |
 | `garbageCollection` | `{ interval: 60_000 }` |
 | `layout` | `tlogTilesLayout` |
 | `onError` | logs to the console |

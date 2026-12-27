@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 8.7: the log pushes to mirrors.
+Step 8.8: `tessellog mirror`, interop and docs.
 
 ## Status
 
-🔴 RED - step 8.7 part 2 (appender `mirrors` option)
+🔴 RED - step 8.8 (`tessellog mirror`, Sunlight interop, guides)
 
 ## Completed
 
@@ -16,7 +16,8 @@ Step 8.7: the log pushes to mirrors.
 - [x] Step 8.4: subtree consistency proofs in core (torchwood v0.11.0 accumulated digest).
 - [x] Step 8.5: ML-DSA-44 subtree cosignatures in core; witness `sign-subtree` and client `signSubtree`, interop both ways with transparency-dev/witness (ADR 16).
 - [x] Step 8.6: tlog-mirror (`createMirror`, tickets, gzip, memory and POSIX stores, `describeMirrorStore`, ADR 17).
-- [ ] Step 8.7 ← current (part 1: createMirrorClient; part 2: appender `mirrors` option)
+- [x] Step 8.7: `createMirrorClient` and the appender's `mirroring` option.
+- [ ] Step 8.8 ← current
 
 ## Blockers
 
@@ -24,4 +25,4 @@ None.
 
 ## Next action
 
-Part 2: the appender's `mirrors` option (push after publishing, onError, shutdown), end to end with createMirror, and `bash interop/run.sh`.
+Step 8.8: `tessellog mirror` CLI, interop with Sunlight's mirror, guides and pack-smoke.
