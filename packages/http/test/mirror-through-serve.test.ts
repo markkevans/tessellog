@@ -1,4 +1,5 @@
 import {
+  consistencyProof,
   formatCheckpoint,
   generateCosignerKey,
   generateNoteKey,
@@ -12,7 +13,7 @@ import {
   subtreeConsistencyProof,
   verifierFromKey,
 } from "@tessellog/core";
-import { createMemoryMirrorStore, createMirror } from "@tessellog/witness";
+import { createMemoryMirrorStore, createMirror, createMirrorClient, type MirrorSubmission } from "@tessellog/witness";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { serveNode } from "../src/node.js";
@@ -73,6 +74,43 @@ describe("a mirror served by serveNode", () => {
         verifiers: [verifierFromKey(logKeys.verifierKey), unwrap(parseCosignerVerifierKey(mirrorKeys.verifierKey))],
       });
       expect(opened.ok && opened.value.verifiedSignatures.map(({ name }) => name)).toEqual([ORIGIN, "mirror.example"]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("takes a log from mirror clients, including one that starts too far back and must resume", async () => {
+    const logKeys = unwrap(generateNoteKey({ name: ORIGIN }));
+    const mirrorKeys = unwrap(generateCosignerKey({ name: "mirror.example", algorithm: "ed25519" }));
+    const entries = Array.from({ length: 2200 }, (_, i) => Buffer.from(`entry ${i}`));
+    const submission = async (size: number): Promise<MirrorSubmission> => {
+      const leaves = entries.slice(0, size).map((entry) => leafHash(entry));
+      return {
+        checkpoint: unwrap(
+          await signNote({
+            text: formatCheckpoint({ origin: ORIGIN, size: BigInt(size), rootHash: rootHash(leaves), extensions: [] }),
+            signers: [signerFromKey(logKeys.signerKey)],
+          }),
+        ),
+        size: BigInt(size),
+        proof: async (oldSize) => consistencyProof({ leafHashes: leaves, oldSize }),
+        subtreeProof: async (start, end) => subtreeConsistencyProof({ leafHashes: leaves, start, end }),
+        entries: async (start, end) => entries.slice(Number(start), Number(end)),
+      };
+    };
+    const mirror = createMirror({
+      cosigners: [unwrap(parseCosignerKey(mirrorKeys.signerKey))],
+      logs: [{ origin: ORIGIN, verifiers: [verifierFromKey(logKeys.verifierKey)] }],
+      store: createMemoryMirrorStore(),
+    });
+    const server = await serveNode({ handler: mirror.handle, port: 0, host: "127.0.0.1", onError: () => undefined });
+    try {
+      const client = () => createMirrorClient({ url: server.url, verifier: unwrap(parseCosignerVerifierKey(mirrorKeys.verifierKey)) });
+      const first = await client().mirror(await submission(2100));
+      const second = await client().mirror(await submission(2200));
+      expect([first.ok, second.ok]).toEqual([true, true]);
+      const served = await fetch(new URL(`${createHash("sha256").update(ORIGIN).digest("hex")}/checkpoint`, server.url));
+      expect(await served.text()).toMatch(new RegExp(`^${ORIGIN}\\n2200\\n`));
     } finally {
       await server.close();
     }

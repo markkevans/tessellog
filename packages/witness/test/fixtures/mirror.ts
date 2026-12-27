@@ -1,4 +1,5 @@
 import {
+  consistencyProof,
   generateCosignerKey,
   leafHash,
   parseCosignerKey,
@@ -8,8 +9,8 @@ import {
   type NoteVerifier,
 } from "@tessellog/core";
 import { createHash } from "node:crypto";
-import { createMemoryMirrorStore, createMirror, type Mirror, type MirrorStore } from "../../src/index.js";
-import { addCheckpointBody, logVerifier, ORIGIN, WITNESS_TIME } from "./log.js";
+import { createMemoryMirrorStore, createMirror, type Mirror, type MirrorStore, type MirrorSubmission } from "../../src/index.js";
+import { addCheckpointBody, logVerifier, ORIGIN, signedCheckpoint, WITNESS_TIME } from "./log.js";
 
 export const MIRROR_URL = "https://mirror.example";
 
@@ -101,3 +102,24 @@ export const addPending = async (mirror: Mirror, oldSize: number, size: number, 
 export const read = (mirror: Mirror, path: string): Promise<Response> => mirror.handle(new Request(`${MIRROR_URL}/${ORIGIN_HASH}/${path}`));
 
 export const mirrorInfo = (pending: number, next: number, ticket = ""): string => `${pending}\n${next}\n${ticket}\n`;
+
+export type EntryRead = { readonly start: bigint; readonly end: bigint };
+
+export const mirrorSubmission = async (size: number, reads: EntryRead[] = []): Promise<MirrorSubmission> => {
+  const hashes = leafHashes(size);
+  return {
+    checkpoint: await signedCheckpoint({ size }),
+    size: BigInt(size),
+    proof: async (oldSize) => consistencyProof({ leafHashes: hashes, oldSize }),
+    subtreeProof: async (start, end) => subtreeConsistencyProof({ leafHashes: hashes, start, end }),
+    entries: async (start, end) => {
+      reads.push({ start, end });
+      return Array.from({ length: Number(end - start) }, (_, i) => entry(Number(start) + i));
+    },
+  };
+};
+
+export const mirrorFetch =
+  (mirror: Mirror): typeof fetch =>
+  async (input, init) =>
+    mirror.handle(new Request(input, init));

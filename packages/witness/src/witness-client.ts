@@ -1,4 +1,5 @@
-import { decodeBase64, encodeBase64, messageOf, noteText, openNote, readCapped, type NoteVerifier, type Result } from "@tessellog/core";
+import { decodeBase64, encodeBase64, noteText, openNote, type NoteVerifier, type Result } from "@tessellog/core";
+import { postToPeer, type PeerReply } from "./peer-request.js";
 
 const CONFLICT = 409;
 const DECIMAL_SIZE = /^[0-9]+$/;
@@ -22,14 +23,10 @@ export type WitnessClient = {
   readonly signSubtree: (request: SubtreeSigningRequest, options?: { readonly signal?: AbortSignal }) => Promise<Result<Uint8Array>>;
 };
 
-type Reply = { readonly kind: "reply"; readonly status: number; readonly ok: boolean; readonly body: string } | { readonly kind: "failed"; readonly error: string };
-
 type Attempt =
   | { readonly kind: "cosigned"; readonly lines: string }
   | { readonly kind: "conflict"; readonly size: bigint }
   | { readonly kind: "failed"; readonly error: string };
-
-const withTrailingSlash = (url: string): string => (url.endsWith("/") ? url : `${url}/`);
 
 const requestBody = async (oldSize: bigint, submission: CheckpointSubmission): Promise<string> => {
   const proof = oldSize === 0n ? [] : await submission.proof(oldSize);
@@ -63,28 +60,12 @@ export const createWitnessClient = ({
   readonly fetch?: typeof fetch | undefined;
   readonly maxReplyBytes?: number;
 }): WitnessClient => {
-  const endpointFor = (path: string): string => new URL(path, withTrailingSlash(url)).toString();
   const name = verifier.name;
   let knownSize = 0n;
 
-  const post = async (path: string, body: string, signal: AbortSignal | undefined): Promise<Reply> => {
-    const response = await fetchImpl(endpointFor(path), {
-      method: "POST",
-      body,
-      redirect: "error",
-      ...(signal === undefined ? {} : { signal }),
-    }).catch((error: unknown) => new Error(messageOf(error)));
-    if (response instanceof Error) {
-      return { kind: "failed", error: `witness ${name} is unreachable: ${response.message}` };
-    }
-    if (response.status >= 300 && response.status < 400) {
-      return { kind: "failed", error: `witness ${name} answered with a redirect (status ${response.status}), which it must not do` };
-    }
-    const reply = await readCapped(response.body, maxReplyBytes);
-    return reply === undefined
-      ? { kind: "failed", error: `witness ${name} sent a reply larger than ${maxReplyBytes} bytes` }
-      : { kind: "reply", status: response.status, ok: response.ok, body: new TextDecoder().decode(reply) };
-  };
+  const peer = { url, description: `witness ${name}`, fetch: fetchImpl, maxReplyBytes };
+  const post = (path: string, body: string, signal: AbortSignal | undefined): Promise<PeerReply> =>
+    postToPeer(peer, path, { body, ...(signal === undefined ? {} : { signal }) });
 
   const attempt = async (oldSize: bigint, submission: CheckpointSubmission, signal: AbortSignal | undefined): Promise<Attempt> => {
     const reply = await post("add-checkpoint", await requestBody(oldSize, submission), signal);
