@@ -7,6 +7,7 @@ work="$(mktemp -d)"
 cleanup() {
   pkill -f "witness-server.ts --instance $work" 2>/dev/null || true
   pkill -f "sign-subtree --mode serve" 2>/dev/null || true
+  pkill -f "$work/" 2>/dev/null || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -197,5 +198,126 @@ for range in "8 13 14" "0 14 14" "256 300 300"; do
 done
 pkill -f "sign-subtree --mode serve" 2>/dev/null || true
 wait "$go_witness" 2>/dev/null || true
+
+wait_for_line() {
+  local file="$1" pattern="$2"
+  for _ in $(seq 1 1200); do
+    grep -q "$pattern" "$file" 2>/dev/null && return 0
+    sleep 0.1
+  done
+  cat "$file" >&2
+  return 1
+}
+
+serve_to_mirror() {
+  local name="$1" mirror_key="$2" mirror_url="$3"
+  (cd "$repo/packages/cli" && exec pnpm exec tsx bin/tessellog.ts serve --storage-dir "$work/$name" \
+    --private-key "$work/log.key" --port 0 --checkpoint-interval-ms 200 --mirror "$mirror_key $mirror_url") > "$work/$name.out" 2>&1 &
+  log_pid=$!
+  wait_for_line "$work/$name.out" '^serving '
+  log_url="$(sed -n 's/^serving [^ ]* at //p' "$work/$name.out")"
+}
+
+add_over_http() {
+  local url="$1"
+  shift
+  printf '%s\n' "$@" | xargs -P 16 -I{} curl -sf --data-binary @{} "${url}add" -o /dev/null
+}
+
+wait_for_mirrored() {
+  local checkpoint="$1" size="$2"
+  for _ in $(seq 1 1200); do
+    [ -f "$checkpoint" ] && [ "$(sed -n 2p "$checkpoint")" = "$size" ] && return 0
+    sleep 0.1
+  done
+  echo "the mirror never cosigned a checkpoint of size $size" >&2
+  return 1
+}
+
+stop_job() {
+  local pid="$1" pattern="$2"
+  pkill -f "$pattern" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
+
+free_port() {
+  python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
+}
+
+origin_hash="$(python3 -I -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$origin")"
+printf '%s\n' "$vkey" > "$work/log.pub"
+
+echo "== tessellog pushes a log to Sunlight's tlog-mirror, tessellog's client checks the copy and its ML-DSA-44 cosignature, and so does Go's client"
+mkdir -p "$work/sunlight"
+head -c 32 /dev/zero | tr '\0' 'm' > "$work/sunlight/mirror.seed"
+python3 -I -c 'import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); db.execute("CREATE TABLE checkpoints (logID BLOB PRIMARY KEY, body BLOB NOT NULL) STRICT"); db.commit()' "$work/sunlight/checkpoints.db"
+printf 'logs/v0\nvkey %s\n' "$vkey" > "$work/sunlight/logs.list"
+sunlight_port="$(free_port)"
+cat > "$work/sunlight/sunlight.yaml" <<EOF
+listen:
+  - "127.0.0.1:$sunlight_port"
+checkpoints: $work/sunlight/checkpoints.db
+witnesses:
+  - submissionprefix: https://127.0.0.1
+    mirrorcosigners:
+      - name: mirror.example
+        secret: $work/sunlight/mirror.seed
+        inception: "$(date +%F)"
+        monitoringprefix: https://127.0.0.1/mirror
+        path: mirror
+    mirrorloglists:
+      - $work/sunlight/logs.list
+    localdirectory: $work/sunlight/data
+EOF
+sunlight_vkey="$(cd "$here/go" && go tool sunlight-keygen -f "$work/sunlight/mirror.seed" -mirror mirror.example | sed -n 's/^Mirror vkey (ML-DSA-44): //p')"
+(cd "$here/go" && go build -o "$work/sunlight/sunlight" filippo.io/sunlight/cmd/sunlight)
+"$work/sunlight/sunlight" -c "$work/sunlight/sunlight.yaml" > "$work/sunlight/out" 2>&1 &
+sunlight_pid=$!
+wait_for_line "$work/sunlight/out" 'adding new log to witness config'
+serve_to_mirror to-sunlight "$sunlight_vkey" "http://127.0.0.1:$sunlight_port/"
+sunlight_copy="$work/sunlight/data/mirror/$origin_hash"
+add_over_http "$log_url" "$work"/first/entry-*
+wait_for_mirrored "$sunlight_copy/checkpoint" 150
+cp "$sunlight_copy/checkpoint" "$work/sunlight/previous"
+add_over_http "$log_url" "$work"/second/entry-*
+wait_for_mirrored "$sunlight_copy/checkpoint" 300
+stop_job "$log_pid" "$work/to-sunlight"
+stop_job "$sunlight_pid" "$work/sunlight/sunlight"
+cp -R "$sunlight_copy" "$work/sunlight/plain"
+find "$work/sunlight/plain/tile/entries" -type f | while read -r bundle; do
+  if [ "$(head -c 2 "$bundle" | od -An -tx1 | tr -d ' \n')" = "1f8b" ]; then
+    gzip -dc < "$bundle" > "$bundle.plain" && mv "$bundle.plain" "$bundle"
+  fi
+done
+printf 'witness M %s\nquorum M\n' "$sunlight_vkey" > "$work/sunlight/mirror.policy"
+(cd "$here" && pnpm exec tsx verify-log.ts \
+  --storage-dir "$work/sunlight/plain" --vkey "$vkey" --origin "$origin" \
+  --previous-checkpoint "$work/sunlight/previous" --witness-policy "$work/sunlight/mirror.policy" \
+  "$work"/first/entry-* "$work"/second/entry-*)
+(cd "$here/go" && go run ./cmd/verify-log \
+  --storage_dir "$work/sunlight/plain" --vkey "$vkey" --origin "$origin" \
+  --previous_checkpoint "$work/sunlight/previous" --entries "$work/*/entry-*" \
+  --witness_vkey "$sunlight_vkey")
+
+echo "== tessellog pushes a log to tessellog's tlog-mirror, Go's client checks the copy and formats/note the mirror's cosignature"
+mirror_witness_key="$(tessellog_cli keygen --name mirror.example --out "$work/tessellog-mirror" | sed -n 's/^as a witness: *//p')"
+(cd "$repo/packages/cli" && exec pnpm exec tsx bin/tessellog.ts mirror --storage-dir "$work/tessellog-mirror-state" \
+  --cosigner-key "$work/tessellog-mirror.key" --log "$work/log.pub" --port 0) > "$work/tessellog-mirror.out" 2>&1 &
+mirror_pid=$!
+wait_for_line "$work/tessellog-mirror.out" ' is mirroring '
+mirror_url="$(sed -n 's/^.* is mirroring .* at //p' "$work/tessellog-mirror.out")"
+serve_to_mirror to-tessellog "$mirror_witness_key" "$mirror_url"
+tessellog_copy="$work/tessellog-mirror-state/$origin_hash"
+add_over_http "$log_url" "$work"/first/entry-*
+wait_for_mirrored "$tessellog_copy/checkpoint" 150
+cp "$tessellog_copy/checkpoint" "$work/tessellog-mirror-previous"
+add_over_http "$log_url" "$work"/second/entry-*
+wait_for_mirrored "$tessellog_copy/checkpoint" 300
+stop_job "$log_pid" "$work/to-tessellog"
+stop_job "$mirror_pid" "$work/tessellog-mirror-state"
+(cd "$here/go" && go run ./cmd/verify-log \
+  --storage_dir "$tessellog_copy" --vkey "$vkey" --origin "$origin" \
+  --previous_checkpoint "$work/tessellog-mirror-previous" --entries "$work/*/entry-*" \
+  --witness_vkey "$mirror_witness_key")
 
 echo "interop OK"

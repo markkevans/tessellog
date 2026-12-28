@@ -36,4 +36,5 @@ A client updates a mirror in three steps. `add-checkpoint`, as for a witness, mo
 ## Consequences
 
 - The mirror is experimental while `tlog-mirror` is a draft.
+- `interop/run.sh` pushes a log with `tessellog serve --mirror` to Sunlight's mirror (Go, @ 7622dc0) and to `tessellog mirror`, and checks each copy and cosignature with both tessellog's and Go's clients. No Go client pushes to a mirror yet, so Sunlight's side of the upload isn't tested against our mirror.
 - Serving tiles needs nothing beyond `MirrorStore`. The mirror answers `GET <prefix>/<origin hash>/checkpoint` and `tile/…`, and a tlog-tiles client reads it as it would read the log.

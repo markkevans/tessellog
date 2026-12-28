@@ -6,7 +6,7 @@ Step 8.8: `tessellog mirror`, interop and docs.
 
 ## Status
 
-🔴 RED - step 8.8 part 2 (interop with Sunlight's mirror)
+🔴 RED - step 8.8 part 3 (guides and pack-smoke); parts 1 and 2 committed
 
 ## Completed
 
@@ -25,4 +25,4 @@ None.
 
 ## Next action
 
-Part 2: interop with Sunlight's mirror (Go) in `interop/run.sh`.
+Part 3: operations and witnessing guide sections on mirrors, and pack-smoke running `tessellog mirror`.
