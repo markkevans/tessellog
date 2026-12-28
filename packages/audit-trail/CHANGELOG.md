@@ -1,5 +1,20 @@
 # @tessellog/audit-trail
 
+## 0.12.0
+
+### Minor Changes
+
+- a0a9d8f: `recordAgent({ agent, session })`, from the new `@tessellog/audit-trail/strands` entry, records an AWS Strands agent into an audit trail as it works: each prompt, model reply, tool call and tool result, in order. `@strands-agents/sdk` (1.29 or later) is an optional peer dependency, so the main entry doesn't need it.
+
+### Patch Changes
+
+- Updated dependencies [96173b4]
+- Updated dependencies [b8aae22]
+- Updated dependencies [598f087]
+- Updated dependencies [e885c33]
+- Updated dependencies [b648be5]
+  - @tessellog/core@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

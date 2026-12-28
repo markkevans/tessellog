@@ -1,5 +1,19 @@
 # @tessellog/driver-cloudflare
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [96173b4]
+- Updated dependencies [1461ac2]
+- Updated dependencies [b8aae22]
+- Updated dependencies [598f087]
+- Updated dependencies [e885c33]
+- Updated dependencies [b648be5]
+  - @tessellog/core@0.12.0
+  - @tessellog/appender@0.12.0
+  - @tessellog/driver-object-store@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

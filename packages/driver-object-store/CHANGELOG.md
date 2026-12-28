@@ -1,5 +1,22 @@
 # @tessellog/driver-object-store
 
+## 0.12.0
+
+### Minor Changes
+
+- 1461ac2: The POSIX and object-store drivers frame and check sequenced batches with one shared pair of functions, `encodeBatchPayload` and `decodeBatchPayload`, exported from `@tessellog/appender`. Stored batches are unchanged on disk and in object storage. **Breaking:** `@tessellog/driver-object-store` no longer exports `encodeEntries` and `decodeEntries`; use the appender's functions. `readStoredBatch` now refuses a recorded hash that isn't hex with its own message.
+
+### Patch Changes
+
+- Updated dependencies [96173b4]
+- Updated dependencies [1461ac2]
+- Updated dependencies [b8aae22]
+- Updated dependencies [598f087]
+- Updated dependencies [e885c33]
+- Updated dependencies [b648be5]
+  - @tessellog/core@0.12.0
+  - @tessellog/appender@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

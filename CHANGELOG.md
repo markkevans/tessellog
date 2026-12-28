@@ -2,6 +2,40 @@
 
 Every tessellog package shares one version number. This file lists each release's changes once, with the packages they touched. Each package's own `CHANGELOG.md` lists only the changes to that package.
 
+## 0.12.0
+
+### Minor changes
+
+- The POSIX and object-store drivers frame and check sequenced batches with one shared pair of functions, `encodeBatchPayload` and `decodeBatchPayload`, exported from `@tessellog/appender`. Stored batches are unchanged on disk and in object storage. **Breaking:** `@tessellog/driver-object-store` no longer exports `encodeEntries` and `decodeEntries`; use the appender's functions. `readStoredBatch` now refuses a recorded hash that isn't hex with its own message.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-object-store`, `@tessellog/driver-posix`.
+
+- `createMirror` (experimental) runs a C2SP tlog-mirror. It takes a log's checkpoints through `add-checkpoint` without cosigning them, takes the entries through `add-entries` in 256-aligned packages, checking each package's subtree consistency proof before storing it, and cosigns a checkpoint only once its stored tiles reproduce the checkpoint's root. It answers 202 after a partial upload and 409 with where to resume, with a ticket that lets a client finish an upload after the pending checkpoint moves on, accepts gzip-compressed uploads, never moves its checkpoint back, and serves its copy of each log through tlog-tiles under the SHA-256 of the origin. `createMirrorClient` pushes a log to a mirror, resuming from its 409 and 202 replies, and the appender's `mirroring` option pushes every published checkpoint and its entries to a list of mirrors. `tessellog mirror` runs a mirror, and `tessellog serve --mirror "KEY URL"` pushes to one. `createMemoryMirrorStore` holds a mirror in memory, `openPosixMirrorStore` (driver-posix) keeps it in a directory laid out as the mirror serves it, and `describeMirrorStore` (driver-conformance) checks any `MirrorStore`. In core, `parseTilePath` reads a canonical tile or entry bundle path.
+
+  Packages: `@tessellog/appender`, `@tessellog/cli`, `@tessellog/core`, `@tessellog/driver-conformance`, `@tessellog/driver-posix`, `@tessellog/witness`.
+
+- `recordAgent({ agent, session })`, from the new `@tessellog/audit-trail/strands` entry, records an AWS Strands agent into an audit trail as it works: each prompt, model reply, tool call and tool result, in order. `@strands-agents/sdk` (1.29 or later) is an optional peer dependency, so the main entry doesn't need it.
+
+  Packages: `@tessellog/audit-trail`.
+
+- ML-DSA-44 subtree cosignatures (c2sp.org/tlog-cosignature): `parseSubtreeCosignerKey` returns a cosigner that can also `signSubtree`, and `parseSubtreeVerifierKey` a verifier with `verifySubtree`. A subtree cosignature covers a log's subtree `[start, end)` and its hash, with a zero timestamp; it is the raw ML-DSA-44 signature a witness's `sign-subtree` endpoint returns. Both refuse Ed25519 keys, which can't sign subtrees. Go's subtree cosignatures (transparency-dev/formats) verify.
+
+  Packages: `@tessellog/core`.
+
+- Subtree consistency proofs (experimental), from draft-ietf-plants-merkle-tree-certs §4: `isValidSubtree`, `subtreeConsistencyProof` (from leaves), `subtreeConsistencyProofFromTiles` and `verifySubtreeConsistency`. A subtree consistency proof shows that a tree contains the subtree `[start, end)`; tlog-mirror and witness subtree signing use them. They build the same proofs as Go's `filippo.io/torchwood` for every valid subtree of trees up to 130 leaves. The draft may change, so these may change in a minor release.
+
+  Packages: `@tessellog/core`.
+
+- The witness serves tlog-witness's optional `sign-subtree` endpoint when one of its cosigners has an ML-DSA-44 key, and answers 501 otherwise. It signs a subtree `[start, end)` of a checkpoint it has cosigned, once the subtree consistency proof checks out, answering 400, 403, 404 or 422 as the spec orders. The witness client gains `signSubtree`, which returns the subtree cosignature only once it verifies. In core, `NoteSigner` gains an optional `signSubtree` and `NoteVerifier` an optional `verifySubtree`; ML-DSA-44 keys have both, and an ML-DSA-44 signer now carries its `verifier`. Interop runs both ways against transparency-dev/witness.
+
+  Packages: `@tessellog/core`, `@tessellog/witness`.
+
+### Patch changes
+
+- Ed25519 verifier keys with a torsion component (mixed order) are refused when they are parsed, as small-order keys already were, and a signature whose R has a torsion component no longer verifies. Before, tessellog's cofactored check accepted such a signature, made by the key's owner, which Go's `crypto/ed25519` and OpenSSL refuse; now it gives the same answer as Go on every key it accepts. No honest key or signature is affected. The refusal message now reads "it has small order, a torsion component or a non-canonical encoding".
+
+  Packages: `@tessellog/core`.
+
 ## 0.11.0
 
 ### Minor changes
