@@ -1,11 +1,7 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { createAppender, createLogReader, createMemoryDriver, createMigrationTarget, type LogDriver } from "@tessellog/appender";
 import { createHttpFetcher, createLogClient, type LogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
 import {
-  createRFC6962Signer,
   p256PublicKeyInfo,
   parseRFC6962VerifierKey,
   rfc6962VerifierKey,
@@ -14,10 +10,7 @@ import {
 import { openPosixDriver } from "@tessellog/driver-posix";
 import { describe, expect, it } from "vitest";
 import { encodeCtSubmission, staticCtEntriesPath, staticCtLayout, type CtEntry } from "../src/index.js";
-import { CERTIFICATE_ENTRY } from "./fixtures.js";
-
-const LOG_NAME = "ct.example/2026h2";
-const PRIVATE_KEY = Uint8Array.from({ length: 32 }, (_, i) => i + 7);
+import { CERTIFICATE_ENTRY, ctSigner, LOG_NAME, PRIVATE_KEY, withTempDir } from "./fixtures.js";
 
 const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
   if (!result.ok) {
@@ -35,7 +28,7 @@ const certificates = (count: number): readonly CtEntry[] =>
 const writeLog = async (driver: LogDriver, entries: readonly CtEntry[]): Promise<void> => {
   const appender = createAppender({
     driver,
-    signer: required(createRFC6962Signer({ name: LOG_NAME, privateKey: PRIVATE_KEY })),
+    signer: ctSigner(),
     layout: staticCtLayout,
     batching: { maxSize: 256, maxAge: 0 },
   });
@@ -47,15 +40,6 @@ const verifier = () =>
   required(parseRFC6962VerifierKey(required(rfc6962VerifierKey({ logUrl: LOG_NAME, publicKey: p256PublicKeyInfo(PRIVATE_KEY) }))));
 
 const latest = async (client: LogClient): Promise<Checkpoint> => required(await client.latestCheckpoint()).checkpoint;
-
-const withTempDir = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await mkdtemp(join(tmpdir(), "tessellog-ct-client-"));
-  try {
-    await test(root);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-};
 
 describe("verifying a static-CT log with the client", () => {
   it("proves every entry of a static-CT log read from disk", () =>

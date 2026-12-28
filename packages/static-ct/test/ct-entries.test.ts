@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ctIdentity, decodeTileLeaves, encodeCtSubmission, encodeTileLeaf, merkleTreeLeafHash, staticCtLayout, type CtEntry } from "../src/index.js";
-import { CERTIFICATE_ENTRY, PRECERTIFICATE_ENTRY } from "./fixtures.js";
+import { CERTIFICATE_ENTRY, PRECERTIFICATE_ENTRY, type PrecertEntry } from "./fixtures.js";
 
 const base64 = z.string().transform((text) => Uint8Array.from(Buffer.from(text, "base64")));
 
@@ -42,15 +42,7 @@ describe("encoding static-CT entries exactly as Go ctonly does", () => {
   });
 });
 
-const aPrecert = (overrides: Partial<Extract<CtEntry, { readonly isPrecert: true }>>): CtEntry => ({
-  timestamp: PRECERTIFICATE_ENTRY.timestamp,
-  certificate: PRECERTIFICATE_ENTRY.certificate,
-  fingerprintsChain: PRECERTIFICATE_ENTRY.fingerprintsChain,
-  precertificate: new TextEncoder().encode("precertificate der bytes"),
-  issuerKeyHash: new Uint8Array(32).fill(0xcc),
-  ...overrides,
-  isPrecert: true,
-});
+const aPrecert = (overrides: Partial<PrecertEntry>): CtEntry => ({ ...PRECERTIFICATE_ENTRY, ...overrides, isPrecert: true });
 
 describe("refusing fields that don't fit the encoding, rather than wrapping them", () => {
   it.each([-1n, 2n ** 64n])("refuses the timestamp %s", (timestamp) => {
@@ -97,11 +89,11 @@ describe("refusing empty certificates at add, which RFC 6962 defines as 1 to 2^2
     ["an empty precertificate's TBSCertificate", aPrecert({ certificate: new Uint8Array() }), "invalid static-CT submission: empty certificate"],
     ["an empty precertificate", aPrecert({ precertificate: new Uint8Array() }), "invalid static-CT submission: empty precertificate"],
   ])("refuses %s", (_, entry, error) => {
-    expect(staticCtLayout.validateEntry?.(encodeCtSubmission(entry))).toBe(error);
+    expect(staticCtLayout.validateEntry(encodeCtSubmission(entry))).toBe(error);
   });
 
   it("accepts a one-byte certificate", () => {
-    expect(staticCtLayout.validateEntry?.(encodeCtSubmission(aPrecert({ certificate: Uint8Array.of(1), precertificate: Uint8Array.of(2) })))).toBeUndefined();
+    expect(staticCtLayout.validateEntry(encodeCtSubmission(aPrecert({ certificate: Uint8Array.of(1), precertificate: Uint8Array.of(2) })))).toBeUndefined();
   });
 });
 

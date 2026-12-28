@@ -1,9 +1,7 @@
-import { readFile, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender, createMemoryDriver, EntryTooLargeError, type LogDriver } from "@tessellog/appender";
 import {
-  createRFC6962Signer,
   openNote,
   p256PublicKeyInfo,
   parseRFC6962VerifierKey,
@@ -21,18 +19,7 @@ import {
   staticCtLayout,
   type CtEntry,
 } from "../src/index.js";
-import { CERTIFICATE_ENTRY, PRECERTIFICATE_ENTRY } from "./fixtures.js";
-
-const LOG_NAME = "ct.example/2026h2";
-const PRIVATE_KEY = Uint8Array.from({ length: 32 }, (_, i) => i + 7);
-
-const ctSigner = () => {
-  const signer = createRFC6962Signer({ name: LOG_NAME, privateKey: PRIVATE_KEY });
-  if (!signer.ok) {
-    throw new Error(signer.error);
-  }
-  return signer.value;
-};
+import { CERTIFICATE_ENTRY, ctSigner, LOG_NAME, PRECERTIFICATE_ENTRY, PRIVATE_KEY, withTempDir } from "./fixtures.js";
 
 const ctAppender = (driver: LogDriver = createMemoryDriver({ entriesPath: staticCtEntriesPath })) =>
   createAppender({
@@ -49,15 +36,6 @@ const withCtAppender = async (test: (appender: ReturnType<typeof ctAppender>) =>
     await test(appender);
   } finally {
     await appender.shutdown();
-  }
-};
-
-const withTempDir = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await mkdtemp(join(tmpdir(), "tessellog-static-ct-"));
-  try {
-    await test(root);
-  } finally {
-    await rm(root, { recursive: true, force: true });
   }
 };
 

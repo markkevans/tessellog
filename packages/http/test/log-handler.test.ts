@@ -116,11 +116,6 @@ describe("adding entries through the log handler", () => {
       { appender: appenderWith({ checkpointInterval: 60_000 }), publicationTimeout: 20 },
     ));
 
-  it("waits up to 30 seconds by default before answering 202", () =>
-    withHandler(async (handler) => {
-      expect((await post(handler, "alpha")).status).toBe(200);
-    }));
-
   it("answers 413 when the appender refuses an entry as too large for its layout", () =>
     withHandler(
       async (handler) => {

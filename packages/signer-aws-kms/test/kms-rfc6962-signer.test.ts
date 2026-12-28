@@ -1,9 +1,9 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
-import { GetPublicKeyCommand, type KMSClient } from "@aws-sdk/client-kms";
+import { GetPublicKeyCommand } from "@aws-sdk/client-kms";
 import { openNote, parseRFC6962VerifierKey, signNote, type NoteVerifier } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createKmsRFC6962Signer } from "../src/index.js";
-import { flociKms, freshKey } from "./fixtures/floci.js";
+import { freshKey, replacingOutput, withKms } from "./fixtures/floci.js";
 
 const NAME = "ct.example.com/2026h1";
 const ROOT = createHash("sha256").digest();
@@ -13,25 +13,6 @@ const verifierFrom = (vkey: string): NoteVerifier => {
   const parsed = parseRFC6962VerifierKey(vkey);
   if (!parsed.ok) throw new Error(parsed.error);
   return parsed.value;
-};
-
-const withKms = async (test: (client: KMSClient) => Promise<void>): Promise<void> => {
-  const client = flociKms();
-  try {
-    await test(client);
-  } finally {
-    client.destroy();
-  }
-};
-
-const replacingOutput = (client: KMSClient, command: string, replace: <T extends object>(output: T) => T): void => {
-  client.middlewareStack.add(
-    (next, context) => async (args) => {
-      const result = await next(args);
-      return context.commandName === command ? { ...result, output: replace(result.output) } : result;
-    },
-    { step: "initialize" },
-  );
 };
 
 describe("signing static-CT checkpoints with a P-256 key in AWS KMS", () => {

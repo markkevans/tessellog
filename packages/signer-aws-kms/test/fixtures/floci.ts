@@ -13,3 +13,22 @@ export const freshKey = async (client: KMSClient, keySpec: KeySpec, keyUsage: Ke
   }
   return keyId;
 };
+
+export const withKms = async (test: (client: KMSClient) => Promise<void>): Promise<void> => {
+  const client = flociKms();
+  try {
+    await test(client);
+  } finally {
+    client.destroy();
+  }
+};
+
+export const replacingOutput = (client: KMSClient, command: string, replace: <T extends object>(output: T) => T): void => {
+  client.middlewareStack.add(
+    (next, context) => async (args) => {
+      const result = await next(args);
+      return context.commandName === command ? { ...result, output: replace(result.output) } : result;
+    },
+    { step: "initialize" },
+  );
+};

@@ -23,12 +23,10 @@ const requestBody = (request: IncomingMessage): ReadableStream<Uint8Array> =>
     },
   });
 
-const isText = (value: unknown): value is string => typeof value === "string";
-
 const headersOf = (request: IncomingMessage): Headers =>
   new Headers(
     Object.entries(request.headers).flatMap(([name, value]) =>
-      [value].flat().filter(isText).map((text): [string, string] => [name, text]),
+      [value].flat().filter((text) => typeof text === "string").map((text): [string, string] => [name, text]),
     ),
   );
 

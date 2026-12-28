@@ -3,19 +3,10 @@ import { GetPublicKeyCommand, type KMSClient } from "@aws-sdk/client-kms";
 import { openNote, signNote, verifierFromKey } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createKmsSigner } from "../src/index.js";
-import { flociKms, freshKey } from "./fixtures/floci.js";
+import { freshKey, replacingOutput, withKms } from "./fixtures/floci.js";
 
 const NAME = "example.com/kms-log";
 const TEXT = "example.com/kms-log\n1\nKgsoAYB0rgVZlZrMHTCSZvhuY2JLVtjxUAe24RdmuGo=\n";
-
-const withKms = async (test: (client: KMSClient) => Promise<void>): Promise<void> => {
-  const client = flociKms();
-  try {
-    await test(client);
-  } finally {
-    client.destroy();
-  }
-};
 
 const kmsPublicKey = async (client: KMSClient, keyId: string): Promise<Uint8Array> => {
   const { PublicKey } = await client.send(new GetPublicKeyCommand({ KeyId: keyId }));
@@ -23,16 +14,6 @@ const kmsPublicKey = async (client: KMSClient, keyId: string): Promise<Uint8Arra
     throw new Error("Floci returned no public key");
   }
   return PublicKey;
-};
-
-const replacingOutput = (client: KMSClient, command: string, replace: <T extends object>(output: T) => T): void => {
-  client.middlewareStack.add(
-    (next, context) => async (args) => {
-      const result = await next(args);
-      return context.commandName === command ? { ...result, output: replace(result.output) } : result;
-    },
-    { step: "initialize" },
-  );
 };
 
 describe("signing checkpoints with an Ed25519 key in AWS KMS", () => {

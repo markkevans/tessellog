@@ -1,5 +1,5 @@
 import type { EntryLayout } from "@tessellog/appender";
-import { entriesPath, type BundleAddress } from "@tessellog/core";
+import { entriesPath, type BundleAddress, type Result } from "@tessellog/core";
 import { ctIdentity, decodeTileLeaves, encodeTileLeaf, merkleTreeLeafHash, type CtEntry } from "./entries.js";
 
 const STATIC_CT_MAX_ENTRY_BYTES = 256 * 1024;
@@ -11,28 +11,34 @@ export const staticCtEntriesPath = (address: BundleAddress): string =>
 
 export const encodeCtSubmission = (entry: CtEntry): Uint8Array => encodeTileLeaf(entry, 0n);
 
-const problemWith = (submission: Uint8Array): string | undefined => {
+const INVALID = "invalid static-CT submission";
+
+const singleLeaf = (submission: Uint8Array): Result<CtEntry> => {
   const parsed = decodeTileLeaves(submission);
   if (!parsed.ok) {
-    return `invalid static-CT submission: ${parsed.error}`;
+    return parsed;
   }
   const [only, ...rest] = parsed.value;
-  if (only === undefined || rest.length > 0) {
-    return "invalid static-CT submission: expected exactly one TileLeaf";
+  return only === undefined || rest.length > 0 ? { ok: false, error: "expected exactly one TileLeaf" } : { ok: true, value: only.entry };
+};
+
+const problemWith = (submission: Uint8Array): string | undefined => {
+  const leaf = singleLeaf(submission);
+  if (!leaf.ok) {
+    return `${INVALID}: ${leaf.error}`;
   }
-  if (only.entry.certificate.length === 0) {
-    return "invalid static-CT submission: empty certificate";
+  if (leaf.value.certificate.length === 0) {
+    return `${INVALID}: empty certificate`;
   }
-  return only.entry.isPrecert && only.entry.precertificate.length === 0 ? "invalid static-CT submission: empty precertificate" : undefined;
+  return leaf.value.isPrecert && leaf.value.precertificate.length === 0 ? `${INVALID}: empty precertificate` : undefined;
 };
 
 const entryOf = (submission: Uint8Array): CtEntry => {
-  const parsed = decodeTileLeaves(submission);
-  const [first, ...rest] = parsed.ok ? parsed.value : [];
-  if (first === undefined || rest.length > 0) {
-    throw new Error("invalid static-CT submission");
+  const leaf = singleLeaf(submission);
+  if (!leaf.ok) {
+    throw new Error(INVALID);
   }
-  return first.entry;
+  return leaf.value;
 };
 
 export const staticCtLayout: EntryLayout = {
