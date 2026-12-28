@@ -12,11 +12,10 @@ import (
 	fnote "github.com/transparency-dev/formats/note"
 	"github.com/transparency-dev/merkle/proof"
 	"github.com/transparency-dev/merkle/rfc6962"
+	"github.com/transparency-dev/tessera/api/layout"
 	"github.com/transparency-dev/tessera/client"
 	"golang.org/x/mod/sumdb/note"
 )
-
-const bundleWidth = 256
 
 var (
 	storageDir         = flag.String("storage_dir", "", "Root directory of the log.")
@@ -72,13 +71,13 @@ func run(ctx context.Context) error {
 
 func verifiedEntries(ctx context.Context, fetcher client.FileFetcher, builder *client.ProofBuilder, latest *log.Checkpoint) ([]string, error) {
 	var logged []string
-	for bundleIndex := uint64(0); bundleIndex*bundleWidth < latest.Size; bundleIndex++ {
+	for bundleIndex := uint64(0); bundleIndex*layout.EntryBundleWidth < latest.Size; bundleIndex++ {
 		bundle, err := client.GetEntryBundle(ctx, fetcher.ReadEntryBundle, bundleIndex, latest.Size)
 		if err != nil {
 			return nil, fmt.Errorf("read entry bundle %d: %w", bundleIndex, err)
 		}
 		for offset, entry := range bundle.Entries {
-			index := bundleIndex*bundleWidth + uint64(offset)
+			index := bundleIndex*layout.EntryBundleWidth + uint64(offset)
 			inclusion, err := builder.InclusionProof(ctx, index)
 			if err != nil {
 				return nil, fmt.Errorf("build inclusion proof for %d: %w", index, err)

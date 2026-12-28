@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 19 of 20: slop in http, static-ct and signer-aws-kms.
+Step 20 of 20: slop in docs, examples, interop and scripts.
 
 ## Status
 
-⏸️ WAITING - step 19 awaiting commit approval
+⏸️ WAITING - step 20 awaiting commit approval
 
 ## Completed
 
@@ -28,7 +28,8 @@ Step 19 of 20: slop in http, static-ct and signer-aws-kms.
 - [x] Step 16: slop in audit trail.
 - [x] Step 17: slop in CLI.
 - [x] Step 18: slop in drivers.
-- [ ] Step 19: slop in http, static-ct and signer-aws-kms. ← current
+- [x] Step 19: slop in http, static-ct and signer-aws-kms.
+- [ ] Step 20: slop in docs, examples, interop and scripts. ← current
 
 ## Blockers
 
@@ -36,4 +37,4 @@ None.
 
 ## Next action
 
-Commit step 19, then step 20: slop in docs, examples, interop and scripts.
+Commit step 20, then merge LEARNINGS into CLAUDE.md and ADRs and delete PLAN.md, WIP.md and LEARNINGS.md.

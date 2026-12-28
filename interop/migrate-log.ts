@@ -40,7 +40,7 @@ const { size, rootHash } = opened.ok ? opened.value.checkpoint : fail(opened.err
 
 const driver = await openPosixDriver({ root: targetDir });
 const migrated = await createMigrationTarget({ driver }).migrate({
-  readEntryBundle: (address) => source.readEntryBundle(address),
+  readEntryBundle: source.readEntryBundle,
   sourceSize: size,
   sourceRoot: rootHash,
 });

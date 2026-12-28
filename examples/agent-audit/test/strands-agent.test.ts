@@ -4,7 +4,6 @@ import {
   createSupportAgent,
   REFUND_CONVERSATION,
   scriptedClaude,
-  SUPPORT_MODEL_ID,
   type EventRecorder,
   type Order,
   type ScriptedTurn,
@@ -121,7 +120,7 @@ describe("a Strands agent backed by Claude, recorded as it works", () => {
     const [first] = requests;
     expect(first?.body).toEqual(
       expect.objectContaining({
-        model: SUPPORT_MODEL_ID,
+        model: "claude-sonnet-5-5",
         output_config: { effort: "medium" },
         fallbacks: "default",
         stream: true,
@@ -129,7 +128,6 @@ describe("a Strands agent backed by Claude, recorded as it works", () => {
     );
     expect(first?.betas).toContain("server-side-fallback-2026-07-01");
     expect(first?.tools).toEqual(["lookup_order", "issue_refund"]);
-    expect(SUPPORT_MODEL_ID).toBe("claude-sonnet-5-5");
   });
 });
 

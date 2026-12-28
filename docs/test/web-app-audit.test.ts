@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
+import { createServer } from "node:http";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,7 @@ import { EVIDENCE_BUCKET, LOG_BUCKET, TABLE } from "../snippets/web-app-audit/aw
 const docs = fileURLToPath(new URL("..", import.meta.url));
 const tsx = join(docs, "node_modules", ".bin", "tsx");
 const serverScript = join(docs, "snippets", "web-app-audit", "server.ts");
+const prepareScript = join(docs, "snippets", "web-app-audit", "prepare.ts");
 const ENDPOINT = process.env["FLOCI_ENDPOINT"] ?? "http://127.0.0.1:4566";
 const awsConfig = { endpoint: ENDPOINT, region: "us-east-1", credentials: { accessKeyId: "test", secretAccessKey: "test" } };
 const s3 = new S3Client({ ...awsConfig, forcePathStyle: true });
@@ -34,12 +36,19 @@ const removeTable = (): Promise<unknown> =>
     if (!(error instanceof ResourceNotFoundException)) throw error;
   });
 
-const startServer = async (cwd: string): Promise<ChildProcess> => {
+const emulatedAws = (endpoint: string): NodeJS.ProcessEnv => {
   const { AWS_PROFILE: _, ...inherited } = process.env;
-  const server = spawn(tsx, [serverScript], {
-    cwd,
-    env: { ...inherited, AWS_ENDPOINT_URL: ENDPOINT, AWS_REGION: "us-east-1", AWS_ACCESS_KEY_ID: "test", AWS_SECRET_ACCESS_KEY: "test" },
-  });
+  return { ...inherited, AWS_ENDPOINT_URL: endpoint, AWS_REGION: "us-east-1", AWS_ACCESS_KEY_ID: "test", AWS_SECRET_ACCESS_KEY: "test" };
+};
+
+const prepare = async (endpoint: string): Promise<number | null> => {
+  const run = spawn(tsx, [prepareScript], { env: emulatedAws(endpoint), stdio: "ignore" });
+  const [code] = await once(run, "exit");
+  return typeof code === "number" ? code : null;
+};
+
+const startServer = async (cwd: string): Promise<ChildProcess> => {
+  const server = spawn(tsx, [serverScript], { cwd, env: emulatedAws(ENDPOINT) });
   const [chunk] = await once(server.stdout, "data");
   expect(String(chunk)).toBe("admin service at http://127.0.0.1:3000/\n");
   return server;
@@ -51,6 +60,31 @@ const changeEmail = (): Promise<Response> =>
     headers: { "x-staff": "sam" },
     body: JSON.stringify({ email: "new@example.com" }),
   });
+
+describe("the web app audit guide's preparation", () => {
+  it("creates the buckets and the table, and is safe to run again", async () => {
+    await Promise.all([removeBucket(LOG_BUCKET), removeBucket(EVIDENCE_BUCKET), removeTable()]);
+    expect([await prepare(ENDPOINT), await prepare(ENDPOINT)]).toEqual([0, 0]);
+  }, 60_000);
+
+  it("stops when it can't tell whether a bucket exists, rather than trying to create it", async () => {
+    const requests: string[] = [];
+    const refusing = createServer((request, response) => {
+      requests.push(`${request.method} ${request.url}`);
+      response.writeHead(403).end();
+    });
+    refusing.listen(0, "127.0.0.1");
+    await once(refusing, "listening");
+    const address = refusing.address();
+    try {
+      if (address === null || typeof address === "string") throw new Error("no port");
+      expect(await prepare(`http://127.0.0.1:${address.port}`)).not.toBe(0);
+      expect(requests.map((request) => request.split(" ")[0])).toEqual(["HEAD"]);
+    } finally {
+      refusing.close();
+    }
+  }, 60_000);
+});
 
 describe("the web app audit guide's service", () => {
   it("records again once a failed start to the day's session clears", async () => {

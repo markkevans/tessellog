@@ -22,18 +22,18 @@ const { values } = parseArgs({
     "witness-url": { type: "string" },
     "log-key": { type: "string" },
     "witness-vkey": { type: "string" },
-    size: { type: "string", default: "14" },
-    start: { type: "string", default: "8" },
-    end: { type: "string", default: "13" },
+    size: { type: "string" },
+    start: { type: "string" },
+    end: { type: "string" },
   },
 });
 
 const url = values["witness-url"] ?? fail("--witness-url is required");
 const logSigner = parseSignerKey((await readFile(values["log-key"] ?? fail("--log-key is required"), "utf8")).trim());
 const verifier = parseSubtreeVerifierKey(values["witness-vkey"] ?? fail("--witness-vkey is required"));
-const size = Number(values.size);
-const start = BigInt(values.start);
-const end = BigInt(values.end);
+const size = Number(values.size ?? fail("--size is required"));
+const start = BigInt(values.start ?? fail("--start is required"));
+const end = BigInt(values.end ?? fail("--end is required"));
 
 const signer = logSigner.ok ? logSigner.value : fail(logSigner.error);
 const witnessVerifier = verifier.ok ? verifier.value : fail(verifier.error);

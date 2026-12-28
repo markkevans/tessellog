@@ -84,7 +84,12 @@ import { dynamo, EVIDENCE_BUCKET, LOG_BUCKET, s3, TABLE } from "./aws.js";
 const createBucket = async (bucket: string): Promise<void> => {
   const exists = await s3.send(new HeadBucketCommand({ Bucket: bucket })).then(
     () => true,
-    () => false,
+    (error: unknown) => {
+      if (error instanceof Error && error.name === "NotFound") {
+        return false;
+      }
+      throw error;
+    },
   );
   if (!exists) {
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));

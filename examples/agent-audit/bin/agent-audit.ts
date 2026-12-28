@@ -19,7 +19,7 @@ from the log, and that no event is missing.
 Exits with 0 (verified), 1 (failed: something is proven wrong),
 2 (incomplete: the witness policy is not met) or 3 (could not run).`;
 
-const exitWith = (message: string): never => {
+const exitWith: (message: string) => never = (message) => {
   console.error(message);
   return process.exit(EXIT_CODES.couldNotRun);
 };
@@ -40,7 +40,7 @@ if (command !== "verify" || evidenceFile === undefined) {
 }
 
 const outcome = await runAuditCommand({
-  evidence: await readFile(evidenceFile ?? exitWith(USAGE), "utf8"),
+  evidence: await readFile(evidenceFile, "utf8"),
   logKey: values["log-key"] ?? exitWith(USAGE),
   agentKeys: values["agent-key"] ?? [],
   policy: values.policy === undefined ? undefined : await readFile(values.policy, "utf8"),

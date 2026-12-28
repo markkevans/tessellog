@@ -41,7 +41,6 @@ describe("the Worker bundle on workerd", () => {
                 LOG_BUCKET: { type: "r2" },
                 LOG_DB: { type: "d1" },
                 LOG_PRIVATE_KEY: { type: "text", value: signerKey },
-                LOG_CHECKPOINT_INTERVAL_MS: { type: "text", value: "50" },
               },
             },
           },

@@ -4,7 +4,6 @@ import {
   AGENT_VERIFIER_KEY,
   exported,
   LOG_VERIFIER_KEY,
-  published,
   recordRefund,
   UNUSED_WITNESS_VKEY,
   withTrail,
@@ -13,7 +12,7 @@ import {
 describe("the agent-audit verify command", () => {
   it("exits 0 and prints the verdict for verified evidence", () =>
     withTrail(async (trail) => {
-      await published(trail, await recordRefund(trail));
+      await trail.appender.awaitPublication(await recordRefund(trail));
       expect(
         await runAuditCommand({
           evidence: await exported(trail),
@@ -28,7 +27,7 @@ describe("the agent-audit verify command", () => {
 
   it("exits 1 and lists every problem for tampered evidence", () =>
     withTrail(async (trail) => {
-      await published(trail, await recordRefund(trail));
+      await trail.appender.awaitPublication(await recordRefund(trail));
       const tampered = (await exported(trail)).replaceAll("49.99", "4999");
       expect(
         await runAuditCommand({ evidence: tampered, logKey: LOG_VERIFIER_KEY, agentKeys: [AGENT_VERIFIER_KEY] }),
@@ -44,7 +43,7 @@ describe("the agent-audit verify command", () => {
 
   it("exits 2 when the witness policy is not met", () =>
     withTrail(async (trail) => {
-      await published(trail, await recordRefund(trail));
+      await trail.appender.awaitPublication(await recordRefund(trail));
       const outcome = await runAuditCommand({
         evidence: await exported(trail),
         logKey: LOG_VERIFIER_KEY,
@@ -57,7 +56,7 @@ describe("the agent-audit verify command", () => {
 
   it("checks the origin it is given", () =>
     withTrail(async (trail) => {
-      await published(trail, await recordRefund(trail));
+      await trail.appender.awaitPublication(await recordRefund(trail));
       const outcome = await runAuditCommand({
         evidence: await exported(trail),
         logKey: LOG_VERIFIER_KEY,

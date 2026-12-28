@@ -4,7 +4,7 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { generateNoteKey, parseSignerKey, parseVerifierKey, type Result } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { prepareAwsLog, startAwsLog, type AwsLog, type AwsLogOptions } from "../src/index.js";
+import { prepareAwsLog, startAwsLog, type AwsLog, type AwsLogOptions, type AwsResources } from "../src/index.js";
 
 const ENDPOINT = process.env["FLOCI_ENDPOINT"] ?? "http://127.0.0.1:4566";
 const ORIGIN = "example.com/aws-log";
@@ -21,14 +21,7 @@ const unwrap = <T>(result: Result<T>): T => {
   return result.value;
 };
 
-type Resources = {
-  readonly s3: S3Client;
-  readonly dynamo: DynamoDBClient;
-  readonly bucket: string;
-  readonly table: string;
-};
-
-const withResources = async (test: (resources: Resources) => Promise<void>): Promise<void> => {
+const withResources = async (test: (resources: AwsResources) => Promise<void>): Promise<void> => {
   const name = `tessellog-example-${randomUUID()}`;
   const s3 = new S3Client({ ...config, forcePathStyle: true });
   const dynamo = new DynamoDBClient(config);
@@ -40,7 +33,7 @@ const withResources = async (test: (resources: Resources) => Promise<void>): Pro
   }
 };
 
-const logOptions = (resources: Resources, signerKey: string): AwsLogOptions => ({
+const logOptions = (resources: AwsResources, signerKey: string): AwsLogOptions => ({
   ...resources,
   signer: unwrap(parseSignerKey(signerKey)),
   port: 0,

@@ -51,7 +51,6 @@ The recording, sealing, export and audit come from [`@tessellog/audit-trail`](..
 
 ## Files
 
-- [`src/kinds.ts`](./src/kinds.ts): the kinds of event this agent records.
 - [`src/audit-command.ts`](./src/audit-command.ts): the `verify` command.
 - [`src/strands-agent.ts`](./src/strands-agent.ts) and [`src/scripted-claude.ts`](./src/scripted-claude.ts): the Strands agent, and the scripted Claude conversation that replays Messages API streams for tests and offline runs.
 - [`src/demo.ts`](./src/demo.ts): the end-to-end demo, which the tests also run.

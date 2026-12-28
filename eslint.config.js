@@ -27,7 +27,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/test/**/*.ts", "docs/test/**/*.ts"],
+    files: ["**/test/**/*.ts"],
     rules: {
       "@typescript-eslint/no-unsafe-assignment": "off",
     },

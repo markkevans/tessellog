@@ -25,13 +25,16 @@ func main() {
 	logSkey := flag.String("log_skey", "", "the log's signer key (ask)")
 	logVkey := flag.String("log_vkey", "", "the log's verifier key (serve)")
 	witnessKey := flag.String("witness_key", "", "the witness's ML-DSA-44 verifier key (ask) or signer key (serve)")
-	size := flag.Int64("size", 14, "the checkpoint's size (ask)")
-	start := flag.Int64("start", 8, "the subtree's start (ask)")
-	end := flag.Int64("end", 13, "the subtree's end (ask)")
+	size := flag.Int64("size", -1, "the checkpoint's size (ask, required)")
+	start := flag.Int64("start", -1, "the subtree's start (ask, required)")
+	end := flag.Int64("end", -1, "the subtree's end (ask, required)")
 	flag.Parse()
 	ctx := context.Background()
 	switch *mode {
 	case "ask":
+		if *size < 0 || *start < 0 || *end < 0 {
+			log.Fatal("--size, --start and --end are required")
+		}
 		ask(ctx, *witnessURL, *logSkey, *witnessKey, *size, *start, *end)
 	case "serve":
 		serve(ctx, *logVkey, *witnessKey)

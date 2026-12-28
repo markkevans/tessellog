@@ -16,8 +16,6 @@ import (
 	"github.com/transparency-dev/tessera/client"
 )
 
-const bundleWidth = 256
-
 var (
 	storageDir = flag.String("storage_dir", "", "Root directory of the static-CT log.")
 	vkey       = flag.String("vkey", "", "RFC 6962 verifier key of the log.")
@@ -50,7 +48,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create proof builder: %w", err)
 	}
-	for bundleIndex := uint64(0); bundleIndex*bundleWidth < checkpoint.Size; bundleIndex++ {
+	for bundleIndex := uint64(0); bundleIndex*layout.EntryBundleWidth < checkpoint.Size; bundleIndex++ {
 		partial := layout.PartialTileSize(0, bundleIndex, checkpoint.Size)
 		path := filepath.Join(*storageDir, "tile", "data", layout.NWithSuffix(0, bundleIndex, partial))
 		stored, err := os.ReadFile(path)
@@ -58,7 +56,7 @@ func run(ctx context.Context) error {
 			return fmt.Errorf("read data tile: %w", err)
 		}
 		var expected []byte
-		for index := bundleIndex * bundleWidth; index < min((bundleIndex+1)*bundleWidth, checkpoint.Size); index++ {
+		for index := bundleIndex * layout.EntryBundleWidth; index < min((bundleIndex+1)*layout.EntryBundleWidth, checkpoint.Size); index++ {
 			entry := ctentries.Entry(int(index))
 			expected = append(expected, entry.LeafData(index)...)
 			inclusion, err := builder.InclusionProof(ctx, index)
