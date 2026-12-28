@@ -6,7 +6,7 @@ Step 8.8: `tessellog mirror`, interop and docs.
 
 ## Status
 
-🔴 RED - step 8.8 part 3 (guides and pack-smoke); parts 1 and 2 committed
+🔴 RED - end of phase 8: merging learnings (step 8.8 complete)
 
 ## Completed
 
@@ -17,7 +17,7 @@ Step 8.8: `tessellog mirror`, interop and docs.
 - [x] Step 8.5: ML-DSA-44 subtree cosignatures in core; witness `sign-subtree` and client `signSubtree`, interop both ways with transparency-dev/witness (ADR 16).
 - [x] Step 8.6: tlog-mirror (`createMirror`, tickets, gzip, memory and POSIX stores, `describeMirrorStore`, ADR 17).
 - [x] Step 8.7: `createMirrorClient` and the appender's `mirroring` option.
-- [ ] Step 8.8 ← current (part 1: CLI; part 2: Sunlight interop; part 3: guides and pack-smoke)
+- [x] Step 8.8: `tessellog mirror` and `serve --mirror`, Sunlight interop, guides and pack-smoke.
 
 ## Blockers
 
@@ -25,4 +25,4 @@ None.
 
 ## Next action
 
-Part 3: operations and witnessing guide sections on mirrors, and pack-smoke running `tessellog mirror`.
+End phase 8: merge LEARNINGS into CLAUDE.md and the ADRs, delete PLAN.md, WIP.md and LEARNINGS.md, then release 0.12.0.

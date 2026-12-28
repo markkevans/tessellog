@@ -138,7 +138,7 @@ Published history can't be taken back, so the restored log can no longer be trus
 
 If your private state is lost or too old, rebuild from the public files instead. Entry bundles never change once written, so every published entry is still there. Open a new driver and run a [migration](#migrating-a-log) from the existing public files into it. This recovers every published entry at its original index, without rewinding anything. Entries that were sequenced but never published are lost. Their submitters never received a published proof, so they can add them again.
 
-The same rule applies to witnesses. A witness restored to an older state has forgotten checkpoints it already cosigned. It could then be tricked into cosigning a different history ([part 4](./witnesses-and-split-views.md)). Back up a witness's store. If you lose it, start a new witness with a new key instead of restoring an old copy.
+The same rule applies to witnesses and mirrors. A witness restored to an older state has forgotten checkpoints it already cosigned. It could then be tricked into cosigning a different history ([part 4](./witnesses-and-split-views.md)). Back up a witness's store. If you lose it, start a new witness with a new key instead of restoring an old copy. A mirror restored to an older state has lost entries it vouched for ([Looking after a mirror](./witnessing.md#looking-after-a-mirror)).
 
 ## Locking the stored files
 
@@ -179,7 +179,7 @@ Anyone whose API token can edit the bucket's configuration can remove a lock rul
 
 A log can look fine to the people adding records while it is stuck. Watch these signs:
 - **Checkpoint age.** If the checkpoint stops changing while records are being added, the log isn't publishing. Your [monitor](./cli.md#checking-a-log) sees this directly. Alert when the size hasn't grown for several checkpoint intervals.
-- **`onError`.** Background work (adding entries to the tree, publishing, clean-up) reports its failures here. An occasional failure may be a passing network problem. Repeated failures mean the log isn't moving forward.
+- **`onError`.** Background work (adding entries to the tree, publishing, pushing to mirrors, clean-up) reports its failures here. An occasional failure may be a passing network problem. Repeated failures mean the log isn't moving forward.
 - **`202` and `503` responses** from `POST /add`. A `202` means an entry wasn't published in time, often because witnesses aren't answering. A `503` means the log is too busy and is pushing back.
 - **Your monitor's alarms.** An alarm means the log served something that doesn't check out. Treat it as an incident.
 
@@ -228,6 +228,12 @@ export const healthProblems = (appender: Appender, checkpointInterval: number): 
 - *"refusing to replace …, which already holds different content"* (POSIX): a tile or bundle on disk differs from the one the log is writing. Something else has written to the log's folder.
 
 **Garbage collection reports *"corrupt .state/gc"* or *".state/gc says N entries were collected, more than …"*.** The file recording how far partial tiles have been deleted is damaged, or is ahead of the log. Integrated sequencing state is still cleared, so nothing builds up, but no partial tiles are deleted until it's fixed. Restore `.state/gc` from a backup, or delete it: the next collection then goes through every filled tile from the start, which takes longer once but deletes nothing that is still needed.
+
+**A mirror refuses pushes.** Mirroring failures go to `onError`, and the log carries on publishing. Each message names the mirror:
+- *"refused the checkpoint with status 404: unknown log …"*: the mirror doesn't list your log. Ask its operator to add it, with your log's key.
+- *"has a newer pending checkpoint (N) than this one"*: the mirror holds a checkpoint of your log that is larger than the one you published. Either another program is writing to your log, or its state was restored from an old backup. Treat it as an incident ([Backing up and restoring](#backing-up-and-restoring)).
+- *"returned no valid cosignature"*: the key you configured for the mirror doesn't match the one it signs with.
+- *"kept answering 409 without taking entries"*: the mirror isn't accepting entries. Check with its operator.
 
 **Your monitor reports a missing or mismatched file.** A public file has been lost or damaged. Don't edit files by hand. The entry bundles are the source of truth. Rebuild the log into fresh storage with a [migration](#migrating-a-log), then check the result with the monitor.
 

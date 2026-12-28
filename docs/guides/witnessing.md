@@ -139,3 +139,97 @@ A witness with an ML-DSA-44 key can also sign **subtrees**: it states that the e
 - `422`: the proof is bad.
 
 On the client side, `signSubtree({ start, end, hash, proof, checkpoint })` asks a witness for a subtree cosignature and returns it only once `verifySubtree` accepts it. `subtreeConsistencyProofFromTiles` from `@tessellog/core` builds the proof from a log's tiles. See [ADR 16](../adr/0016-subtree-cosignatures-and-sign-subtree.md).
+
+## Mirrors (experimental)
+
+A [tlog-mirror](https://c2sp.org/tlog-mirror) is a cosigner that keeps its own copy of a log. It countersigns a checkpoint only once it holds every entry the checkpoint covers, so its signature also says that the log's entries are stored somewhere the log's operator doesn't control. If the log disappears, or stops serving some of its entries, anyone can still read and check them at the mirror. The spec is a draft, so this may change in a minor release ([ADR 17](../adr/0017-tlog-mirror.md)).
+
+### Pushing a log to mirrors
+
+<!-- snippet: witnessing/mirroring.ts -->
+```ts
+import { createAppender, createMemoryDriver } from "@tessellog/appender";
+import { createHttpFetcher, createLogClient } from "@tessellog/client";
+import { parseCosignerVerifierKey, parsePolicy, type NoteSigner, type NoteVerifier } from "@tessellog/core";
+import { createHash } from "node:crypto";
+
+const mirrorKey = "mirror.example.com+cc6a7036+BJSWyHXUlowI5yd34V1olTNDTWGks3uRj9uDhaOFRtIm";
+const mirror = parseCosignerVerifierKey(mirrorKey);
+if (!mirror.ok) throw new Error(mirror.error);
+
+export const mirroredAppender = (signer: NoteSigner) =>
+  createAppender({
+    driver: createMemoryDriver(),
+    signer,
+    mirroring: { mirrors: [{ url: "https://mirror.example.com/", verifier: mirror.value }] },
+  });
+
+const policy = parsePolicy(`witness mirror ${mirrorKey}\nquorum mirror\n`);
+if (!policy.ok) throw new Error(policy.error);
+
+export const mirrorCopyClient = (logVerifier: NoteVerifier) =>
+  createLogClient({
+    fetcher: createHttpFetcher({
+      baseUrl: `https://mirror.example.com/${createHash("sha256").update(logVerifier.name).digest("hex")}/`,
+    }),
+    origin: logVerifier.name,
+    logVerifier,
+    witnessPolicy: policy.value,
+  });
+```
+
+With `mirroring`, the appender pushes every checkpoint it publishes to each mirror, along with the entries the mirror doesn't hold yet. This happens in the background: publishing never waits for a mirror, and the mirror's cosignature isn't added to the published checkpoint. Each mirror gets one push at a time. If the log publishes again while a push is running, only the newest checkpoint waits for it, so a slow mirror never builds up a queue. A failed push goes to `onError`, and the next publication tries again. The appender republishes its checkpoint every ten minutes even without new entries (`checkpointRepublishInterval`), so a mirror that was down catches up without help.
+
+Mirroring needs the tlog-tiles entry layout, because that is what a mirror stores. The appender refuses `mirroring` with any other layout, such as static-ct's.
+
+From the command line, give `tessellog serve` the `--mirror` option ([The tessellog command](./cli.md#running-a-mirror-experimental)).
+
+### Reading from a mirror
+
+A mirror serves each log's copy under `/<SHA-256 of the log's name, in hex>/`, in the same tlog-tiles layout as the log. `mirrorCopyClient` above reads the copy with the log's key, and its policy also requires the mirror's cosignature, so `latestCheckpoint()` fails unless the mirror vouches for the checkpoint. Proofs work exactly as they do against the log.
+
+### Running a mirror
+
+<!-- snippet: witnessing/mirror.ts -->
+```ts
+import { parseCosignerKey, parseVerifierKey } from "@tessellog/core";
+import { openPosixMirrorStore } from "@tessellog/driver-posix";
+import { serveNode } from "@tessellog/http/node";
+import { createMirror } from "@tessellog/witness";
+
+const cosigner = parseCosignerKey(process.env["MIRROR_PRIVATE_KEY"] ?? "");
+const log = parseVerifierKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB");
+if (!cosigner.ok || !log.ok) throw new Error("bad mirror configuration");
+
+const mirror = createMirror({
+  cosigners: [cosigner.value],
+  logs: [{ origin: log.value.name, verifiers: [log.value] }],
+  store: await openPosixMirrorStore({ root: "./mirror-state" }),
+  onError: console.error,
+});
+
+await serveNode({ handler: mirror.handle, port: 2026, host: "0.0.0.0", onError: console.error });
+```
+
+`mirror.handle` serves `POST …/add-checkpoint` and `POST …/add-entries`, and reads of each copy. A push takes two steps:
+1. `add-checkpoint` moves the mirror's pending checkpoint forward, with a consistency proof, as for a witness. The mirror doesn't cosign it yet. It answers as a witness does.
+2. `add-entries` streams the entries up to that checkpoint, 256 at a time, each group with a proof that it belongs to the checkpoint. The mirror checks every group before storing it. Once it holds every entry, and its own tiles reproduce the checkpoint's root, it cosigns the checkpoint and starts serving it.
+
+`add-entries` answers:
+- `200`: the copy is complete. The body carries the mirror's cosignature.
+- `202`: the mirror took some of the entries and wants the rest in another request. The body says where to carry on.
+- `400`: the request is malformed.
+- `404`: the log is unknown.
+- `409`: the upload doesn't start or end where the mirror expects. The body says what it has.
+- `415`: the body isn't `application/octet-stream`, or is compressed with something other than gzip.
+- `422`: the log hasn't sent a checkpoint yet, or a group of entries fails its proof.
+
+`openPosixMirrorStore` keeps each copy on disk, laid out as the mirror serves it, and locks its directory so a second process can't use it. `createMemoryMirrorStore` is for tests only. You can write your own store by implementing `MirrorStore`. It should pass `describeMirrorStore` from `@tessellog/driver-conformance`.
+
+To run a complete mirror from the command line, use `tessellog mirror` ([The tessellog command](./cli.md#running-a-mirror-experimental)). A mirror can't yet answer `sign-subtree`, or share its key with a witness.
+
+### Looking after a mirror
+
+Look after a mirror's key and store as you would a witness's ([Looking after a witness](#looking-after-a-witness)). The store is also the copy of every log it mirrors, which is the point of running it, so back it up, but never restore an older copy: the mirror would have lost entries it has already vouched for. If you lose the store, start again with a new key.
+
+A mirror only stores entries from logs on its list, and only entries that prove against a checkpoint the log signed, so it's safe to make it publicly reachable. As with a witness, put it behind HTTPS and rate-limit it. Its copies grow with the logs, so watch its disk space.
