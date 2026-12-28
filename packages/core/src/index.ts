@@ -10,6 +10,7 @@ export {
   type SubtreeBounds,
 } from "./subtrees.js";
 export {
+  bundleWidth,
   entriesPath,
   TILE_WIDTH,
   TILE_WIDTH_BIGINT,

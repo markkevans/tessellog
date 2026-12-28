@@ -23,16 +23,10 @@ import {
   WITNESS_TWO_COSIGNATURE_VKEY,
   WITNESS_TWO_COSIGNER_SKEY,
 } from "./fixtures/keys.js";
+import { required } from "./fixtures/logs.js";
 
 const W1_URL = "https://w1.example/submit";
 const W2_URL = "https://w2.example/submit";
-
-const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
-};
 
 const policyOf = (text: string): Policy => required(parsePolicy(text));
 

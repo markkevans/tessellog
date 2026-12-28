@@ -13,10 +13,10 @@ export type EntryLayout = {
 
 export const tlogTilesLayout: EntryLayout = {
   maxEntryBytes: 65_535,
-  entriesPath: (address) => entriesPath(address),
-  leafHash: (entry) => leafHash(entry),
+  entriesPath,
+  leafHash,
   encodeEntry: (entry) => encodeBundle([entry]),
-  decodeBundle: (bundle) => decodeBundle(bundle),
+  decodeBundle,
   identity: (entry) => sha256(entry),
   validateEntry: () => undefined,
 };

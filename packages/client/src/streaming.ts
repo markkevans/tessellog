@@ -1,5 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import {
+  bundleWidth,
   equalBytes,
   rootFromTilesAndLeaves,
   TILE_WIDTH,
@@ -36,10 +37,7 @@ type BundleCheck = {
   readonly entries: readonly StreamedEntry[];
 };
 
-const bundleAddress = (index: bigint, size: bigint): BundleAddress => ({
-  index,
-  width: index < size / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(size % TILE_WIDTH_BIGINT),
-});
+const bundleAddress = (index: bigint, size: bigint): BundleAddress => ({ index, width: bundleWidth(index, size) });
 
 const bundleIndices = (from: bigint, to: bigint): readonly bigint[] =>
   from >= to

@@ -1,17 +1,9 @@
+import { messageOf } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
-import { logSigner, signerFor, WITNESS_SKEY } from "./fixtures/keys.js";
+import { logSigner, signerFor, WITNESS_ONE_COSIGNER_SKEY } from "./fixtures/keys.js";
+import { entry, publishedLog } from "./fixtures/logs.js";
 
-const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
-
-const loggedDriver = async (texts: readonly string[], signer = logSigner()): Promise<{ readonly driver: LogDriver; readonly checkpoint: Uint8Array }> => {
-  const driver = createMemoryDriver();
-  const appender = createAppender({ driver, signer, batching: { maxSize: 1 }, checkpointInterval: 10 });
-  const added = await Promise.all(texts.map((text) => appender.add(entry(text))));
-  const checkpoint = await appender.awaitPublication(added.at(-1)?.index ?? 0n);
-  await appender.shutdown();
-  return { driver, checkpoint };
-};
 
 const errorsAfterAdding = async (driver: LogDriver, text: string): Promise<readonly string[]> => {
   const errors: string[] = [];
@@ -20,7 +12,7 @@ const errorsAfterAdding = async (driver: LogDriver, text: string): Promise<reado
     signer: logSigner(),
     batching: { maxSize: 1 },
     checkpointInterval: 10,
-    onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    onError: (error) => errors.push(messageOf(error)),
   });
   await appender.add(entry(text));
   await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
@@ -30,8 +22,8 @@ const errorsAfterAdding = async (driver: LogDriver, text: string): Promise<reado
 
 describe("signing only a tree consistent with what was published before", () => {
   it("refuses to publish a tree that isn't consistent with the checkpoint already in storage", async () => {
-    const forked = await loggedDriver(["x", "y"]);
-    const { driver } = await loggedDriver(["a", "b", "c"]);
+    const forked = await publishedLog(["x", "y"]);
+    const { driver } = await publishedLog(["a", "b", "c"]);
     await driver.writeCheckpoint(forked.checkpoint, await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "d");
     expect(errors[0]).toBe(
@@ -41,8 +33,8 @@ describe("signing only a tree consistent with what was published before", () => 
   });
 
   it("refuses to integrate a tree that is behind the published checkpoint", async () => {
-    const ahead = await loggedDriver(["a", "b", "c", "d", "e"]);
-    const { driver } = await loggedDriver(["a", "b", "c"]);
+    const ahead = await publishedLog(["a", "b", "c", "d", "e"]);
+    const { driver } = await publishedLog(["a", "b", "c"]);
     await driver.writeCheckpoint(ahead.checkpoint, await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "f");
     expect(errors[0]).toBe(
@@ -61,7 +53,7 @@ describe("signing only a tree consistent with what was published before", () => 
       signer: logSigner(),
       batching: { maxSize: 1 },
       checkpointInterval: 10,
-      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+      onError: (error) => errors.push(messageOf(error)),
     });
     await Promise.all(["a", "b", "c"].map((text) => appender.add(entry(text))));
     await appender.awaitPublication(2n);
@@ -75,23 +67,23 @@ describe("signing only a tree consistent with what was published before", () => 
   });
 
   it("refuses a checkpoint in storage that belongs to another log", async () => {
-    const other = await loggedDriver(["x"], signerFor(WITNESS_SKEY));
-    const { driver } = await loggedDriver(["a"]);
+    const other = await publishedLog(["x"], signerFor(WITNESS_ONE_COSIGNER_SKEY));
+    const { driver } = await publishedLog(["a"]);
     await driver.writeCheckpoint(other.checkpoint, await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "b");
     expect(errors[0]).toBe("the stored checkpoint is for WitnessOne, not PeterNeumann");
   });
 
   it("refuses a checkpoint in storage that can't be read", async () => {
-    const { driver } = await loggedDriver(["a"]);
+    const { driver } = await publishedLog(["a"]);
     await driver.writeCheckpoint(entry("not a checkpoint\n\n— PeterNeumann AAAA\n"), await driver.readCheckpoint());
     const errors = await errorsAfterAdding(driver, "b");
     expect(errors[0]).toMatch(/^the stored checkpoint can't be read: /);
   });
 
   it("refuses to publish a tree whose root changed at the size it last published", async () => {
-    const forked = await loggedDriver(["x", "y", "z"]);
-    const { driver } = await loggedDriver(["a", "b", "c"]);
+    const forked = await publishedLog(["x", "y", "z"]);
+    const { driver } = await publishedLog(["a", "b", "c"]);
     await driver.writeCheckpoint(forked.checkpoint, await driver.readCheckpoint());
     const errors: string[] = [];
     const appender = createAppender({
@@ -99,7 +91,7 @@ describe("signing only a tree consistent with what was published before", () => 
       signer: logSigner(),
       checkpointInterval: 10,
       checkpointRepublishInterval: 10,
-      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+      onError: (error) => errors.push(messageOf(error)),
     });
     await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
     await appender.shutdown();
@@ -116,7 +108,7 @@ describe("signing only a tree consistent with what was published before", () => 
       signer: logSigner(),
       batching: { maxSize: 1 },
       checkpointInterval: 10,
-      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+      onError: (error) => errors.push(messageOf(error)),
     });
     const first = await appender.add(entry("a"));
     const published = await appender.awaitPublication(first.index);
@@ -153,7 +145,7 @@ describe("recovering from a checkpoint write that landed but reported an error",
       signer: logSigner(),
       batching: { maxSize: 1 },
       checkpointInterval: 10,
-      onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+      onError: (error) => errors.push(messageOf(error)),
     });
     await appender.awaitPublication((await appender.add(entry("a"))).index);
     const last = await appender.add(entry("b"));
@@ -163,8 +155,8 @@ describe("recovering from a checkpoint write that landed but reported an error",
   });
 
   it("still stops when storage holds a checkpoint it didn't write", async () => {
-    const { driver } = await loggedDriver(["a", "b"]);
-    const other = await loggedDriver(["x"]);
+    const { driver } = await publishedLog(["a", "b"]);
+    const other = await publishedLog(["x"]);
     const errors = await errorsAfterAdding(
       {
         ...driver,

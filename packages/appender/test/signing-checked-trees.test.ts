@@ -1,9 +1,9 @@
-import { encodeBundle } from "@tessellog/core";
+import { encodeBundle, messageOf } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { CheckpointChangedError, createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";
+import { entry, publishedLog } from "./fixtures/logs.js";
 
-const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 const FORGED_ROOT = new Uint8Array(32).fill(0xab);
 
@@ -13,7 +13,7 @@ const appenderOn = (driver: LogDriver, errors: string[] = []) =>
     signer: logSigner(),
     batching: { maxSize: 1 },
     checkpointInterval: 10,
-    onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    onError: (error) => errors.push(messageOf(error)),
   });
 
 const errorsAfterRestart = async (driver: LogDriver): Promise<readonly string[]> => {
@@ -28,7 +28,6 @@ describe("signing only a tree the stored tiles reproduce", () => {
   it("refuses a tree state the tiles don't back, when the stored checkpoint is for the empty tree", async () => {
     const driver = createMemoryDriver();
     const first = appenderOn(driver);
-    await first.awaitPublication(0n, { signal: AbortSignal.timeout(50) }).catch(() => undefined);
     await vi.waitFor(async () => expect(await driver.readCheckpoint()).toBeDefined());
     await first.shutdown();
     const empty = await driver.readCheckpoint();
@@ -39,11 +38,7 @@ describe("signing only a tree the stored tiles reproduce", () => {
   });
 
   it("refuses a recorded root the tiles don't reproduce, when the stored checkpoint has been deleted", async () => {
-    const memory = createMemoryDriver();
-    const first = appenderOn(memory);
-    const added = await Promise.all(["a", "b", "c"].map((text) => first.add(entry(text))));
-    await first.awaitPublication(added.at(-1)?.index ?? 0n);
-    await first.shutdown();
+    const { driver: memory } = await publishedLog(["a", "b", "c"]);
     await memory.writeIntegration({ fromSize: 3n, size: 3n, rootHash: FORGED_ROOT, tiles: [], bundles: [] });
     const withoutCheckpoint: LogDriver = {
       ...memory,
@@ -80,11 +75,7 @@ describe("publishing the first checkpoint", () => {
   });
 
   const integratedWithoutCheckpoint = async (): Promise<LogDriver> => {
-    const memory = createMemoryDriver();
-    const first = appenderOn(memory);
-    const added = await Promise.all(["a", "b", "c"].map((text) => first.add(entry(text))));
-    await first.awaitPublication(added.at(-1)?.index ?? 0n);
-    await first.shutdown();
+    const { driver: memory } = await publishedLog(["a", "b", "c"]);
     const stored: { checkpoint: Uint8Array | undefined } = { checkpoint: undefined };
     return {
       ...memory,
@@ -120,12 +111,7 @@ describe("extending only an entry bundle that matches its tile", () => {
     { problem: "that has lost its last entry", stored: ["a", "b"], error: "the stored entry bundle tile/entries/000.p/3 holds 2 entries, not 3: has storage been altered?" },
     { problem: "that has gained an entry", stored: ["a", "b", "c", "d"], error: "the stored entry bundle tile/entries/000.p/3 holds 4 entries, not 3: has storage been altered?" },
   ])("refuses to extend a partial bundle $problem, and writes no bundle from it", async ({ stored, error }) => {
-    const memory = createMemoryDriver();
-    const first = appenderOn(memory);
-    const added = await Promise.all(["a", "b", "c"].map((text) => first.add(entry(text))));
-    await first.awaitPublication(2n);
-    await first.shutdown();
-    expect(added.map(({ index }) => index)).toEqual([0n, 1n, 2n]);
+    const { driver: memory } = await publishedLog(["a", "b", "c"]);
     const altered = encodeBundle(stored.map(entry));
     const written: string[] = [];
     const driver: LogDriver = {

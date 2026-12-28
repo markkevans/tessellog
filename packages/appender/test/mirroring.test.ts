@@ -4,17 +4,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, tlogTilesLayout, type Appender, type AppenderOptions, type LogDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { required } from "./fixtures/logs.js";
 
 const MIRROR_URL = "https://mirror.example/m1";
 const MIRROR_SEED = Uint8Array.from({ length: 32 }, (_, i) => 50 + i);
 const ORIGIN_HASH = createHash("sha256").update(LOG_KEY_NAME).digest("hex");
-
-const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
-};
 
 const mirrorKeys = () => required(generateCosignerKey({ name: "mirror.example/m1", algorithm: "ed25519", seed: MIRROR_SEED }));
 const mirrorVerifier = (): NoteVerifier => required(parseCosignerVerifierKey(mirrorKeys().verifierKey));

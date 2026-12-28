@@ -1,4 +1,4 @@
-import { TILE_WIDTH, TILE_WIDTH_BIGINT } from "@tessellog/core";
+import { bundleWidth, TILE_WIDTH_BIGINT } from "@tessellog/core";
 import type { AntispamStore } from "./antispam-store.js";
 import { bundlesBetween, readBundleEntries } from "./bundling.js";
 import type { LogDriver } from "./driver.js";
@@ -22,10 +22,9 @@ const followBundle = async (
   bundleIndex: bigint,
   { from, size }: { readonly from: bigint; readonly size: bigint },
 ): Promise<void> => {
-  const width = bundleIndex < size / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(size % TILE_WIDTH_BIGINT);
   const entries = await readBundleEntries(layout, (address) => driver.readEntryBundle(address), {
     index: bundleIndex,
-    width,
+    width: bundleWidth(bundleIndex, size),
   });
   const first = bundleIndex * TILE_WIDTH_BIGINT;
   const followed = entries

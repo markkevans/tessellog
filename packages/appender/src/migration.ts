@@ -1,8 +1,9 @@
 import {
-  TILE_WIDTH,
+  bundleWidth,
+  equalBytes,
   messageOf,
+  TILE_WIDTH,
   TILE_WIDTH_BIGINT,
-  toHex,
   type BundleAddress,
   type Result,
 } from "@tessellog/core";
@@ -43,8 +44,7 @@ const copyBundle = async (
   { readEntryBundle, sourceSize }: MigrationSource,
   bundleIndex: bigint,
 ): Promise<void> => {
-  const width = bundleIndex < sourceSize / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(sourceSize % TILE_WIDTH_BIGINT);
-  const entries = await sourceEntries(layout, readEntryBundle, { index: bundleIndex, width });
+  const entries = await sourceEntries(layout, readEntryBundle, { index: bundleIndex, width: bundleWidth(bundleIndex, sourceSize) });
   const { size } = await driver.readTreeState();
   await driver.sequence(entries.slice(Number(size - bundleIndex * TILE_WIDTH_BIGINT)));
   await integrateOutstanding(driver, layout);
@@ -69,7 +69,7 @@ export const createMigrationTarget = ({
       }, Promise.resolve());
       await (antispam === undefined ? Promise.resolve() : followOutstanding(driver, layout, antispam));
       const { size, rootHash } = await driver.readTreeState();
-      return size === source.sourceSize && toHex(rootHash) === toHex(source.sourceRoot)
+      return size === source.sourceSize && equalBytes(rootHash, source.sourceRoot)
         ? { ok: true, value: undefined }
         : { ok: false, error: `migrated root does not match the source root at size ${source.sourceSize}` };
     })().catch((error: unknown): Result<void> => ({ ok: false, error: messageOf(error) })),

@@ -5,6 +5,7 @@ import { createAppender } from "@tessellog/appender";
 import {
   consistencyProofFromTiles,
   entriesPath as tlogEntriesPath,
+  messageOf,
   openCheckpoint,
   rootHash,
   tilePath,
@@ -92,7 +93,7 @@ describe("reopening a POSIX log directory", () => {
           driver,
           signer: logSigner(),
           checkpointInterval: 10,
-          onError: (error) => seen.push(error instanceof Error ? error.message : String(error)),
+          onError: (error) => seen.push(messageOf(error)),
         });
         await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
         await appender.shutdown();
@@ -119,7 +120,7 @@ describe("reopening a POSIX log directory", () => {
       await writeFile(tile, Uint8Array.from(stored, (byte, i) => (i === 0 ? byte ^ 0xff : byte)));
       const errors = await session(root, async (driver) => {
         const seen: string[] = [];
-        const { appender, added } = addAll(driver, 300, 400, (error) => seen.push(error instanceof Error ? error.message : String(error)));
+        const { appender, added } = addAll(driver, 300, 400, (error) => seen.push(messageOf(error)));
         await added;
         await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
         await appender.shutdown();

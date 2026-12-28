@@ -4,25 +4,14 @@ import {
   messageOf,
   policySatisfied,
   type NoteVerifier,
-  type Policy,
   type Result,
 } from "@tessellog/core";
 import { createWitnessClient, type WitnessClient } from "@tessellog/witness";
 import type { LogDriver } from "./driver.js";
+import type { ResolvedAppenderOptions } from "./options.js";
 import { requireTile } from "./tile-reading.js";
 
-export type WitnessEndpoint = {
-  readonly url: string;
-  readonly verifier: NoteVerifier;
-};
-
-export type WitnessingSettings = {
-  readonly policy: Policy;
-  readonly witnesses: readonly WitnessEndpoint[];
-  readonly timeout: number;
-  readonly failOpen: boolean;
-  readonly fetch?: typeof fetch | undefined;
-};
+type WitnessingSettings = NonNullable<ResolvedAppenderOptions["witnessing"]>;
 
 export type Witnessed = (signedCheckpoint: string, size: bigint) => Promise<string>;
 

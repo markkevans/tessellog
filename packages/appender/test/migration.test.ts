@@ -3,7 +3,6 @@ import {
   consistencyProofFromTiles,
   encodeBundle,
   leafHash,
-  openCheckpoint,
   rootHash,
   verifyConsistency,
   type BundleAddress,
@@ -16,7 +15,8 @@ import {
   createMigrationTarget,
   type LogDriver,
 } from "../src/index.js";
-import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { logSigner } from "./fixtures/keys.js";
+import { checkpointIn } from "./fixtures/logs.js";
 
 const entries = (count: number): readonly Uint8Array[] =>
   Array.from({ length: count }, (_, i) => new TextEncoder().encode(`source entry ${i}`));
@@ -34,12 +34,8 @@ const sourceLogInSessions = async (sessions: readonly (readonly Uint8Array[])[])
     await Promise.all(added.map((entry) => appender.add(entry)));
     await appender.shutdown();
   }
-  const message = await driver.readCheckpoint();
-  const opened = message && (await openCheckpoint({ message, origin: LOG_KEY_NAME, logVerifier: logVerifier() }));
-  if (!opened?.ok) {
-    throw new Error("source checkpoint did not open");
-  }
-  return { driver, size: opened.value.checkpoint.size, root: opened.value.checkpoint.rootHash };
+  const { size, rootHash: root } = await checkpointIn(await driver.readCheckpoint());
+  return { driver, size, root };
 };
 
 const sourceLog = (added: readonly Uint8Array[]): Promise<Source> => sourceLogInSessions([added]);
@@ -230,12 +226,7 @@ describe("taking over a migrated log", () => {
       Array.from({ length: 10 }, async (_, i) => (await appender.add(new TextEncoder().encode(`after ${i}`))).index),
     );
     await appender.shutdown();
-    const message = await target.readCheckpoint();
-    const opened = message && (await openCheckpoint({ message, origin: LOG_KEY_NAME, logVerifier: logVerifier() }));
-    if (!opened?.ok) {
-      throw new Error("target checkpoint did not open");
-    }
-    const { size, rootHash: newRoot } = opened.value.checkpoint;
+    const { size, rootHash: newRoot } = await checkpointIn(await target.readCheckpoint());
     const proof = await consistencyProofFromTiles({
       oldSize: source.size,
       newSize: size,

@@ -1,4 +1,3 @@
-import { openCheckpoint } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createAppender,
@@ -7,9 +6,9 @@ import {
   type AntispamStore,
   type Appender,
   type AppenderOptions,
-  type LogDriver,
 } from "../src/index.js";
-import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { logSigner } from "./fixtures/keys.js";
+import { checkpointIn, countingCheckpointWrites } from "./fixtures/logs.js";
 
 const entry = (i: number): Uint8Array => new TextEncoder().encode(`entry ${i}`);
 
@@ -18,26 +17,7 @@ const appenderWith = (overrides?: Partial<AppenderOptions>): Appender =>
 
 const publishedSize = async (appender: Appender): Promise<bigint | undefined> => {
   const message = await appender.reader.readCheckpoint();
-  if (message === undefined) {
-    return undefined;
-  }
-  const opened = await openCheckpoint({ message, origin: LOG_KEY_NAME, logVerifier: logVerifier() });
-  return opened.ok ? opened.value.checkpoint.size : undefined;
-};
-
-const countingCheckpointWrites = (): { driver: LogDriver; writes: () => number } => {
-  const memory = createMemoryDriver();
-  let count = 0;
-  return {
-    driver: {
-      ...memory,
-      writeCheckpoint: async (checkpoint, replaces) => {
-        count += 1;
-        await memory.writeCheckpoint(checkpoint, replaces);
-      },
-    },
-    writes: () => count,
-  };
+  return message === undefined ? undefined : (await checkpointIn(message)).size;
 };
 
 afterEach(() => {

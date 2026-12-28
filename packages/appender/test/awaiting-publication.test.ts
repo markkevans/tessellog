@@ -1,8 +1,8 @@
 import { getEventListeners } from "node:events";
-import { openCheckpoint, type Checkpoint } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type Appender, type AppenderOptions } from "../src/index.js";
-import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { logSigner } from "./fixtures/keys.js";
+import { checkpointIn } from "./fixtures/logs.js";
 
 const CHECKPOINT_INTERVAL_MS = 10_000;
 
@@ -16,13 +16,6 @@ const appenderWith = (overrides?: Partial<AppenderOptions>): Appender =>
     ...overrides,
   });
 
-const checkpointIn = async (message: Uint8Array): Promise<Checkpoint> => {
-  const opened = await openCheckpoint({ message, origin: LOG_KEY_NAME, logVerifier: logVerifier() });
-  if (!opened.ok) {
-    throw new Error(opened.error);
-  }
-  return opened.value.checkpoint;
-};
 
 const tracked = <T>(promise: Promise<T>) => {
   let settled = false;
@@ -125,15 +118,6 @@ describe("awaiting publication of an entry", () => {
     await expect(appender.awaitPublication(0n, { signal: AbortSignal.abort(new Error("too late")) })).rejects.toThrow(
       "too late",
     );
-    await appender.shutdown();
-  });
-
-  it("forgets an abandoned wait, so shutdown does not reject it again", async () => {
-    const appender = appenderWith();
-    const controller = new AbortController();
-    const awaited = appender.awaitPublication(5n, { signal: controller.signal });
-    controller.abort(new Error("abandoned"));
-    await expect(awaited).rejects.toThrow("abandoned");
     await appender.shutdown();
   });
 

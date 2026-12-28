@@ -1,3 +1,4 @@
+import { messageOf } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type LogDriver, type SequencedBatch } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";
@@ -15,7 +16,7 @@ const appenderOver = (driver: LogDriver, onError: (error: unknown) => void) =>
 
 const errorsWhileRunning = async (driver: LogDriver): Promise<readonly string[]> => {
   const errors: string[] = [];
-  const appender = appenderOver(driver, (error) => errors.push(error instanceof Error ? error.message : String(error)));
+  const appender = appenderOver(driver, (error) => errors.push(messageOf(error)));
   await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
   await appender.shutdown();
   return errors;

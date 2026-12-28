@@ -1,14 +1,12 @@
-import { consistencyProofFromTiles, subtreeConsistencyProofFromTiles, TILE_WIDTH_BIGINT as WIDTH, type NoteVerifier } from "@tessellog/core";
+import { bundleWidth, consistencyProofFromTiles, subtreeConsistencyProofFromTiles, TILE_WIDTH_BIGINT } from "@tessellog/core";
 import { createMirrorClient, type MirrorClient, type MirrorSubmission } from "@tessellog/witness";
 import { readBundleEntries } from "./bundling.js";
 import type { LogDriver } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
+import type { ResolvedAppenderOptions } from "./options.js";
 import { requireTile } from "./tile-reading.js";
 
-export type MirroringSettings = {
-  readonly mirrors: readonly { readonly url: string; readonly verifier: NoteVerifier }[];
-  readonly fetch?: typeof fetch | undefined;
-};
+type MirroringSettings = NonNullable<ResolvedAppenderOptions["mirroring"]>;
 
 export type Mirroring = {
   readonly published: (checkpoint: string, size: bigint) => void;
@@ -23,10 +21,9 @@ const submissionFor = (driver: LogDriver, layout: EntryLayout, { checkpoint, siz
   proof: (oldSize) => consistencyProofFromTiles({ oldSize, newSize: size, readTile: requireTile(driver) }),
   subtreeProof: (start, end) => subtreeConsistencyProofFromTiles({ start, end, treeSize: size, readTile: requireTile(driver) }),
   entries: async (start, end) => {
-    const index = start / WIDTH;
-    const tileStart = index * WIDTH;
-    const address = { index, width: Number(size - tileStart < WIDTH ? size - tileStart : WIDTH) };
-    const entries = await readBundleEntries(layout, (bundle) => driver.readEntryBundle(bundle), address);
+    const index = start / TILE_WIDTH_BIGINT;
+    const tileStart = index * TILE_WIDTH_BIGINT;
+    const entries = await readBundleEntries(layout, (bundle) => driver.readEntryBundle(bundle), { index, width: bundleWidth(index, size) });
     return entries.slice(Number(start - tileStart), Number(end - tileStart));
   },
 });

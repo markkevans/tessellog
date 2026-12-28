@@ -25,8 +25,8 @@ export class EntryTooLargeError extends Error {
 export class LeaseLostError extends Error {
   override readonly name: string = "LeaseLostError";
 
-  constructor(message = "lost the single-writer lease") {
-    super(message);
+  constructor() {
+    super("lost the single-writer lease");
   }
 }
 

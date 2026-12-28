@@ -27,23 +27,16 @@ const driverSchema = z.custom<LogDriver>(
   { message: "driver must implement every LogDriver method" },
 );
 
-const signerSchema = z.custom<NoteSigner>(
-  (value) =>
-    isRecord(value) &&
-    typeof value["name"] === "string" &&
-    typeof value["keyId"] === "number" &&
-    typeof value["sign"] === "function",
-  { message: "signer must be a NoteSigner" },
-);
+const noteKeySchema = <T extends NoteSigner | NoteVerifier>(method: "sign" | "verify", message: string) =>
+  z.custom<T>(
+    (value) =>
+      isRecord(value) && typeof value["name"] === "string" && typeof value["keyId"] === "number" && typeof value[method] === "function",
+    { message },
+  );
 
-const verifierSchema = z.custom<NoteVerifier>(
-  (value) =>
-    isRecord(value) &&
-    typeof value["name"] === "string" &&
-    typeof value["keyId"] === "number" &&
-    typeof value["verify"] === "function",
-  { message: "logVerifier must be a NoteVerifier" },
-);
+const signerSchema = noteKeySchema<NoteSigner>("sign", "signer must be a NoteSigner");
+
+const verifierSchema = noteKeySchema<NoteVerifier>("verify", "logVerifier must be a NoteVerifier");
 
 const keyLabel = ({ name, keyId }: { readonly name: string; readonly keyId: number }): string =>
   `${name}+${keyId.toString(16).padStart(8, "0")}`;
@@ -119,8 +112,8 @@ const usesTlogTilesEntries = (layout: EntryLayout): boolean =>
   layout.leafHash === tlogTilesLayout.leafHash &&
   layout.decodeBundle === tlogTilesLayout.decodeBundle;
 
-export const DEFAULT_ANTISPAM_IN_MEMORY_ENTRIES = 256 << 10;
-export const DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD = 2048;
+const DEFAULT_ANTISPAM_IN_MEMORY_ENTRIES = 256 << 10;
+const DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD = 2048;
 
 const logToConsole = (error: unknown): void => {
   console.error("tessellog background task failed", error);

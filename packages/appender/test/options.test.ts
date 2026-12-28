@@ -16,7 +16,7 @@ import {
   signerFor,
   verifierFor,
   WITNESS_ONE_COSIGNATURE_VKEY,
-  WITNESS_SKEY,
+  WITNESS_ONE_COSIGNER_SKEY,
 } from "./fixtures/keys.js";
 
 const validOptions = (overrides?: Partial<AppenderOptions>): AppenderOptions => ({
@@ -61,7 +61,7 @@ describe("validating appender options", () => {
 
   it("rejects additional signers whose name differs from the log signer", () => {
     expect(() =>
-      createAppender(validOptions({ additionalSigners: [signerFor(WITNESS_SKEY)] })),
+      createAppender(validOptions({ additionalSigners: [signerFor(WITNESS_ONE_COSIGNER_SKEY)] })),
     ).toThrow(refusal("additionalSigners: additional signer WitnessOne must be named PeterNeumann"));
   });
 

@@ -1,4 +1,4 @@
-import { rootFromTiles, tilePath, toHex, type TileAddress } from "@tessellog/core";
+import { equalBytes, rootFromTiles, tilePath, type TileAddress } from "@tessellog/core";
 import type { LogDriver, TreeState } from "./driver.js";
 
 export const requireTile =
@@ -12,7 +12,7 @@ export const requireTile =
   };
 
 export const requireTilesReproduce = async (driver: LogDriver, { size, rootHash }: TreeState): Promise<void> => {
-  if (toHex(await rootFromTiles({ treeSize: size, readTile: requireTile(driver) })) !== toHex(rootHash)) {
+  if (!equalBytes(await rootFromTiles({ treeSize: size, readTile: requireTile(driver) }), rootHash)) {
     throw new Error(`the stored tiles don't reproduce the tree's recorded root at size ${size}: has storage been altered?`);
   }
 };

@@ -1,6 +1,5 @@
 import {
   leafHash,
-  openCheckpoint,
   rootHash,
   type Checkpoint,
   type NoteSigner,
@@ -11,9 +10,9 @@ import {
   createMemoryDriver,
   type Appender,
   type AppenderOptions,
-  type LogDriver,
 } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { checkpointIn, countingCheckpointWrites } from "./fixtures/logs.js";
 
 const CHECKPOINT_INTERVAL_MS = 10_000;
 const REPUBLISH_INTERVAL_MS = 600_000;
@@ -29,29 +28,7 @@ const publishedCheckpoint = async (
   origin: string = LOG_KEY_NAME,
 ): Promise<Checkpoint | undefined> => {
   const message = await appender.reader.readCheckpoint();
-  if (message === undefined) {
-    return undefined;
-  }
-  const opened = await openCheckpoint({ message, origin, logVerifier: logVerifier() });
-  if (!opened.ok) {
-    throw new Error(opened.error);
-  }
-  return opened.value.checkpoint;
-};
-
-const countingCheckpointWrites = (): { driver: LogDriver; writes: () => number } => {
-  const memory = createMemoryDriver();
-  let count = 0;
-  return {
-    driver: {
-      ...memory,
-      writeCheckpoint: async (checkpoint, replaces) => {
-        count += 1;
-        await memory.writeCheckpoint(checkpoint, replaces);
-      },
-    },
-    writes: () => count,
-  };
+  return message === undefined ? undefined : checkpointIn(message, origin);
 };
 
 afterEach(() => {
@@ -105,9 +82,12 @@ describe("publishing checkpoints", () => {
 
   it("honours a configured checkpoint interval", async () => {
     vi.useFakeTimers();
-    const appender = appenderWith({ checkpointInterval: 1_000 });
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(await appender.reader.readCheckpoint()).toBeDefined();
+    const appender = appenderWith({ checkpointInterval: 1_000, batching: { maxSize: 1 } });
+    await appender.add(entry("a"));
+    await vi.advanceTimersByTimeAsync(999);
+    expect((await publishedCheckpoint(appender))?.size).toBe(0n);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await publishedCheckpoint(appender))?.size).toBe(1n);
   });
 
   it("republishes an unchanged tree only after the republish interval", async () => {

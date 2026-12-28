@@ -1,5 +1,5 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { TILE_WIDTH, TILE_WIDTH_BIGINT, toHex, type TileReader } from "@tessellog/core";
+import { equalBytes, HASH_BYTES, TILE_WIDTH, TILE_WIDTH_BIGINT, type TileReader } from "@tessellog/core";
 import type { BundleAddress, EntryBundle } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 
@@ -31,8 +31,6 @@ export const readBundleEntries = async (
   address: BundleAddress,
 ): Promise<readonly Uint8Array[]> => decodeStoredBundle(layout, address, await readBundle(address));
 
-const HASH_BYTES = 32;
-
 const readPartialBundle = async (
   layout: EntryLayout,
   fromSize: bigint,
@@ -47,7 +45,7 @@ const readPartialBundle = async (
   const tile = await readTile({ level: 0, ...address });
   const first = address.index * TILE_WIDTH_BIGINT;
   const matches = entries.every(
-    (entry, i) => toHex(layout.leafHash(entry, first + BigInt(i))) === toHex(tile.slice(i * HASH_BYTES, (i + 1) * HASH_BYTES)),
+    (entry, i) => equalBytes(layout.leafHash(entry, first + BigInt(i)), tile.slice(i * HASH_BYTES, (i + 1) * HASH_BYTES)),
   );
   if (!matches) {
     throw new Error(`the stored entry bundle ${layout.entriesPath(address)} doesn't match its tile: has storage been altered?`);

@@ -4,6 +4,9 @@ const GROUP_DIGITS = 3;
 export const TILE_WIDTH = 256;
 export const TILE_WIDTH_BIGINT = BigInt(TILE_WIDTH);
 export const BITS_PER_LEVEL = 8;
+
+export const bundleWidth = (index: bigint, size: bigint): number =>
+  index < size / TILE_WIDTH_BIGINT ? TILE_WIDTH : Number(size % TILE_WIDTH_BIGINT);
 const MAX_LEVEL = 63;
 
 type IndexAddress = {

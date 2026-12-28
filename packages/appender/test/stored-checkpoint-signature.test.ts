@@ -1,22 +1,13 @@
-import { formatCheckpoint, rootHash, signNote } from "@tessellog/core";
+import { formatCheckpoint, messageOf, rootHash, signNote } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier, SECOND_LOG_SKEY, SECOND_LOG_VKEY, signerFor, verifierFor } from "./fixtures/keys.js";
+import { entry, publishedLog } from "./fixtures/logs.js";
 
-const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 const withoutVerifier = () => {
   const signer = logSigner();
   return { name: signer.name, keyId: signer.keyId, sign: (message: Uint8Array) => signer.sign(message) };
-};
-
-const publishedLog = async (): Promise<LogDriver> => {
-  const driver = createMemoryDriver();
-  const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, checkpointInterval: 10 });
-  const added = await Promise.all(["a", "b", "c"].map((text) => appender.add(entry(text))));
-  await appender.awaitPublication(added.at(-1)?.index ?? 0n);
-  await appender.shutdown();
-  return driver;
 };
 
 const errorsOnRestart = async (driver: LogDriver): Promise<readonly string[]> => {
@@ -26,7 +17,7 @@ const errorsOnRestart = async (driver: LogDriver): Promise<readonly string[]> =>
     signer: logSigner(),
     batching: { maxSize: 1 },
     checkpointInterval: 10,
-    onError: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    onError: (error) => errors.push(messageOf(error)),
   });
   await appender.add(entry("d")).catch(() => undefined);
   await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
@@ -51,7 +42,7 @@ describe("choosing the key that checks stored checkpoints", () => {
 
 describe("trusting a stored checkpoint only if this log signed it", () => {
   it("refuses an unsigned checkpoint in storage, even one for the empty tree", async () => {
-    const driver = await publishedLog();
+    const driver = (await publishedLog(["a", "b", "c"])).driver;
     const unsigned = entry(`${formatCheckpoint({ origin: LOG_KEY_NAME, size: 0n, rootHash: rootHash([]), extensions: [] })}\n`);
     await driver.writeCheckpoint(unsigned, await driver.readCheckpoint());
     const errors = await errorsOnRestart(driver);
@@ -60,7 +51,7 @@ describe("trusting a stored checkpoint only if this log signed it", () => {
   });
 
   it("refuses a checkpoint signed by another key with the same name", async () => {
-    const driver = await publishedLog();
+    const driver = (await publishedLog(["a", "b", "c"])).driver;
     const forged = await signNote({
       text: formatCheckpoint({ origin: LOG_KEY_NAME, size: 0n, rootHash: rootHash([]), extensions: [] }),
       signers: [signerFor(SECOND_LOG_SKEY)],

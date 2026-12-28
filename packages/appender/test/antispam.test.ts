@@ -16,10 +16,8 @@ import { logSigner } from "./fixtures/keys.js";
 
 const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const countingSequencer = (
-  overrides?: Partial<LogDriver>,
-): { driver: LogDriver; sequenced: () => number } => {
-  const memory = { ...createMemoryDriver(), ...overrides };
+const countingSequencer = (): { driver: LogDriver; sequenced: () => number } => {
+  const memory = createMemoryDriver();
   let count = 0;
   return {
     driver: {
