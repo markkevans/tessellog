@@ -4,7 +4,8 @@ import { encodeBundle } from "@tessellog/core";
 import { describeLogDriver } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { openPosixDriver } from "../src/index.js";
-import { allFiles, makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { oneTileIntegration } from "./fixtures/integrations.js";
+import { allFiles, makeTempDir, removeDir, withTempDir } from "./fixtures/temp-dir.js";
 
 describeLogDriver("the POSIX driver", async () => {
   const root = await makeTempDir();
@@ -18,18 +19,9 @@ describeLogDriver("the POSIX driver", async () => {
   };
 });
 
-const withTempLog = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    await removeDir(root);
-  }
-};
-
 describe("storing a log in a directory", () => {
   it("writes tiles, entry bundles and the checkpoint at tlog-tiles paths", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
       const hashes = new Uint8Array(64).fill(7);
       const bundle = encodeBundle([Uint8Array.of(1), Uint8Array.of(2)]);
@@ -49,7 +41,7 @@ describe("storing a log in a directory", () => {
     }));
 
   it("leaves no temporary files behind", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
       await driver.writeCheckpoint(new TextEncoder().encode("one\n"), undefined);
       await driver.writeCheckpoint(new TextEncoder().encode("two\n"), new TextEncoder().encode("one\n"));
@@ -63,20 +55,12 @@ const plant = async (root: string, path: string, data: Uint8Array): Promise<void
   await writeFile(join(root, path), data);
 };
 
-const oneTileIntegration = (hashes: Uint8Array) => ({
-  fromSize: 0n,
-  size: 1n,
-  rootHash: new Uint8Array(32),
-  tiles: [{ level: 0, index: 0n, width: 1, hashes }],
-  bundles: [{ index: 0n, width: 1, data: encodeBundle([Uint8Array.of(1)]) }],
-});
-
 describe("never rewriting a published tile or bundle", () => {
   it("refuses to replace a stored tile with different content", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await plant(root, "tile/0/000.p/1", new Uint8Array(32).fill(9));
       const driver = await openPosixDriver({ root });
-      await expect(driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1)))).rejects.toThrow(
+      await expect(driver.writeIntegration(oneTileIntegration({ hashes: new Uint8Array(32).fill(1) }))).rejects.toThrow(
         "refusing to replace tile/0/000.p/1, which already holds different content",
       );
       expect((await driver.readTreeState()).size).toBe(0n);
@@ -85,20 +69,20 @@ describe("never rewriting a published tile or bundle", () => {
     }));
 
   it("refuses to replace a stored entry bundle with different content", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await plant(root, "tile/entries/000.p/1", encodeBundle([Uint8Array.of(7)]));
       const driver = await openPosixDriver({ root });
-      await expect(driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1)))).rejects.toThrow(
+      await expect(driver.writeIntegration(oneTileIntegration({ hashes: new Uint8Array(32).fill(1) }))).rejects.toThrow(
         "refusing to replace tile/entries/000.p/1, which already holds different content",
       );
       await driver.close();
     }));
 
   it("accepts a tile that is already stored with the same content, as after a crash part-way through", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await plant(root, "tile/0/000.p/1", new Uint8Array(32).fill(1));
       const driver = await openPosixDriver({ root });
-      await driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1)));
+      await driver.writeIntegration(oneTileIntegration({ hashes: new Uint8Array(32).fill(1) }));
       expect((await driver.readTreeState()).size).toBe(1n);
       expect((await allFiles(root)).filter((file) => file.includes(".tmp"))).toEqual([]);
       await driver.close();
@@ -107,7 +91,7 @@ describe("never rewriting a published tile or bundle", () => {
 
 describe("surfacing storage failures", () => {
   it("reports read failures other than a missing file", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await mkdir(join(root, "checkpoint"), { recursive: true });
       const driver = await openPosixDriver({ root });
       await expect(driver.readCheckpoint()).rejects.toThrow(/EISDIR/);
@@ -117,13 +101,13 @@ describe("surfacing storage failures", () => {
 
 describe("refusing writes once closed", () => {
   it("refuses every write after close, so nothing is written without the lock", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
       await driver.close();
       const closed = new Error("the POSIX driver is closed");
       const refusals = await Promise.allSettled([
         driver.sequence([new TextEncoder().encode("late")]),
-        driver.writeIntegration(oneTileIntegration(new Uint8Array(32).fill(1))),
+        driver.writeIntegration(oneTileIntegration({ hashes: new Uint8Array(32).fill(1) })),
         driver.writeCheckpoint(new TextEncoder().encode("late\n"), undefined),
         driver.collectGarbage(0n),
       ]);

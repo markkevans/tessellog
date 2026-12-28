@@ -6,43 +6,18 @@ import {
   describeSharedCoordinator,
 } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
-import { createDynamoCoordinator, createS3ObjectStore, createTessellogTable } from "../src/index.js";
-import { flociDynamo, flociS3, freshBucket, freshTableName } from "./fixtures/floci.js";
+import { createDynamoCoordinator, createS3ObjectStore } from "../src/index.js";
+import { freshAws, withAws, type Aws } from "./fixtures/floci.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-type FreshStores = {
-  readonly dynamo: DynamoDBClient;
-  readonly table: string;
-  readonly payloads: ObjectStore;
-  readonly cleanup: () => Promise<void>;
-};
+type Stores = Aws & { readonly payloads: ObjectStore };
 
-const freshStores = async (): Promise<FreshStores> => {
-  const s3 = flociS3();
-  const dynamo = flociDynamo();
-  const cleanup = async (): Promise<void> => {
-    s3.destroy();
-    dynamo.destroy();
-  };
-  try {
-    const table = freshTableName();
-    await createTessellogTable({ client: dynamo, table });
-    return { dynamo, table, payloads: createS3ObjectStore({ client: s3, bucket: await freshBucket(s3) }), cleanup };
-  } catch (error) {
-    await cleanup();
-    throw error;
-  }
-};
+const storesOf = (aws: Aws): Stores => ({ ...aws, payloads: createS3ObjectStore({ client: aws.s3, bucket: aws.bucket }) });
 
-const withStores = async (test: (stores: FreshStores) => Promise<void>): Promise<void> => {
-  const stores = await freshStores();
-  try {
-    await test(stores);
-  } finally {
-    await stores.cleanup();
-  }
-};
+const freshStores = async (): Promise<Stores> => storesOf(await freshAws());
+
+const withStores = (test: (stores: Stores) => Promise<void>): Promise<void> => withAws((aws) => test(storesOf(aws)));
 
 describeCoordinator("the DynamoDB coordinator on Floci", async () => {
   const { dynamo, table, payloads, cleanup } = await freshStores();
@@ -65,14 +40,17 @@ describePayloadCoordinator("the DynamoDB coordinator on Floci", async () => {
   };
 });
 
-const losingRaces = (dynamo: DynamoDBClient, times: number): (() => number) => {
+const failingTransactions = (
+  dynamo: DynamoDBClient,
+  { times, name, message }: { readonly times: number; readonly name: string; readonly message: string },
+): (() => number) => {
   let attempts = 0;
   dynamo.middlewareStack.add(
     (next) => async (args) => {
       if (typeof args.input === "object" && args.input !== null && "TransactItems" in args.input) {
         attempts += 1;
         if (attempts <= times) {
-          throw Object.assign(new Error("Transaction cancelled"), { name: "TransactionCanceledException" });
+          throw Object.assign(new Error(message), { name });
         }
       }
       return next(args);
@@ -81,6 +59,9 @@ const losingRaces = (dynamo: DynamoDBClient, times: number): (() => number) => {
   );
   return () => attempts;
 };
+
+const losingRaces = (dynamo: DynamoDBClient, times: number): (() => number) =>
+  failingTransactions(dynamo, { times, name: "TransactionCanceledException", message: "Transaction cancelled" });
 
 describe("reading DynamoDB coordination state", () => {
   it("reads sequenced batches across result pages", () =>
@@ -166,19 +147,9 @@ describe("refusing damaged DynamoDB sequencing state", () => {
   it("stops retrying when a sequencing transaction fails for a reason other than a lost race", () =>
     withStores(async ({ dynamo, table, payloads }) => {
       const coordinator = await createDynamoCoordinator({ client: dynamo, table, payloads });
-      const transactions: unknown[] = [];
-      dynamo.middlewareStack.add(
-        (next) => async (args) => {
-          if (typeof args.input === "object" && args.input !== null && "TransactItems" in args.input) {
-            transactions.push(args.input);
-            throw Object.assign(new Error("Rate exceeded"), { name: "ThrottlingException" });
-          }
-          return next(args);
-        },
-        { step: "initialize" },
-      );
+      const attempts = failingTransactions(dynamo, { times: Number.POSITIVE_INFINITY, name: "ThrottlingException", message: "Rate exceeded" });
       await expect(coordinator.sequence([bytes("a")])).rejects.toThrow("Rate exceeded");
-      expect(transactions).toHaveLength(1);
+      expect(attempts()).toBe(1);
     }));
 
   it("retries a lost race, and succeeds once the transaction goes through", () =>

@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
-import { allFiles, makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { oneTileIntegration } from "./fixtures/integrations.js";
+import { allFiles, withTempDir } from "./fixtures/temp-dir.js";
 
 const calls: string[] = [];
 const failing = { link: false };
@@ -40,15 +41,6 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-const withTempLog = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    await removeDir(root);
-  }
-};
-
 const after = (call: string): readonly string[] => {
   const at = calls.lastIndexOf(call);
   expect(at, `${call} was never made`).toBeGreaterThanOrEqual(0);
@@ -57,7 +49,7 @@ const after = (call: string): readonly string[] => {
 
 describe("making POSIX writes survive a power cut", () => {
   it("syncs the directory after renaming the checkpoint into place, before the write is acknowledged", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
       await driver.writeCheckpoint(new TextEncoder().encode("checkpoint\n"), undefined);
       expect(after(`rename ${join(root, "checkpoint")}`)).toContain(`sync ${root}`);
@@ -65,7 +57,7 @@ describe("making POSIX writes survive a power cut", () => {
     }));
 
   it("syncs a sequenced batch's directory, and the parent of the directory it created, before add resolves", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
       const index = await driver.sequence([new TextEncoder().encode("entry")]);
       const batch = join(root, ".state", "sequenced", index.toString().padStart(20, "0"));
@@ -76,33 +68,20 @@ describe("making POSIX writes survive a power cut", () => {
     }));
 
   it("syncs the directory of each tile it writes", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
-      await driver.writeIntegration({
-        fromSize: 0n,
-        size: 1n,
-        rootHash: new Uint8Array(32),
-        tiles: [{ level: 0, index: 0n, width: 1, hashes: new Uint8Array(32) }],
-        bundles: [],
-      });
-      expect(calls).toContain(`link ${join(root, "tile", "0", "000.p", "1")}`);
+      await driver.writeIntegration(oneTileIntegration({ bundles: [] }));
       expect(after(`link ${join(root, "tile", "0", "000.p", "1")}`)).toContain(`sync ${join(root, "tile", "0", "000.p")}`);
       await driver.close();
     }));
 
   it("passes on a failure to place a tile other than finding it already there, and leaves no temporary file", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const driver = await openPosixDriver({ root });
       failing.link = true;
       try {
         await expect(
-          driver.writeIntegration({
-            fromSize: 0n,
-            size: 1n,
-            rootHash: new Uint8Array(32),
-            tiles: [{ level: 0, index: 0n, width: 1, hashes: new Uint8Array(32) }],
-            bundles: [],
-          }),
+          driver.writeIntegration(oneTileIntegration({ bundles: [] })),
         ).rejects.toMatchObject({ code: "EPERM" });
       } finally {
         failing.link = false;

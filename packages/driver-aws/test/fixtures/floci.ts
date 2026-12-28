@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { createTessellogTable } from "../../src/index.js";
 import { CreateBucketCommand, PutObjectLockConfigurationCommand, S3Client } from "@aws-sdk/client-s3";
 
 const ENDPOINT = process.env["FLOCI_ENDPOINT"] ?? "http://127.0.0.1:4566";
@@ -30,8 +31,40 @@ export const freshLockedBucket = async (client: S3Client): Promise<string> => {
   return bucket;
 };
 
-export const FLOCI_CLIENT_CONFIG = clientConfig;
-
 export const flociDynamo = (): DynamoDBClient => new DynamoDBClient(clientConfig);
 
 export const freshTableName = (): string => `tessellog-${randomUUID()}`;
+
+export type Aws = {
+  readonly s3: S3Client;
+  readonly bucket: string;
+  readonly dynamo: DynamoDBClient;
+  readonly table: string;
+  readonly cleanup: () => Promise<void>;
+};
+
+export const freshAws = async ({ bucket = freshBucket }: { readonly bucket?: typeof freshBucket } = {}): Promise<Aws> => {
+  const s3 = flociS3();
+  const dynamo = flociDynamo();
+  const cleanup = async (): Promise<void> => {
+    s3.destroy();
+    dynamo.destroy();
+  };
+  try {
+    const table = freshTableName();
+    await createTessellogTable({ client: dynamo, table });
+    return { s3, bucket: await bucket(s3), dynamo, table, cleanup };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+};
+
+export const withAws = async (test: (aws: Aws) => Promise<void>): Promise<void> => {
+  const aws = await freshAws();
+  try {
+    await test(aws);
+  } finally {
+    await aws.cleanup();
+  }
+};

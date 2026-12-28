@@ -1,12 +1,10 @@
 import type { BundleAddress } from "@tessellog/core";
 import type { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import type { S3Client } from "@aws-sdk/client-s3";
-import { createLeasedDriver, type LeasedDriver } from "@tessellog/driver-object-store";
+import { createLeasedDriver, DEFAULT_LEASE_DURATION_MS, type LeasedDriver } from "@tessellog/driver-object-store";
 import { createDynamoCoordinator } from "./dynamo-coordinator.js";
 import { acquireLease } from "./lease.js";
 import { createS3ObjectStore } from "./s3-object-store.js";
-
-const DEFAULT_LEASE_DURATION_MS = 60_000;
 
 export type AwsDriverOptions = {
   readonly s3: S3Client;

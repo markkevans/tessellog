@@ -8,23 +8,12 @@ import {
 } from "@aws-sdk/client-s3";
 import { sameContent, type ObjectStore } from "@tessellog/driver-object-store";
 import { z } from "zod";
+import { ignoring, losing } from "./aws-errors.js";
 
 const DELETE_BATCH = 1000;
 
 const chunks = <T>(items: readonly T[], size: number): readonly (readonly T[])[] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
-
-const isNamed = (error: unknown, name: string): boolean =>
-  typeof error === "object" && error !== null && "name" in error && error.name === name;
-
-const isMissingKey = (error: unknown): boolean => isNamed(error, "NoSuchKey");
-
-const lostRace = (error: unknown): boolean => {
-  if (isNamed(error, "PreconditionFailed")) {
-    return true;
-  }
-  return isNamed(error, "ConditionalRequestConflict");
-};
 
 type Stored = { readonly data: Uint8Array; readonly etag: string };
 
@@ -38,26 +27,13 @@ export const createS3ObjectStore = ({
   const read = async (key: string): Promise<Stored | undefined> => {
     const response = await client
       .send(new GetObjectCommand({ Bucket: bucket, Key: key }))
-      .catch((error: unknown) => {
-        if (isMissingKey(error)) {
-          return undefined;
-        }
-        throw error;
-      });
+      .catch(ignoring("NoSuchKey"));
     return response?.Body === undefined
       ? undefined
       : { data: new Uint8Array(await response.Body.transformToByteArray()), etag: z.string().parse(response.ETag) };
   };
   const putIf = (key: string, data: Uint8Array, condition: { readonly IfNoneMatch: string } | { readonly IfMatch: string }) =>
-    client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data, ...condition })).then(
-      () => true,
-      (error: unknown) => {
-        if (lostRace(error)) {
-          return false;
-        }
-        throw error;
-      },
-    );
+    client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: data, ...condition })).then(() => true, losing("PreconditionFailed", "ConditionalRequestConflict"));
   const listFrom = async (prefix: string, token: string | undefined): Promise<readonly string[]> => {
     const { Contents = [], NextContinuationToken } = await client.send(
       new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),

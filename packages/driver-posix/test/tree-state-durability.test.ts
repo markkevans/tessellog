@@ -1,9 +1,9 @@
 import { createAppender } from "@tessellog/appender";
-import { encodeBundle } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { oneTileIntegration } from "./fixtures/integrations.js";
+import { withTempDir } from "./fixtures/temp-dir.js";
 
 const treeWrites: { failing: boolean; held: Promise<void> | undefined; reached: () => void } = {
   failing: false,
@@ -28,28 +28,16 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-const withTempLog = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    treeWrites.failing = false;
-    treeWrites.held = undefined;
-    treeWrites.reached = () => undefined;
-    await removeDir(root);
-  }
-};
-
-const oneEntryIntegration = () => {
-  const hashes = new Uint8Array(32).fill(1);
-  return {
-    fromSize: 0n,
-    size: 1n,
-    rootHash: hashes,
-    tiles: [{ level: 0, index: 0n, width: 1, hashes }],
-    bundles: [{ index: 0n, width: 1, data: encodeBundle([Uint8Array.of(1)]) }],
-  };
-};
+const withTempLog = (test: (root: string) => Promise<void>): Promise<void> =>
+  withTempDir(async (root) => {
+    try {
+      await test(root);
+    } finally {
+      treeWrites.failing = false;
+      treeWrites.held = undefined;
+      treeWrites.reached = () => undefined;
+    }
+  });
 
 const checkpointSize = (checkpoint: Uint8Array | undefined): string | undefined =>
   checkpoint === undefined ? undefined : new TextDecoder().decode(checkpoint).split("\n")[1];
@@ -59,7 +47,7 @@ describe("reporting a tree size only once it is on disk", () => {
     withTempLog(async (root) => {
       const driver = await openPosixDriver({ root });
       treeWrites.failing = true;
-      await expect(driver.writeIntegration(oneEntryIntegration())).rejects.toMatchObject({ code: "EIO" });
+      await expect(driver.writeIntegration(oneTileIntegration())).rejects.toMatchObject({ code: "EIO" });
       expect((await driver.readTreeState()).size).toBe(0n);
       await driver.close();
     }));
@@ -74,7 +62,7 @@ describe("reporting a tree size only once it is on disk", () => {
       treeWrites.held = new Promise<void>((resolve) => {
         release.resolve = resolve;
       });
-      const integrating = driver.writeIntegration(oneEntryIntegration());
+      const integrating = driver.writeIntegration(oneTileIntegration());
       await reached;
       expect((await driver.readTreeState()).size).toBe(0n);
       release.resolve();

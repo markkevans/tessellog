@@ -1,6 +1,7 @@
 import { mkdir, open, readFile, realpath, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { hasCode } from "./files.js";
 
 const STATE_DIRECTORY = ".state";
 const LOCK_FILE = "lock";
@@ -16,8 +17,6 @@ type LockOwner = {
   readonly holder: string;
 };
 
-const hasCode = (error: unknown, code: string): boolean =>
-  typeof error === "object" && error !== null && "code" in error && error.code === code;
 
 const isRunning = (pid: number): boolean => {
   try {

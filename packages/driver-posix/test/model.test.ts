@@ -1,9 +1,10 @@
-import { createAppender, createMemoryDriver, type Appender, type LogDriver } from "@tessellog/appender";
+import { createAppender, createMemoryDriver, type LogDriver } from "@tessellog/appender";
 import { tilePath } from "@tessellog/core";
 import { checkLogInvariants, faultyDriver, type Acknowledged, type Fault } from "@tessellog/driver-conformance";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { randomFrom, RANDOM_SEED } from "./fixtures/random.js";
 import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
 
 const failingTreeWrites = new Set<string>();
@@ -21,19 +22,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-const randomFrom = (seed: number) => {
-  let state = seed >>> 0;
-  return (below: number): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    const mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    const next = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((next ^ (next >>> 14)) >>> 0) % below;
-  };
-};
-
 const FAULT_KINDS: readonly Fault["kind"][] = ["crash", "land-then-crash", "land-then-fail"];
-
-const RANDOM_SEED = Number(process.env["TESSELLOG_MODEL_SEED"] ?? Math.floor(Math.random() * 1_000_000_000));
 
 const METHODS: readonly Fault["method"][] = ["sequence", "readSequenced", "readTreeState", "readTile", "writeIntegration", "readCheckpoint", "writeCheckpoint"];
 
@@ -82,7 +71,7 @@ const tamperingReads = (driver: LogDriver, target: string): LogDriver => ({
   },
 });
 
-const quietly = (appender: Appender, run: () => Promise<void>): Promise<void> => run().catch(() => undefined);
+const quietly = (run: () => Promise<void>): Promise<void> => run().catch(() => undefined);
 
 const runModel = async (storage: Storage, seed: number, actions: number): Promise<readonly string[]> => {
   const random = randomFrom(seed);
@@ -108,7 +97,7 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
     });
     for (const _ of Array.from({ length: steps })) {
       const texts = Array.from({ length: 1 + random(30) }, () => `entry ${next++}`);
-      await quietly(appender, async () => {
+      await quietly(async () => {
         const added = await Promise.all(texts.map(async (text) => ({ entry: new TextEncoder().encode(text), index: (await appender.add(new TextEncoder().encode(text))).index })));
         acknowledged.push(...added);
         if (random(2) === 0) {
@@ -117,7 +106,7 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
       });
       await notePublished(inner);
     }
-    await quietly(appender, () => appender.shutdown());
+    await quietly(() => appender.shutdown());
     await notePublished(inner);
     await storage.close(inner);
   };

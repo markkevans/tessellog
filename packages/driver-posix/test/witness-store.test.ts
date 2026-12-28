@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describeWitnessStore } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { openPosixWitnessStore } from "../src/index.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { makeTempDir, removeDir, withTempDir } from "./fixtures/temp-dir.js";
 
 const ORIGIN = "example.com/log";
 
@@ -21,15 +21,6 @@ describeWitnessStore("the POSIX witness store", async () => {
     },
   };
 });
-
-const withTempDir = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    await removeDir(root);
-  }
-};
 
 const recordFileOf = (root: string, origin: string): string =>
   join(root, "checkpoints", createHash("sha256").update(origin).digest("hex"));

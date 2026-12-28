@@ -1,6 +1,7 @@
 import type { BundleAddress, TileAddress } from "@tessellog/core";
 import type { MirrorStore } from "@tessellog/witness";
 import { describe, expect, it } from "vitest";
+import { using } from "./harness.js";
 
 export type MirrorStoreHarness = {
   readonly store: MirrorStore;
@@ -13,15 +14,6 @@ const ORIGIN = "example.com/log";
 const OTHER_ORIGIN = "example.com/other";
 
 const bytes = (seed: number, length = 40): Uint8Array => Uint8Array.from({ length }, (_, i) => (seed * 31 + i) & 0xff);
-
-const withStore = async <T>(setup: MirrorStoreSetup, test: (store: MirrorStore) => Promise<T>): Promise<T> => {
-  const { store, cleanup } = await setup();
-  try {
-    return await test(store);
-  } finally {
-    await cleanup();
-  }
-};
 
 type CheckpointKind = {
   readonly name: string;
@@ -61,7 +53,7 @@ const BUNDLES: readonly BundleAddress[] = [
 export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void => {
   describe(`${name} conforms to the MirrorStore contract`, () => {
     it("knows nothing about a log it has never mirrored", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         expect(await store.readPending(ORIGIN)).toBeUndefined();
         expect(await store.readCheckpoint(ORIGIN)).toBeUndefined();
         expect(await store.readTile(ORIGIN, { level: 0, index: 0n, width: 256 })).toBeUndefined();
@@ -70,7 +62,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
 
     CHECKPOINT_KINDS.forEach(({ name: kind, read, replace }) => {
       it(`records the first ${kind} only when replacing nothing`, () =>
-        withStore(setup, async (store) => {
+        using(setup, async ({ store }) => {
           expect(await replace(store, ORIGIN, bytes(1), bytes(9))).toBe(false);
           expect(await read(store, ORIGIN)).toBeUndefined();
           expect(await replace(store, ORIGIN, bytes(1), undefined)).toBe(true);
@@ -78,7 +70,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
         }));
 
       it(`replaces the ${kind} only when given the stored bytes`, () =>
-        withStore(setup, async (store) => {
+        using(setup, async ({ store }) => {
           await replace(store, ORIGIN, bytes(1), undefined);
           expect(await replace(store, ORIGIN, bytes(2), bytes(1))).toBe(true);
           expect(await replace(store, ORIGIN, bytes(3), bytes(1))).toBe(false);
@@ -88,7 +80,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
         }));
 
       it(`lets exactly one of several concurrent replacements of the ${kind} win`, () =>
-        withStore(setup, async (store) => {
+        using(setup, async ({ store }) => {
           await replace(store, ORIGIN, bytes(1), undefined);
           const seeds = [2, 3, 4, 5, 6];
           const outcomes = await Promise.all(seeds.map((seed) => replace(store, ORIGIN, bytes(seed), bytes(1))));
@@ -99,7 +91,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
     });
 
     it("keeps the pending and mirror checkpoints apart", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         await store.replacePending(ORIGIN, bytes(1), undefined);
         expect(await store.readCheckpoint(ORIGIN)).toBeUndefined();
         expect(await store.replaceCheckpoint(ORIGIN, bytes(2), bytes(1))).toBe(false);
@@ -109,21 +101,21 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
       }));
 
     it("reads back every tile it wrote, at any level, index and width", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         await Promise.all(TILES.map((address, i) => store.writeTile(ORIGIN, address, bytes(i, address.width * 32))));
         const read = await Promise.all(TILES.map((address) => store.readTile(ORIGIN, address)));
         expect(read).toEqual(TILES.map((address, i) => bytes(i, address.width * 32)));
       }));
 
     it("reads back every entry bundle it wrote, at any index and width", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         await Promise.all(BUNDLES.map((address, i) => store.writeEntryBundle(ORIGIN, address, bytes(i, 100 + i))));
         const read = await Promise.all(BUNDLES.map((address) => store.readEntryBundle(ORIGIN, address)));
         expect(read).toEqual(BUNDLES.map((_, i) => bytes(i, 100 + i)));
       }));
 
     it("keeps tiles and entry bundles at the same index apart", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         await store.writeTile(ORIGIN, { level: 0, index: 0n, width: 1 }, bytes(1, 32));
         expect(await store.readEntryBundle(ORIGIN, { index: 0n, width: 1 })).toBeUndefined();
         await store.writeEntryBundle(ORIGIN, { index: 0n, width: 1 }, bytes(2, 10));
@@ -131,7 +123,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
       }));
 
     it("accepts the same tile and entry bundle written again, as concurrent uploads do", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         const tile = { level: 0, index: 0n, width: 256 };
         const bundle = { index: 0n, width: 256 };
         await Promise.all([1, 2, 3].map(() => store.writeTile(ORIGIN, tile, bytes(1, 8192))));
@@ -141,7 +133,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
       }));
 
     it("keeps logs apart, including origins that differ only in characters unsafe for file names", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         const origins = [ORIGIN, OTHER_ORIGIN, "example.com/a/b", "example.com/a_b", "example.com/a\\b", ""];
         const tile = { level: 0, index: 0n, width: 1 };
         const bundle = { index: 0n, width: 1 };
@@ -165,7 +157,7 @@ export const describeMirrorStore = (name: string, setup: MirrorStoreSetup): void
       }));
 
     it("keeps what it was given when the caller reuses its buffers", () =>
-      withStore(setup, async (store) => {
+      using(setup, async ({ store }) => {
         const checkpoint = bytes(1);
         const tile = bytes(2, 32);
         const bundle = bytes(3, 8);

@@ -2,7 +2,8 @@ import { GetItemCommand, PutItemCommand, type DynamoDBClient } from "@aws-sdk/cl
 import type { AntispamStore } from "@tessellog/appender";
 import { toHex } from "@tessellog/core";
 import { z } from "zod";
-import { ignoring, NumberAttribute } from "./dynamo.js";
+import { ignoring } from "./aws-errors.js";
+import { NumberAttribute } from "./dynamo.js";
 
 const FOLLOWED = { pk: { S: "antispam-followed" }, sk: { N: "0" } };
 

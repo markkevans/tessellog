@@ -6,23 +6,12 @@ import { faultyDriver } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { openPosixDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
+import { randomFrom, RANDOM_SEED } from "./fixtures/random.js";
 import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
-
-const randomFrom = (seed: number) => {
-  let state = seed >>> 0;
-  return (below: number): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    const mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    const next = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((next ^ (next >>> 14)) >>> 0) % below;
-  };
-};
 
 type Damage = "flip-tile" | "flip-bundle" | "delete-checkpoint" | "unsigned-empty-checkpoint" | "rewrite-tree" | "delete-last-batch" | "empty-last-batch";
 
 const DAMAGE: readonly Damage[] = ["flip-tile", "flip-bundle", "delete-checkpoint", "unsigned-empty-checkpoint", "rewrite-tree", "delete-last-batch", "empty-last-batch"];
-
-const RANDOM_SEED = Number(process.env["TESSELLOG_MODEL_SEED"] ?? Math.floor(Math.random() * 1_000_000_000));
 
 const filesUnder = async (root: string, directory: string): Promise<readonly string[]> =>
   (await readdir(join(root, directory), { recursive: true, withFileTypes: true }).catch(() => []))
@@ -109,10 +98,10 @@ const session = async (root: string, run: Run, random: (below: number) => number
 };
 
 const honestRoot = (acknowledged: Map<bigint, string>, size: bigint): Uint8Array | undefined => {
-  const leaves = Array.from({ length: Number(size) }, (_, i) => acknowledged.get(BigInt(i)));
-  return leaves.every((text) => text !== undefined)
-    ? rootHash(leaves.map((text) => leafHash(new TextEncoder().encode(text ?? ""))))
-    : undefined;
+  const leaves = Array.from({ length: Number(size) }, (_, i) => acknowledged.get(BigInt(i))).filter(
+    (text): text is string => text !== undefined,
+  );
+  return leaves.length === Number(size) ? rootHash(leaves.map((text) => leafHash(new TextEncoder().encode(text)))) : undefined;
 };
 
 const violationsAfterDamage = async (seed: number): Promise<readonly string[]> => {

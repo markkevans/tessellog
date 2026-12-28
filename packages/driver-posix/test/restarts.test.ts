@@ -17,18 +17,9 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver, type PosixDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { withTempDir } from "./fixtures/temp-dir.js";
 
 const entry = (i: number): Uint8Array => new TextEncoder().encode(`entry ${i}`);
-
-const withTempLog = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    await removeDir(root);
-  }
-};
 
 const session = async <T>(root: string, work: (driver: PosixDriver) => Promise<T>): Promise<T> => {
   const driver = await openPosixDriver({ root });
@@ -61,13 +52,13 @@ const appendAll = async (driver: PosixDriver, entries: readonly Uint8Array[]) =>
 
 describe("reopening a POSIX log directory", () => {
   it("continues sequencing from the last index", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await session(root, (driver) => driver.sequence([entry(0), entry(1), entry(2)]));
       expect(await session(root, (driver) => driver.sequence([entry(3)]))).toBe(3n);
     }));
 
   it("keeps entries that were sequenced but not yet integrated", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await session(root, async (driver) => {
         await driver.sequence([entry(0), entry(1)]);
         await driver.sequence([entry(2)]);
@@ -79,7 +70,7 @@ describe("reopening a POSIX log directory", () => {
     }));
 
   it("refuses to integrate past a lost batch, rather than moving later entries to other indices", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const told = await session(root, async (driver) => {
         await driver.sequence([entry(0), entry(1)]);
         await driver.sequence([entry(2), entry(3)]);
@@ -105,7 +96,7 @@ describe("reopening a POSIX log directory", () => {
     }));
 
   it("refuses to extend a tree whose stored tiles were altered, rather than signing over them", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const addAll = (driver: PosixDriver, from: number, to: number, onError: (error: unknown) => void = () => undefined) => {
         const appender = createAppender({ driver, signer: logSigner(), checkpointInterval: 10, batching: { maxSize: 64, maxAge: 1 }, onError });
         return { appender, added: Promise.all(Array.from({ length: to - from }, (_, i) => appender.add(entry(from + i)))) };
@@ -132,7 +123,7 @@ describe("reopening a POSIX log directory", () => {
     }));
 
   it("keeps the integrated tree state", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const root2 = rootHash([entry(0), entry(1)]);
       await session(root, (driver) =>
         driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: root2, tiles: [], bundles: [] }),
@@ -144,7 +135,7 @@ describe("reopening a POSIX log directory", () => {
     }));
 
   it("grows one consistent log across appender sessions", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const firstIndices = await session(root, (driver) =>
         appendAll(driver, Array.from({ length: 10 }, (_, i) => entry(i))),
       );
@@ -186,7 +177,7 @@ describe("tidying sequenced batches", () => {
   const sequencedFiles = async (root: string): Promise<readonly string[]> => readdir(join(root, ".state", "sequenced"));
 
   it("deletes the files of batches that are fully integrated, keeping the newest", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await session(root, async (driver) => {
         await driver.sequence([entry(0)]);
         await driver.sequence([entry(1)]);
@@ -201,7 +192,7 @@ describe("tidying sequenced batches", () => {
     }));
 
   it("deletes partial bundles kept at a custom entries path once their bundle is full", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const entriesPath = (address: BundleAddress): string => `tile/data/${tlogEntriesPath(address).slice("tile/entries/".length)}`;
       const driver = await openPosixDriver({ root, entriesPath });
       try {
@@ -216,7 +207,7 @@ describe("tidying sequenced batches", () => {
     }));
 
   it("ignores a temporary file left by a crash part-way through writing a batch", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await session(root, (driver) => driver.sequence([entry(0)]));
       await writeFile(join(root, ".state", "sequenced", "00000000000000000001.tmp-crashed"), "partial");
       await session(root, async (driver) => {
@@ -241,14 +232,14 @@ describe("refusing corrupt state", () => {
     ["an entry longer than the file", Uint8Array.of(0, 0, 0, 9, 1)],
     ["a truncated length prefix", Uint8Array.of(0, 0)],
   ])("refuses to open with a sequenced batch holding %s", (_, contents) =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const batch = await stateFile(root, "sequenced");
       await writeFile(batch, contents);
       await expect(openPosixDriver({ root })).rejects.toThrow(/corrupt sequenced batch/);
     }));
 
   it("reads a sequenced batch of very many entries without running out of stack", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       const batch = await stateFile(root, "sequenced");
       const payload = new Uint8Array(4 * 200_000);
       const count = Buffer.alloc(4);
@@ -259,7 +250,7 @@ describe("refusing corrupt state", () => {
     }));
 
   it("refuses to open when the tree state belongs to something else", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await mkdir(join(root, ".state"), { recursive: true });
       await writeFile(
         join(root, ".state", "tree"),
@@ -269,7 +260,7 @@ describe("refusing corrupt state", () => {
     }));
 
   it("refuses to open when the sequenced directory is not a directory", () =>
-    withTempLog(async (root) => {
+    withTempDir(async (root) => {
       await mkdir(join(root, ".state"), { recursive: true });
       await writeFile(join(root, ".state", "sequenced"), "not a directory");
       await expect(openPosixDriver({ root })).rejects.toThrow(/ENOTDIR/);

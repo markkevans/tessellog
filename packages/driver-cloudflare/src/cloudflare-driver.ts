@@ -1,11 +1,9 @@
 import type { BundleAddress } from "@tessellog/core";
-import { createLeasedDriver, type LeasedDriver } from "@tessellog/driver-object-store";
+import { createLeasedDriver, DEFAULT_LEASE_DURATION_MS, type LeasedDriver } from "@tessellog/driver-object-store";
 import type { D1DatabaseLike, R2BucketLike } from "./bindings.js";
 import { createD1Coordinator } from "./d1-coordinator.js";
 import { acquireD1Lease } from "./d1-lease.js";
 import { createR2ObjectStore } from "./r2-object-store.js";
-
-const DEFAULT_LEASE_DURATION_MS = 60_000;
 
 export type CloudflareDriverOptions = {
   readonly bucket: R2BucketLike;

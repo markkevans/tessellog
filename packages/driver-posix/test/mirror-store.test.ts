@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describeMirrorStore } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { openPosixMirrorStore } from "../src/index.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { makeTempDir, removeDir, withTempDir } from "./fixtures/temp-dir.js";
 
 const ORIGIN = "example.com/log";
 
@@ -19,15 +19,6 @@ describeMirrorStore("the POSIX mirror store", async () => {
     },
   };
 });
-
-const withTempDir = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    await removeDir(root);
-  }
-};
 
 const originDirectory = (root: string, origin: string): string => join(root, createHash("sha256").update(origin).digest("hex"));
 

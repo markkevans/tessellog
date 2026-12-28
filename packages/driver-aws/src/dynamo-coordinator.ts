@@ -18,7 +18,8 @@ import {
   type ObjectStore,
 } from "@tessellog/driver-object-store";
 import { z } from "zod";
-import { ignoring, isAwsError, NumberAttribute } from "./dynamo.js";
+import { ignoring, losing } from "./aws-errors.js";
+import { NumberAttribute } from "./dynamo.js";
 
 type Item = Readonly<Record<string, AttributeValue>>;
 
@@ -101,15 +102,7 @@ export const createDynamoCoordinator = async ({
           ],
         }),
       )
-      .then(
-        () => true,
-        (error: unknown) => {
-          if (isAwsError(error, "TransactionCanceledException")) {
-            return false;
-          }
-          throw error;
-        },
-      );
+      .then(() => true, losing("TransactionCanceledException"));
     if (committed) {
       return first;
     }
@@ -200,14 +193,6 @@ export const createDynamoCoordinator = async ({
             },
           }),
         )
-        .then(
-          () => true,
-          (error: unknown) => {
-            if (isAwsError(error, "ConditionalCheckFailedException")) {
-              return false;
-            }
-            throw error;
-          },
-        ),
+        .then(() => true, losing("ConditionalCheckFailedException")),
   };
 };

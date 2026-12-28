@@ -78,6 +78,8 @@ export type LeasedDriver = LogDriver & {
   readonly close: () => Promise<void>;
 };
 
+export const DEFAULT_LEASE_DURATION_MS = 60_000;
+
 const logToConsole = (error: unknown): void => {
   console.error("tessellog lease renewal failed", error);
 };

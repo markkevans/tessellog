@@ -1,30 +1,21 @@
 import { mkdir } from "node:fs/promises";
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
-import { entriesPath, equalBytes, tilePath } from "@tessellog/core";
+import { sameContent } from "@tessellog/appender";
+import { entriesPath, tilePath } from "@tessellog/core";
 import type { MirrorStore } from "@tessellog/witness";
-import { logFiles } from "./files.js";
+import { logFiles, originDirectory, serialQueue } from "./files.js";
 import { lockDirectory } from "./lock.js";
 
 export type PosixMirrorStore = MirrorStore & {
   readonly close: () => Promise<void>;
 };
 
-const originPath = (origin: string, path: string): string => `${bytesToHex(sha256(new TextEncoder().encode(origin)))}/${path}`;
-
-const sameContent = (stored: Uint8Array | undefined, expected: Uint8Array | undefined): boolean =>
-  stored === undefined || expected === undefined ? stored === expected : equalBytes(stored, expected);
+const originPath = (origin: string, path: string): string => `${originDirectory(origin)}/${path}`;
 
 export const openPosixMirrorStore = async ({ root }: { readonly root: string }): Promise<PosixMirrorStore> => {
   await mkdir(root, { recursive: true });
   const lock = await lockDirectory(root, { directory: "mirror directory", holder: "POSIX mirror store" });
   const files = logFiles(root);
-  let queue: Promise<unknown> = Promise.resolve();
-  const serially = <T>(task: () => Promise<T>): Promise<T> => {
-    const result = queue.then(task);
-    queue = result.catch(() => undefined);
-    return result;
-  };
+  const serially = serialQueue();
   const read = (origin: string, path: string): Promise<Uint8Array | undefined> => files.read(originPath(origin, path));
   const write = lock.whileHeld((origin: string, path: string, bytes: Uint8Array): Promise<void> =>
     files.write(originPath(origin, path), bytes),

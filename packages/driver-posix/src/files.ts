@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { link, mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { sameContent } from "@tessellog/appender";
 import { dirname, join } from "node:path";
 
-const hasCode = (error: unknown, code: string): boolean =>
+export const hasCode = (error: unknown, code: string): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === code;
 
 const isNotFound = (error: unknown): boolean => hasCode(error, "ENOENT");
@@ -19,6 +21,19 @@ const syncDirectory = async (directory: string): Promise<void> => {
 
 const directoriesUpTo = (directory: string, last: string): readonly string[] =>
   directory === last ? [directory] : [directory, ...directoriesUpTo(dirname(directory), last)];
+
+export const originDirectory = (origin: string): string => bytesToHex(sha256(new TextEncoder().encode(origin)));
+
+export type Serial = <T>(task: () => Promise<T>) => Promise<T>;
+
+export const serialQueue = (): Serial => {
+  let queue: Promise<unknown> = Promise.resolve();
+  return (task) => {
+    const result = queue.then(task);
+    queue = result.catch(() => undefined);
+    return result;
+  };
+};
 
 export type LogFiles = {
   readonly read: (relativePath: string) => Promise<Uint8Array | undefined>;

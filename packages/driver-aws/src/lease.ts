@@ -6,7 +6,7 @@ import {
   type DynamoDBClient,
 } from "@aws-sdk/client-dynamodb";
 import { LeaseLostError, type Lease } from "@tessellog/driver-object-store";
-import { ignoring, replacing } from "./dynamo.js";
+import { ignoring, replacing } from "./aws-errors.js";
 
 const LEASE = { pk: { S: "lease" }, sk: { N: "0" } };
 const CONDITION_FAILED = "ConditionalCheckFailedException";

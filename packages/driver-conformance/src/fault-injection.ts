@@ -63,17 +63,26 @@ export type Acknowledged = {
   readonly index: bigint;
 };
 
-const tileReader =
-  (driver: LogDriver) =>
-  async (address: TileAddress): Promise<Uint8Array> => {
+type TileReader = (address: TileAddress) => Promise<Uint8Array>;
+
+const tileReader = (driver: LogDriver): TileReader => {
+  const reads = new Map<string, Promise<Uint8Array>>();
+  const readOnce = async (address: TileAddress): Promise<Uint8Array> => {
     const tile = await driver.readTile(address);
     if (tile === undefined) {
       throw new Error(`missing tile ${tilePath(address)}`);
     }
     return tile;
   };
+  return (address) => {
+    const path = tilePath(address);
+    const pending = reads.get(path) ?? readOnce(address);
+    reads.set(path, pending);
+    return pending;
+  };
+};
 
-const pairProblem = async (driver: LogDriver, older: Checkpoint, newer: Checkpoint): Promise<readonly string[]> => {
+const pairProblem = async (readTile: TileReader, older: Checkpoint, newer: Checkpoint): Promise<readonly string[]> => {
   if (newer.size < older.size) {
     return [`published size went down from ${older.size} to ${newer.size}`];
   }
@@ -85,12 +94,12 @@ const pairProblem = async (driver: LogDriver, older: Checkpoint, newer: Checkpoi
     newSize: newer.size,
     oldRoot: older.rootHash,
     newRoot: newer.rootHash,
-    proof: await consistencyProofFromTiles({ oldSize: older.size, newSize: newer.size, readTile: tileReader(driver) }),
+    proof: await consistencyProofFromTiles({ oldSize: older.size, newSize: newer.size, readTile }),
   });
   return consistent.ok ? [] : [`checkpoints at sizes ${older.size} and ${newer.size} are not consistent: ${consistent.error}`];
 };
 
-const entryProblem = async (driver: LogDriver, latest: Checkpoint, { entry, index }: Acknowledged): Promise<readonly string[]> => {
+const entryProblem = async (readTile: TileReader, latest: Checkpoint, { entry, index }: Acknowledged): Promise<readonly string[]> => {
   if (index >= latest.size) {
     return [`entry acknowledged at index ${index} is outside the latest checkpoint of size ${latest.size}`];
   }
@@ -98,7 +107,7 @@ const entryProblem = async (driver: LogDriver, latest: Checkpoint, { entry, inde
     leafIndex: index,
     treeSize: latest.size,
     leafHash: leafHash(entry),
-    proof: await inclusionProofFromTiles({ leafIndex: index, treeSize: latest.size, readTile: tileReader(driver) }),
+    proof: await inclusionProofFromTiles({ leafIndex: index, treeSize: latest.size, readTile }),
     rootHash: latest.rootHash,
   });
   return included.ok ? [] : [`entry acknowledged at index ${index} does not verify in the latest checkpoint: ${included.error}`];
@@ -120,8 +129,9 @@ export const checkLogInvariants = async ({
   const opened = await Promise.all(checkpoints.map((message) => openCheckpoint({ message, origin, logVerifier })));
   const unopened = opened.flatMap((result, i) => (result.ok ? [] : [`published checkpoint ${i} does not open: ${result.error}`]));
   const trees = opened.flatMap((result) => (result.ok ? [result.value.checkpoint] : []));
-  const pairs = await Promise.all(trees.slice(1).map((newer, i) => pairProblem(driver, trees[i] ?? newer, newer)));
+  const readTile = tileReader(driver);
+  const pairs = await Promise.all(trees.slice(1).map((newer, i) => pairProblem(readTile, trees[i] ?? newer, newer)));
   const latest = trees.at(-1);
-  const entries = latest === undefined ? [] : await Promise.all(acknowledged.map((ack) => entryProblem(driver, latest, ack)));
+  const entries = latest === undefined ? [] : await Promise.all(acknowledged.map((ack) => entryProblem(readTile, latest, ack)));
   return [...unopened, ...pairs.flat(), ...entries.flat()];
 };

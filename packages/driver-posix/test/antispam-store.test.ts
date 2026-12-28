@@ -4,7 +4,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { describeAntispamStore } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
 import { openPosixAntispamStore } from "../src/index.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { makeTempDir, removeDir, withTempDir } from "./fixtures/temp-dir.js";
 
 const identity = (text: string): Uint8Array => sha256(new TextEncoder().encode(text));
 
@@ -13,15 +13,6 @@ describeAntispamStore("the POSIX antispam store", async () => {
   const store = await openPosixAntispamStore({ root });
   return { store, cleanup: () => removeDir(root) };
 });
-
-const withTempDir = async (test: (root: string) => Promise<void>): Promise<void> => {
-  const root = await makeTempDir();
-  try {
-    await test(root);
-  } finally {
-    await removeDir(root);
-  }
-};
 
 describe("persisting the antispam store", () => {
   it("remembers identities and progress after reopening", () =>

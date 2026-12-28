@@ -77,10 +77,13 @@ describe("deleting many S3 objects", () => {
   });
 });
 
+const isConditionalPut = (input: unknown): boolean =>
+  typeof input === "object" && input !== null && ("IfMatch" in input || "IfNoneMatch" in input);
+
 const failConditionalPuts = (client: ReturnType<typeof flociS3>, name: string): void => {
   client.middlewareStack.add(
     (next) => async (args) => {
-      if (typeof args.input === "object" && args.input !== null && ("IfMatch" in args.input || "IfNoneMatch" in args.input)) {
+      if (isConditionalPut(args.input)) {
         throw Object.assign(new Error(name), { name });
       }
       return next(args);
@@ -92,7 +95,7 @@ const failConditionalPuts = (client: ReturnType<typeof flociS3>, name: string): 
 const rivalWritesBeforeConditionalPuts = (client: ReturnType<typeof flociS3>, bucket: string): void => {
   client.middlewareStack.add(
     (next) => async (args) => {
-      if (typeof args.input === "object" && args.input !== null && ("IfMatch" in args.input || "IfNoneMatch" in args.input)) {
+      if (isConditionalPut(args.input)) {
         await client.send(new PutObjectCommand({ Bucket: bucket, Key: "checkpoint", Body: new TextEncoder().encode("rival") }));
       }
       return next(args);

@@ -1,7 +1,7 @@
-import { sha256 } from "@noble/hashes/sha2.js";
 import type { AntispamStore, Coordinator, LogDriver, ObjectStore } from "@tessellog/appender";
 import { rootHash } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
+import { bytes, identity, using } from "./harness.js";
 import { indexedEntries, indexedFrom } from "./sequenced.js";
 
 export type ClosableDriver = LogDriver & { readonly close: () => Promise<void> };
@@ -41,21 +41,7 @@ export type PayloadCoordinatorHarness = {
 
 export type PayloadCoordinatorSetup = () => Promise<PayloadCoordinatorHarness>;
 
-const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-
 const EMPTY_INTEGRATION = { fromSize: 0n, size: 0n, rootHash: new Uint8Array(32), tiles: [], bundles: [] };
-
-const using = async <H extends { readonly cleanup: () => Promise<void> }>(
-  setup: () => Promise<H>,
-  test: (harness: H) => Promise<void>,
-): Promise<void> => {
-  const harness = await setup();
-  try {
-    await test(harness);
-  } finally {
-    await harness.cleanup();
-  }
-};
 
 const closing = async (driver: ClosableDriver, test: (driver: ClosableDriver) => Promise<void>): Promise<void> => {
   try {
@@ -188,8 +174,6 @@ export const describePayloadCoordinator = (name: string, setup: PayloadCoordinat
     );
   });
 };
-
-const identity = (text: string): Uint8Array => sha256(bytes(text));
 
 export const describeSharedAntispamStore = (name: string, setup: SharedSetup<AntispamStore>): void => {
   describe(`${name} shares antispam state between instances`, () => {

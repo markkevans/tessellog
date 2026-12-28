@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 17 of 20: slop in CLI.
+Step 18 of 20: slop in drivers.
 
 ## Status
 
-⏸️ WAITING - step 17 awaiting commit approval
+⏸️ WAITING - step 18 awaiting commit approval
 
 ## Completed
 
@@ -26,7 +26,8 @@ Step 17 of 20: slop in CLI.
 - [x] Step 14: slop in appender.
 - [x] Step 15: slop in witness.
 - [x] Step 16: slop in audit trail.
-- [ ] Step 17: slop in CLI. ← current
+- [x] Step 17: slop in CLI.
+- [ ] Step 18: slop in drivers. ← current
 
 ## Blockers
 
@@ -34,4 +35,4 @@ None.
 
 ## Next action
 
-Commit step 17, then step 18: slop in drivers.
+Commit step 18, then step 19: slop in http, static-ct and signer-aws-kms.

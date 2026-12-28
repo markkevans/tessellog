@@ -1,6 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { decodeBatchPayload, encodeBatchPayload, formatCollectedSize, parseCollectedSize, type TreeState } from "@tessellog/appender";
-import { formatCheckpoint, parseCheckpoint, rootHash } from "@tessellog/core";
+import { decodeBatchPayload, encodeBatchPayload, formatCollectedSize, parseCollectedSize, type SequencedBatch, type TreeState } from "@tessellog/appender";
+import { formatCheckpoint, HASH_BYTES, parseCheckpoint, rootHash } from "@tessellog/core";
 import type { LogFiles } from "./files.js";
 
 const SEQUENCED_DIRECTORY = ".state/sequenced";
@@ -10,15 +10,11 @@ const TREE_STATE_ORIGIN = "tessellog tree state";
 const LENGTH_BYTES = 4;
 const INDEX_DIGITS = 20;
 
-import type { SequencedBatch } from "@tessellog/appender";
-
-export type { SequencedBatch };
-
 const BATCH_NAME = /^\d{20}$/;
 const NEXT_INDEX_PATH = ".state/next";
 const DECIMAL = /^(0|[1-9]\d*)\n?$/;
 const BATCH_MAGIC = Uint8Array.of(0x54, 0x4c, 0x42, 0x31);
-const HEADER_BYTES = BATCH_MAGIC.length + LENGTH_BYTES + 32;
+const HEADER_BYTES = BATCH_MAGIC.length + LENGTH_BYTES + HASH_BYTES;
 
 export type StoredBatch = SequencedBatch & { readonly path: string };
 

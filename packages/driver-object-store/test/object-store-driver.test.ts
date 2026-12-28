@@ -1,5 +1,5 @@
 import { describeCoordinator, describeLogDriver, describeObjectStore } from "@tessellog/driver-conformance";
-import { encodeBundle, entriesPath as tlogEntriesPath, leafHash, rootHash, type BundleAddress } from "@tessellog/core";
+import { encodeBundle, entriesPath as tlogEntriesPath, type BundleAddress } from "@tessellog/core";
 import type { ObjectStore } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
 import {
@@ -27,19 +27,6 @@ describeLogDriver("the object-store driver on memory stores", async () => ({
   }),
   cleanup: noCleanup,
 }));
-
-describe("detecting another writer", () => {
-  it("refuses an integration computed before another writer moved the tree on", async () => {
-    const coordinator = createMemoryCoordinator();
-    const driver = createObjectStoreDriver({ objects: createMemoryObjectStore(), coordinator });
-    const hashes = (n: number) => Array.from({ length: n }, (_, i) => leafHash(new TextEncoder().encode(`e${i}`)));
-    await coordinator.advanceTreeState(0n, { size: 10n, rootHash: rootHash(hashes(10)) });
-    await expect(
-      driver.writeIntegration({ fromSize: 0n, size: 5n, rootHash: rootHash(hashes(5)), tiles: [], bundles: [] }),
-    ).rejects.toThrow("tree state changed while integrating: is another writer running?");
-    expect((await driver.readTreeState()).size).toBe(10n);
-  });
-});
 
 describe("laying out objects in the store", () => {
   it("stores tiles, bundles and checkpoints at tlog-tiles keys", async () => {
