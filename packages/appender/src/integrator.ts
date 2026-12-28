@@ -11,8 +11,12 @@ const contiguousFrom = (fromSize: bigint, batches: readonly SequencedBatch[]): r
     .filter(({ index }) => index >= fromSize);
   const gap = indexed.findIndex(({ index }, i) => index !== fromSize + BigInt(i));
   const found = indexed[gap];
+  const expected = fromSize + BigInt(gap);
+  if (found !== undefined && found.index < expected) {
+    throw new Error(`sequenced batches overlap: index ${found.index} is stored more than once`);
+  }
   if (found !== undefined) {
-    throw new Error(`sequenced entries are missing from index ${fromSize + BigInt(gap)}: the next stored entry is at index ${found.index}`);
+    throw new Error(`sequenced entries are missing from index ${expected}: the next stored entry is at index ${found.index}`);
   }
   return indexed.map(({ entry }) => entry);
 };

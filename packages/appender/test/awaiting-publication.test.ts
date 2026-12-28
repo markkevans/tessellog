@@ -1,3 +1,4 @@
+import { getEventListeners } from "node:events";
 import { openCheckpoint, type Checkpoint } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type Appender, type AppenderOptions } from "../src/index.js";
@@ -142,6 +143,17 @@ describe("awaiting publication of an entry", () => {
     const awaited = appender.awaitPublication(index, { signal: new AbortController().signal });
     await appender.shutdown();
     expect((await checkpointIn(await awaited)).size).toBe(1n);
+  });
+
+  it("lets go of its signal once a wait is over, whether it was published or shut down", async () => {
+    const appender = appenderWith();
+    const { signal } = new AbortController();
+    const { index } = await appender.add(entry("a"));
+    const published = appender.awaitPublication(index, { signal });
+    const neverPublished = appender.awaitPublication(9n, { signal }).catch(() => undefined);
+    await appender.shutdown();
+    await Promise.all([published, neverPublished]);
+    expect(getEventListeners(signal, "abort")).toEqual([]);
   });
 
   it("rejects a negative index", async () => {

@@ -44,7 +44,7 @@ describe("integrating sequenced entries", () => {
         { firstIndex: 1n, entries: [entry("b1")] },
       ]),
     );
-    expect(errors[0]).toBe("sequenced entries are missing from index 2: the next stored entry is at index 1");
+    expect(errors[0]).toBe("sequenced batches overlap: index 1 is stored more than once");
   });
 
   it("skips entries a driver returns from before the tree's size", async () => {

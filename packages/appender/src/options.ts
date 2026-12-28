@@ -13,6 +13,7 @@ const DRIVER_METHODS = [
   "writeIntegration",
   "readCheckpoint",
   "writeCheckpoint",
+  "collectGarbage",
 ] as const;
 
 const SINGLE_LINE_WITHOUT_CONTROL_CHARACTERS = /^[^\x00-\x1f]+$/;

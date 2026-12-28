@@ -175,16 +175,19 @@ export const startPublishing = ({
         return Promise.reject(signal.reason);
       }
       return new Promise((resolve, reject) => {
-        const waiter: Waiter = { index, resolve, reject };
+        const releasing =
+          <T>(settle: (value: T) => void) =>
+          (value: T): void => {
+            signal?.removeEventListener("abort", abandon);
+            settle(value);
+          };
+        const waiter: Waiter = { index, resolve: releasing(resolve), reject: releasing(reject) };
+        const abandon = (): void => {
+          waiters = waiters.filter((candidate) => candidate !== waiter);
+          reject(signal?.reason);
+        };
         waiters = [...waiters, waiter];
-        signal?.addEventListener(
-          "abort",
-          () => {
-            waiters = waiters.filter((candidate) => candidate !== waiter);
-            reject(signal.reason);
-          },
-          { once: true },
-        );
+        signal?.addEventListener("abort", abandon, { once: true });
       });
     },
   };

@@ -183,7 +183,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
       return {
         integratedSize,
         publishedSize,
-        unpublishedEntries: (integratedSize ?? 0n) - (publishedSize ?? 0n),
+        unpublishedEntries: (integratedSize ?? publishedSize ?? 0n) - (publishedSize ?? 0n),
         lastPublishedAt: publishing.lastPublishedAt(),
         lastFailure,
       };

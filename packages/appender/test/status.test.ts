@@ -95,3 +95,18 @@ describe("reporting the appender's status", () => {
     }),
   );
 });
+
+describe("reporting unpublished entries when integration has never run", () => {
+  it("counts none, rather than a negative number, when a published log can't integrate", async () => {
+    const driver = createMemoryDriver();
+    await withAppender({ driver, checkpointInterval: 10 }, async (appender) => {
+      const added = await Promise.all(["a", "b", "c"].map((text) => appender.add(entry(text))));
+      await appender.awaitPublication(added.at(-1)?.index ?? 0n);
+    });
+    const broken = { ...driver, readSequenced: async () => [{ firstIndex: 5n, entries: [entry("f")] }] };
+    await withAppender({ driver: broken, checkpointInterval: 10, onError: () => undefined }, async (appender) => {
+      await vi.waitFor(() => expect([appender.status().publishedSize, appender.status().lastFailure]).toEqual([3n, expect.anything()]));
+      expect(appender.status()).toMatchObject({ integratedSize: undefined, unpublishedEntries: 0n });
+    });
+  });
+});

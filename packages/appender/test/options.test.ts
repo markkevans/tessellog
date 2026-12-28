@@ -106,6 +106,7 @@ describe("rejecting options of the wrong shape from an untyped caller", () => {
   it.each<[string, Readonly<Record<string, unknown>>, string]>([
     ["a driver that is null", { driver: null }, DRIVER],
     ["a driver missing one method", { driver: withoutKey(createMemoryDriver(), "writeCheckpoint") }, DRIVER],
+    ["a driver that can't collect garbage", { driver: withoutKey(createMemoryDriver(), "collectGarbage") }, DRIVER],
     ["a signer whose name is not text", { signer: { ...logSigner(), name: 1 } }, SIGNER],
     ["a signer whose key ID is not a number", { signer: { ...logSigner(), keyId: "1" } }, SIGNER],
     ["a signer that cannot sign", { signer: { ...logSigner(), sign: "no" } }, SIGNER],
