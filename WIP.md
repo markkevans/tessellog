@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 9 of 20: core low bugs.
+Step 10 of 20: POSIX witness and mirror stores refuse writes after `close()`.
 
 ## Status
 
-⏸️ WAITING - step 9 awaiting commit approval
+⏸️ WAITING - step 10 awaiting commit approval
 
 ## Completed
 
@@ -18,7 +18,8 @@ Step 9 of 20: core low bugs.
 - [x] Step 6: audit trail low bugs.
 - [x] Step 7: CLI low bugs.
 - [x] Step 8: client low bugs.
-- [ ] Step 9 ← current
+- [x] Step 9: core low bugs.
+- [ ] Step 10 ← current
 
 ## Blockers
 
@@ -26,4 +27,4 @@ None.
 
 ## Next action
 
-Commit step 9, then step 10: the POSIX witness and mirror stores refuse writes after `close()`.
+Commit step 10, then step 11: docs, examples and interop bugs (key-directory watch guard, web-app-audit session retry, snippet sync document list, demo cleanup, scoped `pkill`).

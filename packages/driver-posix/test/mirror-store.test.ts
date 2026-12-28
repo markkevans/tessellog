@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describeMirrorStore } from "@tessellog/driver-conformance";
 import { describe, expect, it } from "vitest";
@@ -82,5 +82,23 @@ describe("persisting the mirror store", () => {
       await first.close();
       const second = await openPosixMirrorStore({ root });
       await second.close();
+    }));
+});
+
+describe("refusing writes once closed", () => {
+  it("refuses every write after close, so nothing is written without the lock", () =>
+    withTempDir(async (root) => {
+      const store = await openPosixMirrorStore({ root });
+      await store.close();
+      const refusals = await Promise.allSettled([
+        store.replacePending(ORIGIN, Uint8Array.of(1), undefined),
+        store.replaceCheckpoint(ORIGIN, Uint8Array.of(2), undefined),
+        store.writeTile(ORIGIN, { level: 0, index: 0n, width: 1 }, new Uint8Array(32)),
+        store.writeEntryBundle(ORIGIN, { index: 0n, width: 1 }, Uint8Array.of(0, 1, 7)),
+      ]);
+      expect(refusals).toEqual(
+        Array.from({ length: 4 }, () => ({ status: "rejected", reason: new Error("the POSIX mirror store is closed") })),
+      );
+      expect(await readdir(root)).toEqual([".state"]);
     }));
 });

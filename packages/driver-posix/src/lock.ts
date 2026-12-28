@@ -8,6 +8,12 @@ const HOLDER = /^([1-9][0-9]*) (\S+)\n$/;
 
 export type DirectoryLock = {
   readonly release: () => Promise<void>;
+  readonly whileHeld: <A extends unknown[], R>(write: (...args: A) => Promise<R>) => (...args: A) => Promise<R>;
+};
+
+type LockOwner = {
+  readonly directory: string;
+  readonly holder: string;
 };
 
 const hasCode = (error: unknown, code: string): boolean =>
@@ -34,12 +40,15 @@ const holderOf = async (lockPath: string): Promise<Holder | undefined> => {
   return pid === "" ? undefined : { pid: Number(pid), host };
 };
 
-export const lockDirectory = async (root: string, description = "log directory"): Promise<DirectoryLock> => {
+export const lockDirectory = async (
+  root: string,
+  { directory, holder }: LockOwner,
+): Promise<DirectoryLock> => {
   await mkdir(join(root, STATE_DIRECTORY), { recursive: true });
   const lockPath = join(root, STATE_DIRECTORY, LOCK_FILE);
   const lockKey = join(await realpath(join(root, STATE_DIRECTORY)), LOCK_FILE);
   const refuse = (reason: string, cause: unknown): never => {
-    throw new Error(`cannot lock ${description} ${root}: ${reason}`, { cause });
+    throw new Error(`cannot lock ${directory} ${root}: ${reason}`, { cause });
   };
   const takeOver = async (stale: Holder): Promise<void> => {
     const claimPath = `${lockPath}.takeover-${stale.pid}`;
@@ -79,10 +88,20 @@ export const lockDirectory = async (root: string, description = "log directory")
     heldByThisProcess.add(lockKey);
   };
   await acquire();
+  let released = false;
   return {
     release: async () => {
+      released = true;
       heldByThisProcess.delete(lockKey);
       await rm(lockPath, { force: true });
     },
+    whileHeld:
+      (write) =>
+      async (...args) => {
+        if (released) {
+          throw new Error(`the ${holder} is closed`);
+        }
+        return write(...args);
+      },
   };
 };

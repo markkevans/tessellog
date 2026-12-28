@@ -40,7 +40,7 @@ export const openPosixDriver = async ({
   readonly entriesPath?: (address: BundleAddress) => string;
 }): Promise<PosixDriver> => {
   await mkdir(root, { recursive: true });
-  const lock = await lockDirectory(root);
+  const lock = await lockDirectory(root, { directory: "log directory", holder: "POSIX driver" });
   const files = logFiles(root);
   const [storedBatches, storedTreeState, storedNext] = await Promise.all([
     readBatches(files),
@@ -53,7 +53,6 @@ export const openPosixDriver = async ({
   let batches: readonly StoredBatch[] = storedBatches;
   let treeState: TreeState = storedTreeState;
   let next = resumedNextIndex(storedBatches, storedTreeState, storedNext);
-  let closed = false;
   const removeIntegratedBatches = async (upToSize: bigint): Promise<void> => {
     const obsolete = batches.slice(0, -1).filter((batch) => batchEnd(batch) <= upToSize);
     await Promise.all(obsolete.map(({ path }) => files.remove(path)));
@@ -63,16 +62,8 @@ export const openPosixDriver = async ({
     const filled = tilesFilledBetween({ fromSize: await readCollectedSize(files, upToSize), toSize: upToSize });
     await Promise.all(partialPrefixesOf(filled, entriesPath).map((prefix) => files.remove(prefix)));
   };
-  const whileOpen =
-    <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
-    async (...args: A): Promise<R> => {
-      if (closed) {
-        throw new Error("the POSIX driver is closed");
-      }
-      return write(...args);
-    };
   return {
-    sequence: whileOpen(async (entries: readonly Uint8Array[]) => {
+    sequence: lock.whileHeld(async (entries: readonly Uint8Array[]) => {
       if (entries.length === 0) {
         return next;
       }
@@ -88,7 +79,7 @@ export const openPosixDriver = async ({
     readTreeState: async () => treeState,
     readTile: (address) => files.read(tilePath(address)),
     readEntryBundle: (address) => files.read(entriesPath(address)),
-    writeIntegration: whileOpen(async ({ fromSize, size, rootHash: root, tiles, bundles }: IntegrationUpdate) => {
+    writeIntegration: lock.whileHeld(async ({ fromSize, size, rootHash: root, tiles, bundles }: IntegrationUpdate) => {
       if (treeState.size !== fromSize) {
         throw new TreeStateChangedError();
       }
@@ -101,20 +92,17 @@ export const openPosixDriver = async ({
       treeState = integrated;
     }),
     readCheckpoint: () => files.read(CHECKPOINT_PATH),
-    writeCheckpoint: whileOpen(async (checkpoint: Uint8Array, replaces: Uint8Array | undefined) => {
+    writeCheckpoint: lock.whileHeld(async (checkpoint: Uint8Array, replaces: Uint8Array | undefined) => {
       if (!sameContent(await files.read(CHECKPOINT_PATH), replaces)) {
         throw new CheckpointChangedError();
       }
       await files.write(CHECKPOINT_PATH, checkpoint);
     }),
-    collectGarbage: whileOpen(async (upToSize: bigint) => {
+    collectGarbage: lock.whileHeld(async (upToSize: bigint) => {
       await removeIntegratedBatches(upToSize);
       await removeFilledPartials(upToSize);
       await writeCollectedSize(files, upToSize);
     }),
-    close: async () => {
-      closed = true;
-      await lock.release();
-    },
+    close: lock.release,
   };
 };

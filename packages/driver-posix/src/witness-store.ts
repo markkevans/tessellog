@@ -35,7 +35,7 @@ const decodeRecord = (origin: string, bytes: Uint8Array): WitnessedCheckpoint =>
 
 export const openPosixWitnessStore = async ({ root }: { readonly root: string }): Promise<PosixWitnessStore> => {
   await mkdir(root, { recursive: true });
-  const lock = await lockDirectory(root, "witness directory");
+  const lock = await lockDirectory(root, { directory: "witness directory", holder: "POSIX witness store" });
   const files = logFiles(root);
   let queue: Promise<unknown> = Promise.resolve();
   const serially = <T>(task: () => Promise<T>): Promise<T> => {
@@ -49,7 +49,7 @@ export const openPosixWitnessStore = async ({ root }: { readonly root: string })
   };
   return {
     latest,
-    advance: (origin, expectedSize, next) =>
+    advance: lock.whileHeld((origin: string, expectedSize: bigint, next: WitnessedCheckpoint) =>
       serially(async () => {
         const current = await latest(origin);
         if ((current?.size ?? 0n) !== expectedSize) {
@@ -58,6 +58,7 @@ export const openPosixWitnessStore = async ({ root }: { readonly root: string })
         await files.write(recordPath(origin), encodeRecord(origin, next));
         return true;
       }),
+    ),
     close: lock.release,
   };
 };
