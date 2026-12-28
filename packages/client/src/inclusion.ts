@@ -24,16 +24,18 @@ const hashOf = (layout: ClientLayout, entry: Uint8Array, index: bigint): Result<
   }
 };
 
+export const proofFromFetcher = async (fetcher: LogFetcher, index: bigint, size: bigint): Promise<Result<readonly Uint8Array[]>> =>
+  index >= size
+    ? { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` }
+    : resultOf(inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }));
+
 export const proveInclusionWith =
   (fetcher: LogFetcher, layout: ClientLayout) =>
   async ({ entry, index, checkpoint: { size, rootHash } }: InclusionClaim): Promise<Result<void>> => {
-    if (index >= size) {
-      return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
-    }
     const leafHash = hashOf(layout, entry, index);
     if (!leafHash.ok) {
       return leafHash;
     }
-    const proof = await resultOf(inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }));
+    const proof = await proofFromFetcher(fetcher, index, size);
     return proof.ok ? verifyInclusion({ leafIndex: index, treeSize: size, leafHash: leafHash.value, proof: proof.value, rootHash }) : proof;
   };

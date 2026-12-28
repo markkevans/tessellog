@@ -10,7 +10,7 @@ const checkpointOf = async (entries: readonly Uint8Array[]): Promise<Checkpoint>
   latestCheckpointOf(clientFor((await servedLog(entries)).files));
 
 const bodyOf = (text: string): Checkpoint => {
-  const parsed = parseCheckpoint(text.includes("\n\n") ? text.slice(0, text.indexOf("\n\n") + 1) : text);
+  const parsed = parseCheckpoint(noteText(text));
   if (!parsed.ok) throw new Error(parsed.error);
   return parsed.value;
 };

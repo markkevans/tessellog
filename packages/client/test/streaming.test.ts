@@ -1,22 +1,19 @@
-import { encodeBundle, entriesPath, TILE_WIDTH, tilePath, type Result, type TileAddress } from "@tessellog/core";
+import { encodeBundle, entriesPath, TILE_WIDTH, tilePath, type TileAddress } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import type { StreamedEntry } from "../src/index.js";
 import { createHttpFetcher, createLogClient } from "../src/index.js";
 import { clientFor } from "./fixtures/client.js";
 import { LOG_KEY_NAME, logVerifier } from "./fixtures/keys.js";
-import { latestCheckpointOf } from "./fixtures/opened.js";
+import { collect, latestCheckpointOf } from "./fixtures/opened.js";
 import { BASE_URL, entriesFor, fakeServer, servedLog } from "./fixtures/served-log.js";
 
 const STREAM_TIMEOUT_MS = 20_000;
 
-const collect = async (
-  stream: AsyncIterable<Result<StreamedEntry>>,
-): Promise<readonly Result<StreamedEntry>[]> => {
-  let collected: readonly Result<StreamedEntry>[] = [];
-  for await (const item of stream) {
-    collected = [...collected, item];
+const entryAt = (entries: readonly Uint8Array[], index: number): Uint8Array => {
+  const entry = entries[index];
+  if (entry === undefined) {
+    throw new Error(`no entry ${index}`);
   }
-  return collected;
+  return entry;
 };
 
 const asStreamed = (entries: readonly Uint8Array[], from: number) =>
@@ -124,7 +121,10 @@ const withTileHashChanged = (
   position: number,
 ): ReadonlyMap<string, Uint8Array> => {
   const path = tilePath(address);
-  const tile = files.get(path) ?? new Uint8Array();
+  const tile = files.get(path);
+  if (tile === undefined) {
+    throw new Error(`no tile at ${path}`);
+  }
   return new Map([...files, [path, tile.map((byte, i) => (i === position * 32 ? byte ^ 0x01 : byte))]]);
 };
 
@@ -161,7 +161,7 @@ describe("refusing a bundle the server tampered with", () => {
       files,
       600,
       1,
-      (bundle) => [...bundle.slice(0, 44), bundle[45] ?? new Uint8Array(), bundle[44] ?? new Uint8Array(), ...bundle.slice(46)],
+      (bundle) => [...bundle.slice(0, 44), entryAt(bundle, 45), entryAt(bundle, 44), ...bundle.slice(46)],
       entries,
     );
     expect(await streamOf(swapped, files)).toEqual([...asStreamed(entries.slice(0, 300), 0), failedAt(300)]);

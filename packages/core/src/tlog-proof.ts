@@ -2,9 +2,8 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import { decodeBase64, encodeBase64 } from "./base64.js";
 import type { Checkpoint } from "./checkpoint.js";
 import { HASH_BYTES, type Hashes } from "./merkle.js";
-import { sameKey } from "./note-format.js";
 import type { NoteVerifier } from "./note-keys.js";
-import { describeCosigners, policySatisfied, type Policy } from "./policy.js";
+import { witnessPolicyProblem, type Policy } from "./policy.js";
 import { verifyInclusion } from "./proofs.js";
 import { failure, success, type Result } from "./result.js";
 import { openCheckpoint } from "./signed-checkpoint.js";
@@ -178,13 +177,7 @@ export const verifyTlogProof = async ({
   if (!included.ok) {
     return { kind: "failed", error: `inclusion proof does not lead to the checkpoint: ${included.error}` };
   }
-  const cosigners = note.verifiedSignatures.filter((signature) => !sameKey(signature, logVerifier));
-  return witnessPolicy === undefined || policySatisfied(witnessPolicy, cosigners)
-    ? { kind: "verified", index, checkpoint }
-    : {
-        kind: "incomplete",
-        error: `checkpoint does not satisfy the witness policy: ${describeCosigners(cosigners)}`,
-        index,
-        checkpoint,
-      };
+  const problem =
+    witnessPolicy === undefined ? undefined : witnessPolicyProblem({ signatures: note.verifiedSignatures, policy: witnessPolicy, logKey: logVerifier });
+  return problem === undefined ? { kind: "verified", index, checkpoint } : { kind: "incomplete", error: problem, index, checkpoint };
 };

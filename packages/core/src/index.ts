@@ -61,6 +61,7 @@ export {
   parsePolicy,
   policySatisfied,
   quorumWitnesses,
+  witnessPolicyProblem,
   type Policy,
   type PolicyLog,
   type PolicyWitness,

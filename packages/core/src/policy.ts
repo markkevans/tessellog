@@ -202,3 +202,16 @@ export const quorumWitnesses = (policy: Policy): readonly PolicyWitness[] => {
 
 export const describeCosigners = (cosigners: readonly KeyReference[]): string =>
   `cosigned by ${cosigners.map(({ name }) => name).join(", ") || "no witnesses"}`;
+
+export const witnessPolicyProblem = ({
+  signatures,
+  policy,
+  logKey,
+}: {
+  readonly signatures: readonly KeyReference[];
+  readonly policy: Policy;
+  readonly logKey: KeyReference;
+}): string | undefined => {
+  const cosigners = signatures.filter((signature) => !sameKey(signature, logKey));
+  return policySatisfied(policy, cosigners) ? undefined : `checkpoint does not satisfy the witness policy: ${describeCosigners(cosigners)}`;
+};

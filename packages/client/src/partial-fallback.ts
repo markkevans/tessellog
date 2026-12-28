@@ -7,7 +7,7 @@ import {
   type TileAddress,
 } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
-import { tlogTilesClientLayout, type BundleLayout } from "./layouts.js";
+import type { BundleLayout } from "./layouts.js";
 
 const isPartial = ({ width }: { readonly width: number }): boolean => width < TILE_WIDTH;
 
@@ -36,7 +36,7 @@ const firstEntries = (
 
 export const withFullTileFallback = (
   fetcher: LogFetcher,
-  layout: BundleLayout = tlogTilesClientLayout,
+  layout: BundleLayout,
 ): LogFetcher => ({
   readCheckpoint: () => fetcher.readCheckpoint(),
   readTile: async (address: TileAddress) => {

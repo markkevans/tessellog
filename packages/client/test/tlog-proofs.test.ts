@@ -1,23 +1,12 @@
-import { leafHash, parseCosignerKey, parsePolicy, parseTlogProof, verifyTlogProof, type Policy } from "@tessellog/core";
-import { createMemoryWitnessStore, createWitness } from "@tessellog/witness";
+import { leafHash, parseTlogProof, verifyTlogProof } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { clientFor } from "./fixtures/client.js";
-import { LOG_KEY_NAME, logVerifier } from "./fixtures/keys.js";
+import { LOG_KEY_NAME, logVerifier, WITNESS_COSIGNER_VKEY } from "./fixtures/keys.js";
 import { entriesFor, servedLog } from "./fixtures/served-log.js";
+import { policy, required, witnessedByW1 } from "./fixtures/witnessed-log.js";
 
-const W1_URL = "https://w1.example/submit";
-const W1_SKEY = "PRIVATE+KEY+WitnessOne+73f152b1+AaA1V+rFd0kL2T2VE6eN8l3w436FpdT7Gv8oGE1lCS4H";
-const W1_VKEY = "WitnessOne+3f2acfb9+BG/0vdadeZvB98cEdVaMBfkts+OT6iw8cVehe9i4nUTx";
 
-const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
-};
-
-const policy = (text: string): Policy => required(parsePolicy(text));
-const W1_QUORUM = `witness W1 ${W1_VKEY}\nquorum W1`;
+const W1_QUORUM = `witness W1 ${WITNESS_COSIGNER_VKEY}\nquorum W1`;
 
 const entryAt = (entries: readonly Uint8Array[], index: number): Uint8Array => {
   const entry = entries[index];
@@ -27,19 +16,6 @@ const entryAt = (entries: readonly Uint8Array[], index: number): Uint8Array => {
   return entry;
 };
 
-const witnessedByW1 = () => {
-  const witness = createWitness({
-    cosigners: [required(parseCosignerKey(W1_SKEY))],
-    logs: [{ origin: LOG_KEY_NAME, verifiers: [logVerifier()] }],
-    store: createMemoryWitnessStore(),
-  });
-  return servedLog(entriesFor(5), {
-    witnessing: {
-      policy: policy(`witness W1 ${W1_VKEY} ${W1_URL}\nquorum W1`),
-      fetch: async (input, init) => witness.handle(new Request(input, init)),
-    },
-  });
-};
 
 describe("making tlog proofs from a live log", () => {
   it("makes a proof that verifies offline for the entry at that index", async () => {

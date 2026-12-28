@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 12 of 20: slop in core (src and tests).
+Step 13 of 20: slop in client.
 
 ## Status
 
-⏸️ WAITING - step 12 awaiting commit approval
+⏸️ WAITING - step 13 awaiting commit approval
 
 ## Completed
 
@@ -21,7 +21,8 @@ Step 12 of 20: slop in core (src and tests).
 - [x] Step 9: core low bugs.
 - [x] Step 10: POSIX witness and mirror stores refuse writes after `close()`.
 - [x] Step 11: docs, examples and interop bugs.
-- [ ] Step 12 ← current
+- [x] Step 12: slop in core.
+- [ ] Step 13 ← current
 
 ## Blockers
 
@@ -29,4 +30,4 @@ None.
 
 ## Next action
 
-Commit step 12, then step 13: slop in client.
+Commit step 13, then step 14: slop in appender.

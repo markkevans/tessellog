@@ -1,10 +1,7 @@
 import {
-  describeCosigners,
   formatTlogProof,
-  inclusionProofFromTiles,
   openCheckpoint,
-  policySatisfied,
-  sameKey,
+  witnessPolicyProblem,
   type Checkpoint,
   type NoteVerifier,
   type OpenedCheckpoint,
@@ -13,11 +10,10 @@ import {
 } from "@tessellog/core";
 import { checkConsistencyWith } from "./consistency.js";
 import type { LogFetcher } from "./fetcher.js";
-import { proveInclusionWith, type InclusionClaim } from "./inclusion.js";
+import { proofFromFetcher, proveInclusionWith, type InclusionClaim } from "./inclusion.js";
 import { tlogTilesClientLayout, type ClientLayout } from "./layouts.js";
 import { streamEntries, type EntryRange, type StreamedEntry } from "./streaming.js";
 import { resultOf } from "./result-of.js";
-import { requireTile } from "./tiles.js";
 import { checkAgainstTrust, type CheckpointStore } from "./trust.js";
 
 export type LogClientOptions = {
@@ -65,16 +61,9 @@ const meetsPolicy = (
   policy: Policy | undefined,
   logVerifier: NoteVerifier,
 ): Result<OpenedCheckpoint> => {
-  if (policy === undefined) {
-    return { ok: true, value: opened };
-  }
-  const cosigners = opened.note.verifiedSignatures.filter((signature) => !sameKey(signature, logVerifier));
-  return policySatisfied(policy, cosigners)
-    ? { ok: true, value: opened }
-    : {
-        ok: false,
-        error: `checkpoint does not satisfy the witness policy: ${describeCosigners(cosigners)}`,
-      };
+  const problem =
+    policy === undefined ? undefined : witnessPolicyProblem({ signatures: opened.note.verifiedSignatures, policy, logKey: logVerifier });
+  return problem === undefined ? { ok: true, value: opened } : { ok: false, error: problem };
 };
 
 const allOrFirstFailure = <T>(results: readonly Result<T>[]): Result<readonly T[]> => {
@@ -120,11 +109,7 @@ export const createLogClient = ({
     return opened.ok ? { ok: true, value: { message: read.value, opened: opened.value } } : opened;
   };
   const proofAgainst = async ({ message, opened }: LatestCheckpoint, index: bigint, extra: Uint8Array | undefined): Promise<Result<Uint8Array>> => {
-    const { size } = opened.checkpoint;
-    if (index >= size) {
-      return { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` };
-    }
-    const proof = await resultOf(inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }));
+    const proof = await proofFromFetcher(fetcher, index, opened.checkpoint.size);
     return proof.ok ? { ok: true, value: formatTlogProof({ index, proof: proof.value, checkpoint: message, extra }) } : proof;
   };
   const tlogProofs = async ({ indices, extra }: TlogProofsRequest): Promise<Result<readonly Uint8Array[]>> => {

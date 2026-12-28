@@ -22,13 +22,11 @@ export const createMemoryCheckpointStore = (initial?: string): CheckpointStore =
 
 const ATTEMPTS = 3;
 
-export type ConsistencyCheck = (older: Checkpoint, newer: Checkpoint) => Promise<Result<void>>;
+type ConsistencyCheck = (older: Checkpoint, newer: Checkpoint) => Promise<Result<void>>;
 
-export type Comparison = {
-  readonly trusted: Checkpoint | undefined;
-  readonly loaded: string | undefined;
-  readonly stale: boolean;
-};
+type Comparison =
+  | { readonly stale: true; readonly trusted: Checkpoint; readonly loaded: string }
+  | { readonly stale: false; readonly trusted: Checkpoint | undefined; readonly loaded: string | undefined };
 
 const trustedCheckpointIn = (text: string): Result<Checkpoint> => {
   const parsed = parseCheckpoint(noteText(text));

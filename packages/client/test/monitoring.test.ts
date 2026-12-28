@@ -2,6 +2,7 @@ import { createAppender, createMemoryDriver, type Appender } from "@tessellog/ap
 import {
   formatCheckpoint,
   generateNoteKey,
+  noteText,
   parseCheckpoint,
   parseSignerKey,
   parseVerifierKey,
@@ -93,7 +94,7 @@ const monitorOf = (fetcher: LogFetcher, keys: NoteKeyPair, trusted?: Checkpoint)
   const trustedNow = async (): Promise<Checkpoint | undefined> => {
     const text = await trustStore.load();
     if (text === undefined) return undefined;
-    const parsed = parseCheckpoint(text.includes("\n\n") ? text.slice(0, text.indexOf("\n\n") + 1) : text);
+    const parsed = parseCheckpoint(noteText(text));
     if (!parsed.ok) throw new Error(parsed.error);
     return parsed.value;
   };

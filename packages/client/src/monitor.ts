@@ -48,10 +48,10 @@ export const createMonitor = ({
     if (!compared.ok) {
       return compared;
     }
-    const { trusted, loaded, stale } = compared.value;
-    if (stale && trusted !== undefined) {
-      return { ok: true, value: { checkpoint: trusted, newEntries: 0n } };
+    if (compared.value.stale) {
+      return { ok: true, value: { checkpoint: compared.value.trusted, newEntries: 0n } };
     }
+    const { trusted, loaded } = compared.value;
     const from = trusted?.size ?? 0n;
     const reported = await reportEntries(client, checkpoint, from, onEntry);
     if (!reported.ok) {

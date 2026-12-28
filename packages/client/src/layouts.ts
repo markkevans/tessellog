@@ -18,8 +18,8 @@ export type ClientLayout = BundleLayout & {
 };
 
 export const tlogTilesClientLayout: ClientLayout = {
-  entriesPath: (address) => entriesPath(address),
-  decodeBundle: (bundle) => decodeBundle(bundle),
+  entriesPath,
+  decodeBundle,
   encodeEntry: (entry) => encodeBundle([entry]),
-  leafHash: (entry) => leafHash(entry),
+  leafHash,
 };

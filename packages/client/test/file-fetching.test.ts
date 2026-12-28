@@ -2,13 +2,13 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
-import { TILE_WIDTH, type Checkpoint, type Result } from "@tessellog/core";
+import { TILE_WIDTH, type Checkpoint } from "@tessellog/core";
 import { openPosixDriver } from "@tessellog/driver-posix";
 import { describe, expect, it } from "vitest";
-import { createLogClient, type LogClient, type StreamedEntry } from "../src/index.js";
+import { createLogClient, type LogClient } from "../src/index.js";
 import { createFileFetcher } from "../src/node.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
-import { latestCheckpointOf } from "./fixtures/opened.js";
+import { collect, latestCheckpointOf } from "./fixtures/opened.js";
 import { entriesFor } from "./fixtures/served-log.js";
 
 const DISK_TIMEOUT_MS = 20_000;
@@ -32,16 +32,6 @@ const appendSession = async (root: string, entries: readonly Uint8Array[]): Prom
 
 const clientOn = (root: string): LogClient =>
   createLogClient({ fetcher: createFileFetcher({ root }), origin: LOG_KEY_NAME, logVerifier: logVerifier() });
-
-const collect = async (
-  stream: AsyncIterable<Result<StreamedEntry>>,
-): Promise<readonly Result<StreamedEntry>[]> => {
-  let collected: readonly Result<StreamedEntry>[] = [];
-  for await (const item of stream) {
-    collected = [...collected, item];
-  }
-  return collected;
-};
 
 describe("reading a POSIX log from disk", () => {
   it(
