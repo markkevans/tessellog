@@ -6,7 +6,7 @@ Step 3 of 20: POSIX lock keyed on the resolved path, and a race-free takeover.
 
 ## Status
 
-🔴 RED - step 3
+⏸️ WAITING - step 3 awaiting commit approval
 
 ## Completed
 
@@ -20,4 +20,4 @@ None.
 
 ## Next action
 
-Write failing tests for the POSIX lock: same process via another spelling of the path, and two openers taking over a dead writer's lock.
+Commit step 3, then step 4: the audit trail's object store reads and forgets every event despite gaps or a partial delete.

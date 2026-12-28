@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -23,6 +23,23 @@ describe("allowing one writer per log directory", () => {
         `cannot lock log directory ${root}: process ${process.pid} on ${hostname()} is using it`,
       );
       await first.close();
+    }));
+
+  it.each([
+    { spelling: "with a trailing /.", path: (root: string) => `${root}/.` },
+    { spelling: "through a symbolic link", path: (root: string) => `${root}-link` },
+  ])("refuses a second driver that names the same directory $spelling", ({ path }) =>
+    withTempLog(async (root) => {
+      await symlink(root, `${root}-link`);
+      const first = await openPosixDriver({ root });
+      try {
+        await expect(openPosixDriver({ root: path(root) })).rejects.toThrow(
+          `cannot lock log directory ${path(root)}: process ${process.pid} on ${hostname()} is using it`,
+        );
+      } finally {
+        await first.close();
+        await rm(`${root}-link`);
+      }
     }));
 
   it("allows a new driver once the first is closed", () =>
@@ -66,11 +83,13 @@ describe("recovering from a writer that crashed", () => {
       await driver.close();
     }));
 
-  it("still refuses a second driver in this process while the first holds the lock", () =>
+  it("lets exactly one of several drivers opened at once take over a lock left by a crashed writer", () =>
     withTempLog(async (root) => {
-      const first = await openPosixDriver({ root });
-      await expect(openPosixDriver({ root })).rejects.toThrow(`cannot lock log directory ${root}: process ${process.pid} on ${hostname()} is using it`);
-      await first.close();
+      await leaveLock(root, `${finishedProcess()} ${hostname()}\n`);
+      const opened = await Promise.allSettled(Array.from({ length: 8 }, () => openPosixDriver({ root })));
+      const drivers = opened.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+      await Promise.all(drivers.map((driver) => driver.close()));
+      expect(drivers).toHaveLength(1);
     }));
 
   it("refuses a lock held by a running process, even one it can't signal", () =>
