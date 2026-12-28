@@ -34,22 +34,24 @@ const interceptEntries =
 
 const attempts = new WeakMap<Mirror, number>();
 
+const clientWith = (fetchImpl: typeof fetch) => createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: fetchImpl });
+
 describe("pushing a log to a mirror", () => {
   it("uploads every entry of a new log and returns the mirror's verified cosignature", async () => {
     const mirror = newMirror();
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: mirrorFetch(mirror) });
+    const client = clientWith(mirrorFetch(mirror));
     const submission = await mirrorSubmission(300);
     const result = await client.mirror(submission);
-    const served = await read(mirror, "checkpoint");
-    const opened = await openNote({ message: new Uint8Array(await served.arrayBuffer()), verifiers: [logVerifier(), mirrorVerifier()] });
+    const served = await (await read(mirror, "checkpoint")).text();
+    const opened = await openNote({ message: new TextEncoder().encode(served), verifiers: [logVerifier(), mirrorVerifier()] });
     expect(result).toEqual({ ok: true, value: expect.stringMatching(/^— mirror\.example\/m1 [A-Za-z0-9+/]+=*\n$/) });
     expect(opened.ok && opened.value.verifiedSignatures.map(({ name }) => name)).toEqual(["PeterNeumann", "mirror.example/m1"]);
-    expect(result.ok && served.ok && (await read(mirror, "checkpoint").then((r) => r.text())).endsWith(result.value)).toBe(true);
+    expect(served).toBe(`${submission.checkpoint}${result.ok ? result.value : ""}`);
   });
 
   it("sends a later checkpoint with a consistency proof and uploads only the entries the mirror lacks", async () => {
     const mirror = newMirror();
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: mirrorFetch(mirror) });
+    const client = clientWith(mirrorFetch(mirror));
     await client.mirror(await mirrorSubmission(300));
     const reads: EntryRead[] = [];
     const result = await client.mirror(await mirrorSubmission(600, reads));
@@ -73,15 +75,15 @@ describe("pushing a log to a mirror", () => {
   it("proves its checkpoint from the mirror's pending size when the mirror already has one", async () => {
     const mirror = newMirror();
     await addPending(mirror, 0, 200);
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: mirrorFetch(mirror) });
+    const client = clientWith(mirrorFetch(mirror));
     expect((await client.mirror(await mirrorSubmission(300))).ok).toBe(true);
   });
 
   it("resumes from the mirror's next entry when the mirror holds more than it will take again", async () => {
     const mirror = newMirror();
-    await createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: mirrorFetch(mirror) }).mirror(await mirrorSubmission(2100));
+    await clientWith(mirrorFetch(mirror)).mirror(await mirrorSubmission(2100));
     const reads: EntryRead[] = [];
-    const fresh = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: mirrorFetch(mirror) });
+    const fresh = clientWith(mirrorFetch(mirror));
     expect((await fresh.mirror(await mirrorSubmission(2200, reads))).ok).toBe(true);
     expect(reads.at(-1)).toEqual({ start: 2100n, end: 2200n });
   });
@@ -97,7 +99,7 @@ describe("pushing a log to a mirror", () => {
       return reply;
     };
     const reads: EntryRead[] = [];
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: counting });
+    const client = clientWith(counting);
     expect((await client.mirror(await mirrorSubmission(32 * 256 + 10, reads))).ok).toBe(true);
     expect(statuses).toEqual([202, 200]);
     expect(reads.slice(31)).toEqual([
@@ -115,7 +117,7 @@ describe("pushing a log to a mirror", () => {
       await addPending(mirror, 300, 400);
       return body;
     });
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch });
+    const client = clientWith(fetch);
     expect((await client.mirror(await mirrorSubmission(300))).ok).toBe(true);
     expect(attempts.get(mirror)).toBe(2);
     expect(await read(mirror, "checkpoint").then((reply) => reply.text())).toMatch(/^PeterNeumann\n300\n/);
@@ -129,7 +131,7 @@ describe("pushing a log to a mirror", () => {
       }
       return body;
     });
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch });
+    const client = clientWith(fetch);
     expect(await client.mirror(await mirrorSubmission(300))).toEqual({
       ok: false,
       error: "mirror mirror.example/m1 kept answering 409 without taking entries (pending 400, next entry 0)",
@@ -146,7 +148,7 @@ describe("pushing a log to a mirror", () => {
       }
       return mirrorFetch(mirror)(input, init);
     };
-    const client = createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: recording });
+    const client = clientWith(recording);
     await client.mirror(await mirrorSubmission(300));
     expect((await client.mirror(await mirrorSubmission(600))).ok).toBe(true);
     expect(encodings).toEqual([null, "gzip"]);
@@ -171,8 +173,6 @@ const scripted = (replies: Readonly<Record<string, readonly (() => Response)[]>>
 
 const info = (body: string, status = 409) => () => new Response(body, { status, headers: { "content-type": "text/x.tlog.mirror-info" } });
 const accepted = () => new Response(null, { status: 200 });
-const clientWith = (fetchImpl: typeof fetch) => createMirrorClient({ url: MIRROR_URL, verifier: mirrorVerifier(), fetch: fetchImpl });
-
 describe("failing to push a log to a mirror", () => {
   it("reports a mirror that refuses the checkpoint, without uploading entries", async () => {
     const mirror = mirrorWith({ logs: ["example.com/other"] });

@@ -1,5 +1,7 @@
-import { decodeBase64, encodeBase64, noteText, openNote, type NoteVerifier, type Result } from "@tessellog/core";
-import { postToPeer } from "./peer-request.js";
+import { decodeBase64, encodeBundle, type Result } from "@tessellog/core";
+import { packageBounds, type PackageBounds } from "./packages.js";
+import { addCheckpointBody, CONFLICT, DECIMAL_SIZE, peerFor, postToPeer, type PeerOptions } from "./peer-request.js";
+import { verifiedCosignatureLines } from "./signature-lines.js";
 import type { CheckpointSubmission } from "./witness-client.js";
 
 export type MirrorSubmission = CheckpointSubmission & {
@@ -11,19 +13,9 @@ export type MirrorClient = {
   readonly mirror: (submission: MirrorSubmission, options?: { readonly signal?: AbortSignal }) => Promise<Result<string>>;
 };
 
-const PACKAGE_WIDTH = 256n;
 const ACCEPTED = 202;
 const MAX_PACKAGES_PER_REQUEST = 32;
 const MAX_ATTEMPTS_WITHOUT_PROGRESS = 3;
-const CONFLICT = 409;
-
-const DECIMAL_SIZE = /^[0-9]+$/;
-const DEFAULT_MAX_REPLY_BYTES = 256 * 1024;
-
-type PackageBounds = { readonly tileStart: bigint; readonly start: bigint; readonly end: bigint };
-
-const min = (a: bigint, b: bigint): bigint => (a < b ? a : b);
-const max = (a: bigint, b: bigint): bigint => (a > b ? a : b);
 
 const concat = (parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const joined = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
@@ -37,18 +29,6 @@ const concat = (parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> => {
 const uint = (value: bigint | number, bytes: number): Uint8Array =>
   Uint8Array.from({ length: bytes }, (_, i) => Number((BigInt(value) >> BigInt(8 * (bytes - 1 - i))) & 0xffn));
 
-const packageBounds = (uploadStart: bigint, uploadEnd: bigint): readonly PackageBounds[] => {
-  if (uploadStart === uploadEnd) {
-    return [];
-  }
-  const roundedStart = uploadStart - (uploadStart % PACKAGE_WIDTH);
-  const count = (uploadEnd - roundedStart + PACKAGE_WIDTH - 1n) / PACKAGE_WIDTH;
-  return Array.from({ length: Number(count) }, (_, i) => {
-    const tileStart = roundedStart + BigInt(i) * PACKAGE_WIDTH;
-    return { tileStart, start: max(uploadStart, tileStart), end: min(uploadEnd, tileStart + PACKAGE_WIDTH) };
-  });
-};
-
 const header = (origin: string, start: bigint, end: bigint, ticket: Uint8Array): Uint8Array<ArrayBuffer> => {
   const name = new TextEncoder().encode(origin);
   return concat([uint(name.length, 1), name, uint(start, 8), uint(end, 8), uint(ticket.length, 2), ticket]);
@@ -56,7 +36,7 @@ const header = (origin: string, start: bigint, end: bigint, ticket: Uint8Array):
 
 const encodedPackage = async (submission: MirrorSubmission, { tileStart, start, end }: PackageBounds): Promise<Uint8Array<ArrayBuffer>> => {
   const [entries, proof] = await Promise.all([submission.entries(start, end), submission.subtreeProof(tileStart, end)]);
-  return concat([...entries.flatMap((entry) => [uint(entry.length, 2), entry]), uint(proof.length, 1), ...proof]);
+  return concat([encodeBundle(entries), uint(proof.length, 1), ...proof]);
 };
 
 type UploadBody = { readonly stream: ReadableStream<Uint8Array<ArrayBuffer>>; readonly failure: () => { readonly error: unknown } | undefined };
@@ -90,11 +70,6 @@ const uploadBody = (submission: MirrorSubmission, origin: string, start: bigint,
   return { stream, failure: () => failure };
 };
 
-const verifiedLines = async (verifier: NoteVerifier, checkpoint: string, lines: string): Promise<string | undefined> => {
-  const opened = await openNote({ message: new TextEncoder().encode(`${noteText(checkpoint)}\n${lines}`), verifiers: [verifier] });
-  return opened.ok ? opened.value.verifiedSignatures.map(({ name, base64 }) => `— ${name} ${base64}\n`).join("") : undefined;
-};
-
 type MirrorInfo = { readonly pending: bigint; readonly next: bigint; readonly ticket: Uint8Array };
 
 const MIRROR_INFO = /^([0-9]+)\n([0-9]+)\n([A-Za-z0-9+/=]*)\n$/;
@@ -112,26 +87,16 @@ const acceptsGzip = (headers: Headers): boolean =>
 
 type Progress = { readonly start: bigint; readonly ticket: Uint8Array; readonly stalled: number };
 
-export const createMirrorClient = ({
-  url,
-  verifier,
-  fetch: fetchImpl = (input, init) => globalThis.fetch(input, init),
-  maxReplyBytes = DEFAULT_MAX_REPLY_BYTES,
-}: {
-  readonly url: string;
-  readonly verifier: NoteVerifier;
-  readonly fetch?: typeof fetch | undefined;
-  readonly maxReplyBytes?: number;
-}): MirrorClient => {
+export const createMirrorClient = (options: PeerOptions): MirrorClient => {
+  const { verifier } = options;
   const name = verifier.name;
-  const peer = { url, description: `mirror ${name}`, fetch: fetchImpl, maxReplyBytes };
+  const peer = peerFor(options, `mirror ${name}`);
   let knownSize = 0n;
   let knownNext = 0n;
   let gzip = false;
 
   const addCheckpoint = async (submission: MirrorSubmission, oldSize: bigint, signal: AbortSignal | undefined, retried: boolean): Promise<Result<bigint>> => {
-    const proof = oldSize === 0n ? [] : await submission.proof(oldSize);
-    const body = `old ${oldSize}\n${proof.map((hash) => `${encodeBase64(hash)}\n`).join("")}\n${submission.checkpoint}`;
+    const body = await addCheckpointBody(oldSize, submission);
     const reply = await postToPeer(peer, "add-checkpoint", { body, ...(signal === undefined ? {} : { signal }) });
     if (reply.kind === "failed") {
       return { ok: false, error: reply.error };
@@ -186,7 +151,7 @@ export const createMirrorClient = ({
     if (!reply.ok) {
       return { ok: false, error: `mirror ${name} refused the entries with status ${reply.status}: ${reply.body}` };
     }
-    const lines = await verifiedLines(verifier, submission.checkpoint, reply.body);
+    const lines = await verifiedCosignatureLines(verifier, submission.checkpoint, reply.body);
     return lines === undefined ? { ok: false, error: `mirror ${name} returned no valid cosignature` } : { ok: true, value: lines };
   };
 

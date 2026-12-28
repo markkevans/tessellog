@@ -1,7 +1,6 @@
 import {
   consistencyProof,
   generateCosignerKey,
-  leafHash,
   parseCosignerKey,
   parseCosignerVerifierKey,
   subtreeConsistencyProof,
@@ -10,18 +9,11 @@ import {
 } from "@tessellog/core";
 import { createHash } from "node:crypto";
 import { createMemoryMirrorStore, createMirror, type Mirror, type MirrorStore, type MirrorSubmission } from "../../src/index.js";
-import { addCheckpointBody, logVerifier, ORIGIN, signedCheckpoint, WITNESS_TIME } from "./log.js";
+import { addCheckpointBody, leafHashes, logVerifier, ORIGIN, required, signedCheckpoint, WITNESS_TIME } from "./log.js";
 
 export const MIRROR_URL = "https://mirror.example";
 
 const MIRROR_SEED = Uint8Array.from({ length: 32 }, (_, i) => 100 + i);
-
-const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
-};
 
 const mirrorKeys = () => required(generateCosignerKey({ name: "mirror.example/m1", algorithm: "ed25519", seed: MIRROR_SEED }));
 
@@ -31,7 +23,7 @@ export const mirrorVerifier = (): NoteVerifier => required(parseCosignerVerifier
 
 export const ORIGIN_HASH = createHash("sha256").update(ORIGIN).digest("hex");
 
-const concatBytes = (...parts: readonly Uint8Array[]): Uint8Array => Uint8Array.from(Buffer.concat(parts));
+const joinedBytes = (...parts: readonly Uint8Array[]): Uint8Array => Uint8Array.from(Buffer.concat(parts));
 
 export const mirrorWith = ({ store = createMemoryMirrorStore(), logs = [ORIGIN] }: { readonly store?: MirrorStore; readonly logs?: readonly string[] }): Mirror =>
   createMirror({
@@ -43,8 +35,6 @@ export const mirrorWith = ({ store = createMemoryMirrorStore(), logs = [ORIGIN] 
 export const newMirror = (store: MirrorStore = createMemoryMirrorStore()): Mirror => mirrorWith({ store });
 
 export const entry = (index: number): Uint8Array => new TextEncoder().encode(`leaf ${index}`);
-
-const leafHashes = (count: number): readonly Uint8Array[] => Array.from({ length: count }, (_, i) => leafHash(entry(i)));
 
 const uint = (value: bigint | number, bytes: number): Uint8Array =>
   Uint8Array.from({ length: bytes }, (_, i) => Number((BigInt(value) >> BigInt(8 * (bytes - 1 - i))) & 0xffn));
@@ -70,7 +60,7 @@ export const encodePackage = (
   proof: readonly Uint8Array[] = subtreeConsistencyProof({ leafHashes: leafHashes(uploadEnd), start: BigInt(tileStart), end: BigInt(end) }),
   entries: readonly Uint8Array[] = Array.from({ length: end - start }, (_, i) => entry(start + i)),
 ): Uint8Array =>
-  concatBytes(...entries.flatMap((bytes) => [uint(bytes.length, 2), bytes]), uint(proof.length, 1), ...proof);
+  joinedBytes(...entries.flatMap((bytes) => [uint(bytes.length, 2), bytes]), uint(proof.length, 1), ...proof);
 
 export type Upload = {
   readonly start: number;
@@ -82,11 +72,11 @@ export type Upload = {
 
 export const addEntriesHeader = ({ start, end, origin = ORIGIN, ticket = new Uint8Array() }: Upload): Uint8Array => {
   const originBytes = new TextEncoder().encode(origin);
-  return concatBytes(uint(originBytes.length, 1), originBytes, uint(start, 8), uint(end, 8), uint(ticket.length, 2), ticket);
+  return joinedBytes(uint(originBytes.length, 1), originBytes, uint(start, 8), uint(end, 8), uint(ticket.length, 2), ticket);
 };
 
 export const addEntriesBody = (upload: Upload): Uint8Array =>
-  concatBytes(
+  joinedBytes(
     addEntriesHeader(upload),
     ...(upload.packages ?? packagesFor(upload.start, upload.end).map((bounds) => encodePackage(bounds, upload.end))),
   );
@@ -100,8 +90,6 @@ export const addPending = async (mirror: Mirror, oldSize: number, size: number, 
   mirror.handle(new Request(`${MIRROR_URL}/add-checkpoint`, { method: "POST", body: await addCheckpointBody(oldSize, { size, origin }) }));
 
 export const read = (mirror: Mirror, path: string): Promise<Response> => mirror.handle(new Request(`${MIRROR_URL}/${ORIGIN_HASH}/${path}`));
-
-export const mirrorInfo = (pending: number, next: number, ticket = ""): string => `${pending}\n${next}\n${ticket}\n`;
 
 export type EntryRead = { readonly start: bigint; readonly end: bigint };
 

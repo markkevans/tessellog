@@ -1,8 +1,7 @@
-import { decodeBase64, HASH_BYTES, type Result } from "@tessellog/core";
+import type { Result } from "@tessellog/core";
+import { decodeHash, decodeUtf8, MAX_PROOF_HASHES, SEPARATOR } from "./request.js";
 
 const RANGE_LINE = /^subtree (0|[1-9][0-9]*) (0|[1-9][0-9]*)$/;
-const MAX_PROOF_LINES = 63;
-const SEPARATOR = "\n\n";
 const MALFORMED = "malformed subtree request";
 
 export type SignSubtreeRequest = {
@@ -11,19 +10,6 @@ export type SignSubtreeRequest = {
   readonly hash: Uint8Array;
   readonly proof: readonly Uint8Array[];
   readonly checkpoint: Uint8Array;
-};
-
-const decodeUtf8 = (bytes: Uint8Array): string | undefined => {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return undefined;
-  }
-};
-
-const decodeHash = (line: string): Uint8Array | undefined => {
-  const hash = decodeBase64(line);
-  return hash?.length === HASH_BYTES ? hash : undefined;
 };
 
 export const parseSignSubtree = (body: Uint8Array): Result<SignSubtreeRequest> => {
@@ -36,7 +22,7 @@ export const parseSignSubtree = (body: Uint8Array): Result<SignSubtreeRequest> =
   const [, start, end] = RANGE_LINE.exec(rangeLine) ?? [];
   const hash = decodeHash(hashLine);
   const proof = proofLines.map(decodeHash).filter((line): line is Uint8Array => line !== undefined);
-  if (start === undefined || end === undefined || hash === undefined || proofLines.length > MAX_PROOF_LINES || proof.length < proofLines.length) {
+  if (start === undefined || end === undefined || hash === undefined || proofLines.length > MAX_PROOF_HASHES || proof.length < proofLines.length) {
     return { ok: false, error: MALFORMED };
   }
   return {

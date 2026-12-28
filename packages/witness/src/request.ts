@@ -1,8 +1,8 @@
 import { decodeBase64, HASH_BYTES, type Result } from "@tessellog/core";
 
 const OLD_SIZE_LINE = /^old (0|[1-9][0-9]*)$/;
-const MAX_PROOF_LINES = 63;
-const SEPARATOR = "\n\n";
+export const MAX_PROOF_HASHES = 63;
+export const SEPARATOR = "\n\n";
 
 export type AddCheckpointRequest = {
   readonly oldSize: bigint;
@@ -11,15 +11,15 @@ export type AddCheckpointRequest = {
   readonly origin: string;
 };
 
-const decodeUtf8 = (bytes: Uint8Array): string | undefined => {
+export const decodeUtf8 = (bytes: Uint8Array | undefined): string | undefined => {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return bytes === undefined ? undefined : new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     return undefined;
   }
 };
 
-const decodeHash = (line: string): Uint8Array | undefined => {
+export const decodeHash = (line: string): Uint8Array | undefined => {
   const hash = decodeBase64(line);
   return hash?.length === HASH_BYTES ? hash : undefined;
 };
@@ -33,7 +33,7 @@ export const parseAddCheckpoint = (body: Uint8Array): Result<AddCheckpointReques
   const [oldLine = "", ...proofText] = text.slice(0, split).split("\n");
   const oldSize = OLD_SIZE_LINE.exec(oldLine)?.[1];
   const proof = proofText.map(decodeHash).filter((hash): hash is Uint8Array => hash !== undefined);
-  if (oldSize === undefined || proofText.length > MAX_PROOF_LINES || proof.length < proofText.length) {
+  if (oldSize === undefined || proofText.length > MAX_PROOF_HASHES || proof.length < proofText.length) {
     return { ok: false, error: "malformed old size or consistency proof" };
   }
   const checkpointText = text.slice(split + SEPARATOR.length);

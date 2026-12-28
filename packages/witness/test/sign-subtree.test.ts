@@ -1,11 +1,11 @@
-import { decodeBase64, equalBytes, parseSubtreeVerifierKey, signNote, type NoteSigner } from "@tessellog/core";
+import { decodeBase64, equalBytes, signNote, type NoteSigner } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createMemoryWitnessStore, createWitness, type Witness } from "../src/index.js";
 import {
   logSigner,
   logVerifier,
   mldsaWitness,
-  mldsaWitnessKeys,
+  mldsaWitnessVerifier,
   ORIGIN,
   signSubtreeBody,
   subtreeHashOf,
@@ -32,20 +32,12 @@ const expectRefusal = async (response: Response, status: number, error: string):
   expect({ status: response.status, body: await response.text() }).toEqual({ status, body: error });
 };
 
-const subtreeVerifier = () => {
-  const parsed = parseSubtreeVerifierKey(mldsaWitnessKeys().verifierKey);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
-
 const signedFor = async (response: Response, start: number, end: number): Promise<boolean> => {
   const body = await response.text();
   const signature = body.endsWith("\n") ? decodeBase64(body.slice(0, -1)) : undefined;
   return (
     signature !== undefined &&
-    subtreeVerifier().verifySubtree({ origin: ORIGIN, start: BigInt(start), end: BigInt(end), hash: subtreeHashOf(start, end) }, signature)
+    mldsaWitnessVerifier().verifySubtree({ origin: ORIGIN, start: BigInt(start), end: BigInt(end), hash: subtreeHashOf(start, end) }, signature)
   );
 };
 

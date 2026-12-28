@@ -4,7 +4,6 @@ import {
   noteText,
   openNote,
   parseCheckpoint,
-  readCapped,
   signNote,
   verifySubtreeConsistency,
   type Checkpoint,
@@ -13,7 +12,7 @@ import {
   type NoteVerifier,
 } from "@tessellog/core";
 import { checkSubmission, conflict, type WitnessedLog } from "./checkpoint-submission.js";
-import { respond } from "./responses.js";
+import { guarded, readCappedBody, respond } from "./responses.js";
 import type { WitnessStore } from "./store.js";
 import { parseSignSubtree, type SignSubtreeRequest } from "./subtree-request.js";
 
@@ -26,8 +25,6 @@ export type WitnessOptions = {
   readonly onError?: (error: unknown) => void;
   readonly maxRequestBytes?: number;
 };
-
-const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
 export type Witness = {
   readonly handle: (request: Request) => Promise<Response>;
@@ -150,18 +147,10 @@ const route = async (options: WitnessOptions, request: Request): Promise<Respons
   if (request.method !== "POST") {
     return respond(405, `${name.slice(1)} requires POST`);
   }
-  const limit = options.maxRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
-  const body = await readCapped(request.body, limit);
-  return body === undefined ? respond(413, `request body is larger than ${limit} bytes`) : endpoint(options, body);
+  const body = await readCappedBody(request, options.maxRequestBytes);
+  return body instanceof Response ? body : endpoint(options, body);
 };
 
 export const createWitness = (options: WitnessOptions): Witness => ({
-  handle: async (request) => {
-    try {
-      return await route(options, request);
-    } catch (error) {
-      (options.onError ?? console.error)(error);
-      return respond(500, "internal error\n");
-    }
-  },
+  handle: guarded((request) => route(options, request), options.onError),
 });

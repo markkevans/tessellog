@@ -2,8 +2,6 @@ import {
   decodeBase64,
   encodeBase64,
   generateCosignerKey,
-  leafHash,
-  parseSubtreeVerifierKey,
   subtreeConsistencyProof,
   parseCosignerKey,
   parseCosignerVerifierKey,
@@ -19,9 +17,10 @@ import {
 } from "../src/index.js";
 import {
   addCheckpointBody,
+  leafHashes,
   logVerifier,
   mldsaWitness,
-  mldsaWitnessKeys,
+  mldsaWitnessVerifier,
   ORIGIN,
   proofLines,
   signedCheckpoint,
@@ -30,9 +29,6 @@ import {
   witnessSignedCheckpoint,
   witnessVerifier,
 } from "./fixtures/log.js";
-
-const leafHashesFor = (count: number): readonly Uint8Array[] =>
-  Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
 
 const PREFIX = "https://witness.example/submit";
 
@@ -268,29 +264,21 @@ const mldsaWitnessWith = (): Witness =>
     store: createMemoryWitnessStore(),
   });
 
-const mldsaVerifier = (): NoteVerifier => {
-  const parsed = parseSubtreeVerifierKey(mldsaWitnessKeys().verifierKey);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
-
 const subtreeRequest = async ({ start = 8, end = 13, size = 14 } = {}) => ({
   start: BigInt(start),
   end: BigInt(end),
   hash: subtreeHashOf(start, end),
-  proof: subtreeConsistencyProof({ leafHashes: leafHashesFor(size), start: BigInt(start), end: BigInt(end) }),
+  proof: subtreeConsistencyProof({ leafHashes: leafHashes(size), start: BigInt(start), end: BigInt(end) }),
   checkpoint: await witnessSignedCheckpoint({ start, end, size }),
 });
 
 describe("asking a witness to sign a subtree", () => {
   it("returns the witness's subtree cosignature once it verifies", async () => {
-    const client = createWitnessClient({ url: PREFIX, verifier: mldsaVerifier(), fetch: fetchTo(mldsaWitnessWith()) });
+    const client = createWitnessClient({ url: PREFIX, verifier: mldsaWitnessVerifier(), fetch: fetchTo(mldsaWitnessWith()) });
     const result = await client.signSubtree(await subtreeRequest());
     const signature = result.ok ? result.value : new Uint8Array();
     expect(signature).toHaveLength(2420);
-    expect(await mldsaVerifier().verifySubtree?.({ origin: ORIGIN, start: 8n, end: 13n, hash: subtreeHashOf(8, 13) }, signature)).toBe(true);
+    expect(await mldsaWitnessVerifier().verifySubtree({ origin: ORIGIN, start: 8n, end: 13n, hash: subtreeHashOf(8, 13) }, signature)).toBe(true);
   });
 
   it("posts the subtree, its hash, the proof and the checkpoint to sign-subtree", async () => {
@@ -298,7 +286,7 @@ describe("asking a witness to sign a subtree", () => {
     const witness = mldsaWitnessWith();
     const client = createWitnessClient({
       url: PREFIX,
-      verifier: mldsaVerifier(),
+      verifier: mldsaWitnessVerifier(),
       fetch: async (input, init) => {
         const request = new Request(input, init);
         sent.push({ url: request.url, body: await request.clone().text() });
@@ -316,7 +304,7 @@ describe("asking a witness to sign a subtree", () => {
   });
 
   it("reports the witness's status when it refuses", async () => {
-    const client = createWitnessClient({ url: PREFIX, verifier: mldsaVerifier(), fetch: fetchTo(mldsaWitnessWith()) });
+    const client = createWitnessClient({ url: PREFIX, verifier: mldsaWitnessVerifier(), fetch: fetchTo(mldsaWitnessWith()) });
     const request = await subtreeRequest();
     expect(await client.signSubtree({ ...request, hash: subtreeHashOf(0, 5) })).toEqual({
       ok: false,
@@ -327,7 +315,7 @@ describe("asking a witness to sign a subtree", () => {
   it("rejects a subtree cosignature that does not verify", async () => {
     const client = createWitnessClient({
       url: PREFIX,
-      verifier: mldsaVerifier(),
+      verifier: mldsaWitnessVerifier(),
       fetch: async () => new Response(`${encodeBase64(new Uint8Array(2420))}\n`),
     });
     expect(await client.signSubtree(await subtreeRequest())).toEqual({
@@ -337,7 +325,7 @@ describe("asking a witness to sign a subtree", () => {
   });
 
   it("rejects a reply that is not base64", async () => {
-    const client = createWitnessClient({ url: PREFIX, verifier: mldsaVerifier(), fetch: async () => new Response("not base64!\n") });
+    const client = createWitnessClient({ url: PREFIX, verifier: mldsaWitnessVerifier(), fetch: async () => new Response("not base64!\n") });
     expect(await client.signSubtree(await subtreeRequest())).toEqual({
       ok: false,
       error: "witness witness.example/subtrees returned no valid subtree cosignature",
@@ -348,7 +336,7 @@ describe("asking a witness to sign a subtree", () => {
     const witness = mldsaWitnessWith();
     const client = createWitnessClient({
       url: PREFIX,
-      verifier: mldsaVerifier(),
+      verifier: mldsaWitnessVerifier(),
       fetch: async (input, init) => new Response((await (await witness.handle(new Request(input, init))).text()).trimEnd()),
     });
     expect(await client.signSubtree(await subtreeRequest())).toEqual({
@@ -360,7 +348,7 @@ describe("asking a witness to sign a subtree", () => {
   it("reports a witness that cannot be reached", async () => {
     const client = createWitnessClient({
       url: PREFIX,
-      verifier: mldsaVerifier(),
+      verifier: mldsaWitnessVerifier(),
       fetch: async () => {
         throw new TypeError("fetch failed");
       },

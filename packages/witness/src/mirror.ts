@@ -4,15 +4,16 @@ import {
   encodeBundle,
   entriesPath,
   equalBytes,
+  HASH_BYTES,
   integrate,
   leafHash,
   openNote,
   parseCheckpoint,
   parseTilePath,
-  readCapped,
   rootFromTiles,
   rootHash,
   signNote,
+  TILE_WIDTH_BIGINT,
   toHex,
   verifySubtreeConsistency,
   type Checkpoint,
@@ -22,7 +23,10 @@ import {
 import { byteReader, type ByteReader } from "./byte-reader.js";
 import { checkSubmission, type WitnessedLog } from "./checkpoint-submission.js";
 import type { MirrorStore } from "./mirror-store.js";
-import { respond } from "./responses.js";
+import { maxBigint, minBigint, packageBounds } from "./packages.js";
+import { decodeUtf8, MAX_PROOF_HASHES } from "./request.js";
+import { guarded, readCappedBody, respond } from "./responses.js";
+import { signatureLines } from "./signature-lines.js";
 import { createTickets, type Tickets } from "./tickets.js";
 
 export type MirroredLog = WitnessedLog;
@@ -69,25 +73,10 @@ type Context = MirrorOptions & {
   readonly tickets: Tickets;
 };
 
-const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
-const PACKAGE_WIDTH = 256n;
-const MAX_EXCESS_ENTRIES = 8n * PACKAGE_WIDTH;
-const MAX_PROOF_HASHES = 63;
-const HASH_BYTES = 32;
+const MAX_EXCESS_ENTRIES = 8n * TILE_WIDTH_BIGINT;
 const MIRROR_INFO = "text/x.tlog.mirror-info";
 const TRUNCATED = "missing or truncated request body";
 const MALFORMED_HEADER = "malformed add-entries request";
-
-const min = (a: bigint, b: bigint): bigint => (a < b ? a : b);
-const max = (a: bigint, b: bigint): bigint => (a > b ? a : b);
-
-const decodeUtf8 = (bytes: Uint8Array | undefined): string | undefined => {
-  try {
-    return bytes === undefined ? undefined : new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return undefined;
-  }
-};
 
 const readUint = async (reader: ByteReader, bytes: number): Promise<bigint | undefined> =>
   (await reader.read(bytes))?.reduce((value, byte) => (value << 8n) | BigInt(byte), 0n);
@@ -101,11 +90,10 @@ const openLogged = async (note: Uint8Array, log: MirroredLog): Promise<StoredChe
   if (!checkpoint.ok) {
     throw new Error(`a stored checkpoint of ${log.origin} does not parse: ${checkpoint.error}`);
   }
-  const lines = opened.value.verifiedSignatures.map(({ name, base64 }) => `— ${name} ${base64}\n`).join("");
   return {
     checkpoint: checkpoint.value,
     text: opened.value.text,
-    logSigned: `${opened.value.text}\n${lines}`,
+    logSigned: `${opened.value.text}\n${signatureLines(opened.value.verifiedSignatures)}`,
     size: checkpoint.value.size,
     rootHash: checkpoint.value.rootHash,
     note,
@@ -126,10 +114,10 @@ const requiredTile =
   };
 
 const nextEntryOf = ({ nextEntries }: Context, origin: string, mirrorSize: bigint): bigint =>
-  max(nextEntries.get(origin) ?? 0n, mirrorSize);
+  maxBigint(nextEntries.get(origin) ?? 0n, mirrorSize);
 
 const advanceNextEntry = ({ nextEntries }: Context, origin: string, end: bigint): void => {
-  nextEntries.set(origin, max(nextEntries.get(origin) ?? 0n, end));
+  nextEntries.set(origin, maxBigint(nextEntries.get(origin) ?? 0n, end));
 };
 
 const info = async (
@@ -174,7 +162,7 @@ const readPackage = async (reader: ByteReader, count: number): Promise<EntryPack
 };
 
 const storedEntries = async (store: MirrorStore, origin: string, tileStart: bigint, count: bigint, nextEntry: bigint) => {
-  const address = { index: tileStart / PACKAGE_WIDTH, width: Number(min(nextEntry - tileStart, PACKAGE_WIDTH)) };
+  const address = { index: tileStart / TILE_WIDTH_BIGINT, width: Number(minBigint(nextEntry - tileStart, TILE_WIDTH_BIGINT)) };
   const bundle = await store.readEntryBundle(origin, address);
   const decoded = bundle === undefined ? undefined : decodeBundle(bundle);
   if (decoded === undefined || !decoded.ok) {
@@ -190,7 +178,7 @@ const writeBundleAndTiles = async (
   entries: readonly Uint8Array[],
   leafHashes: readonly Uint8Array[],
 ): Promise<void> => {
-  await store.writeEntryBundle(origin, { index: tileStart / PACKAGE_WIDTH, width: entries.length }, encodeBundle(entries));
+  await store.writeEntryBundle(origin, { index: tileStart / TILE_WIDTH_BIGINT, width: entries.length }, encodeBundle(entries));
   const { tiles } = await integrate({ fromSize: tileStart, leafHashes, readTile: requiredTile(store, origin) });
   await Promise.all(tiles.map((tile) => store.writeTile(origin, tile, tile.hashes)));
 };
@@ -238,22 +226,13 @@ const progress = (upload: Upload, status: number): Promise<Response> => {
 };
 
 const storePackages = async (upload: Upload, reader: ByteReader): Promise<Response | undefined> => {
-  const { uploadStart, uploadEnd } = upload.header;
-  if (uploadStart === uploadEnd) {
-    return undefined;
-  }
-  const roundedStart = uploadStart - (uploadStart % PACKAGE_WIDTH);
-  const count = (uploadEnd - roundedStart + PACKAGE_WIDTH - 1n) / PACKAGE_WIDTH;
-  for (let i = 0n; i < count; i += 1n) {
-    const tileStart = roundedStart + i * PACKAGE_WIDTH;
-    const start = max(uploadStart, tileStart);
-    const end = min(uploadEnd, tileStart + PACKAGE_WIDTH);
+  for (const [i, { tileStart, start, end }] of packageBounds(upload.header.uploadStart, upload.header.uploadEnd).entries()) {
     const read = await readPackage(reader, Number(end - start));
     if (read === "too many hashes") {
       return respond(400, `an entry package carries at most ${MAX_PROOF_HASHES} proof hashes`);
     }
     if (read === "truncated") {
-      return i === 0n ? respond(400, TRUNCATED) : progress(upload, 202);
+      return i === 0 ? respond(400, TRUNCATED) : progress(upload, 202);
     }
     const problem = await storePackage(upload, read, tileStart, start, end);
     if (problem !== undefined) {
@@ -277,7 +256,7 @@ const publish = async (upload: Upload, served: Uint8Array, cosignatures: string)
 };
 
 const ensureCut = async ({ context, log, target, mirrorSize }: Upload): Promise<void> => {
-  const cutWidth = target.size % PACKAGE_WIDTH;
+  const cutWidth = target.size % TILE_WIDTH_BIGINT;
   if (cutWidth === 0n) {
     return;
   }
@@ -354,7 +333,7 @@ const uploadEntries = async (context: Context, request: Request): Promise<Respon
   if (header.uploadEnd < mirrorSize || target === undefined) {
     return info(409, context, log, pending, nextEntry);
   }
-  if (header.uploadStart > nextEntry || min(header.uploadEnd, nextEntry) - header.uploadStart > MAX_EXCESS_ENTRIES) {
+  if (header.uploadStart > nextEntry || minBigint(header.uploadEnd, nextEntry) - header.uploadStart > MAX_EXCESS_ENTRIES) {
     return info(409, context, log, nextEntry <= header.uploadEnd ? target : pending, nextEntry);
   }
   const upload = { context, log, header, target, pending, mirrorSize };
@@ -377,9 +356,8 @@ const updatePending = async (context: Context, body: Uint8Array): Promise<Respon
 };
 
 const addCheckpoint = async (context: Context, request: Request): Promise<Response> => {
-  const limit = context.maxRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
-  const body = await readCapped(request.body, limit);
-  return body === undefined ? respond(413, `request body is larger than ${limit} bytes`) : updatePending(context, body);
+  const body = await readCappedBody(request, context.maxRequestBytes);
+  return body instanceof Response ? body : updatePending(context, body);
 };
 
 const READ_PATH = /\/([0-9a-f]{64})\/(checkpoint|tile\/.+)$/;
@@ -437,14 +415,5 @@ export const createMirror = (options: MirrorOptions): Mirror => {
     ).then((pairs) => new Map(pairs)),
     tickets: createTickets(),
   };
-  return {
-    handle: async (request) => {
-      try {
-        return await route(context, request);
-      } catch (error) {
-        (options.onError ?? console.error)(error);
-        return respond(500, "internal error\n");
-      }
-    },
-  };
+  return { handle: guarded((request) => route(context, request), options.onError) };
 };

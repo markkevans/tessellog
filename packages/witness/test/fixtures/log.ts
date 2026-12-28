@@ -7,6 +7,7 @@ import {
   parseCosignerKey,
   parseCosignerVerifierKey,
   parseSignerKey,
+  parseSubtreeVerifierKey,
   parseVerifierKey,
   rootHash,
   signNote,
@@ -18,7 +19,7 @@ import {
 export const ORIGIN = "PeterNeumann";
 export const WITNESS_TIME = 1_794_177_863;
 
-const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
+export const required = <T>(result: { ok: true; value: T } | { ok: false; error: string }): T => {
   if (!result.ok) {
     throw new Error(result.error);
   }
@@ -44,7 +45,7 @@ export const witnessCosigner = (): NoteSigner =>
 export const witnessVerifier = (): NoteVerifier =>
   required(parseCosignerVerifierKey("WitnessOne+3f2acfb9+BG/0vdadeZvB98cEdVaMBfkts+OT6iw8cVehe9i4nUTx"));
 
-const leafHashes = (count: number, label = "leaf"): readonly Uint8Array[] =>
+export const leafHashes = (count: number, label = "leaf"): readonly Uint8Array[] =>
   Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`${label} ${i}`)));
 
 export type LogState = { readonly size: number; readonly label?: string; readonly signer?: NoteSigner; readonly origin?: string };
@@ -77,6 +78,8 @@ const MLDSA_SEED = Uint8Array.from({ length: 32 }, (_, i) => i + 7);
 
 export const mldsaWitnessKeys = () =>
   required(generateCosignerKey({ name: "witness.example/subtrees", algorithm: "ml-dsa-44", seed: MLDSA_SEED }));
+
+export const mldsaWitnessVerifier = () => required(parseSubtreeVerifierKey(mldsaWitnessKeys().verifierKey));
 
 export const mldsaWitness = (): NoteSigner => required(parseCosignerKey(mldsaWitnessKeys().signerKey, { clock: () => WITNESS_TIME }));
 

@@ -1,8 +1,6 @@
-import { decodeBase64, encodeBase64, noteText, openNote, type NoteVerifier, type Result } from "@tessellog/core";
-import { postToPeer, type PeerReply } from "./peer-request.js";
-
-const CONFLICT = 409;
-const DECIMAL_SIZE = /^[0-9]+$/;
+import { decodeBase64, encodeBase64, type Result } from "@tessellog/core";
+import { addCheckpointBody, CONFLICT, DECIMAL_SIZE, peerFor, postToPeer, type PeerOptions, type PeerReply } from "./peer-request.js";
+import { verifiedCosignatureLines } from "./signature-lines.js";
 
 export type CheckpointSubmission = {
   readonly checkpoint: string;
@@ -28,47 +26,17 @@ type Attempt =
   | { readonly kind: "conflict"; readonly size: bigint }
   | { readonly kind: "failed"; readonly error: string };
 
-const requestBody = async (oldSize: bigint, submission: CheckpointSubmission): Promise<string> => {
-  const proof = oldSize === 0n ? [] : await submission.proof(oldSize);
-  return `old ${oldSize}\n${proof.map((hash) => `${encodeBase64(hash)}\n`).join("")}\n${submission.checkpoint}`;
-};
-
-const verifiedLines = async (
-  verifier: NoteVerifier,
-  checkpoint: string,
-  lines: string,
-): Promise<string | undefined> => {
-  const opened = await openNote({
-    message: new TextEncoder().encode(`${noteText(checkpoint)}\n${lines}`),
-    verifiers: [verifier],
-  });
-  return opened.ok
-    ? opened.value.verifiedSignatures.map(({ name, base64 }) => `— ${name} ${base64}\n`).join("")
-    : undefined;
-};
-
-const DEFAULT_MAX_REPLY_BYTES = 256 * 1024;
-
-export const createWitnessClient = ({
-  url,
-  verifier,
-  fetch: fetchImpl = (input, init) => globalThis.fetch(input, init),
-  maxReplyBytes = DEFAULT_MAX_REPLY_BYTES,
-}: {
-  readonly url: string;
-  readonly verifier: NoteVerifier;
-  readonly fetch?: typeof fetch | undefined;
-  readonly maxReplyBytes?: number;
-}): WitnessClient => {
+export const createWitnessClient = (options: PeerOptions): WitnessClient => {
+  const { verifier } = options;
   const name = verifier.name;
   let knownSize = 0n;
 
-  const peer = { url, description: `witness ${name}`, fetch: fetchImpl, maxReplyBytes };
+  const peer = peerFor(options, `witness ${name}`);
   const post = (path: string, body: string, signal: AbortSignal | undefined): Promise<PeerReply> =>
     postToPeer(peer, path, { body, ...(signal === undefined ? {} : { signal }) });
 
   const attempt = async (oldSize: bigint, submission: CheckpointSubmission, signal: AbortSignal | undefined): Promise<Attempt> => {
-    const reply = await post("add-checkpoint", await requestBody(oldSize, submission), signal);
+    const reply = await post("add-checkpoint", await addCheckpointBody(oldSize, submission), signal);
     if (reply.kind === "failed") {
       return reply;
     }
@@ -91,7 +59,7 @@ export const createWitnessClient = ({
     if (result.kind === "conflict") {
       return { ok: false, error: `witness ${name} kept reporting a different size` };
     }
-    const lines = await verifiedLines(verifier, submission.checkpoint, result.lines);
+    const lines = await verifiedCosignatureLines(verifier, submission.checkpoint, result.lines);
     if (lines === undefined) {
       return { ok: false, error: `witness ${name} returned no valid cosignature` };
     }

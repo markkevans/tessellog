@@ -1,14 +1,38 @@
-import { messageOf, readCapped } from "@tessellog/core";
+import { encodeBase64, messageOf, readCapped, type NoteVerifier } from "@tessellog/core";
+
+export const CONFLICT = 409;
+export const DECIMAL_SIZE = /^[0-9]+$/;
+const DEFAULT_MAX_REPLY_BYTES = 256 * 1024;
 
 export type PeerReply =
   | { readonly kind: "reply"; readonly status: number; readonly ok: boolean; readonly body: string; readonly headers: Headers }
   | { readonly kind: "failed"; readonly error: string };
 
-export type Peer = {
+export type PeerOptions = {
+  readonly url: string;
+  readonly verifier: NoteVerifier;
+  readonly fetch?: typeof fetch | undefined;
+  readonly maxReplyBytes?: number;
+};
+
+type Peer = {
   readonly url: string;
   readonly description: string;
   readonly fetch: typeof fetch;
   readonly maxReplyBytes: number;
+};
+
+export const peerFor = (
+  { url, fetch = (input, init) => globalThis.fetch(input, init), maxReplyBytes = DEFAULT_MAX_REPLY_BYTES }: PeerOptions,
+  description: string,
+): Peer => ({ url, description, fetch, maxReplyBytes });
+
+export const addCheckpointBody = async (
+  oldSize: bigint,
+  { checkpoint, proof }: { readonly checkpoint: string; readonly proof: (oldSize: bigint) => Promise<readonly Uint8Array[]> },
+): Promise<string> => {
+  const hashes = oldSize === 0n ? [] : await proof(oldSize);
+  return `old ${oldSize}\n${hashes.map((hash) => `${encodeBase64(hash)}\n`).join("")}\n${checkpoint}`;
 };
 
 const withTrailingSlash = (url: string): string => (url.endsWith("/") ? url : `${url}/`);

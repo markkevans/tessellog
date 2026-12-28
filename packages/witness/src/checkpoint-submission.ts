@@ -1,18 +1,14 @@
 import { openNote, parseCheckpoint, rootHash, toHex, verifyConsistency, type Checkpoint, type NoteVerifier } from "@tessellog/core";
 import { parseAddCheckpoint, type AddCheckpointRequest } from "./request.js";
 import { respond } from "./responses.js";
+import type { WitnessedCheckpoint } from "./store.js";
 
 export type WitnessedLog = {
   readonly origin: string;
   readonly verifiers: readonly NoteVerifier[];
 };
 
-export type KnownCheckpoint = {
-  readonly size: bigint;
-  readonly rootHash: Uint8Array;
-};
-
-export type Submission<T extends KnownCheckpoint> = {
+export type Submission<T extends WitnessedCheckpoint> = {
   readonly log: WitnessedLog;
   readonly checkpoint: Checkpoint;
   readonly text: string;
@@ -53,7 +49,7 @@ const inconsistency = (request: AddCheckpointRequest, checkpoint: Checkpoint, pr
   return verified.ok ? undefined : verified.error;
 };
 
-export const checkSubmission = async <T extends KnownCheckpoint>(
+export const checkSubmission = async <T extends WitnessedCheckpoint>(
   logs: readonly WitnessedLog[],
   body: Uint8Array,
   latest: (log: WitnessedLog) => Promise<T | undefined>,

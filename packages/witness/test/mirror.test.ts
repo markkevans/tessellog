@@ -12,7 +12,6 @@ import {
   entry,
   MIRROR_URL,
   mirrorCosigner,
-  mirrorInfo,
   mirrorWith,
   mirrorVerifier,
   newMirror,
@@ -49,7 +48,7 @@ const expectInfo = async (response: Response, status: number, pending: number, n
     status,
     contentType: "text/x.tlog.mirror-info",
     acceptEncoding: "gzip",
-    lines: mirrorInfo(pending, next).split("\n").slice(0, 2).join("\n") + "\n",
+    lines: `${pending}\n${next}\n`,
     ticket: true,
     canonical: true,
   });
