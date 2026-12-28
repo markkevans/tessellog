@@ -22,6 +22,7 @@ const racedBy = (bucket: R2BucketLike, rival: Uint8Array): R2BucketLike => ({
     return bucket.put(key, value, options);
   },
   delete: (keys) => bucket.delete(keys),
+  list: (options) => bucket.list(options),
 });
 
 describe("replacing an R2 object while another write races it", () => {
@@ -50,6 +51,7 @@ describe("deleting many R2 objects", () => {
             calls.push(typeof keys === "string" ? [keys] : keys);
             await bucket.delete(keys);
           },
+          list: (options) => bucket.list(options),
         },
       });
       const keys = Array.from({ length: 1001 }, (_, i) => `tile/0/${i}`);

@@ -13,6 +13,7 @@ export type EvidenceObjects = {
   readonly get: (key: string) => Promise<Uint8Array | undefined>;
   readonly put: (key: string, data: Uint8Array) => Promise<void>;
   readonly deleteMany: (keys: readonly string[]) => Promise<void>;
+  readonly list: (prefix: string) => Promise<readonly string[]>;
 };
 
 export const createObjectEvidenceStore = ({
@@ -22,17 +23,15 @@ export const createObjectEvidenceStore = ({
   readonly objects: EvidenceObjects;
   readonly prefix: string;
 }): EvidenceStore => {
-  const keyOf = (session: string, sequence: number): string => `${prefix}${checkedSession(session)}/${eventName(sequence)}`;
-  const pendingKeyOf = (session: string): string => `${prefix}${checkedSession(session)}/${PENDING_NAME}`;
-  const readAll = async (session: string): Promise<readonly StoredEvent[]> => {
-    const events: StoredEvent[] = [];
-    for (let sequence = 0; ; sequence += 1) {
-      const data = await objects.get(keyOf(session, sequence));
-      if (data === undefined) {
-        return events;
-      }
-      events.push(decodeStoredEvent(new TextDecoder().decode(data)));
+  const sessionPrefix = (session: string): string => `${prefix}${checkedSession(session)}/`;
+  const keyOf = (session: string, sequence: number): string => `${sessionPrefix(session)}${eventName(sequence)}`;
+  const pendingKeyOf = (session: string): string => `${sessionPrefix(session)}${PENDING_NAME}`;
+  const readEvent = async (session: string, key: string): Promise<StoredEvent> => {
+    const data = await objects.get(key);
+    if (data === undefined) {
+      throw new Error(`${key} disappeared while session ${session} was being read`);
     }
+    return decodeStoredEvent(new TextDecoder().decode(data));
   };
   return {
     save: async (session, event) => {
@@ -43,12 +42,11 @@ export const createObjectEvidenceStore = ({
       await objects.put(key, new TextEncoder().encode(encodeStoredEvent(event)));
     },
     read: async (session) => {
-      const events = await readAll(session);
-      return events.length === 0 ? undefined : events;
+      const keys = (await objects.list(sessionPrefix(session))).filter((key) => key !== pendingKeyOf(session));
+      return keys.length === 0 ? undefined : Promise.all(keys.map((key) => readEvent(session, key)));
     },
     forget: async (session) => {
-      const events = await readAll(session);
-      await objects.deleteMany([...events.map(({ sequence }) => keyOf(session, sequence)), pendingKeyOf(session)]);
+      await objects.deleteMany(await objects.list(sessionPrefix(session)));
     },
     savePending: async (session, event) => {
       await objects.put(pendingKeyOf(session), new TextEncoder().encode(encodePendingEvent(event)));

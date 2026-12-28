@@ -12,6 +12,11 @@
 - **Issue**: two openers that both judged a lock stale could both delete and recreate it; the second delete removed the first opener's fresh lock.
 - **Solution**: claim `lock.takeover-<pid>` with `wx`, re-read the lock and delete it only if it still names the crashed holder, then drop the claim. Test the re-read by mocking `open` to rewrite the lock right after the claim. The client's trust store lock (step 8) has the same race.
 
+### Probing sequence numbers until one is missing is not a listing
+- **Context**: step 4, the object evidence store.
+- **Issue**: `read` and `forget` got keys 0, 1, 2… until one was missing, so a gap or a half-finished `forget` hid every later event, and `forget` left records and salts behind. The file store listed its directory and was fine.
+- **Solution**: `ObjectStore.list(prefix)` (S3 continuation tokens, R2 cursors, both tested past 1,000 keys). The log driver still never lists, so ADR 8's "no list permission" holds for logs; the evidence bucket needs `s3:ListBucket`.
+
 ## Patterns that worked
 
 ## Decisions made

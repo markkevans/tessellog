@@ -153,3 +153,14 @@ describe.each(stores)("the %s evidence store's pending event", (_, withStore) =>
       expect(await store.readPending("s-1")).toBeUndefined();
     }));
 });
+
+describe.each(stores)("the %s evidence store's events", (_, withStore) => {
+  it("reads and forgets every event of a session, despite gaps in its numbering", () =>
+    withStore(async (store) => {
+      await Promise.all([0, 2, 1_000_000_000].map((sequence) => store.save("s-1", anEvent(sequence))));
+      await store.save("s-10", anEvent(0));
+      expect(await store.read("s-1")).toEqual([anEvent(0), anEvent(2), anEvent(1_000_000_000)]);
+      await store.forget("s-1");
+      expect([await store.read("s-1"), await store.read("s-10")]).toEqual([undefined, [anEvent(0)]]);
+    }));
+});

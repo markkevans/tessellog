@@ -28,6 +28,7 @@ export const createMemoryObjectStore = (): ObjectStore => {
     deleteMany: async (keys) => {
       keys.forEach((key) => objects.delete(key));
     },
+    list: async (prefix) => [...objects.keys()].filter((key) => key.startsWith(prefix)).sort(),
   };
 };
 

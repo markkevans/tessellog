@@ -62,3 +62,24 @@ describe("keeping evidence in object storage, such as S3 or R2", () => {
     await expect(store.read("s-1")).rejects.toThrow(/sequence/);
   });
 });
+
+describe("forgetting a session in object storage", () => {
+  it("finishes a forget that stopped after deleting the first event", async () => {
+    const objects = createMemoryObjectStore();
+    const store = createObjectEvidenceStore({ objects, prefix: "evidence/" });
+    await Promise.all([0, 1, 2].map((sequence) => store.save("s-1", anEvent(sequence))));
+    await store.savePending("s-1", { sequence: 3, record: "{}", salt: "", attestation: "" });
+    await objects.delete("evidence/s-1/0000000000.json");
+    expect(await store.read("s-1")).toEqual([anEvent(1), anEvent(2)]);
+    await store.forget("s-1");
+    expect(await objects.list("evidence/")).toEqual([]);
+  });
+
+  it("refuses to read a session whose event disappears after it was listed", async () => {
+    const objects = createMemoryObjectStore();
+    const store = createObjectEvidenceStore({ objects, prefix: "evidence/" });
+    await store.save("s-1", anEvent(0));
+    const vanishing = createObjectEvidenceStore({ objects: { ...objects, get: async () => undefined }, prefix: "evidence/" });
+    await expect(vanishing.read("s-1")).rejects.toThrow(new Error("evidence/s-1/0000000000.json disappeared while session s-1 was being read"));
+  });
+});

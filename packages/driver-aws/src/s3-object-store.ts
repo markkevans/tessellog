@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3";
@@ -57,6 +58,13 @@ export const createS3ObjectStore = ({
         throw error;
       },
     );
+  const listFrom = async (prefix: string, token: string | undefined): Promise<readonly string[]> => {
+    const { Contents = [], NextContinuationToken } = await client.send(
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+    );
+    const keys = Contents.map(({ Key }) => z.string().parse(Key));
+    return NextContinuationToken === undefined ? keys : [...keys, ...(await listFrom(prefix, NextContinuationToken))];
+  };
   return {
   get: async (key) => (await read(key))?.data,
   put: async (key, data) => {
@@ -89,5 +97,6 @@ export const createS3ObjectStore = ({
       throw new Error(`could not delete ${failed.length} objects, first ${failed[0]?.Key}: ${failed[0]?.Code}`);
     }
   },
+  list: (prefix) => listFrom(prefix, undefined),
 };
 };

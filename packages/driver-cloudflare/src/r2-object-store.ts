@@ -3,6 +3,12 @@ import type { R2BucketLike } from "./bindings.js";
 
 const DELETE_BATCH = 1000;
 
+const listFrom = async (bucket: R2BucketLike, prefix: string, cursor: string | undefined): Promise<readonly string[]> => {
+  const listing = await bucket.list(cursor === undefined ? { prefix } : { prefix, cursor });
+  const keys = listing.objects.map(({ key }) => key);
+  return listing.truncated ? [...keys, ...(await listFrom(bucket, prefix, listing.cursor))] : keys;
+};
+
 export const createR2ObjectStore = ({ bucket }: { readonly bucket: R2BucketLike }): ObjectStore => ({
   get: async (key) => {
     const object = await bucket.get(key);
@@ -31,4 +37,5 @@ export const createR2ObjectStore = ({ bucket }: { readonly bucket: R2BucketLike 
       ),
     );
   },
+  list: (prefix) => listFrom(bucket, prefix, undefined),
 });

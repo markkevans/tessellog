@@ -7,6 +7,7 @@ export interface ObjectStore {
   replace(key: string, data: Uint8Array, expected: Uint8Array | undefined): Promise<boolean>;
   delete(key: string): Promise<void>;
   deleteMany(keys: readonly string[]): Promise<void>;
+  list(prefix: string): Promise<readonly string[]>;
 }
 
 export interface Coordinator {

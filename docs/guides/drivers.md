@@ -127,6 +127,7 @@ type Bucket = {
   readonly writeIfAbsent: (key: string, value: Uint8Array) => Promise<boolean>;
   readonly writeIfUnchanged: (key: string, value: Uint8Array, expected: Uint8Array | undefined) => Promise<boolean>;
   readonly remove: (keys: readonly string[]) => Promise<void>;
+  readonly keysStartingWith: (prefix: string) => Promise<readonly string[]>;
 };
 
 export const bucketStore = (bucket: Bucket): ObjectStore => ({
@@ -136,6 +137,7 @@ export const bucketStore = (bucket: Bucket): ObjectStore => ({
   replace: (key, value, expected) => bucket.writeIfUnchanged(key, value, expected),
   delete: (key) => bucket.remove([key]),
   deleteMany: (keys) => bucket.remove(keys),
+  list: (prefix) => bucket.keysStartingWith(prefix),
 });
 
 export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Lease) =>

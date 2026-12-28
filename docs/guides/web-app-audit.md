@@ -266,7 +266,7 @@ The `acme-audit-log` bucket holds the log. Its `checkpoint` and `tile/` files co
 
 The same code runs on AWS. Only the setup around it changes:
 1. Create the buckets and the table. Run `prepare.ts` once with real AWS credentials, or use your infrastructure tool. `createTessellogTable` makes a table of the right shape, and it's safe to run on every start.
-2. Give the service its permissions. It needs to read and write both buckets, and to use the table. [Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb) has the exact list.
+2. Give the service its permissions. It needs to read and write both buckets, and to use the table. [Choosing a storage driver](./drivers.md#aws-s3-and-dynamodb) has the exact list. The evidence bucket also needs `s3:ListBucket`, because the evidence store lists a session's records to read or forget them.
 3. Keep the keys secret. Load `log.key` and `app.key` from AWS Secrets Manager rather than from files. Never put them in your code or image ([Keeping the signer key safe](./keys-and-signing.md#keeping-the-signer-key-safe)).
 4. Run exactly one copy. Only one program can write to a log at a time. A second copy is refused with `log is held by another writer` until the first stops ([One writer at a time](./drivers.md#one-writer-at-a-time)). Run the service as a single task, such as one ECS task, and let a replacement take over when you redeploy. If a copy crashes, its successor can write once the old copy's lease runs out, after about a minute.
 5. Serve it over HTTPS, behind a load balancer, with your real sign-in in front.

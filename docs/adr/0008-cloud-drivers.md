@@ -50,3 +50,7 @@ An external review found that the lease was renewed only by `writeIntegration`. 
 
 The lease is still fail-fast protection. Correctness still rests on the transactions and the tree-state compare-and-swap.
 
+
+## Amendment (2026-12-28): `ObjectStore.list`
+
+The audit trail's object evidence store found a session's events by reading sequence numbers from 0 until one was missing. A gap in the numbering, or a `forget` that stopped after its first delete, hid every later event: `read` returned a shortened session and `forget` left records and salts behind. `ObjectStore` now has `list(prefix)`, which returns every key under the prefix in order, across as many pages as the store needs, and the evidence store reads and forgets whatever it lists. The log driver still never lists, so a log's credentials need no list permission.

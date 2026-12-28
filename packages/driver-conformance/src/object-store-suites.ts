@@ -92,6 +92,26 @@ export const describeObjectStore = (name: string, setup: Setup<ObjectStore>): vo
         await store.deleteMany([]);
         expect(await store.get("checkpoint")).toEqual(bytes("kept"));
       }));
+
+    it("lists every key under a prefix, in order, and none outside it", () =>
+      using(setup, async (store) => {
+        await Promise.all(["evidence/s-1/b", "evidence/s-1/a", "evidence/s-10/a", "evidence/s-", "other"].map((key) => store.put(key, bytes(key))));
+        expect(await store.list("evidence/s-1/")).toEqual(["evidence/s-1/a", "evidence/s-1/b"]);
+        expect(await store.list("missing/")).toEqual([]);
+      }));
+
+    it("lists keys beyond the first page of a listing", () =>
+      using(setup, async (store) => {
+        const keys = Array.from({ length: 1001 }, (_, i) => `many/${String(i).padStart(4, "0")}`);
+        await Array.from({ length: Math.ceil(keys.length / 100) }, (_, round) => keys.slice(round * 100, (round + 1) * 100)).reduce<Promise<void>>(
+          async (previous, round) => {
+            await previous;
+            await Promise.all(round.map((key) => store.put(key, bytes(key))));
+          },
+          Promise.resolve(),
+        );
+        expect(await store.list("many/")).toEqual(keys);
+      }), 60_000);
   });
 };
 
