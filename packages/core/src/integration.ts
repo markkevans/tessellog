@@ -5,8 +5,6 @@ import { TILE_WIDTH, TILE_WIDTH_BIGINT, tilePath, type TileAddress } from "./til
 
 export type Tile = TileAddress & { readonly hashes: Uint8Array };
 
-export type { TileReader } from "./tile-hashes.js";
-
 export type Integration = {
   readonly size: bigint;
   readonly rootHash: Uint8Array;

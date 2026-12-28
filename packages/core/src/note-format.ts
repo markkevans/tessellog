@@ -1,3 +1,5 @@
+import { encodeBase64 } from "./base64.js";
+
 const KEY_ID_BYTES = 4;
 const CONTROL_EXCEPT_NEWLINE = /[\x00-\x09\x0b-\x1f]/;
 
@@ -30,3 +32,6 @@ export const sameKey = (a: KeyReference, b: KeyReference): boolean =>
 
 export const keyLabel = ({ name, keyId }: KeyReference): string =>
   `${name}+${keyId.toString(16).padStart(8, "0")}`;
+
+export const formatVerifierKey = ({ name, keyId, keyMaterial }: KeyReference & { readonly keyMaterial: Uint8Array }): string =>
+  `${keyLabel({ name, keyId })}+${encodeBase64(keyMaterial)}`;

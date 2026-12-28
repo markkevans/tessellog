@@ -3,6 +3,7 @@ import { isUint64 } from "./uint64.js";
 const GROUP_DIGITS = 3;
 export const TILE_WIDTH = 256;
 export const TILE_WIDTH_BIGINT = BigInt(TILE_WIDTH);
+export const BITS_PER_LEVEL = 8;
 const MAX_LEVEL = 63;
 
 type IndexAddress = {
@@ -114,7 +115,7 @@ export const tilesFilledBetween = ({
     throw new RangeError(`tree size ${toSize} is smaller than ${fromSize}`);
   }
   return tileLayout(toSize).flatMap(({ level, fullTiles }) => {
-    const fullBefore = (fromSize >> BigInt(8 * level)) / TILE_WIDTH_BIGINT;
+    const fullBefore = (fromSize >> BigInt(BITS_PER_LEVEL * level)) / TILE_WIDTH_BIGINT;
     return Array.from({ length: Number(fullTiles - fullBefore) }, (_, i) => ({
       level,
       index: fullBefore + BigInt(i),
@@ -126,14 +127,14 @@ export const partialTilesPrefix = ({ level, index }: TileIndex): string => `${ti
 
 export const partialBundlesPrefix = (
   { index }: { readonly index: bigint },
-  bundlePath: (address: BundleAddress) => string = entriesPath,
+  bundlePath: (address: BundleAddress) => string,
 ): string => `${bundlePath({ index, width: TILE_WIDTH })}.p/`;
 
 const PARTIAL_WIDTHS = Array.from({ length: TILE_WIDTH - 1 }, (_, i) => i + 1);
 
 export const partialPathsOf = (
   filled: readonly TileIndex[],
-  bundlePath: (address: BundleAddress) => string = entriesPath,
+  bundlePath: (address: BundleAddress) => string,
 ): readonly string[] =>
   filled.flatMap(({ level, index }) => [
     ...PARTIAL_WIDTHS.map((width) => tilePath({ level, index, width })),
@@ -142,7 +143,7 @@ export const partialPathsOf = (
 
 export const partialPrefixesOf = (
   filled: readonly TileIndex[],
-  bundlePath: (address: BundleAddress) => string = entriesPath,
+  bundlePath: (address: BundleAddress) => string,
 ): readonly string[] =>
   filled.flatMap((tile) => [
     partialTilesPrefix(tile),
@@ -155,8 +156,6 @@ export type ParsedTilePath =
 
 const TILE_PATH = /^tile\/([0-9]|[1-5][0-9]|6[0-3]|entries)\/((?:x\d{3}\/)*\d{3})(?:\.p\/([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]))?$/;
 
-const MAX_UINT64 = 2n ** 64n - 1n;
-
 export const parseTilePath = (path: string): ParsedTilePath | undefined => {
   const match = TILE_PATH.exec(path);
   if (match === null) {
@@ -164,7 +163,7 @@ export const parseTilePath = (path: string): ParsedTilePath | undefined => {
   }
   const [, level = "", digits = "", partialWidth] = match;
   const index = BigInt(digits.replaceAll("x", "").replaceAll("/", ""));
-  if (index > MAX_UINT64) {
+  if (!isUint64(index)) {
     return undefined;
   }
   const address = { index, width: partialWidth === undefined ? TILE_WIDTH : Number(partialWidth) };

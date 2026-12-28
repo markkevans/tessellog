@@ -1,7 +1,7 @@
-import { equalBytes } from "@noble/curves/utils.js";
 import { describe, expect, it } from "vitest";
 import {
   consistencyProof,
+  equalBytes,
   inclusionProof,
   leafHash,
   rootHash,
@@ -9,7 +9,8 @@ import {
   verifyInclusion,
 } from "../src/index.js";
 import { consistencyProbes, inclusionProbes } from "./fixtures/merkle-vectors.js";
-import { rfc6962LeafHashes, rfc6962SubtreeHash } from "./fixtures/rfc6962.js";
+import { rfc6962LeafHashes } from "./fixtures/rfc6962.js";
+import { exampleSubtreeHash } from "./fixtures/rfc6962-roots.js";
 
 const MAX_TREE_SIZE = 40;
 
@@ -20,7 +21,7 @@ const sizesUpTo = (max: number): readonly number[] =>
   Array.from({ length: max }, (_, i) => i + 1);
 
 const isRfc6962Root = (size: bigint, root: Uint8Array): boolean =>
-  size <= 8n && equalBytes(root, rfc6962SubtreeHash(0, Number(size)));
+  size <= 8n && equalBytes(root, exampleSubtreeHash(0, Number(size)));
 
 describe("building proofs that match the reference implementation", () => {
   const rfcInclusion = inclusionProbes

@@ -12,34 +12,17 @@ import {
   type SubtreeVerifier,
 } from "../src/index.js";
 import { mldsaSubtreeVectors, mldsaVectors } from "./fixtures/mldsa-vectors.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const [goCase, goFromZero, goFull] = mldsaSubtreeVectors.subtrees;
 
-const goVerifier = (): SubtreeVerifier => {
-  const parsed = parseSubtreeVerifierKey(mldsaSubtreeVectors.verifierKey);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
+const goVerifier = (): SubtreeVerifier => unwrap(parseSubtreeVerifierKey(mldsaSubtreeVectors.verifierKey));
 
-const goCosigner = (): SubtreeCosigner => {
-  const parsed = parseSubtreeCosignerKey(mldsaVectors.cosigners[0].signerKey);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
+const goCosigner = (): SubtreeCosigner => unwrap(parseSubtreeCosignerKey(mldsaVectors.cosigners[0].signerKey));
 
 const subtreeOf = ({ origin, start, end, hash }: typeof goCase): CosignedSubtree => ({ origin, start, end, hash });
 
-const ed25519Keys = () => {
-  const generated = generateCosignerKey({ name: "witness.example/ed", algorithm: "ed25519" });
-  if (!generated.ok) {
-    throw new Error(generated.error);
-  }
-  return generated.value;
-};
+const ed25519Keys = () => unwrap(generateCosignerKey({ name: "witness.example/ed", algorithm: "ed25519" }));
 
 describe("ML-DSA-44 subtree cosignatures (c2sp.org/tlog-cosignature)", () => {
   it.each([goCase, goFromZero, goFull])("verifies Go's subtree cosignature over [$start, $end)", async (vector) => {
@@ -77,15 +60,9 @@ describe("ML-DSA-44 subtree cosignatures (c2sp.org/tlog-cosignature)", () => {
   });
 
   it("still cosigns checkpoints", async () => {
-    const signed = await signNote({ text: mldsaVectors.checkpoint, signers: [goCosigner()] });
-    if (!signed.ok) {
-      throw new Error(signed.error);
-    }
-    const verifier = parseCosignerVerifierKey(mldsaSubtreeVectors.verifierKey);
-    if (!verifier.ok) {
-      throw new Error(verifier.error);
-    }
-    expect((await openNote({ message: new TextEncoder().encode(signed.value), verifiers: [verifier.value] })).ok).toBe(true);
+    const signed = unwrap(await signNote({ text: mldsaVectors.checkpoint, signers: [goCosigner()] }));
+    const verifier = unwrap(parseCosignerVerifierKey(mldsaSubtreeVectors.verifierKey));
+    expect((await openNote({ message: new TextEncoder().encode(signed), verifiers: [verifier] })).ok).toBe(true);
   });
 
   it.each([
@@ -101,11 +78,8 @@ describe("ML-DSA-44 subtree cosignatures (c2sp.org/tlog-cosignature)", () => {
     const signature = await cosigner.signSubtree(subtreeOf(goCase));
     expect(cosigner.verifier.keyId).toBe(cosigner.keyId);
     expect(await cosigner.verifier.verifySubtree(subtreeOf(goCase), signature)).toBe(true);
-    const signed = await signNote({ text: mldsaVectors.checkpoint, signers: [cosigner] });
-    if (!signed.ok) {
-      throw new Error(signed.error);
-    }
-    expect((await openNote({ message: new TextEncoder().encode(signed.value), verifiers: [cosigner.verifier] })).ok).toBe(true);
+    const signed = unwrap(await signNote({ text: mldsaVectors.checkpoint, signers: [cosigner] }));
+    expect((await openNote({ message: new TextEncoder().encode(signed), verifiers: [cosigner.verifier] })).ok).toBe(true);
   });
 
   it("gives ML-DSA-44 cosigners from parseCosignerKey subtree signing, and Ed25519 ones none", async () => {

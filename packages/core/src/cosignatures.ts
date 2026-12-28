@@ -1,9 +1,8 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { concatBytes } from "@noble/hashes/utils.js";
-import { encodeBase64 } from "./base64.js";
-import { encodeKeyPair, SEED_BYTES, type NoteKeyPair } from "./key-generation.js";
+import { encodeKeyPair, keyInputsProblem, SEED_BYTES, type NoteKeyPair } from "./key-generation.js";
 import { ALGORITHM_MLDSA44, mldsaKeyPair, mldsaSigner, mldsaVerifier, type SubtreeCosigner, type SubtreeVerifier } from "./mldsa-cosignatures.js";
-import { keyLabel } from "./note-format.js";
+import { formatVerifierKey } from "./note-format.js";
 import {
   ALGORITHM_ED25519,
   checkEd25519PublicKey,
@@ -11,7 +10,6 @@ import {
   ed25519PublicKey,
   ed25519SignerFields,
   ed25519VerifierFields,
-  isValidKeyName,
   SIGNER_KEY_PREFIX,
   splitEd25519Key,
   splitKeyParts,
@@ -40,10 +38,20 @@ const cosignedMessage = (timestamp: bigint, message: Uint8Array): Uint8Array =>
 const unsupportedCosignatureKey = (name: string): string =>
   `${name} is not an Ed25519 (0x04) or ML-DSA-44 (0x06) cosignature key`;
 
-export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => {
+const mldsaVerifierKey = (vkey: string): Result<SubtreeVerifier> | undefined => {
   const parts = splitKeyParts(vkey);
-  if (parts.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
-    return mldsaVerifier(parts.value);
+  return parts.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44 ? mldsaVerifier(parts.value) : undefined;
+};
+
+const mldsaSignerKey = (skey: string, clock: Clock): Result<SubtreeCosigner> | undefined => {
+  const parts = skey.startsWith(SIGNER_KEY_PREFIX) ? splitKeyParts(skey.slice(SIGNER_KEY_PREFIX.length)) : undefined;
+  return parts?.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44 ? mldsaSigner(parts.value, clock) : undefined;
+};
+
+export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => {
+  const mldsa = mldsaVerifierKey(vkey);
+  if (mldsa !== undefined) {
+    return mldsa;
   }
   const fields = splitEd25519Key(vkey, { algorithm: ALGORITHM_COSIGNATURE_V1, unsupported: unsupportedCosignatureKey });
   if (!fields.ok) {
@@ -70,16 +78,16 @@ export const cosignatureVerifierKeyFrom = (vkey: string): Result<string> => {
   }
   const { name, publicKey } = fields.value;
   const key = cosignatureKey(publicKey);
-  return success(`${keyLabel({ name, keyId: computeKeyId(name, key) })}+${encodeBase64(key)}`);
+  return success(formatVerifierKey({ name, keyId: computeKeyId(name, key), keyMaterial: key }));
 };
 
 export const parseCosignerKey = (
   skey: string,
   { clock = nowInSeconds }: { readonly clock?: Clock } = {},
 ): Result<NoteSigner> => {
-  const parts = skey.startsWith(SIGNER_KEY_PREFIX) ? splitKeyParts(skey.slice(SIGNER_KEY_PREFIX.length)) : undefined;
-  if (parts?.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
-    return mldsaSigner(parts.value, clock);
+  const mldsa = mldsaSignerKey(skey, clock);
+  if (mldsa !== undefined) {
+    return mldsa;
   }
   const fields = ed25519SignerFields(skey);
   if (!fields.ok) {
@@ -116,11 +124,9 @@ export const generateCosignerKey = ({
   readonly algorithm: CosignatureAlgorithm;
   readonly seed?: Uint8Array;
 }): Result<NoteKeyPair> => {
-  if (!isValidKeyName(name)) {
-    return failure(`invalid key name ${JSON.stringify(name)}`);
-  }
-  if (seed.length !== SEED_BYTES) {
-    return failure(`seed must be ${SEED_BYTES} bytes`);
+  const problem = keyInputsProblem({ name, seed });
+  if (problem !== undefined) {
+    return failure(problem);
   }
   return success(algorithm === "ed25519" ? ed25519KeyPair(name, seed) : mldsaKeyPair(name, seed));
 };
@@ -128,9 +134,9 @@ export const generateCosignerKey = ({
 const ONLY_MLDSA = "only ML-DSA-44 keys can sign subtrees";
 
 export const parseSubtreeVerifierKey = (vkey: string): Result<SubtreeVerifier> => {
-  const parts = splitKeyParts(vkey);
-  if (parts.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
-    return mldsaVerifier(parts.value);
+  const mldsa = mldsaVerifierKey(vkey);
+  if (mldsa !== undefined) {
+    return mldsa;
   }
   const verifier = parseCosignerVerifierKey(vkey);
   return verifier.ok ? failure(ONLY_MLDSA) : verifier;
@@ -140,9 +146,9 @@ export const parseSubtreeCosignerKey = (
   skey: string,
   { clock = nowInSeconds }: { readonly clock?: Clock } = {},
 ): Result<SubtreeCosigner> => {
-  const parts = skey.startsWith(SIGNER_KEY_PREFIX) ? splitKeyParts(skey.slice(SIGNER_KEY_PREFIX.length)) : undefined;
-  if (parts?.ok && parts.value.keyMaterial[0] === ALGORITHM_MLDSA44) {
-    return mldsaSigner(parts.value, clock);
+  const mldsa = mldsaSignerKey(skey, clock);
+  if (mldsa !== undefined) {
+    return mldsa;
   }
   const signer = parseCosignerKey(skey, { clock });
   return signer.ok ? failure(ONLY_MLDSA) : signer;

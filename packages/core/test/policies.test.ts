@@ -4,6 +4,7 @@ import { describeCosigners, generateCosignerKey, parsePolicy, policySatisfied, q
 import { ALGORITHM_COSIGNATURE_V1, vkeyFor } from "./fixtures/ed25519-speccheck.js";
 import { ENOCH_VKEY, PETER_VKEY } from "./fixtures/keys.js";
 import { keyOf, POLICY_WITNESSES as W, type PolicyWitnessId } from "./fixtures/witnesses.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const specExample = [
   `log ${PETER_VKEY} https://log.example/`,
@@ -19,13 +20,7 @@ const specExample = [
   "quorum X-and-Y",
 ].join("\n");
 
-const parsed = (text: string): Policy => {
-  const result = parsePolicy(text);
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
-};
+const parsed = (text: string): Policy => unwrap(parsePolicy(text));
 
 const cosignedBy = (...ids: readonly PolicyWitnessId[]) => ids.map(keyOf);
 
@@ -72,9 +67,8 @@ describe("parsing a tlog-policy file", () => {
 
 describe("refusing witnesses that quorum rules can't tell apart", () => {
   const cosignerFrom = (label: string): string => {
-    const keys = generateCosignerKey({ name: "witness.example", algorithm: "ed25519", seed: new Uint8Array(createHash("sha256").update(label).digest()) });
-    if (!keys.ok) throw new Error(keys.error);
-    return keys.value.verifierKey;
+    const keys = unwrap(generateCosignerKey({ name: "witness.example", algorithm: "ed25519", seed: new Uint8Array(createHash("sha256").update(label).digest()) }));
+    return keys.verifierKey;
   };
 
   it("refuses a second witness whose different key shares the first's name and 32-bit key ID", () => {

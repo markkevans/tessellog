@@ -4,35 +4,13 @@ import {
   consistencyProofFromTiles,
   inclusionProof,
   inclusionProofFromTiles,
-  integrate,
   leafHash,
   rootFromTiles,
   rootFromTilesAndLeaves,
   tilePath,
-  type TileAddress,
 } from "../src/index.js";
 import { syntheticRoot } from "./fixtures/rfc6962-roots.js";
-
-const leafHashesFor = (count: number): readonly Uint8Array[] =>
-  Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
-
-const tileReaderFor = async (leafHashes: readonly Uint8Array[]) => {
-  const { tiles } = await integrate({
-    fromSize: 0n,
-    leafHashes,
-    readTile: async () => {
-      throw new Error("an empty tree has no tiles");
-    },
-  });
-  const store = new Map(tiles.map((tile) => [tilePath(tile), tile.hashes] as const));
-  return async (address: TileAddress): Promise<Uint8Array> => {
-    const hashes = store.get(tilePath(address));
-    if (hashes === undefined) {
-      throw new Error(`missing tile ${tilePath(address)}`);
-    }
-    return hashes;
-  };
-};
+import { leafHashesFor, tileReaderFor } from "./fixtures/tiles.js";
 
 describe("building inclusion proofs from tiles", () => {
   const boundaryIndices = (size: number): readonly number[] =>

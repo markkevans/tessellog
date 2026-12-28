@@ -20,21 +20,15 @@ import {
   vkeyFor,
 } from "./fixtures/ed25519-speccheck.js";
 import { PETER_VKEY, WITNESS_SKEY, WITNESS_VKEY } from "./fixtures/keys.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const cosignerVerifier = (): NoteVerifier => {
-  const parsed = parseCosignerVerifierKey(WITNESS_COSIGNATURE_VKEY);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
+const cosignerVerifier = (): NoteVerifier => unwrap(parseCosignerVerifierKey(WITNESS_COSIGNATURE_VKEY));
 
-const goTimestamp = (): number =>
-  Number(
-    new DataView(Uint8Array.from(Buffer.from(GO_COSIGNATURE_LINE.split(" ")[2] ?? "", "base64")).buffer).getBigUint64(4),
-  );
+const goSignatureBytes = (): Uint8Array => Uint8Array.from(Buffer.from(GO_COSIGNATURE_LINE.split(" ")[2] ?? "", "base64"));
+
+const goTimestamp = (): number => Number(new DataView(goSignatureBytes().buffer).getBigUint64(4));
 
 describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
   it("opens a note cosigned by Go's formats/note", async () => {
@@ -45,9 +39,7 @@ describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
   });
 
   it("rejects a cosignature whose timestamp was altered", async () => {
-    const encoded = GO_COSIGNATURE_LINE.split(" ")[2] ?? "";
-    const raw = Uint8Array.from(Buffer.from(encoded, "base64"));
-    const altered = Uint8Array.from(raw, (byte, i) => (i === 11 ? byte ^ 1 : byte));
+    const altered = Uint8Array.from(goSignatureBytes(), (byte, i) => (i === 11 ? byte ^ 1 : byte));
     const line = `— WitnessOne ${Buffer.from(altered).toString("base64")}\n`;
     expect(
       await openNote({ message: utf8(`${COSIGNED_TEXT}\n${line}`), verifiers: [cosignerVerifier()] }),
@@ -66,8 +58,7 @@ describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
   });
 
   it("rejects Go's cosignature with one byte appended", async () => {
-    const raw = Uint8Array.from(Buffer.from(GO_COSIGNATURE_LINE.split(" ")[2] ?? "", "base64"));
-    const signature = Uint8Array.of(...raw.slice(4), 0);
+    const signature = Uint8Array.of(...goSignatureBytes().slice(4), 0);
     expect(signature.length).toBe(73);
     expect(await cosignerVerifier().verify(utf8(COSIGNED_TEXT), signature)).toBe(false);
   });
@@ -128,12 +119,9 @@ describe("parsing cosigner keys", () => {
 
 describe("signing Ed25519 checkpoint cosignatures", () => {
   it("reproduces Go's cosignature byte for byte at the same timestamp", async () => {
-    const cosigner = parseCosignerKey(WITNESS_SKEY, { clock: goTimestamp });
-    if (!cosigner.ok) {
-      throw new Error(cosigner.error);
-    }
-    expect(cosigner.value.keyId).toBe(0x3f2acfb9);
-    expect(await signNote({ text: COSIGNED_TEXT, signers: [cosigner.value] })).toEqual({
+    const cosigner = unwrap(parseCosignerKey(WITNESS_SKEY, { clock: goTimestamp }));
+    expect(cosigner.keyId).toBe(0x3f2acfb9);
+    expect(await signNote({ text: COSIGNED_TEXT, signers: [cosigner] })).toEqual({
       ok: true,
       value: GO_COSIGNED_NOTE,
     });
@@ -142,12 +130,9 @@ describe("signing Ed25519 checkpoint cosignatures", () => {
 
 describe("timestamping cosignatures", () => {
   it("stamps cosignatures with the current time by default", async () => {
-    const cosigner = parseCosignerKey(WITNESS_SKEY);
-    if (!cosigner.ok) {
-      throw new Error(cosigner.error);
-    }
+    const cosigner = unwrap(parseCosignerKey(WITNESS_SKEY));
     const before = Math.floor(Date.now() / 1000);
-    const signature = await cosigner.value.sign(utf8(COSIGNED_TEXT));
+    const signature = await cosigner.sign(utf8(COSIGNED_TEXT));
     const after = Math.floor(Date.now() / 1000);
     const stamped = Number(new DataView(signature.buffer, signature.byteOffset).getBigUint64(0));
     expect(stamped).toBeGreaterThanOrEqual(before);

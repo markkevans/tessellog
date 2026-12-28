@@ -29,9 +29,9 @@ const decomposeInclusionProof = (
   return { inner, border: onesCount(index >> BigInt(inner)) };
 };
 
-const hasShortOrLongHash = (proof: Hashes): boolean => proof.some((hash) => hash.length !== HASH_BYTES);
+export const hasShortOrLongHash = (proof: Hashes): boolean => proof.some((hash) => hash.length !== HASH_BYTES);
 
-const BAD_PROOF_HASH = `proof hashes must be ${HASH_BYTES} bytes`;
+export const BAD_PROOF_HASH = `proof hashes must be ${HASH_BYTES} bytes`;
 
 const matchRoot = (calculated: Uint8Array, expected: Uint8Array): Result<void> =>
   equalBytes(calculated, expected)

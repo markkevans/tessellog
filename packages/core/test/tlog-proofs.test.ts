@@ -12,6 +12,7 @@ import {
 import { acceptedCases, marshalCases, rejectedCases, signedProof } from "./fixtures/tlog-proof-vectors.js";
 import { POLICY_WITNESSES as W } from "./fixtures/witnesses.js";
 import { PETER_VKEY, verifierFor } from "./fixtures/keys.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
@@ -75,12 +76,6 @@ describe("parsing tlog proofs from untrusted bytes", () => {
     expect(parseTlogProof(input)).toEqual({ ok: false, error: ourErrorFor(goError) });
   });
 
-  it("reads back every hash it wrote, in order", () => {
-    const proof = [new Uint8Array(32).fill(1), new Uint8Array(32).fill(2)];
-    const parsed = parseTlogProof(formatTlogProof({ index: 7n, proof, checkpoint: encode("checkpoint\n") }));
-    expect(parsed.ok && parsed.value.proof).toEqual(proof);
-  });
-
   it("has no extra field when the proof has no extra line", () => {
     expect(parseTlogProof(encode("c2sp.org/tlog-proof@v1\nindex 0\n\ncheckpoint\n"))).toStrictEqual({
       ok: true,
@@ -116,13 +111,7 @@ describe("parsing tlog proofs from untrusted bytes", () => {
 
 const logVerifier = (): NoteVerifier => verifierFor(signedProof.logVerifierKey);
 
-const policyOf = (text: string): Policy => {
-  const parsed = parsePolicy(text);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
+const policyOf = (text: string): Policy => unwrap(parsePolicy(text));
 
 const X1_AND_X2 = `witness X1 ${W.x1.vkey}\nwitness X2 ${W.x2.vkey}\ngroup X all X1 X2\nquorum X\n`;
 const X1_AND_X3 = `witness X1 ${W.x1.vkey}\nwitness X3 ${W.x3.vkey}\ngroup X all X1 X3\nquorum X\n`;

@@ -3,17 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   consistencyProof,
   inclusionProof,
-  integrate,
   isValidSubtree,
   leafHash,
   rootHash,
   subtreeConsistencyProof,
   subtreeConsistencyProofFromTiles,
-  tilePath,
   toHex,
   verifySubtreeConsistency,
-  type TileAddress,
 } from "../src/index.js";
+import { tileReaderFor } from "./fixtures/tiles.js";
 
 const TORCHWOOD_LEAVES = 130;
 const TORCHWOOD_ACCUMULATED_PROOFS = "10fa99b37bf9bf9ffa26b412fbd98bd75363256d0b75d61bc4538b9c9c5a0a74";
@@ -187,24 +185,6 @@ describe("verifying subtree consistency proofs", () => {
     });
   });
 });
-
-const tileReaderFor = async (leafHashes: readonly Uint8Array[]) => {
-  const { tiles } = await integrate({
-    fromSize: 0n,
-    leafHashes,
-    readTile: async () => {
-      throw new Error("an empty tree has no tiles");
-    },
-  });
-  const store = new Map(tiles.map((tile) => [tilePath(tile), tile.hashes] as const));
-  return async (address: TileAddress): Promise<Uint8Array> => {
-    const hashes = store.get(tilePath(address));
-    if (hashes === undefined) {
-      throw new Error(`missing tile ${tilePath(address)}`);
-    }
-    return hashes;
-  };
-};
 
 describe("building subtree consistency proofs from tiles", () => {
   it.each([

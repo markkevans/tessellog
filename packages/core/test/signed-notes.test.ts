@@ -8,10 +8,6 @@ import {
   verifierFor,
 } from "./fixtures/keys.js";
 
-const ENOCH_SIGNATURE_LINE =
-  "— EnochRoot rwz+eBzmZa0SO3NbfRGzPCpDckykFXSdeX+MNtCOXm2/5n2tiOHp+vAF1aGrQ5ovTG01oOTGwnWLox33WWd1RvMc+QQ=\n";
-const PETER_SIGNATURE_LINE =
-  "— PeterNeumann x08go/ZJkuBS9UG/SffcvIAQxVBtiFupLLr8pAcElZInNIuGUgYN1FFYC2pZSNXgKvqfqdngotpRZb6KE6RyyBwJnAM=\n";
 const NEUMANN_TEXT =
   "If you think cryptography is the answer to your problem,\n" +
   "then you don't know what your problem is.\n";
@@ -35,6 +31,8 @@ const ENOCH = {
   base64:
     "rwz+eBzmZa0SO3NbfRGzPCpDckykFXSdeX+MNtCOXm2/5n2tiOHp+vAF1aGrQ5ovTG01oOTGwnWLox33WWd1RvMc+QQ=",
 };
+const PETER_SIGNATURE_LINE = `— ${PETER.name} ${PETER.base64}\n`;
+const ENOCH_SIGNATURE_LINE = `— ${ENOCH.name} ${ENOCH.base64}\n`;
 
 describe("signing notes (signed-note)", () => {
   it("matches the Go reference encoding byte for byte", async () => {

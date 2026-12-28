@@ -5,7 +5,7 @@ import { decodeBase64 } from "./base64.js";
 import { failure, success, type Result } from "./result.js";
 
 export const ALGORITHM_ED25519 = 0x01;
-const ED25519_KEY_BYTES = 32;
+export const ED25519_KEY_BYTES = 32;
 const ED25519_SIGNATURE_BYTES = 64;
 const ED25519_POINT_BYTES = 32;
 export const SIGNER_KEY_PREFIX = "PRIVATE+KEY+";
@@ -171,18 +171,19 @@ export const ed25519SignerFields = (skey: string): Result<SignerKeyFields> => {
   }));
 };
 
+const ed25519NoteVerifier = (name: string, keyId: number, publicKey: Uint8Array): NoteVerifier => ({
+  name,
+  keyId,
+  verify: async (message: Uint8Array, signature: Uint8Array) => verifyEd25519(signature, message, publicKey),
+});
+
 export const parseVerifierKey = (vkey: string): Result<NoteVerifier> => {
   const fields = ed25519VerifierFields(vkey);
   if (!fields.ok) {
     return fields;
   }
   const { name, keyId, publicKey } = fields.value;
-  return success({
-    name,
-    keyId,
-    verify: async (message: Uint8Array, signature: Uint8Array) =>
-      verifyEd25519(signature, message, publicKey),
-  });
+  return success(ed25519NoteVerifier(name, keyId, publicKey));
 };
 
 export const parseSignerKey = (skey: string): Result<NoteSigner> => {
@@ -191,15 +192,10 @@ export const parseSignerKey = (skey: string): Result<NoteSigner> => {
     return fields;
   }
   const { name, keyId, seed } = fields.value;
-  const publicKey = ed25519.getPublicKey(seed);
   return success({
     name,
     keyId,
     sign: async (message: Uint8Array) => ed25519.sign(message, seed),
-    verifier: {
-      name,
-      keyId,
-      verify: async (message: Uint8Array, signature: Uint8Array) => verifyEd25519(signature, message, publicKey),
-    },
+    verifier: ed25519NoteVerifier(name, keyId, ed25519.getPublicKey(seed)),
   });
 };

@@ -2,7 +2,6 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import { describe, expect, it } from "vitest";
 import {
   integrate,
-  leafHash,
   rootHash,
   tilePath,
   toHex,
@@ -10,9 +9,7 @@ import {
   type TileAddress,
 } from "../src/index.js";
 import { syntheticRoot, syntheticSubtreeHash } from "./fixtures/rfc6962-roots.js";
-
-const leafHashesFor = (count: number): readonly Uint8Array[] =>
-  Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
+import { leafHashesFor } from "./fixtures/tiles.js";
 
 const noExistingTiles = async (address: TileAddress): Promise<Uint8Array> => {
   throw new Error(`unexpected read of tile ${address.level}/${address.index}`);
@@ -109,6 +106,10 @@ const integrateInBatches = (
 describe("integrating leaves in batches", () => {
   const TOTAL = 1000;
 
+  it("reaches the reference root when every leaf is integrated at once", async () => {
+    expect(toHex((await integrateIntoEmptyTree(leafHashesFor(TOTAL))).rootHash)).toBe(toHex(syntheticRoot(TOTAL)));
+  });
+
   it.each<[string, readonly number[]]>([
     ["one batch", [TOTAL]],
     ["tile-aligned batches", [256, 256, 256, 232]],
@@ -121,7 +122,6 @@ describe("integrating leaves in batches", () => {
     const batched = await integrateInBatches(leafHashes, batchSizes);
     expect(batched.size).toBe(BigInt(TOTAL));
     expect(toHex(batched.rootHash)).toBe(toHex(syntheticRoot(TOTAL)));
-    expect(toHex(allAtOnce.rootHash)).toBe(toHex(syntheticRoot(TOTAL)));
     expect(
       allAtOnce.tiles.filter((tile) => {
         const stored = batched.store.get(tilePath(tile));

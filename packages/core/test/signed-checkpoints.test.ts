@@ -15,6 +15,7 @@ import {
   WITNESS_SKEY,
   WITNESS_VKEY,
 } from "./fixtures/keys.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const ORIGIN = "example.com/log";
 
@@ -30,11 +31,8 @@ const signText = async (
   text: string,
   signers: readonly NoteSigner[],
 ): Promise<Uint8Array> => {
-  const signed = await signNote({ text, signers });
-  if (!signed.ok) {
-    throw new Error(signed.error);
-  }
-  return new TextEncoder().encode(signed.value);
+  const signed = unwrap(await signNote({ text, signers }));
+  return new TextEncoder().encode(signed);
 };
 
 const signedCheckpoint = ({

@@ -108,7 +108,7 @@ const readProofLines = (bytes: Uint8Array, start: number): Result<ProofLines> =>
     return failure(TOO_MANY_HASHES_ERROR);
   }
   const hashes = lines.map(decodeBase64);
-  return hashes.every(isHash) ? success({ proof: hashes.filter(isHash), checkpointStart: blank + 1 }) : failure(HASH_ERROR);
+  return hashes.every(isHash) ? success({ proof: hashes, checkpointStart: blank + 1 }) : failure(HASH_ERROR);
 };
 
 export const parseTlogProof = (bytes: Uint8Array): Result<TlogProof> => {

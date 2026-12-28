@@ -22,6 +22,7 @@ import {
   verifyTlogProof,
 } from "../src/index.js";
 import { PETER_SKEY, PETER_VKEY, signerFor, verifierFor, WITNESS_VKEY } from "./fixtures/keys.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
@@ -29,9 +30,7 @@ const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 const isResult = (value: unknown): boolean => typeof value === "object" && value !== null && "ok" in value;
 
 const CHECKPOINT_TEXT = formatCheckpoint({ origin: "PeterNeumann", size: 5n, rootHash: new Uint8Array(32).fill(7), extensions: [] });
-const signed = await signNote({ text: CHECKPOINT_TEXT, signers: [signerFor(PETER_SKEY)] });
-if (!signed.ok) throw new Error(signed.error);
-const SIGNED_CHECKPOINT = encode(signed.value);
+const SIGNED_CHECKPOINT = encode(unwrap(await signNote({ text: CHECKPOINT_TEXT, signers: [signerFor(PETER_SKEY)] })));
 const POLICY_TEXT = `witness W ${WITNESS_VKEY} https://w.example/\nquorum W\n`;
 const TLOG_PROOF = formatTlogProof({ index: 3n, proof: [new Uint8Array(32).fill(1), new Uint8Array(32).fill(2)], checkpoint: SIGNED_CHECKPOINT });
 const BUNDLE = encodeBundle([encode("a"), encode("bb"), new Uint8Array()]);

@@ -12,6 +12,7 @@ import {
   signNote,
   type NoteVerifier,
 } from "../src/index.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const ROME_CHECKPOINT =
   "rome.ct.filippo.io/2024h1\n115474666\n2q1K6aiIJR+F7TyhiWOghoWOjY0/3dVBLsBbAvB4xCw=\n\n— rome.ct.filippo.io/2024h1 ePSrrgAAAY5+gVlSBAMARzBFAiEAv8bOMzo3Ed/GbU9fzzJvaStX6i8xTsmEF+NqvpGhIO0CIEn1X+zzVEerdix64GEn97XCXObA2G5JQ8UDDqCKdG5m\n";
@@ -29,13 +30,7 @@ const RSA_PUBLIC_KEY_VKEY =
 const base64 = (text: string): Uint8Array => Uint8Array.from(Buffer.from(text, "base64"));
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const verifier = (vkey: string): NoteVerifier => {
-  const parsed = parseRFC6962VerifierKey(vkey);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return parsed.value;
-};
+const verifier = (vkey: string): NoteVerifier => unwrap(parseRFC6962VerifierKey(vkey));
 
 describe("verifying RFC 6962 tree-head note signatures", () => {
   it("verifies a checkpoint published by a real static-CT log", async () => {
@@ -175,19 +170,10 @@ describe("parsing RFC 6962 verifier keys", () => {
 describe("signing RFC 6962 tree heads", () => {
   const privateKey = Uint8Array.from({ length: 32 }, (_, i) => i + 1);
   const name = "log.example/2026";
-  const signer = () => {
-    const created = createRFC6962Signer({ name, privateKey, clock: () => 1_794_177_863_000 });
-    if (!created.ok) {
-      throw new Error(created.error);
-    }
-    return created.value;
-  };
+  const signer = () => unwrap(createRFC6962Signer({ name, privateKey, clock: () => 1_794_177_863_000 }));
   const matchingVerifier = () => {
-    const vkey = rfc6962VerifierKey({ logUrl: name, publicKey: p256PublicKeyInfo(privateKey) });
-    if (!vkey.ok) {
-      throw new Error(vkey.error);
-    }
-    return verifier(vkey.value);
+    const vkey = unwrap(rfc6962VerifierKey({ logUrl: name, publicKey: p256PublicKeyInfo(privateKey) }));
+    return verifier(vkey);
   };
   const checkpointText = (origin: string, extensions: readonly string[] = []) =>
     formatCheckpoint({ origin, size: 5n, rootHash: rootHash([]), extensions });
@@ -226,14 +212,21 @@ describe("signing RFC 6962 tree heads", () => {
   });
 
   it("does not verify a signature timestamped beyond the largest int64, as Go does", async () => {
-    const created = createRFC6962Signer({ name, privateKey, clock: () => 2 ** 63 });
-    if (!created.ok) {
-      throw new Error(created.error);
-    }
-    const signature = await created.value.sign(utf8(checkpointText(name)));
+    const created = unwrap(createRFC6962Signer({ name, privateKey, clock: () => 2 ** 63 }));
+    const signature = await created.sign(utf8(checkpointText(name)));
     expect(await matchingVerifier().verify(utf8(checkpointText(name)), signature)).toBe(false);
   });
 });
+
+const treeHeadInput = (timestamp: bigint, root: Buffer): Buffer => {
+  const input = Buffer.alloc(2 + 8 + 8 + 32);
+  input.writeUInt8(0, 0);
+  input.writeUInt8(1, 1);
+  input.writeBigUInt64BE(timestamp, 2);
+  input.writeBigUInt64BE(5n, 10);
+  root.copy(input, 18);
+  return input;
+};
 
 describe("verifying tree heads signed by an independent RFC 6962 signer (node:crypto)", () => {
   const name = "log.example/2026";
@@ -243,13 +236,7 @@ describe("verifying tree heads signed by an independent RFC 6962 signer (node:cr
   const spki = Uint8Array.from(publicKey.export({ type: "spki", format: "der" }));
 
   const treeHeadSignature = (timestamp: bigint): Uint8Array => {
-    const input = Buffer.alloc(2 + 8 + 8 + 32);
-    input.writeUInt8(0, 0);
-    input.writeUInt8(1, 1);
-    input.writeBigUInt64BE(timestamp, 2);
-    input.writeBigUInt64BE(5n, 10);
-    root.copy(input, 18);
-    const der = sign("sha256", input, { key: privateKey, dsaEncoding: "der" });
+    const der = sign("sha256", treeHeadInput(timestamp, root), { key: privateKey, dsaEncoding: "der" });
     const header = Buffer.alloc(12);
     header.writeBigUInt64BE(timestamp, 0);
     header.writeUInt8(4, 8);
@@ -259,11 +246,8 @@ describe("verifying tree heads signed by an independent RFC 6962 signer (node:cr
   };
 
   const independentVerifier = (): NoteVerifier => {
-    const vkey = rfc6962VerifierKey({ logUrl: name, publicKey: spki });
-    if (!vkey.ok) {
-      throw new Error(vkey.error);
-    }
-    return verifier(vkey.value);
+    const vkey = unwrap(rfc6962VerifierKey({ logUrl: name, publicKey: spki }));
+    return verifier(vkey);
   };
 
   it.each([
@@ -284,21 +268,7 @@ describe("signing RFC 6962 tree heads with a key held elsewhere", () => {
   const spki = Uint8Array.from(publicKey.export({ type: "spki", format: "der" }));
   const signTreeHead = async (input: Uint8Array): Promise<Uint8Array> =>
     Uint8Array.from(sign("sha256", input, { key: privateKey, dsaEncoding: "der" }));
-  const externalSigner = () => {
-    const created = createRFC6962SignerFrom({ name, publicKeyInfo: spki, signTreeHead, clock: () => timestamp });
-    if (!created.ok) {
-      throw new Error(created.error);
-    }
-    return created.value;
-  };
-  const expectedInput = (): Buffer => {
-    const input = Buffer.alloc(2 + 8 + 8 + 32);
-    input.writeUInt8(1, 1);
-    input.writeBigUInt64BE(BigInt(timestamp), 2);
-    input.writeBigUInt64BE(5n, 10);
-    root.copy(input, 18);
-    return input;
-  };
+  const externalSigner = () => unwrap(createRFC6962SignerFrom({ name, publicKeyInfo: spki, signTreeHead, clock: () => timestamp }));
 
   it("frames the tree-head signature as RFC 6962 does", async () => {
     const signature = Buffer.from(await externalSigner().sign(utf8(text)));
@@ -309,17 +279,14 @@ describe("signing RFC 6962 tree heads with a key held elsewhere", () => {
       3,
       der.length,
     ]);
-    expect(verify("sha256", expectedInput(), { key: publicKey, dsaEncoding: "der" }, der)).toBe(true);
+    expect(verify("sha256", treeHeadInput(BigInt(timestamp), root), { key: publicKey, dsaEncoding: "der" }, der)).toBe(true);
   });
 
   it("produces signatures its verifier key accepts, under the same key ID", async () => {
-    const vkey = rfc6962VerifierKey({ logUrl: name, publicKey: spki });
-    if (!vkey.ok) {
-      throw new Error(vkey.error);
-    }
+    const vkey = unwrap(rfc6962VerifierKey({ logUrl: name, publicKey: spki }));
     const signer = externalSigner();
-    expect(await verifier(vkey.value).verify(utf8(text), await signer.sign(utf8(text)))).toBe(true);
-    expect(signer.keyId).toBe(verifier(vkey.value).keyId);
+    expect(await verifier(vkey).verify(utf8(text), await signer.sign(utf8(text)))).toBe(true);
+    expect(signer.keyId).toBe(verifier(vkey).keyId);
   });
 
   it("refuses to sign anything but its own log's checkpoints", async () => {

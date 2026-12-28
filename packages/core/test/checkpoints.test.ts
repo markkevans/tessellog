@@ -10,13 +10,10 @@ const EIGHT_LEAF_ROOT_BASE64 = "XcnaeacGWamtVZy3Ad7ZoqudgjqtL0lgz+Nw7/RgQyg=";
 const EIGHT_LEAF_ROOT_HEX =
   "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328";
 
-const hexBytes = (hex: string): Uint8Array =>
-  Uint8Array.from(hex.match(/../g) ?? [], (b) => parseInt(b, 16));
-
 const checkpoint = (overrides?: Partial<Checkpoint>): Checkpoint => ({
   origin: "example.com/log",
   size: 8n,
-  rootHash: hexBytes(EIGHT_LEAF_ROOT_HEX),
+  rootHash: Uint8Array.from(Buffer.from(EIGHT_LEAF_ROOT_HEX, "hex")),
   extensions: [],
   ...overrides,
 });

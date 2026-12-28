@@ -14,15 +14,12 @@ import {
   type NoteVerifier,
 } from "../src/index.js";
 import { mldsaVectors } from "./fixtures/mldsa-vectors.js";
+import { unwrap } from "./fixtures/unwrap.js";
 
 const [A, B] = mldsaVectors.cosigners;
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const verifierOf = (vkey: string): NoteVerifier => {
-  const parsed = parseCosignerVerifierKey(vkey);
-  if (!parsed.ok) throw new Error(parsed.error);
-  return parsed.value;
-};
+const verifierOf = (vkey: string): NoteVerifier => unwrap(parseCosignerVerifierKey(vkey));
 
 const signatureLine = (note: string): string => note.slice(note.lastIndexOf("\n\n") + 2);
 
@@ -48,14 +45,12 @@ describe("ML-DSA-44 cosigner keys (C2SP tlog-checkpoint)", () => {
 
   it("makes Ed25519 cosigner key pairs too, whose signer key is the ordinary note key for the seed", async () => {
     const seed = new Uint8Array(32).fill(5);
-    const keys = generateCosignerKey({ name: "w", algorithm: "ed25519", seed });
-    const noteKeys = generateNoteKey({ name: "w", seed });
-    if (!keys.ok || !noteKeys.ok) throw new Error("keys were not generated");
-    expect(keys.value.signerKey).toBe(noteKeys.value.signerKey);
-    expect(decodeBase64(keys.value.verifierKey.split("+")[2] ?? "")?.[0]).toBe(0x04);
-    const cosigner = parseCosignerKey(keys.value.signerKey);
+    const keys = unwrap(generateCosignerKey({ name: "w", algorithm: "ed25519", seed }));
+    expect(keys.signerKey).toBe(unwrap(generateNoteKey({ name: "w", seed })).signerKey);
+    expect(decodeBase64(keys.verifierKey.split("+")[2] ?? "")?.[0]).toBe(0x04);
+    const cosigner = parseCosignerKey(keys.signerKey);
     const note = await signNote({ text: mldsaVectors.checkpoint, signers: cosigner.ok ? [cosigner.value] : [] });
-    expect((await opened(note.ok ? note.value : "", keys.value.verifierKey)).ok).toBe(true);
+    expect((await opened(note.ok ? note.value : "", keys.verifierKey)).ok).toBe(true);
   });
 
   const withMaterial = (vkey: string, material: Uint8Array): string => `${vkey.split("+").slice(0, 2).join("+")}+${encodeBase64(material)}`;
@@ -147,18 +142,13 @@ describe("verifying ML-DSA-44 checkpoint cosignatures", () => {
 
 describe("names and origins longer than the 255 bytes CosignedSubtree allows", () => {
   const LONG = "w".repeat(256);
-  const longKeys = () => {
-    const keys = generateCosignerKey({ name: LONG, algorithm: "ml-dsa-44", seed: new Uint8Array(32).fill(9) });
-    if (!keys.ok) throw new Error(keys.error);
-    return keys.value;
-  };
+  const longKeys = () => unwrap(generateCosignerKey({ name: LONG, algorithm: "ml-dsa-44", seed: new Uint8Array(32).fill(9) }));
 
   it("cosigns and verifies under a name of exactly 255 bytes", async () => {
-    const keys = generateCosignerKey({ name: "w".repeat(255), algorithm: "ml-dsa-44", seed: new Uint8Array(32).fill(8) });
-    if (!keys.ok) throw new Error(keys.error);
-    const signer = parseCosignerKey(keys.value.signerKey);
+    const keys = unwrap(generateCosignerKey({ name: "w".repeat(255), algorithm: "ml-dsa-44", seed: new Uint8Array(32).fill(8) }));
+    const signer = parseCosignerKey(keys.signerKey);
     const note = await signNote({ text: mldsaVectors.checkpoint, signers: signer.ok ? [signer.value] : [] });
-    expect((await opened(note.ok ? note.value : "", keys.value.verifierKey)).ok).toBe(true);
+    expect((await opened(note.ok ? note.value : "", keys.verifierKey)).ok).toBe(true);
   });
 
   it("refuses to cosign under a longer cosigner name", async () => {
@@ -202,11 +192,7 @@ describe("names and origins longer than the 255 bytes CosignedSubtree allows", (
 });
 
 describe("signing with an ML-DSA-44 cosigner", () => {
-  const cosigner = () => {
-    const parsed = parseCosignerKey(A.signerKey, { clock: () => 1_700_000_000 });
-    if (!parsed.ok) throw new Error(parsed.error);
-    return parsed.value;
-  };
+  const cosigner = () => unwrap(parseCosignerKey(A.signerKey, { clock: () => 1_700_000_000 }));
 
   it("cosigns a checkpoint so that Go's verifier key accepts it, with the timestamp first", async () => {
     const note = await signNote({ text: mldsaVectors.checkpoint, signers: [cosigner()] });

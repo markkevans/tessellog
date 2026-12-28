@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { inclusionProofFromTiles, integrate, leafHash } from "../src/index.js";
-
-const leafHashesFor = (count: number): readonly Uint8Array[] =>
-  Array.from({ length: count }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
+import { inclusionProofFromTiles, integrate } from "../src/index.js";
+import { leafHashesFor } from "./fixtures/tiles.js";
 
 const truncatedTiles = async (): Promise<Uint8Array> => new Uint8Array(31);
 

@@ -1,4 +1,5 @@
 import { parseCosignerVerifierKey, type KeyReference } from "../../src/index.js";
+import { unwrap } from "./unwrap.js";
 
 export const POLICY_WITNESSES = {
   x1: {
@@ -30,9 +31,6 @@ export const POLICY_WITNESSES = {
 export type PolicyWitnessId = keyof typeof POLICY_WITNESSES;
 
 export const keyOf = (id: PolicyWitnessId): KeyReference => {
-  const parsed = parseCosignerVerifierKey(POLICY_WITNESSES[id].vkey);
-  if (!parsed.ok) {
-    throw new Error(parsed.error);
-  }
-  return { name: parsed.value.name, keyId: parsed.value.keyId };
+  const parsed = unwrap(parseCosignerVerifierKey(POLICY_WITNESSES[id].vkey));
+  return { name: parsed.name, keyId: parsed.keyId };
 };

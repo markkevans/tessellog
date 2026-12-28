@@ -1,7 +1,7 @@
-import { sha256 } from "@noble/hashes/sha2.js";
 import { bitLength, largestPowerOfTwoBelow } from "./bits.js";
 import { equalBytes } from "./hex.js";
-import { HASH_BYTES, nodeHash, rootHash, type Hashes } from "./merkle.js";
+import { BAD_PROOF_HASH, hasShortOrLongHash } from "./proofs.js";
+import { nodeHash, rootHash, type Hashes } from "./merkle.js";
 import { failure, success, type Result } from "./result.js";
 import { subtreeHasher, type TileReader } from "./tile-hashes.js";
 
@@ -12,7 +12,7 @@ export type SubtreeBounds = {
 
 type Hasher<T> = (start: bigint, end: bigint) => T;
 
-const EMPTY_HASH = sha256(new Uint8Array());
+const EMPTY_HASH = rootHash([]);
 
 const bitCeil = (n: bigint): bigint => 1n << BigInt(bitLength(n - 1n));
 
@@ -136,8 +136,8 @@ export const verifySubtreeConsistency = ({
   if (problem !== undefined) {
     return failure(problem);
   }
-  if (proof.some((hash) => hash.length !== HASH_BYTES)) {
-    return failure(`proof hashes must be ${HASH_BYTES} bytes`);
+  if (hasShortOrLongHash(proof)) {
+    return failure(BAD_PROOF_HASH);
   }
   if (start === end) {
     if (!equalBytes(subtreeHash, EMPTY_HASH)) {

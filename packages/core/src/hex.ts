@@ -1,10 +1,9 @@
-import { hexToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { failure, success, type Result } from "./result.js";
 
 const LOWERCASE_HEX = /^(?:[0-9a-f]{2})*$/;
 
-export const toHex = (bytes: Uint8Array): string =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+export const toHex = bytesToHex;
 
 export const fromHex = (hex: string): Result<Uint8Array> =>
   LOWERCASE_HEX.test(hex) ? success(hexToBytes(hex)) : failure("not lowercase hex");

@@ -1,10 +1,9 @@
 import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes, hexToBytes } from "@noble/hashes/utils.js";
-import { encodeBase64 } from "./base64.js";
 import { parseCheckpoint } from "./checkpoint.js";
-import { keyLabel } from "./note-format.js";
-import { isValidKeyName, splitKeyParts, type NoteSigner, type NoteVerifier } from "./note-keys.js";
+import { formatVerifierKey } from "./note-format.js";
+import { computeKeyId, isValidKeyName, splitKeyParts, type NoteSigner, type NoteVerifier } from "./note-keys.js";
 import { failure, success, type Result } from "./result.js";
 import { decodeUint64, encodeUint64 } from "./uint64.js";
 
@@ -21,10 +20,7 @@ const isP256PublicKeyInfo = (der: Uint8Array): boolean =>
   der.length === P256_SPKI_BYTES && P256_SPKI_PREFIX.every((byte, i) => der[i] === byte);
 
 const keyIdOf = (name: string, publicKeyInfo: Uint8Array): number =>
-  new DataView(
-    sha256(concatBytes(new TextEncoder().encode(`${name}\n`), Uint8Array.of(ALGORITHM_RFC6962_STH), sha256(publicKeyInfo)))
-      .buffer,
-  ).getUint32(0);
+  computeKeyId(name, concatBytes(Uint8Array.of(ALGORITHM_RFC6962_STH), sha256(publicKeyInfo)));
 
 const treeHeadSignatureInput = (name: string, timestamp: bigint, message: Uint8Array): Uint8Array | undefined => {
   const checkpoint = parseCheckpoint(new TextDecoder().decode(message));
@@ -93,7 +89,7 @@ export const rfc6962VerifierKey = ({
     return failure(`${name}: only ECDSA P-256 RFC 6962 keys are supported`);
   }
   return success(
-    `${keyLabel({ name, keyId: keyIdOf(name, publicKey) })}+${encodeBase64(concatBytes(Uint8Array.of(ALGORITHM_RFC6962_STH), publicKey))}`,
+    formatVerifierKey({ name, keyId: keyIdOf(name, publicKey), keyMaterial: concatBytes(Uint8Array.of(ALGORITHM_RFC6962_STH), publicKey) }),
   );
 };
 

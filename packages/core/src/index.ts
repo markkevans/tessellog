@@ -32,8 +32,8 @@ export {
   rootFromTiles,
   type Integration,
   type Tile,
-  type TileReader,
 } from "./integration.js";
+export type { TileReader } from "./tile-hashes.js";
 export { decodeBundle, encodeBundle } from "./bundles.js";
 export { splitLengthPrefixed } from "./framing.js";
 export { readCapped } from "./capped-reading.js";

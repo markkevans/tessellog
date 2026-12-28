@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { verifyConsistency, verifyInclusion } from "../src/index.js";
 import { consistencyProbes, inclusionProbes } from "./fixtures/merkle-vectors.js";
-import { rfc6962SubtreeHash as subtreeHash } from "./fixtures/rfc6962.js";
+import { exampleSubtreeHash as subtreeHash } from "./fixtures/rfc6962-roots.js";
 
 describe("verifying inclusion proofs (transparency-dev/merkle vectors)", () => {
   it("loads the full vector suite", () => {
