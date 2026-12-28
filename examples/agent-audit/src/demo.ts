@@ -76,31 +76,50 @@ export const runDemo = async ({
   const otherWitnessKeys = newKeys("witness.example/w2");
   const logVerifier = valueOf(parseVerifierKey(logKeys.verifierKey));
 
-  const witness = await serveNode({
-    handler: createWitness({
-      cosigners: [valueOf(parseCosignerKey(witnessKeys.signerKey))],
-      logs: [{ origin, verifiers: [logVerifier] }],
-      store: createMemoryWitnessStore(),
-    }).handle,
-    port: 0,
-    host: HOST,
-    onError: console.error,
-  });
-  const witnessVkey = valueOf(cosignatureVerifierKeyFrom(witnessKeys.verifierKey));
-  const witnessPolicy = policyOf(`witness W1 ${witnessVkey} ${witness.url}\nquorum W1\n`);
-  print(`witness listening at ${witness.url}`);
-
-  const driver = await openPosixDriver({ root: join(root, "log") });
-  const appender = createAppender({
-    driver,
-    signer: valueOf(parseSignerKey(logKeys.signerKey)),
-    checkpointInterval: 50,
-    witnessing: { policy: witnessPolicy },
-  });
-  const log = await serveNode({ handler: createLogHandler({ appender }), port: 0, host: HOST, onError: console.error });
-  print(`log ${origin} served at ${log.url}`);
+  let releaseAll = async (): Promise<void> => undefined;
+  const releasing = <R>(resource: R, release: (resource: R) => Promise<void>): R => {
+    const releaseEarlier = releaseAll;
+    releaseAll = async () => {
+      await release(resource);
+      await releaseEarlier();
+    };
+    return resource;
+  };
 
   try {
+    const witness = releasing(
+      await serveNode({
+        handler: createWitness({
+          cosigners: [valueOf(parseCosignerKey(witnessKeys.signerKey))],
+          logs: [{ origin, verifiers: [logVerifier] }],
+          store: createMemoryWitnessStore(),
+        }).handle,
+        port: 0,
+        host: HOST,
+        onError: console.error,
+      }),
+      (server) => server.close(),
+    );
+    const witnessVkey = valueOf(cosignatureVerifierKeyFrom(witnessKeys.verifierKey));
+    const witnessPolicy = policyOf(`witness W1 ${witnessVkey} ${witness.url}\nquorum W1\n`);
+    print(`witness listening at ${witness.url}`);
+
+    const driver = releasing(await openPosixDriver({ root: join(root, "log") }), (opened) => opened.close());
+    const appender = releasing(
+      createAppender({
+        driver,
+        signer: valueOf(parseSignerKey(logKeys.signerKey)),
+        checkpointInterval: 50,
+        witnessing: { policy: witnessPolicy },
+      }),
+      (created) => created.shutdown(),
+    );
+    const log = releasing(
+      await serveNode({ handler: createLogHandler({ appender }), port: 0, host: HOST, onError: console.error }),
+      (server) => server.close(),
+    );
+    print(`log ${origin} served at ${log.url}`);
+
     const store = createFileEvidenceStore({ root: join(root, "evidence") });
     const recorder = createAuditRecorder({
       appender,
@@ -185,9 +204,6 @@ export const runDemo = async ({
       afterForgetting: { export: afterExport, logSize: latest.checkpoint.size },
     };
   } finally {
-    await log.close();
-    await appender.shutdown();
-    await driver.close();
-    await witness.close();
+    await releaseAll();
   }
 };

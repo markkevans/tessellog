@@ -4,9 +4,17 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
 work="$(mktemp -d)"
+go_witness=""
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1"); do
+    kill_tree "$child"
+  done
+  kill "$1" 2>/dev/null || true
+}
 cleanup() {
   pkill -f "witness-server.ts --instance $work" 2>/dev/null || true
-  pkill -f "sign-subtree --mode serve" 2>/dev/null || true
+  [ -z "$go_witness" ] || kill_tree "$go_witness"
   pkill -f "$work/" 2>/dev/null || true
   rm -rf "$work"
 }
@@ -196,8 +204,9 @@ for range in "8 13 14" "0 14 14" "256 300 300"; do
   (cd "$here" && pnpm exec tsx sign-subtree.ts --witness-url "$go_url" --log-key "$work/log.key" \
     --witness-vkey "$mldsa_vkey" --start "$1" --end "$2" --size "$3")
 done
-pkill -f "sign-subtree --mode serve" 2>/dev/null || true
+kill_tree "$go_witness"
 wait "$go_witness" 2>/dev/null || true
+go_witness=""
 
 wait_for_line() {
   local file="$1" pattern="$2"

@@ -22,6 +22,16 @@
 - **Issue**: eight concurrent in-process saves over a stale lock never hit the race; the test passed six times out of six on the old code.
 - **Solution**: delete it, and test the guard by mocking `open` so a rival rewrites the lock right after the claim. The POSIX lock's concurrency test (step 3) did fail first, so it stays.
 
+### A snippet that is only type-checked can still be broken
+- **Context**: step 11, the key-directory watcher and the web-app-audit service.
+- **Issue**: both snippets compiled and stayed in sync with their guides, but nothing ran them. One crashed on any entry that wasn't JSON; the other cached a failed session for the rest of the day.
+- **Solution**: run long-running or networked snippets as a reader would, as a child process through `tsx` (`docs/test/key-directory.test.ts`, and `web-app-audit.test.ts` against Floci). Inject the fault through the environment, such as a bucket that doesn't exist yet, rather than by editing the snippet.
+
+### `go run` hides the real process behind a parent
+- **Context**: step 11, interop's Go witness.
+- **Issue**: `$!` is the subshell running `go run`; the server is a grandchild. Killing `$!` leaves the server, so the script used a machine-wide `pkill`, which killed other runs' witnesses.
+- **Solution**: `kill_tree` walks `pgrep -P` from `$!`. Checked by hand with a decoy `sign-subtree --mode serve` process, which survives a full interop run.
+
 ## Patterns that worked
 
 ## Decisions made

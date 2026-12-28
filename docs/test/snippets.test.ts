@@ -2,30 +2,13 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { embeddedSnippets, withSnippets } from "../snippets.js";
+import { documentsWithSnippets, embeddedSnippets, withSnippets } from "../snippets.js";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const snippets = join(repo, "docs", "snippets");
 
-const markdownFiles = async (): Promise<readonly string[]> => {
-  const guides = (await readdir(join(repo, "docs", "guides"))).map((name) => join(repo, "docs", "guides", name));
-  const readmesIn = async (folder: string): Promise<readonly string[]> =>
-    (await readdir(join(repo, folder), { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => join(repo, folder, name, "README.md"));
-  return [
-    join(repo, "README.md"),
-    join(repo, "docs", "README.md"),
-    join(repo, "docs", "index.md"),
-    join(repo, "examples", "README.md"),
-    ...guides,
-    ...(await readmesIn("packages")),
-    ...(await readmesIn("examples")),
-  ].filter((file) => file.endsWith(".md"));
-};
-
 const documents = await Promise.all(
-  (await markdownFiles()).map(async (file) => ({ file, text: await readFile(file, "utf8") })),
+  (await documentsWithSnippets(repo)).map(async (file) => ({ file, text: await readFile(file, "utf8") })),
 );
 
 const embedded = documents.flatMap(({ file, text }) =>
@@ -35,6 +18,12 @@ const embedded = documents.flatMap(({ file, text }) =>
 describe("documentation snippets", () => {
   it("embeds at least one snippet", () => {
     expect(embedded.length).toBeGreaterThan(0);
+  });
+
+  it("covers every guide and README that sync rewrites, including the examples'", () => {
+    expect(documents.map(({ file }) => relative(repo, file))).toEqual(
+      expect.arrayContaining(["README.md", "docs/index.md", "docs/guides/key-directory.md", "examples/README.md", "examples/aws-log/README.md", "packages/core/README.md"]),
+    );
   });
 
   it.each(embedded.map((snippet) => [`${snippet.document} → ${snippet.path}`, snippet] as const))(

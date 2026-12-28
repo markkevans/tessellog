@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 10 of 20: POSIX witness and mirror stores refuse writes after `close()`.
+Step 11 of 20: docs, examples and interop bugs.
 
 ## Status
 
-⏸️ WAITING - step 10 awaiting commit approval
+⏸️ WAITING - step 11 awaiting commit approval
 
 ## Completed
 
@@ -19,7 +19,8 @@ Step 10 of 20: POSIX witness and mirror stores refuse writes after `close()`.
 - [x] Step 7: CLI low bugs.
 - [x] Step 8: client low bugs.
 - [x] Step 9: core low bugs.
-- [ ] Step 10 ← current
+- [x] Step 10: POSIX witness and mirror stores refuse writes after `close()`.
+- [ ] Step 11 ← current
 
 ## Blockers
 
@@ -27,4 +28,4 @@ None.
 
 ## Next action
 
-Commit step 10, then step 11: docs, examples and interop bugs (key-directory watch guard, web-app-audit session retry, snippet sync document list, demo cleanup, scoped `pkill`).
+Commit step 11, then step 12: slop in core (src and tests).

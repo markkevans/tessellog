@@ -24,6 +24,9 @@ const sessionFor = (day: string): Promise<SessionRecorder> => {
   }
   const resumed = recorder.resumeSession(`day-${day}`);
   sessions = new Map([...sessions, [day, resumed]]);
+  resumed.catch(() => {
+    sessions = new Map([...sessions].filter(([, session]) => session !== resumed));
+  });
   return resumed;
 };
 

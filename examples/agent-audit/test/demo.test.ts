@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openPosixDriver } from "@tessellog/driver-posix";
 import { describe, expect, it } from "vitest";
 import { REFUND_CONVERSATION, runAuditCommand, runDemo, scriptedClaude } from "../src/index.js";
 
@@ -48,6 +49,22 @@ describe("the agent audit demo", () => {
       }),
     DEMO_TIMEOUT_MS,
   );
+
+  it("stops the witness it started when the log can't be opened", () =>
+    withDirectory(async (root) => {
+      const holder = await openPosixDriver({ root: join(root, "log") });
+      try {
+        const printed: string[] = [];
+        await expect(runDemo({ root, claude: scriptedClaude([]).client, print: (line) => printed.push(line) })).rejects.toThrow(
+          `cannot lock log directory ${join(root, "log")}`,
+        );
+        const witnessUrl = printed[0]?.replace("witness listening at ", "") ?? "";
+        expect(witnessUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+        await expect(fetch(witnessUrl)).rejects.toMatchObject({ cause: { code: "ECONNREFUSED" } });
+      } finally {
+        await holder.close();
+      }
+    }));
 
   it("refuses a log name that cannot be a key name", () =>
     withDirectory(async (root) => {

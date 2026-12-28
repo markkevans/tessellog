@@ -5,8 +5,16 @@ import { verifierFromKey } from "@tessellog/core";
 
 type Binding = { readonly user: string; readonly key: string };
 
+const jsonIn = (entry: Uint8Array): unknown => {
+  try {
+    return JSON.parse(new TextDecoder().decode(entry));
+  } catch {
+    return undefined;
+  }
+};
+
 const bindingIn = (entry: Uint8Array): Binding | undefined => {
-  const value: unknown = JSON.parse(new TextDecoder().decode(entry));
+  const value = jsonIn(entry);
   if (typeof value !== "object" || value === null || !("user" in value) || !("key" in value)) {
     return undefined;
   }

@@ -131,6 +131,9 @@ const sessionFor = (day: string): Promise<SessionRecorder> => {
   }
   const resumed = recorder.resumeSession(`day-${day}`);
   sessions = new Map([...sessions, [day, resumed]]);
+  resumed.catch(() => {
+    sessions = new Map([...sessions].filter(([, session]) => session !== resumed));
+  });
   return resumed;
 };
 
@@ -184,7 +187,7 @@ process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 ```
 
-Each day's changes form one **session**, such as `day-2026-12-23`. A session is a numbered sequence of events, so an auditor can check that none is missing. `resumeSession` carries on from the last number stored. A restart or a deploy doesn't break the sequence.
+Each day's changes form one **session**, such as `day-2026-12-23`. A session is a numbered sequence of events, so an auditor can check that none is missing. `resumeSession` carries on from the last number stored. A restart or a deploy doesn't break the sequence. If resuming fails, for example because S3 is briefly unavailable, the service forgets that attempt, so the next request tries again.
 
 The service records each change before it replies. `record` seals the change, adds its fingerprint to the log and saves the record to the evidence bucket. `awaitPublication` then waits until the change is in a signed checkpoint, which takes about a second. When the reply arrives, the change is on the record. In your own service, update your database in the same handler.
 

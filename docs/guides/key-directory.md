@@ -102,8 +102,16 @@ import { verifierFromKey } from "@tessellog/core";
 
 type Binding = { readonly user: string; readonly key: string };
 
+const jsonIn = (entry: Uint8Array): unknown => {
+  try {
+    return JSON.parse(new TextDecoder().decode(entry));
+  } catch {
+    return undefined;
+  }
+};
+
 const bindingIn = (entry: Uint8Array): Binding | undefined => {
-  const value: unknown = JSON.parse(new TextDecoder().decode(entry));
+  const value = jsonIn(entry);
   if (typeof value !== "object" || value === null || !("user" in value) || !("key" in value)) {
     return undefined;
   }
@@ -147,7 +155,7 @@ npx tsx watch.ts alice alice.pub
 checked 1 new entries, up to size 1
 ```
 
-`createMonitor` does the hard part (see [Monitoring](./verifying.md#monitoring)). It checks that the log has only grown since last time and proves every new entry. It remembers where it got to in `alice.state`. If the directory ever rewrote its history to remove or change an entry, the watcher would stop with `ALARM: …`.
+`createMonitor` does the hard part (see [Monitoring](./verifying.md#monitoring)). It checks that the log has only grown since last time and proves every new entry. It remembers where it got to in `alice.state`. If the directory ever rewrote its history to remove or change an entry, the watcher would stop with `ALARM: …`. Anyone can add to this log, so the watcher skips any entry that isn't a key binding rather than stopping on it.
 
 ## 6. Catch an impostor
 
