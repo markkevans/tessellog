@@ -155,6 +155,13 @@ describe.each(stores)("the %s evidence store's pending event", (_, withStore) =>
 });
 
 describe.each(stores)("the %s evidence store's events", (_, withStore) => {
+  it("knows nothing of a session whose only pending event was cleared", () =>
+    withStore(async (store) => {
+      await store.savePending("s-1", aPending(0));
+      await store.clearPending("s-1");
+      expect(await store.read("s-1")).toBeUndefined();
+    }));
+
   it("reads and forgets every event of a session, despite gaps in its numbering", () =>
     withStore(async (store) => {
       await Promise.all([0, 2, 1_000_000_000].map((sequence) => store.save("s-1", anEvent(sequence))));

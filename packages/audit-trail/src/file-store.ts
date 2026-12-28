@@ -26,6 +26,9 @@ const syncDirectory = async (directory: string): Promise<void> => {
   }
 };
 
+const directoriesUpTo = (directory: string, last: string): readonly string[] =>
+  directory === last ? [directory] : [directory, ...directoriesUpTo(dirname(directory), last)];
+
 const writeDurably = async (path: string, text: string, place: (temporary: string, path: string) => Promise<void>): Promise<void> => {
   const directory = dirname(path);
   const created = await mkdir(directory, { recursive: true });
@@ -42,7 +45,7 @@ const writeDurably = async (path: string, text: string, place: (temporary: strin
   } finally {
     await rm(temporary, { force: true });
   }
-  await Promise.all([directory, ...(created === undefined ? [] : [dirname(directory)])].map(syncDirectory));
+  await Promise.all(directoriesUpTo(directory, created === undefined ? directory : dirname(created)).map(syncDirectory));
 };
 
 export const createFileEvidenceStore = ({ root }: { readonly root: string }): EvidenceStore => {
@@ -63,7 +66,7 @@ export const createFileEvidenceStore = ({ root }: { readonly root: string }): Ev
         return undefined;
       }
       const events = names.filter((name) => name !== PENDING_NAME && !name.includes(TEMPORARY)).sort();
-      return Promise.all(events.map(async (name) => decodeStoredEvent(await readFile(join(directory, name), "utf8"))));
+      return events.length === 0 ? undefined : Promise.all(events.map(async (name) => decodeStoredEvent(await readFile(join(directory, name), "utf8"))));
     },
     forget: async (session) => {
       await rm(directoryOf(session), { recursive: true, force: true });

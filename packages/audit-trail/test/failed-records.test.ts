@@ -1,6 +1,6 @@
 import { PushbackError } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, type EntryAdder } from "../src/index.js";
+import { auditEvidence, createAuditRecorder, type EntryAdder, type EvidenceStore } from "../src/index.js";
 import { agentKeys, exported, logKeys, withTrail, type Trail } from "./fixtures/trail.js";
 
 const flaky = ({ appender }: Trail, failOn: ReadonlySet<number>): EntryAdder => {
@@ -41,5 +41,35 @@ describe("recording after an add fails", () => {
       expect(recorded.map(({ sequence }) => sequence)).toEqual([0, 1, 2, 3]);
       const last = recorded.at(-1)?.index ?? 0n;
       expect((await audited(trail, last)).verdict).toBe("verified");
+    }));
+
+  it("starts the session afresh after its first add failed", () =>
+    withTrail(async (trail) => {
+      const recorder = createAuditRecorder({ appender: flaky(trail, new Set([1])), store: trail.store, signer: agentKeys.signer });
+      await expect((await recorder.startSession("s-1")).record("a", {})).rejects.toBeInstanceOf(PushbackError);
+      const { index } = await (await recorder.startSession("s-1")).record("a", {});
+      expect((await audited(trail, index)).verdict).toBe("verified");
+    }));
+});
+
+describe("recording when the pending copy can't be cleared", () => {
+  it("reports the event as recorded once it is saved, and numbers the next one after it", () =>
+    withTrail(async (trail) => {
+      const failures = { left: 1 };
+      const store: EvidenceStore = {
+        ...trail.store,
+        clearPending: async (session) => {
+          if (failures.left > 0) {
+            failures.left -= 1;
+            throw new Error("storage unavailable");
+          }
+          return trail.store.clearPending(session);
+        },
+      };
+      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const recorded = [await session.record("a", {}), await session.record("b", {})];
+      expect(recorded.map(({ sequence }) => sequence)).toEqual([0, 1]);
+      const report = await audited(trail, recorded[1]?.index ?? 0n);
+      expect([report.verdict, report.problems]).toEqual(["verified", []]);
     }));
 });

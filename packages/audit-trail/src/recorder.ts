@@ -52,7 +52,7 @@ export const createAuditRecorder = ({
 
   const completePending = async (session: string, pending: PendingEvent, index: bigint): Promise<bigint> => {
     await store.save(session, { ...pending, index });
-    await store.clearPending(session);
+    await store.clearPending(session).catch(() => undefined);
     return index;
   };
 

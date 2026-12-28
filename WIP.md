@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 5 of 20: appender low bugs.
+Step 6 of 20: audit trail low bugs.
 
 ## Status
 
-⏸️ WAITING - step 5 awaiting commit approval
+⏸️ WAITING - step 6 awaiting commit approval
 
 ## Completed
 
@@ -14,7 +14,8 @@ Step 5 of 20: appender low bugs.
 - [x] Step 2: CLI commands release what they opened when they fail.
 - [x] Step 3: POSIX lock keyed on the resolved path, and a race-free takeover.
 - [x] Step 4: the object evidence store lists a session's events (`ObjectStore.list`).
-- [ ] Step 5 ← current
+- [x] Step 5: appender low bugs.
+- [ ] Step 6 ← current
 
 ## Blockers
 
@@ -22,4 +23,4 @@ None.
 
 ## Next action
 
-Commit step 5, then step 6: audit trail low bugs (file store `read` of an empty session, recorder after a failed `clearPending`, split view named in the audit, file store syncs every created directory).
+Commit step 6, then step 7: CLI low bugs (`keygen` checks both files first, `witness` passes `onError`, `wholeNumber` caps timer values).

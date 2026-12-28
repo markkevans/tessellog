@@ -144,8 +144,14 @@ const checkpointProblems = (verified: readonly VerifiedEvent[]): readonly string
   if (trees.size < 2) {
     return [];
   }
-  const sizes = [...new Set(trees.values())].sort((a, b) => Number(a - b)).join(" and ");
-  return [`the events are proven against different checkpoints (sizes ${sizes}): export the evidence again, against one checkpoint`];
+  const sizes = [...new Set(trees.values())].sort((a, b) => Number(a - b));
+  const forked = sizes.flatMap((size) => {
+    const count = [...trees.values()].filter((treeSize) => treeSize === size).length;
+    return count > 1 ? [`the log signed ${count} different trees of size ${size}, so it has shown different readers different logs`] : [];
+  });
+  return forked.length > 0
+    ? forked
+    : [`the events are proven against different checkpoints (sizes ${sizes.join(" and ")}): export the evidence again, against one checkpoint`];
 };
 
 type EventChecks = {
