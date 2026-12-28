@@ -1,5 +1,6 @@
 import { consistencyProofFromTiles, subtreeConsistencyProofFromTiles, TILE_WIDTH_BIGINT as WIDTH, type NoteVerifier } from "@tessellog/core";
 import { createMirrorClient, type MirrorClient, type MirrorSubmission } from "@tessellog/witness";
+import { readBundleEntries } from "./bundling.js";
 import type { LogDriver } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 import { requireTile } from "./tile-reading.js";
@@ -25,15 +26,8 @@ const submissionFor = (driver: LogDriver, layout: EntryLayout, { checkpoint, siz
     const index = start / WIDTH;
     const tileStart = index * WIDTH;
     const address = { index, width: Number(size - tileStart < WIDTH ? size - tileStart : WIDTH) };
-    const bundle = await driver.readEntryBundle(address);
-    if (bundle === undefined) {
-      throw new Error(`missing entry bundle ${layout.entriesPath(address)}`);
-    }
-    const decoded = layout.decodeBundle(bundle, tileStart);
-    if (!decoded.ok) {
-      throw new Error(`cannot read entry bundle ${layout.entriesPath(address)}: ${decoded.error}`);
-    }
-    return decoded.value.slice(Number(start - tileStart), Number(end - tileStart));
+    const entries = await readBundleEntries(layout, (bundle) => driver.readEntryBundle(bundle), address);
+    return entries.slice(Number(start - tileStart), Number(end - tileStart));
   },
 });
 

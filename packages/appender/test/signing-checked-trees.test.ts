@@ -115,13 +115,18 @@ describe("publishing the first checkpoint", () => {
 });
 
 describe("extending only an entry bundle that matches its tile", () => {
-  it("refuses to extend a partial bundle whose entries were altered, and writes no bundle from it", async () => {
+  it.each([
+    { problem: "whose entries were altered", stored: ["a", "EVIL", "c"], error: "the stored entry bundle tile/entries/000.p/3 doesn't match its tile: has storage been altered?" },
+    { problem: "that has lost its last entry", stored: ["a", "b"], error: "the stored entry bundle tile/entries/000.p/3 holds 2 entries, not 3: has storage been altered?" },
+    { problem: "that has gained an entry", stored: ["a", "b", "c", "d"], error: "the stored entry bundle tile/entries/000.p/3 holds 4 entries, not 3: has storage been altered?" },
+  ])("refuses to extend a partial bundle $problem, and writes no bundle from it", async ({ stored, error }) => {
     const memory = createMemoryDriver();
     const first = appenderOn(memory);
     const added = await Promise.all(["a", "b", "c"].map((text) => first.add(entry(text))));
-    await first.awaitPublication(added.at(-1)?.index ?? 0n);
+    await first.awaitPublication(2n);
     await first.shutdown();
-    const altered = encodeBundle(["a", "EVIL", "c"].map(entry));
+    expect(added.map(({ index }) => index)).toEqual([0n, 1n, 2n]);
+    const altered = encodeBundle(stored.map(entry));
     const written: string[] = [];
     const driver: LogDriver = {
       ...memory,
@@ -136,6 +141,6 @@ describe("extending only an entry bundle that matches its tile", () => {
     await second.add(entry("d"));
     await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
     await second.shutdown();
-    expect([errors[0], written]).toEqual(["the stored entry bundle tile/entries/000.p/3 doesn't match its tile: has storage been altered?", []]);
+    expect([errors[0], written]).toEqual([error, []]);
   });
 });

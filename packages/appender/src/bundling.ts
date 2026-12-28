@@ -17,6 +17,11 @@ export const decodeStoredBundle = (
   if (!decoded.ok) {
     throw new Error(`corrupt entry bundle ${layout.entriesPath(address)}: ${decoded.error}`);
   }
+  if (decoded.value.length !== address.width) {
+    throw new Error(
+      `the stored entry bundle ${layout.entriesPath(address)} holds ${decoded.value.length} entries, not ${address.width}: has storage been altered?`,
+    );
+  }
   return decoded.value;
 };
 

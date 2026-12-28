@@ -1,4 +1,4 @@
-import { generateCosignerKey, openNote, parseCosignerKey, parseCosignerVerifierKey, type NoteVerifier } from "@tessellog/core";
+import { encodeBundle, generateCosignerKey, openNote, parseCosignerKey, parseCosignerVerifierKey, type NoteVerifier } from "@tessellog/core";
 import { createMemoryMirrorStore, createMirror, type Mirror } from "@tessellog/witness";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
@@ -144,7 +144,12 @@ describe("failing to read the log for a mirror", () => {
     {
       problem: "undecodable",
       bundle: () => Uint8Array.of(0, 9),
-      error: "cannot read entry bundle tile/entries/000.p/1: entry at offset 0 needs 9 bytes but 0 remain",
+      error: "corrupt entry bundle tile/entries/000.p/1: entry at offset 0 needs 9 bytes but 0 remain",
+    },
+    {
+      problem: "short",
+      bundle: () => encodeBundle([]),
+      error: "the stored entry bundle tile/entries/000.p/1 holds 0 entries, not 1: has storage been altered?",
     },
   ])("reports an entry bundle that is $problem", async ({ bundle, error }) => {
     const errors: unknown[] = [];

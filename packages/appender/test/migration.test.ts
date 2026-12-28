@@ -160,7 +160,7 @@ describe("migrating a log into a new driver", () => {
       sourceRoot: source.root,
     });
     expect([result, (await target.readTreeState()).size]).toEqual([
-      { ok: false, error: "the source's entry bundle tile/entries/001 holds 255 entries, not 256" },
+      { ok: false, error: "the stored entry bundle tile/entries/001 holds 255 entries, not 256: has storage been altered?" },
       256n,
     ]);
   });

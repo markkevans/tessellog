@@ -29,12 +29,12 @@ const sourceEntries = async (
   address: BundleAddress,
 ): Promise<readonly Uint8Array[]> => {
   const exact = await read(address);
-  const stored = exact ?? (await read({ ...address, width: TILE_WIDTH }));
-  const decoded = decodeStoredBundle(layout, address, stored);
-  if (decoded.length < address.width) {
-    throw new Error(`the source's entry bundle ${layout.entriesPath(address)} holds ${decoded.length} entries, not ${address.width}`);
+  if (exact !== undefined) {
+    return decodeStoredBundle(layout, address, exact);
   }
-  return decoded.slice(0, address.width);
+  const full = { ...address, width: TILE_WIDTH };
+  const wider = await read(full);
+  return decodeStoredBundle(layout, wider === undefined ? address : full, wider).slice(0, address.width);
 };
 
 const copyBundle = async (
