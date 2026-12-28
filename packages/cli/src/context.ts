@@ -49,7 +49,15 @@ const checkedWhole = (option: string, value: string): string => {
   return value;
 };
 
-export const wholeNumber = (option: string, value: string): number => Number(checkedWhole(option, value));
+const LONGEST_TIMER = 2_147_483_647;
+
+export const wholeNumber = (option: string, value: string): number => {
+  const number = Number(checkedWhole(option, value));
+  if (number > LONGEST_TIMER) {
+    throw new Error(`${option} must be at most ${LONGEST_TIMER}, not ${value}`);
+  }
+  return number;
+};
 
 export const position = (option: string, value: string): bigint => BigInt(checkedWhole(option, value));
 

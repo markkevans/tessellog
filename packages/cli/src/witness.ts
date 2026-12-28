@@ -35,12 +35,13 @@ that keygen printed.`,
     const logs = verifiers.map((verifier) => ({ origin: verifier.name, verifiers: [verifier] }));
     const port = wholeNumber("--port", values.port);
     const store = await openPosixWitnessStore({ root: context.path(storageDir) });
+    const onError = reportErrors(context);
     await releasing(store.close, async () => {
       const server = await serveNode({
-        handler: createWitness({ cosigners: [cosigner], logs, store }).handle,
+        handler: createWitness({ cosigners: [cosigner], logs, store, onError }).handle,
         port,
         host: values.host,
-        onError: reportErrors(context),
+        onError,
       });
       context.out(`${cosigner.name} is witnessing ${logs.map(({ origin }) => origin).join(", ")} at ${server.url}`);
       await untilStopped(context.signal);

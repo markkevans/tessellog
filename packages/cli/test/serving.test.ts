@@ -1,4 +1,4 @@
-import { access, readFile, writeFile } from "node:fs/promises";
+import { access, chmod, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
@@ -101,6 +101,23 @@ describe("running a witness", () => {
         expect((await client.verifyEntry({ entry: new TextEncoder().encode("a"), index: 0n })).ok).toBe(true);
       } finally {
         await log.stop();
+        await witness.stop();
+      }
+    }));
+
+  it("reports a witness's background errors, such as storage it can't write, through the command's error output", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      const key = await witnessKey(cwd);
+      const witness = await startWitness(cwd);
+      await chmod(join(cwd, "witness-state"), 0o500);
+      try {
+        await writePolicy(cwd, key, witness.url);
+        await writeFile(join(cwd, "a.txt"), "first\n");
+        await tessellog(["append", "--storage-dir", "my-log", "--private-key", "log.key", "--witness-policy", "witnesses.policy", "a.txt"], { cwd });
+        expect(witness.err[0]).toMatch(/^error: .*EACCES/);
+      } finally {
+        await chmod(join(cwd, "witness-state"), 0o700);
         await witness.stop();
       }
     }));

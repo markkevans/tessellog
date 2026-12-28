@@ -1,4 +1,4 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { openNote, parseCosignerKey, parseCosignerVerifierKey, signNote, signerFromKey, verifierFromKey } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
@@ -49,6 +49,7 @@ describe("making keys", () => {
       expect(ran.code).toBe(3);
       expect(ran.err[0]).toMatch(/^cannot run: EEXIST/);
       expect(await readFile(join(cwd, "log.key"), "utf8")).toBe("precious\n");
+      expect((await readdir(cwd)).sort()).toEqual(["log.key"]);
     }));
 
   it("refuses a name that can't be a key name", () =>

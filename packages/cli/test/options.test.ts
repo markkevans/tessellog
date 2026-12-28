@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { decodeBase64 } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
@@ -53,6 +53,8 @@ describe("refusing numbers that aren't whole numbers", () => {
     ["witness --port", ["witness", "--storage-dir", "w", "--cosigner-key", "log.key", "--log", "log.pub", "--port", "2025!"], "--port must be a whole number, not 2025!"],
     ["monitor --interval-ms", ["monitor", "--dir", "my-log", "--log-key", "log.pub", "--interval-ms", "1x"], "--interval-ms must be a whole number, not 1x"],
     ["proof make --index", ["proof", "make", "--dir", "my-log", "--log-key", "log.pub", "--index", "x1"], "--index must be a whole number, not x1"],
+    ["monitor --interval-ms beyond a timer's range", ["monitor", "--dir", "my-log", "--log-key", "log.pub", "--interval-ms", "2147483648"], "--interval-ms must be at most 2147483647, not 2147483648"],
+    ["serve --checkpoint-interval-ms beyond a timer's range", ["serve", ...LOG, ...KEY, "--checkpoint-interval-ms", "3000000000"], "--checkpoint-interval-ms must be at most 2147483647, not 3000000000"],
   ])("%s", (_, args, message) =>
     withFolder(async (cwd) => {
       await logKeys(cwd);
@@ -91,6 +93,7 @@ describe("details of what commands print and write", () => {
       const ran = await tessellog(["keygen", "--name", "example.com/log", "--out", "log"], { cwd });
       expect(ran.code).toBe(3);
       expect(await readFile(join(cwd, "log.pub"), "utf8")).toBe("precious\n");
+      expect((await readdir(cwd)).sort()).toEqual(["log.pub"]);
     }));
 
   it("keygen reports exactly why a name can't be a key name", () =>

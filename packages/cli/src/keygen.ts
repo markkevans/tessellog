@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { cosignatureVerifierKeyFrom, generateCosignerKey, generateNoteKey } from "@tessellog/core";
 import { parse, usageError, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
@@ -33,8 +33,11 @@ the log's name (its origin), such as example.com/my-log.
         : generateNoteKey({ name: values.name }),
     );
     const out = context.path(values.out);
-    await writeFile(`${out}.key`, `${signerKey}\n`, { flag: "wx", mode: PRIVATE });
     await writeFile(`${out}.pub`, `${verifierKey}\n`, { flag: "wx", mode: PUBLIC });
+    await writeFile(`${out}.key`, `${signerKey}\n`, { flag: "wx", mode: PRIVATE }).catch(async (error: unknown) => {
+      await rm(`${out}.pub`);
+      throw error;
+    });
     const asWitness = values.mldsa ? verifierKey : valueOf(cosignatureVerifierKeyFrom(verifierKey));
     context.out(`private key:   ${out}.key (keep it secret)`);
     context.out(`verifier key:  ${verifierKey}`);
