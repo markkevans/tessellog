@@ -2,9 +2,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { leafHash, toHex } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { logKeys, succeeded, tessellog, withFolder } from "./run.js";
+import { logKeys, succeeded, tessellog, UNMET_POLICY, withFolder } from "./run.js";
 
-const UNMET_POLICY = "witness X1 x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu\nquorum X1\n";
 
 const loggedFolder = async (cwd: string): Promise<void> => {
   await logKeys(cwd);

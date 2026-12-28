@@ -4,17 +4,20 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/index.js";
-import { logKeys, started, succeeded, tessellog, withFolder, type Running } from "./run.js";
+import { logKeys, started, succeeded, tessellog, UNMET_POLICY, withFolder, type Running } from "./run.js";
 
-const UNMET_POLICY = "witness X1 x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu\nquorum X1\n";
 const TARBALL = "the widget 1.2.0 source";
+
+const prepareRelease = async (cwd: string): Promise<void> => {
+  await logKeys(cwd, "releases.example.com");
+  succeeded(await tessellog(["keygen", "--name", "example.com/widget/releases", "--out", "release"], { cwd }));
+  await mkdir(join(cwd, "dist"));
+  await writeFile(join(cwd, "dist", "widget-1.2.0.tar.gz"), TARBALL);
+};
 
 const withReleaseLog = (test: (cwd: string, log: Running) => Promise<void>): Promise<void> =>
   withFolder(async (cwd) => {
-    await logKeys(cwd, "releases.example.com");
-    succeeded(await tessellog(["keygen", "--name", "example.com/widget/releases", "--out", "release"], { cwd }));
-    await mkdir(join(cwd, "dist"));
-    await writeFile(join(cwd, "dist", "widget-1.2.0.tar.gz"), TARBALL);
+    await prepareRelease(cwd);
     const log = await started(
       ["serve", "--storage-dir", "log-dir", "--private-key", "log.key", "--checkpoint-interval-ms", "50", "--port", "0"],
       { cwd },
@@ -122,10 +125,7 @@ describe("publishing a release from the command line", () => {
 
   it("exits 1 when the log refuses the release", () =>
     withFolder(async (cwd) => {
-      await logKeys(cwd, "releases.example.com");
-      succeeded(await tessellog(["keygen", "--name", "example.com/widget/releases", "--out", "release"], { cwd }));
-      await mkdir(join(cwd, "dist"));
-      await writeFile(join(cwd, "dist", "widget-1.2.0.tar.gz"), TARBALL);
+      await prepareRelease(cwd);
       await withRefusingLog(async (url) => {
         const ran = await publish(cwd, url);
         expect(ran.code).toBe(1);

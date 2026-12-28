@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 16 of 20: slop in audit trail.
+Step 17 of 20: slop in CLI.
 
 ## Status
 
-⏸️ WAITING - step 16 awaiting commit approval
+⏸️ WAITING - step 17 awaiting commit approval
 
 ## Completed
 
@@ -25,7 +25,8 @@ Step 16 of 20: slop in audit trail.
 - [x] Step 13: slop in client.
 - [x] Step 14: slop in appender.
 - [x] Step 15: slop in witness.
-- [ ] Step 16 ← current
+- [x] Step 16: slop in audit trail.
+- [ ] Step 17: slop in CLI. ← current
 
 ## Blockers
 
@@ -33,4 +34,4 @@ None.
 
 ## Next action
 
-Commit step 16, then step 17: slop in CLI.
+Commit step 17, then step 18: slop in drivers.

@@ -6,22 +6,19 @@ import { createFileFetcher } from "@tessellog/client/node";
 import { openNote, parseCosignerVerifierKey, parsePolicy, verifierFromKey, type Policy } from "@tessellog/core";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { logKeys, started, succeeded, tessellog, withFolder, type Running } from "./run.js";
+import { cosignerKey, logKeys, started, succeeded, tessellog, withFolder, type Running } from "./run.js";
 
 const FAST = ["--checkpoint-interval-ms", "50", "--port", "0"];
 
-const witnessKey = async (cwd: string): Promise<string> => {
-  const ran = succeeded(await tessellog(["keygen", "--name", "witness.example", "--out", "witness"], { cwd }));
-  return (ran.out.find((line) => line.startsWith("as a witness:")) ?? "").replace("as a witness:", "").trim();
-};
+const witnessKey = (cwd: string): Promise<string> => cosignerKey(cwd, "witness.example", "witness");
 
 const startWitness = (cwd: string): Promise<Running> =>
   started(["witness", "--storage-dir", "witness-state", "--cosigner-key", "witness.key", "--log", "log.pub", "--port", "0"], {
     cwd,
   });
 
-const policyFor = (key: string, url?: string): Policy => {
-  const parsed = parsePolicy(`witness W ${key}${url === undefined ? "" : ` ${url}`}\nquorum W\n`);
+const policyFor = (key: string): Policy => {
+  const parsed = parsePolicy(`witness W ${key}\nquorum W\n`);
   if (!parsed.ok) throw new Error(parsed.error);
   return parsed.value;
 };
@@ -59,7 +56,7 @@ describe("running a log over HTTP", () => {
         ["serve", "--storage-dir", "my-log", "--private-key", "log.key", "--witness-policy", "witnesses.policy", ...FAST],
         { cwd },
       );
-      await vi.waitFor(() => expect(log.err[0]).toMatch(/^error: Error: witness policy not satisfied/), { timeout: 5_000 });
+      await vi.waitFor(() => expect(log.err[0]).toMatch(/^error: witness policy not satisfied/), { timeout: 5_000 });
       expect(await log.stop()).toBe(0);
     }));
 
@@ -239,10 +236,7 @@ describe("running a witness", () => {
     }));
 });
 
-const mirrorKey = async (cwd: string): Promise<string> => {
-  const ran = succeeded(await tessellog(["keygen", "--name", "mirror.example", "--out", "mirror"], { cwd }));
-  return (ran.out.find((line) => line.startsWith("as a witness:")) ?? "").replace("as a witness:", "").trim();
-};
+const mirrorKey = (cwd: string): Promise<string> => cosignerKey(cwd, "mirror.example", "mirror");
 
 const startMirror = (cwd: string): Promise<Running> =>
   started(["mirror", "--storage-dir", "mirror-state", "--cosigner-key", "mirror.key", "--log", "log.pub", "--port", "0"], { cwd });

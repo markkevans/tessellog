@@ -1,7 +1,7 @@
-import { leafHash, openNote, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
+import { leafHash, openNote, verifyTlogProof, type NoteVerifier, type Policy, type TlogProofVerdict } from "@tessellog/core";
 import { describeArtifact, parseManifest } from "./manifest.js";
 
-export type DownloadVerdict = "verified" | "failed" | "incomplete";
+export type DownloadVerdict = TlogProofVerdict["kind"];
 
 export type DownloadCheck = { readonly verdict: DownloadVerdict; readonly message: string };
 

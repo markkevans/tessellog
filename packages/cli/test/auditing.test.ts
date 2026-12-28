@@ -5,9 +5,8 @@ import { createAuditRecorder, createMemoryEvidenceStore, exportSession } from "@
 import { createLogClient } from "@tessellog/client";
 import { signerFromKey, verifierFromKey } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { succeeded, tessellog, withFolder } from "./run.js";
+import { succeeded, tessellog, UNMET_POLICY, withFolder } from "./run.js";
 
-const UNMET_POLICY = "witness X1 x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu\nquorum X1\n";
 
 const evidenceIn = async (cwd: string): Promise<void> => {
   succeeded(await tessellog(["keygen", "--name", "audit.example/log", "--out", "log"], { cwd }));

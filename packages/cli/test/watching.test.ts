@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/index.js";
-import { logKeys, succeeded, tessellog, withFolder } from "./run.js";
+import { logKeys, succeeded, tessellog, UNMET_POLICY, withFolder } from "./run.js";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
@@ -57,10 +57,7 @@ describe("monitoring a log", () => {
     withFolder(async (cwd) => {
       await logKeys(cwd);
       await appendTexts(cwd, "my-log", ["a"]);
-      await writeFile(
-        join(cwd, "witnesses.policy"),
-        "witness W x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu\nquorum W\n",
-      );
+      await writeFile(join(cwd, "witnesses.policy"), UNMET_POLICY);
       const ran = await monitorOnce(cwd, "my-log", ["--policy", "witnesses.policy"]);
       expect(ran.code).toBe(1);
       expect(ran.err[0]).toMatch(/^ALARM: checkpoint does not satisfy the witness policy/);

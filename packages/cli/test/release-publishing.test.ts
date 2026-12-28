@@ -1,6 +1,7 @@
 import { parsePolicy, parseTlogProof, signNote, type Policy } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { publishRelease, verifyDownload, type PublishedRelease } from "../src/index.js";
+import { UNMET_POLICY } from "./run.js";
 import {
   artifactBytes,
   LOG_URL,
@@ -12,7 +13,6 @@ import {
   type ReleaseLog,
 } from "./release-log.js";
 
-const UNUSED_WITNESS_VKEY = "x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09HbMUsqo7VtvTPnfoEgtBSviu";
 
 const published = async (log: ReleaseLog, version = "1.2.0"): Promise<PublishedRelease> => {
   const release = await publishRelease({
@@ -153,7 +153,7 @@ describe("verifying a download before installing it", () => {
   it("is incomplete when the witness policy is not met", () =>
     withReleaseLog(async (log) => {
       const report = await verify(await published(log), {
-        witnessPolicy: policyOf(`witness X1 ${UNUSED_WITNESS_VKEY}\nquorum X1\n`),
+        witnessPolicy: policyOf(UNMET_POLICY),
       });
       expect(report).toEqual({
         verdict: "incomplete",

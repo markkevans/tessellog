@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Result } from "@tessellog/core";
+import { messageOf, type Result } from "@tessellog/core";
 
 export const MANIFEST_FORMAT = "tessellog/release/v1";
 
@@ -77,7 +77,7 @@ const canonical = (manifest: ReleaseManifest, text: string): Result<ReleaseManif
       ? { ok: true, value: manifest }
       : { ok: false, error: "release manifest is not in the canonical form" };
   } catch (error) {
-    return { ok: false, error: `release manifest is not in the canonical form: ${String(error).replace(/^RangeError: /, "")}` };
+    return { ok: false, error: `release manifest is not in the canonical form: ${messageOf(error)}` };
   }
 };
 

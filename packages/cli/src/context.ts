@@ -1,6 +1,8 @@
+import { messageOf } from "@tessellog/core";
 import { resolve } from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { EXIT_CODES } from "./exit-codes.js";
+import { CANONICAL_DECIMAL } from "./numbers.js";
 import type { CliOptions } from "./run.js";
 
 export type Context = CliOptions & {
@@ -40,10 +42,8 @@ export const untilStopped = (signal: AbortSignal): Promise<void> =>
     signal.addEventListener("abort", () => resolve(), { once: true });
   });
 
-const WHOLE_NUMBER = /^(?:0|[1-9][0-9]*)$/;
-
 const checkedWhole = (option: string, value: string): string => {
-  if (!WHOLE_NUMBER.test(value)) {
+  if (!CANONICAL_DECIMAL.test(value)) {
     throw new Error(`${option} must be a whole number, not ${value}`);
   }
   return value;
@@ -64,5 +64,5 @@ export const position = (option: string, value: string): bigint => BigInt(checke
 export const reportErrors =
   (context: Context) =>
   (error: unknown): void => {
-    context.err(`error: ${String(error)}`);
+    context.err(`error: ${messageOf(error)}`);
   };

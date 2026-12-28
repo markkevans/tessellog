@@ -1,5 +1,6 @@
 import type { LogClient } from "@tessellog/client";
 import { signNote, type NoteSigner, type Result } from "@tessellog/core";
+import { CANONICAL_DECIMAL } from "../numbers.js";
 import { formatManifest, type ReleaseManifest } from "./manifest.js";
 
 export type PublishedRelease = {
@@ -7,8 +8,6 @@ export type PublishedRelease = {
   readonly proof: Uint8Array;
   readonly index: bigint;
 };
-
-const DECIMAL = /^(?:0|[1-9][0-9]*)$/;
 
 export const publishRelease = async ({
   manifest,
@@ -35,7 +34,7 @@ export const publishRelease = async ({
   if (!response.ok) {
     return { ok: false, error: `the log refused the release: ${response.status} ${body}` };
   }
-  if (!DECIMAL.test(body)) {
+  if (!CANONICAL_DECIMAL.test(body)) {
     return { ok: false, error: `the log did not return an index: ${body}` };
   }
   const index = BigInt(body);

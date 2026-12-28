@@ -2,7 +2,7 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { openNote, parseCosignerKey, parseCosignerVerifierKey, signNote, signerFromKey, verifierFromKey } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { succeeded, tessellog, withFolder } from "./run.js";
+import { cosignerKey, succeeded, tessellog, withFolder } from "./run.js";
 
 const message = new TextEncoder().encode("a message\n");
 const EMPTY_CHECKPOINT = "example.com/log\n0\n47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n";
@@ -20,9 +20,7 @@ describe("making keys", () => {
 
   it("prints the key a witness is listed by in policies", () =>
     withFolder(async (cwd) => {
-      const ran = succeeded(await tessellog(["keygen", "--name", "witness.example", "--out", "w"], { cwd }));
-      const line = ran.out.find((text) => text.startsWith("as a witness:"));
-      const cosignatureKey = (line ?? "").replace("as a witness:", "").trim();
+      const cosignatureKey = await cosignerKey(cwd, "witness.example", "w");
       const cosigner = parseCosignerKey(await readFile(join(cwd, "w.key"), "utf8").then((text) => text.trim()));
       const verifier = parseCosignerVerifierKey(cosignatureKey);
       if (!cosigner.ok || !verifier.ok) throw new Error("witness keys did not parse");
@@ -50,12 +48,5 @@ describe("making keys", () => {
       expect(ran.err[0]).toMatch(/^cannot run: EEXIST/);
       expect(await readFile(join(cwd, "log.key"), "utf8")).toBe("precious\n");
       expect((await readdir(cwd)).sort()).toEqual(["log.key"]);
-    }));
-
-  it("refuses a name that can't be a key name", () =>
-    withFolder(async (cwd) => {
-      const ran = await tessellog(["keygen", "--name", "has space", "--out", "log"], { cwd });
-      expect(ran.code).toBe(3);
-      expect(ran.err[0]).toMatch(/^cannot run: /);
     }));
 });

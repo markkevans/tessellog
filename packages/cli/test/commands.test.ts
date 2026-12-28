@@ -19,11 +19,12 @@ describe("finding your way around the tessellog command", () => {
       expect(ran.out.join("\n")).toMatch(/^usage: tessellog <command>/);
     }));
 
-  it("refuses a command it doesn't know", () =>
+  it("refuses a command it doesn't know, and lists the commands there are", () =>
     withFolder(async (cwd) => {
       const ran = await tessellog(["frobnicate"], { cwd });
       expect(ran.code).toBe(3);
       expect(ran.err[0]).toBe("unknown command: frobnicate");
+      expect(ran.err[1]).toMatch(/^usage: tessellog <command>/);
     }));
 
   it.each(COMMANDS)("explains how to use %s, and exits 3, when it is missing what it needs", (command) =>

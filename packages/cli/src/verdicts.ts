@@ -1,7 +1,8 @@
+import type { TlogProofVerdict } from "@tessellog/core";
 import type { Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 
-export type Verdict = "verified" | "failed" | "incomplete";
+export type Verdict = TlogProofVerdict["kind"];
 
 const VERDICT_CODES = { verified: EXIT_CODES.ok, failed: EXIT_CODES.failed, incomplete: EXIT_CODES.incomplete } as const;
 

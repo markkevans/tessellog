@@ -99,13 +99,8 @@ describe("details of what commands print and write", () => {
   it("keygen reports exactly why a name can't be a key name", () =>
     withFolder(async (cwd) => {
       const ran = await tessellog(["keygen", "--name", "has space", "--out", "log"], { cwd });
+      expect(ran.code).toBe(3);
       expect(ran.err).toEqual(['cannot run: invalid key name "has space"']);
-    }));
-
-  it("an unknown command also lists the commands there are", () =>
-    withFolder(async (cwd) => {
-      const ran = await tessellog(["frobnicate"], { cwd });
-      expect(ran.err[1]).toMatch(/^usage: tessellog <command>/);
     }));
 
   it("-h asks for help, like --help", () =>
