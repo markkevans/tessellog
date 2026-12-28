@@ -1,7 +1,7 @@
 import { PushbackError } from "@tessellog/appender";
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, type EntryAdder, type EvidenceStore } from "../src/index.js";
-import { agentKeys, exported, logKeys, withTrail, type Trail } from "./fixtures/trail.js";
+import { type EntryAdder, type EvidenceStore } from "../src/index.js";
+import { audit, exported, recorderFor, type Trail, withTrail } from "./fixtures/trail.js";
 
 const flaky = ({ appender }: Trail, failOn: ReadonlySet<number>): EntryAdder => {
   let calls = 0;
@@ -18,13 +18,13 @@ const flaky = ({ appender }: Trail, failOn: ReadonlySet<number>): EntryAdder => 
 
 const audited = async (trail: Trail, last: bigint) => {
   await trail.appender.awaitPublication(last);
-  return auditEvidence({ evidence: await exported(trail), logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier] });
+  return audit(await exported(trail));
 };
 
 describe("recording after an add fails", () => {
   it("gives the retried event the number the failed one would have had, so the session has no gap", () =>
     withTrail(async (trail) => {
-      const session = await createAuditRecorder({ appender: flaky(trail, new Set([2])), store: trail.store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { appender: flaky(trail, new Set([2])) }).startSession("s-1");
       await session.record("a", { n: 0 });
       await expect(session.record("b", { n: 1 })).rejects.toBeInstanceOf(PushbackError);
       const retried = await session.record("b", { n: 1 });
@@ -35,7 +35,7 @@ describe("recording after an add fails", () => {
 
   it("numbers concurrent records without a gap when one of them fails", () =>
     withTrail(async (trail) => {
-      const session = await createAuditRecorder({ appender: flaky(trail, new Set([3])), store: trail.store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { appender: flaky(trail, new Set([3])) }).startSession("s-1");
       const outcomes = await Promise.allSettled(Array.from({ length: 5 }, (_, i) => session.record("step", { n: i })));
       const recorded = outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
       expect(recorded.map(({ sequence }) => sequence)).toEqual([0, 1, 2, 3]);
@@ -45,7 +45,7 @@ describe("recording after an add fails", () => {
 
   it("starts the session afresh after its first add failed", () =>
     withTrail(async (trail) => {
-      const recorder = createAuditRecorder({ appender: flaky(trail, new Set([1])), store: trail.store, signer: agentKeys.signer });
+      const recorder = recorderFor(trail, { appender: flaky(trail, new Set([1])) });
       await expect((await recorder.startSession("s-1")).record("a", {})).rejects.toBeInstanceOf(PushbackError);
       const { index } = await (await recorder.startSession("s-1")).record("a", {});
       expect((await audited(trail, index)).verdict).toBe("verified");
@@ -66,7 +66,7 @@ describe("recording when the pending copy can't be cleared", () => {
           return trail.store.clearPending(session);
         },
       };
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       const recorded = [await session.record("a", {}), await session.record("b", {})];
       expect(recorded.map(({ sequence }) => sequence)).toEqual([0, 1]);
       const report = await audited(trail, recorded[1]?.index ?? 0n);

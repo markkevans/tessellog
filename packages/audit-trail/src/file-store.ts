@@ -12,8 +12,16 @@ import {
   PENDING_NAME,
 } from "./stored-event.js";
 
-const isNotFound = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+const hasCode = (error: unknown, code: string): boolean =>
+  typeof error === "object" && error !== null && "code" in error && error.code === code;
+
+const orMissing = <T>(reading: Promise<T>): Promise<T | undefined> =>
+  reading.catch((error: unknown) => {
+    if (hasCode(error, "ENOENT")) {
+      return undefined;
+    }
+    throw error;
+  });
 
 const TEMPORARY = ".tmp-";
 
@@ -52,16 +60,15 @@ export const createFileEvidenceStore = ({ root }: { readonly root: string }): Ev
   const directoryOf = (session: string): string => join(root, checkedSession(session));
   return {
     save: async (session, event) => {
-      await writeDurably(join(directoryOf(session), eventName(event.sequence)), encodeStoredEvent(event), link);
+      await writeDurably(join(directoryOf(session), eventName(event.sequence)), encodeStoredEvent(event), (temporary, path) =>
+        link(temporary, path).catch((error: unknown) => {
+          throw hasCode(error, "EEXIST") ? new RangeError(`session ${session} already has event ${event.sequence}`) : error;
+        }),
+      );
     },
     read: async (session) => {
       const directory = directoryOf(session);
-      const names = await readdir(directory).catch((error: unknown) => {
-        if (isNotFound(error)) {
-          return undefined;
-        }
-        throw error;
-      });
+      const names = await orMissing(readdir(directory));
       if (names === undefined) {
         return undefined;
       }
@@ -75,12 +82,7 @@ export const createFileEvidenceStore = ({ root }: { readonly root: string }): Ev
       await writeDurably(join(directoryOf(session), PENDING_NAME), encodePendingEvent(event), rename);
     },
     readPending: async (session) => {
-      const text = await readFile(join(directoryOf(session), PENDING_NAME), "utf8").catch((error: unknown) => {
-        if (isNotFound(error)) {
-          return undefined;
-        }
-        throw error;
-      });
+      const text = await orMissing(readFile(join(directoryOf(session), PENDING_NAME), "utf8"));
       return text === undefined ? undefined : decodePendingEvent(text);
     },
     clearPending: async (session) => {

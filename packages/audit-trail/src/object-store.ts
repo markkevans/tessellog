@@ -12,6 +12,7 @@ import {
 export type EvidenceObjects = {
   readonly get: (key: string) => Promise<Uint8Array | undefined>;
   readonly put: (key: string, data: Uint8Array) => Promise<void>;
+  readonly create: (key: string, data: Uint8Array) => Promise<boolean>;
   readonly deleteMany: (keys: readonly string[]) => Promise<void>;
   readonly list: (prefix: string) => Promise<readonly string[]>;
 };
@@ -35,11 +36,9 @@ export const createObjectEvidenceStore = ({
   };
   return {
     save: async (session, event) => {
-      const key = keyOf(session, event.sequence);
-      if ((await objects.get(key)) !== undefined) {
+      if (!(await objects.create(keyOf(session, event.sequence), new TextEncoder().encode(encodeStoredEvent(event))))) {
         throw new RangeError(`session ${session} already has event ${event.sequence}`);
       }
-      await objects.put(key, new TextEncoder().encode(encodeStoredEvent(event)));
     },
     read: async (session) => {
       const keys = (await objects.list(sessionPrefix(session))).filter((key) => key !== pendingKeyOf(session));

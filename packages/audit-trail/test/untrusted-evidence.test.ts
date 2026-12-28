@@ -1,13 +1,13 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, createMemoryEvidenceStore } from "../src/index.js";
-import { agentKeys, exported, logKeys, withTrail } from "./fixtures/trail.js";
+import { createMemoryEvidenceStore } from "../src/index.js";
+import { audit, exported, recorderFor, withTrail } from "./fixtures/trail.js";
 
 describe("auditing untrusted evidence", () => {
   it("gives a verdict for any text and never throws", () =>
     withTrail(async (trail) => {
       const store = createMemoryEvidenceStore();
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       await session.record("a", { n: 1 });
       const { index } = await session.close();
       await trail.appender.awaitPublication(index);
@@ -20,7 +20,7 @@ describe("auditing untrusted evidence", () => {
         });
       await fc.assert(
         fc.asyncProperty(fc.oneof(fc.string({ unit: "binary", maxLength: 400 }), damaged), async (evidence) => {
-          const report = await auditEvidence({ evidence, logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier], requireClosed: true });
+          const report = await audit(evidence, { requireClosed: true });
           expect(["verified", "failed", "incomplete"]).toContain(report.verdict);
         }),
         { numRuns: 60 },

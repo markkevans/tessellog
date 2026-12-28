@@ -1,36 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, createMemoryEvidenceStore, sealEvent, SESSION_CLOSED, type EvidenceStore, type JsonValue } from "../src/index.js";
-import { agentKeys, exported, logKeys, withTrail, type Trail } from "./fixtures/trail.js";
+import { createMemoryEvidenceStore, SESSION_CLOSED, type EvidenceStore, type JsonValue } from "../src/index.js";
+import { audit, exported, forged, recorderFor, type Trail, withTrail } from "./fixtures/trail.js";
 
 const auditOf = async (trail: Trail, store: EvidenceStore, last: bigint, requireClosed?: boolean) => {
   await trail.appender.awaitPublication(last);
   const evidence = await exported({ ...trail, store });
-  return auditEvidence({
-    evidence,
-    logVerifier: logKeys.verifier,
-    actorVerifiers: [agentKeys.verifier],
-    ...(requireClosed === undefined ? {} : { requireClosed }),
-  });
-};
-
-const forged = async (trail: Trail, store: EvidenceStore, events: readonly { readonly kind: string; readonly content: JsonValue }[]): Promise<bigint> => {
-  const indices = await Promise.all(
-    events.map(async ({ kind, content }, sequence) => {
-      const event = { actor: agentKeys.signer.name, session: "s-1", sequence, time: "2026-12-24T10:00:00.000Z", kind, content };
-      const { record, salt, attestation, commitment } = await sealEvent({ event, signer: agentKeys.signer });
-      const { index } = await trail.appender.add(commitment);
-      await store.save("s-1", { sequence, index, record, salt, attestation });
-      return index;
-    }),
-  );
-  return indices.reduce((max, index) => (index > max ? index : max), 0n);
+  return audit(evidence, requireClosed === undefined ? {} : { requireClosed });
 };
 
 describe("requiring a session to be closed", () => {
   it("fails evidence whose last events were left out, when closure is required", () =>
     withTrail(async (trail) => {
       const store = createMemoryEvidenceStore();
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       await session.record("login", {});
       const { index } = await session.record("read", {});
       await session.record("export-all-customers", {});
@@ -47,7 +29,7 @@ describe("requiring a session to be closed", () => {
   it("verifies a closed session when closure is required", () =>
     withTrail(async (trail) => {
       const store = createMemoryEvidenceStore();
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       await session.record("login", {});
       const { index } = await session.close();
       const report = await auditOf(trail, store, index, true);
@@ -57,7 +39,7 @@ describe("requiring a session to be closed", () => {
   it("still verifies an unclosed session when closure isn't required", () =>
     withTrail(async (trail) => {
       const store = createMemoryEvidenceStore();
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       const { index } = await session.record("login", {});
       expect(await auditOf(trail, store, index)).toEqual({
         verdict: "verified",

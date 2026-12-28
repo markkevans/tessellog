@@ -2,6 +2,7 @@ import { leafHash, toHex, verifyTlogProof, type NoteVerifier, type Policy } from
 import { EvidenceBundleSchema, type EvidenceBundle } from "./evidence.js";
 import type { JsonValue } from "./canonical-json.js";
 import { SESSION_CLOSED } from "./recorder.js";
+import { describeIssues, parseJson } from "./parsing.js";
 import { openSealedEvent } from "./seal.js";
 
 export type AuditVerdict = "verified" | "failed" | "incomplete";
@@ -24,6 +25,8 @@ type VerifiedEvent = {
 
 type EventCheck = VerifiedEvent | { readonly kind: "failed" | "incomplete"; readonly problem: string };
 
+type CheckOptions = Omit<AuditOptions, "origin"> & { readonly origin: string };
+
 export type AuditOptions = {
   readonly logVerifier: NoteVerifier;
   readonly actorVerifiers: readonly NoteVerifier[];
@@ -38,24 +41,14 @@ const failedWith = (problem: string): AuditReport => ({
   problems: [problem],
 });
 
-const parseJson = (text: string): { readonly value: unknown } | undefined => {
-  try {
-    const value: unknown = JSON.parse(text);
-    return { value };
-  } catch {
-    return undefined;
-  }
-};
-
 const parseBundle = (evidence: string): EvidenceBundle | AuditReport => {
-  const json = parseJson(evidence);
-  if (json === undefined) {
-    return failedWith("evidence is not JSON");
+  const json = parseJson(evidence, "evidence");
+  if (!json.ok) {
+    return failedWith(json.error);
   }
   const bundle = EvidenceBundleSchema.safeParse(json.value);
   if (!bundle.success) {
-    const issues = bundle.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
-    return failedWith(`evidence is not an audit-trail evidence bundle: ${issues.join("; ")}`);
+    return failedWith(`evidence is not an audit-trail evidence bundle: ${describeIssues(bundle.error)}`);
   }
   return bundle.data;
 };
@@ -64,7 +57,7 @@ const checkEvent = async (
   bundle: EvidenceBundle,
   evidence: EvidenceBundle["events"][number],
   position: number,
-  { logVerifier, actorVerifiers, origin = logVerifier.name, witnessPolicy }: AuditOptions,
+  { logVerifier, actorVerifiers, origin, witnessPolicy }: CheckOptions,
 ): Promise<EventCheck> => {
   const opened = await openSealedEvent({ sealed: evidence, verifiers: actorVerifiers });
   if (!opened.ok) {
@@ -160,7 +153,7 @@ type EventChecks = {
   readonly verified: readonly VerifiedEvent[];
 };
 
-const checkEvents = async (bundle: EvidenceBundle, options: AuditOptions): Promise<EventChecks> => {
+const checkEvents = async (bundle: EvidenceBundle, options: CheckOptions): Promise<EventChecks> => {
   const checks = await Promise.all(bundle.events.map((evidence, position) => checkEvent(bundle, evidence, position, options)));
   return {
     failed: checks.flatMap((check) => (check.kind === "failed" ? [check.problem] : [])),
@@ -183,7 +176,8 @@ const verifiedMessage = (session: string, verified: readonly VerifiedEvent[], or
   return `verified: ${verified.length} events of session ${session} by ${actors} are in ${origin} and match their records${open}`;
 };
 
-export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { readonly evidence: string }): Promise<AuditReport> => {
+export const auditEvidence = async ({ evidence, ...given }: AuditOptions & { readonly evidence: string }): Promise<AuditReport> => {
+  const options = { ...given, origin: given.origin ?? given.logVerifier.name };
   const bundle = parseBundle(evidence);
   if ("verdict" in bundle) {
     return bundle;
@@ -196,7 +190,7 @@ export const auditEvidence = async ({ evidence, ...options }: AuditOptions & { r
   const problems = [...failed, ...session, ...incomplete];
   const [first] = problems;
   if (first === undefined) {
-    return { verdict: "verified", message: verifiedMessage(bundle.session, verified, options.origin ?? options.logVerifier.name), problems: [] };
+    return { verdict: "verified", message: verifiedMessage(bundle.session, verified, options.origin), problems: [] };
   }
   const verdict = failed.length + session.length > 0 ? "failed" : "incomplete";
   return { verdict, message: `${verdict}: ${first}`, problems };

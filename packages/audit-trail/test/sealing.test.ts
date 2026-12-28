@@ -1,20 +1,12 @@
-import { generateNoteKey, parseSignerKey, parseVerifierKey, toHex, type NoteSigner, type NoteVerifier } from "@tessellog/core";
+import { toHex, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { openSealedEvent, sealEvent, type AuditEvent, type JsonValue, type SealedEvent } from "../src/index.js";
+import { keysFor } from "./fixtures/trail.js";
 
 const PYTHON_COMMITMENT = "87c7d603eb1db467ce69edceac424a51354d28f359f2ca69333951b776b5db09";
 const FIXED_SALT = Uint8Array.from({ length: 16 }, (_, i) => i);
 
-const actorKeys = (name: string, seedByte: number): { readonly signer: NoteSigner; readonly verifier: NoteVerifier } => {
-  const keys = generateNoteKey({ name, seed: new Uint8Array(32).fill(seedByte) });
-  if (!keys.ok) throw new Error(keys.error);
-  const signer = parseSignerKey(keys.value.signerKey);
-  const verifier = parseVerifierKey(keys.value.verifierKey);
-  if (!signer.ok || !verifier.ok) throw new Error("keys did not parse");
-  return { signer: signer.value, verifier: verifier.value };
-};
-
-const agent = actorKeys("support-agent", 1);
+const agent = keysFor("support-agent", 1);
 
 const anEvent = (overrides?: Partial<AuditEvent>): AuditEvent => ({
   actor: "support-agent",
@@ -74,22 +66,19 @@ it("refuses to seal for an actor whose name is not a key name", async () => {
 
 describe("opening sealed evidence", () => {
   it("opens an event signed with an actor's newer key when the auditor holds both, after a key rotation", async () => {
-    const rotated = actorKeys("support-agent", 9);
+    const rotated = keysFor("support-agent", 9);
     const signedWithNewKey = await sealEvent({ event: anEvent(), signer: rotated.signer, salt: FIXED_SALT });
-    const result = await opened(signedWithNewKey, [agent.verifier, rotated.verifier]);
-    expect(result.ok).toBe(true);
+    expect(await opened(signedWithNewKey, [agent.verifier, rotated.verifier])).toEqual({
+      ok: true,
+      value: { event: anEvent(), commitment: signedWithNewKey.commitment },
+    });
   });
 
   it("still refuses an event that none of the actor's keys signed", async () => {
-    const stranger = actorKeys("support-agent", 13);
+    const stranger = keysFor("support-agent", 13);
     const signedByStranger = await sealEvent({ event: anEvent(), signer: stranger.signer, salt: FIXED_SALT });
-    const result = await opened(signedByStranger, [agent.verifier, actorKeys("support-agent", 9).verifier]);
+    const result = await opened(signedByStranger, [agent.verifier, keysFor("support-agent", 9).verifier]);
     expect(result.ok === false && result.error).toMatch(/^attestation is not signed by support-agent: /);
-  });
-
-  it("accepts any kind of event its owner chooses", async () => {
-    const custom = anEvent({ kind: "invoice_approved" });
-    expect((await opened(await sealed(custom))).ok).toBe(true);
   });
 
   it("gives back the event and its commitment", async () => {
@@ -138,7 +127,7 @@ describe("opening sealed evidence", () => {
   });
 
   it("refuses an attestation signed by another key under the actor's name", async () => {
-    const impostor = actorKeys("support-agent", 2);
+    const impostor = keysFor("support-agent", 2);
     const forged = await sealEvent({ event: anEvent(), signer: impostor.signer, salt: FIXED_SALT });
     expect(await opened(forged)).toEqual({
       ok: false,
@@ -147,7 +136,7 @@ describe("opening sealed evidence", () => {
   });
 
   it("refuses an event from an actor it has no key for", async () => {
-    expect(await opened(await sealed(), [actorKeys("billing-agent", 3).verifier])).toEqual({
+    expect(await opened(await sealed(), [keysFor("billing-agent", 3).verifier])).toEqual({
       ok: false,
       error: "no verifier key for support-agent",
     });

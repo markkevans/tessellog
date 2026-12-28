@@ -1,36 +1,13 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type Policy } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import {
-  auditEvidence,
-  createAuditRecorder,
   createMemoryEvidenceStore,
   EvidenceBundleSchema,
   exportSession,
-  type AuditReport,
   type EvidenceBundle,
 } from "../src/index.js";
-import {
-  agentKeys,
-  clientFor,
-  exported,
-  LOG,
-  logKeys,
-  policyOf,
-  published,
-  recordRefund,
-  UNUSED_WITNESS_VKEY,
-  withTrail,
-} from "./fixtures/trail.js";
-
-const audit = (evidence: string, witnessPolicy?: Policy): Promise<AuditReport> =>
-  auditEvidence({
-    evidence,
-    logVerifier: logKeys.verifier,
-    actorVerifiers: [agentKeys.verifier],
-    ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
-  });
+import { audit, clientFor, exported, LOG, policyOf, published, recorderFor, recordRefund, UNUSED_WITNESS_VKEY, withTrail } from "./fixtures/trail.js";
 
 const parsedBundle = (evidence: string): EvidenceBundle => EvidenceBundleSchema.parse(JSON.parse(evidence));
 
@@ -40,7 +17,7 @@ const edited = (evidence: string, change: (bundle: EvidenceBundle) => EvidenceBu
 describe("recording a session", () => {
   it("logs one commitment per event, in order", () =>
     withTrail(async (trail) => {
-      const recorder = createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer });
+      const recorder = recorderFor(trail);
       const session = await recorder.startSession("s-1");
       expect(await session.record("prompt", { text: "hello" })).toEqual({ sequence: 0, index: 0n });
       expect(await session.record("model_response", { text: "hi" })).toEqual({ sequence: 1, index: 1n });
@@ -57,13 +34,13 @@ describe("recording a session", () => {
   it("refuses to restart a session that already has evidence", () =>
     withTrail(async (trail) => {
       await recordRefund(trail);
-      const recorder = createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer });
+      const recorder = recorderFor(trail);
       await expect(recorder.startSession("s-1")).rejects.toThrow(new RangeError("session s-1 already has evidence"));
     }));
 
   it("refuses a session id that could escape the evidence directory", () =>
     withTrail(async (trail) => {
-      const recorder = createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer });
+      const recorder = recorderFor(trail);
       await expect(recorder.startSession("../elsewhere")).rejects.toThrow(
         new RangeError("invalid session id ../elsewhere"),
       );
@@ -73,10 +50,9 @@ describe("recording a session", () => {
 describe("carrying on a session after a restart", () => {
   it("numbers new events after the last one stored, so the audit sees one unbroken session", () =>
     withTrail(async (trail) => {
-      const recorderFor = () => createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer });
-      const first = await recorderFor().startSession("s-1");
+      const first = await recorderFor(trail).startSession("s-1");
       await first.record("prompt", { text: "before the restart" });
-      const resumed = await recorderFor().resumeSession("s-1");
+      const resumed = await recorderFor(trail).resumeSession("s-1");
       const last = await resumed.record("prompt", { text: "after the restart" });
       expect(last.sequence).toBe(1);
       await published(trail, last.index);
@@ -85,7 +61,7 @@ describe("carrying on a session after a restart", () => {
 
   it("starts a session that has no evidence yet", () =>
     withTrail(async (trail) => {
-      const resumed = await createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer }).resumeSession("s-1");
+      const resumed = await recorderFor(trail).resumeSession("s-1");
       expect((await resumed.record("prompt", { text: "first" })).sequence).toBe(0);
     }));
 });
@@ -103,7 +79,7 @@ describe("exporting and auditing a session", () => {
 
   it("reports evidence it cannot export before the log publishes it", () =>
     withTrail(async (trail) => {
-      const recorder = createAuditRecorder({ appender: trail.appender, store: trail.store, signer: agentKeys.signer });
+      const recorder = recorderFor(trail);
       const session = await recorder.startSession("s-1");
       await session.record("prompt", { text: "hello" });
       expect(await exportSession({ store: trail.store, client: clientFor(trail), session: "s-1" })).toEqual({
@@ -196,7 +172,7 @@ describe("exporting and auditing a session", () => {
   it("is incomplete when the checkpoints are not witnessed as the policy requires", () =>
     withTrail(async (trail) => {
       await published(trail, await recordRefund(trail));
-      const report = await audit(await exported(trail), policyOf(`witness X1 ${UNUSED_WITNESS_VKEY}\nquorum X1\n`));
+      const report = await audit(await exported(trail), { witnessPolicy: policyOf(`witness X1 ${UNUSED_WITNESS_VKEY}\nquorum X1\n`) });
       expect(report.verdict).toBe("incomplete");
       expect(report.message).toBe(
         "incomplete: event 0: checkpoint does not satisfy the witness policy: cosigned by no witnesses",
@@ -241,7 +217,7 @@ describe("keeping evidence in memory", () => {
   it("records, exports and audits a session without touching the disk", () =>
     withTrail(async (trail) => {
       const store = createMemoryEvidenceStore();
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       await session.record("prompt", { text: "hello" });
       const { index } = await session.record("model_response", { text: "hi" });
       await published(trail, index);
@@ -250,26 +226,4 @@ describe("keeping evidence in memory", () => {
       expect((await audit(evidence.value)).verdict).toBe("verified");
       expect(await readdir(trail.root)).toEqual([]);
     }));
-
-  it("refuses to keep two events with the same sequence number", async () => {
-    const store = createMemoryEvidenceStore();
-    const event = { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" };
-    await store.save("s-1", event);
-    await expect(store.save("s-1", event)).rejects.toThrow(new RangeError("session s-1 already has event 0"));
-  });
-
-  it("forgets a session completely", async () => {
-    const store = createMemoryEvidenceStore();
-    await store.save("s-1", { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" });
-    await store.forget("s-1");
-    expect(await store.read("s-1")).toBeUndefined();
-  });
-
-  it("hands back events in sequence order, whatever order they were saved in", async () => {
-    const store = createMemoryEvidenceStore();
-    const event = (sequence: number) => ({ sequence, index: BigInt(sequence), record: "{}", salt: "", attestation: "" });
-    await store.save("s-1", event(1));
-    await store.save("s-1", event(0));
-    expect((await store.read("s-1"))?.map(({ sequence }) => sequence)).toEqual([0, 1]);
-  });
 });

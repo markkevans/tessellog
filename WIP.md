@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 15 of 20: slop in witness.
+Step 16 of 20: slop in audit trail.
 
 ## Status
 
-⏸️ WAITING - step 15 awaiting commit approval
+⏸️ WAITING - step 16 awaiting commit approval
 
 ## Completed
 
@@ -24,7 +24,8 @@ Step 15 of 20: slop in witness.
 - [x] Step 12: slop in core.
 - [x] Step 13: slop in client.
 - [x] Step 14: slop in appender.
-- [ ] Step 15 ← current
+- [x] Step 15: slop in witness.
+- [ ] Step 16 ← current
 
 ## Blockers
 
@@ -32,4 +33,4 @@ None.
 
 ## Next action
 
-Commit step 15, then step 16: slop in audit trail.
+Commit step 16, then step 17: slop in CLI.

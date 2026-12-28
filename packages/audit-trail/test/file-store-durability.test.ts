@@ -10,6 +10,12 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
   return {
     ...actual,
+    link: async (...args: Parameters<typeof actual.link>) => {
+      if (String(args[1]).includes("failing-disk")) {
+        throw Object.assign(new Error("i/o error"), { code: "EIO" });
+      }
+      return actual.link(...args);
+    },
     open: async (...args: Parameters<typeof actual.open>) => {
       const handle = await actual.open(...args);
       return new Proxy(handle, {
@@ -38,6 +44,18 @@ describe("saving evidence in a folder that doesn't exist yet", () => {
       expect([...synced].sort()).toEqual([base, join(base, "evidence"), root, join(root, "s-1")]);
     } finally {
       await rm(base, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("saving evidence on a disk that fails", () => {
+  it("passes on a failure other than the event already being there", async () => {
+    const root = await mkdtemp(join(tmpdir(), "tessellog-evidence-"));
+    try {
+      const saving = createFileEvidenceStore({ root }).save("failing-disk", { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" });
+      await expect(saving).rejects.toMatchObject({ message: "i/o error", code: "EIO" });
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   });
 });

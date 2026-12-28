@@ -1,22 +1,22 @@
 import { createMemoryObjectStore } from "@tessellog/driver-object-store";
 import { describe, expect, it } from "vitest";
-import { auditEvidence, createAuditRecorder, createObjectEvidenceStore, exportSession } from "../src/index.js";
-import { agentKeys, clientFor, logKeys, published, withTrail } from "./fixtures/trail.js";
+import { createObjectEvidenceStore, exportSession } from "../src/index.js";
+import { anEvent } from "./fixtures/stores.js";
+import { audit, clientFor, published, recorderFor, withTrail } from "./fixtures/trail.js";
 
 const encoder = new TextEncoder();
-const anEvent = (sequence: number) => ({ sequence, index: BigInt(sequence), record: "{}", salt: "", attestation: "" });
 
 describe("keeping evidence in object storage, such as S3 or R2", () => {
   it("records, exports and audits a session", () =>
     withTrail(async (trail) => {
       const store = createObjectEvidenceStore({ objects: createMemoryObjectStore(), prefix: "evidence/" });
-      const session = await createAuditRecorder({ appender: trail.appender, store, signer: agentKeys.signer }).startSession("s-1");
+      const session = await recorderFor(trail, { store }).startSession("s-1");
       await session.record("prompt", { text: "hello" });
       const { index } = await session.record("model_response", { text: "hi" });
       await published(trail, index);
       const evidence = await exportSession({ store, client: clientFor(trail), session: "s-1" });
       if (!evidence.ok) throw new Error(evidence.error);
-      const report = await auditEvidence({ evidence: evidence.value, logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier] });
+      const report = await audit(evidence.value);
       expect(report.verdict).toBe("verified");
     }));
 
@@ -27,27 +27,15 @@ describe("keeping evidence in object storage, such as S3 or R2", () => {
     expect(await objects.get("evidence/s-1/0000000000.json")).toBeDefined();
   });
 
-  it("knows nothing about a session it has never seen", async () => {
+  it("keeps the first of two writers that save the same event at once", async () => {
     const store = createObjectEvidenceStore({ objects: createMemoryObjectStore(), prefix: "evidence/" });
-    expect(await store.read("s-9")).toBeUndefined();
-  });
-
-  it("refuses to overwrite an event it already holds", async () => {
-    const store = createObjectEvidenceStore({ objects: createMemoryObjectStore(), prefix: "evidence/" });
-    await store.save("s-1", anEvent(0));
-    await expect(store.save("s-1", anEvent(0))).rejects.toThrow(new RangeError("session s-1 already has event 0"));
-  });
-
-  it("forgets every event of a session, and nothing else", async () => {
-    const objects = createMemoryObjectStore();
-    const store = createObjectEvidenceStore({ objects, prefix: "evidence/" });
-    await store.save("s-1", anEvent(0));
-    await store.save("s-1", anEvent(1));
-    await store.save("s-2", anEvent(0));
-    await store.forget("s-1");
-    expect(await store.read("s-1")).toBeUndefined();
-    expect(await objects.get("evidence/s-1/0000000001.json")).toBeUndefined();
-    expect((await store.read("s-2"))?.length).toBe(1);
+    const first = { ...anEvent(0), record: '{"first":true}' };
+    const saved = await Promise.allSettled([store.save("s-1", first), store.save("s-1", anEvent(0))]);
+    expect(saved).toEqual([
+      { status: "fulfilled", value: undefined },
+      { status: "rejected", reason: new RangeError("session s-1 already has event 0") },
+    ]);
+    expect(await store.read("s-1")).toEqual([first]);
   });
 
   it("refuses a session id that could escape its prefix", async () => {

@@ -12,7 +12,17 @@ import {
   type NoteVerifier,
   type Policy,
 } from "@tessellog/core";
-import { createAuditRecorder, exportSession, type EvidenceStore } from "../../src/index.js";
+import {
+  auditEvidence,
+  createAuditRecorder,
+  exportSession,
+  sealEvent,
+  type AuditOptions,
+  type AuditReport,
+  type EntryAdder,
+  type EvidenceStore,
+  type JsonValue,
+} from "../../src/index.js";
 import { createFileEvidenceStore } from "../../src/node.js";
 
 export const LOG = "audit.example/agents";
@@ -21,20 +31,17 @@ export const UNUSED_WITNESS_VKEY = "x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy09Hb
 export const keysFor = (
   name: string,
   seedByte: number,
-): { readonly signer: NoteSigner; readonly verifier: NoteVerifier; readonly verifierKey: string } => {
+): { readonly signer: NoteSigner; readonly verifier: NoteVerifier } => {
   const keys = generateNoteKey({ name, seed: new Uint8Array(32).fill(seedByte) });
   if (!keys.ok) throw new Error(keys.error);
   const signer = parseSignerKey(keys.value.signerKey);
   const verifier = parseVerifierKey(keys.value.verifierKey);
   if (!signer.ok || !verifier.ok) throw new Error("keys did not parse");
-  return { signer: signer.value, verifier: verifier.value, verifierKey: keys.value.verifierKey };
+  return { signer: signer.value, verifier: verifier.value };
 };
 
 export const logKeys = keysFor(LOG, 7);
 export const agentKeys = keysFor("support-agent", 1);
-
-export const LOG_VERIFIER_KEY = logKeys.verifierKey;
-export const AGENT_VERIFIER_KEY = agentKeys.verifierKey;
 
 export const policyOf = (text: string): Policy => {
   const parsed = parsePolicy(text);
@@ -100,3 +107,31 @@ export const exported = async (trail: Trail, session = "s-1"): Promise<string> =
   return evidence.value;
 };
 
+
+export const audit = (evidence: string, options: Partial<AuditOptions> = {}): Promise<AuditReport> =>
+  auditEvidence({ evidence, logVerifier: logKeys.verifier, actorVerifiers: [agentKeys.verifier], ...options });
+
+export type RecorderOptions = {
+  readonly appender?: EntryAdder;
+  readonly store?: EvidenceStore;
+  readonly signer?: NoteSigner;
+};
+
+export const recorderFor = (trail: Trail, { appender = trail.appender, store = trail.store, signer = agentKeys.signer }: RecorderOptions = {}) =>
+  createAuditRecorder({ appender, store, signer });
+
+export type ForgedEvent = { readonly kind: string; readonly content: JsonValue; readonly sequence?: number };
+
+export const forged = async (trail: Trail, store: EvidenceStore, events: readonly ForgedEvent[]): Promise<bigint> => {
+  const indices = await Promise.all(
+    events.map(async ({ kind, content, sequence }, position) => {
+      const numbered = sequence ?? position;
+      const event = { actor: agentKeys.signer.name, session: "s-1", sequence: numbered, time: "2026-12-24T10:00:00.000Z", kind, content };
+      const { record, salt, attestation, commitment } = await sealEvent({ event, signer: agentKeys.signer });
+      const { index } = await trail.appender.add(commitment);
+      await store.save("s-1", { sequence: numbered, index, record, salt, attestation });
+      return index;
+    }),
+  );
+  return indices.reduce((max, index) => (index > max ? index : max), 0n);
+};

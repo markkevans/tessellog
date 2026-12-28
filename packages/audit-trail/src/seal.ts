@@ -11,7 +11,7 @@ import {
 } from "@tessellog/core";
 import { canonicalJson } from "./canonical-json.js";
 import { AuditEventSchema, type AuditEvent } from "./event.js";
-import type { z } from "zod";
+import { describeIssues, parseJson } from "./parsing.js";
 
 export const DOMAIN = "tessellog/audit-trail/v1";
 const DOMAIN_BYTES = new TextEncoder().encode(`${DOMAIN}\0`);
@@ -28,8 +28,6 @@ export type OpenedEvent = {
   readonly event: AuditEvent;
   readonly commitment: Uint8Array;
 };
-
-const describeIssues = (error: z.ZodError): string => error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`).join("; ");
 
 export const commitmentTo = (record: string, salt: Uint8Array): Uint8Array =>
   sha256(concatBytes(DOMAIN_BYTES, salt, new TextEncoder().encode(record)));
@@ -61,16 +59,8 @@ export const sealEvent = async ({
   return { record, salt: encodeBase64(salt), attestation: attestation.value, commitment };
 };
 
-const parseJson = (text: string): Result<unknown> => {
-  try {
-    return { ok: true, value: JSON.parse(text) };
-  } catch {
-    return { ok: false, error: "record is not JSON" };
-  }
-};
-
 const readEvent = (record: string): Result<AuditEvent> => {
-  const json = parseJson(record);
+  const json = parseJson(record, "record");
   if (!json.ok) {
     return json;
   }
