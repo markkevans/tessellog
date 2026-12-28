@@ -115,6 +115,13 @@ describe("formatting RFC 6962 verifier keys", () => {
       rfc6962VerifierKey({ logUrl: "ct.googleapis.com/logs/us1/argon2024+cheese", publicKey: base64(ARGON_PUBLIC_KEY) }),
     ).toEqual({ ok: false, error: "invalid log name ct.googleapis.com/logs/us1/argon2024+cheese" });
   });
+
+  it("refuses a public key that is not a P-256 SubjectPublicKeyInfo, such as the bare point", () => {
+    expect(rfc6962VerifierKey({ logUrl: "rome.ct.filippo.io/2024h1", publicKey: base64(ROME_PUBLIC_KEY).slice(-65) })).toEqual({
+      ok: false,
+      error: "rome.ct.filippo.io/2024h1: only ECDSA P-256 RFC 6962 keys are supported",
+    });
+  });
 });
 
 describe("parsing RFC 6962 verifier keys", () => {

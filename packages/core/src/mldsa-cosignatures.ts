@@ -47,16 +47,17 @@ const encodeCosignedSubtree = (name: string, timestamp: bigint, { origin, start,
     return failure(`a subtree hash must be ${HASH_BYTES} bytes`);
   }
   const cosigner = shortField(name);
+  if (cosigner === undefined) {
+    return failure(`the cosigner name ${name} is over ${MAX_FIELD_BYTES} bytes`);
+  }
   const log = origin === "" ? undefined : shortField(origin);
-  return cosigner === undefined || log === undefined
+  return log === undefined
     ? failure("a log name must be 1 to 255 bytes")
     : success(concatBytes(LABEL, cosigner, encodeUint64(timestamp), log, encodeUint64(start), encodeUint64(end), hash));
 };
 
-const cosignedSubtree = (name: string, timestamp: bigint, checkpoint: Checkpoint): Uint8Array | undefined => {
-  const encoded = encodeCosignedSubtree(name, timestamp, { origin: checkpoint.origin, start: 0n, end: checkpoint.size, hash: checkpoint.rootHash });
-  return encoded.ok ? encoded.value : undefined;
-};
+const cosignedSubtree = (name: string, timestamp: bigint, checkpoint: Checkpoint): Result<Uint8Array> =>
+  encodeCosignedSubtree(name, timestamp, { origin: checkpoint.origin, start: 0n, end: checkpoint.size, hash: checkpoint.rootHash });
 
 const mldsaKey = (publicKey: Uint8Array): Uint8Array => concatBytes(Uint8Array.of(ALGORITHM_MLDSA44), publicKey);
 
@@ -70,7 +71,7 @@ const verifierFor = (name: string, keyId: number, publicKey: Uint8Array): Subtre
     }
     const timestamp = decodeUint64(signature);
     const signed = cosignedSubtree(name, timestamp, checkpoint);
-    return signed !== undefined && ml_dsa44.verify(signature.slice(UINT64_BYTES), signed, publicKey);
+    return signed.ok && ml_dsa44.verify(signature.slice(UINT64_BYTES), signed.value, publicKey);
   },
   verifySubtree: async (subtree: CosignedSubtree, signature: Uint8Array) => {
     const encoded = encodeCosignedSubtree(name, 0n, subtree);
@@ -99,11 +100,14 @@ export const mldsaSigner = (fields: KeyFields, clock: () => number): Result<Subt
     sign: async (message: Uint8Array) => {
       const timestamp = BigInt(clock());
       const checkpoint = checkpointOf(message);
-      const signed = checkpoint === undefined ? undefined : cosignedSubtree(name, timestamp, checkpoint);
-      if (signed === undefined) {
+      if (checkpoint === undefined) {
         throw new RangeError("ML-DSA-44 cosigners can only sign checkpoints");
       }
-      return concatBytes(encodeUint64(timestamp), ml_dsa44.sign(signed, secretKey));
+      const signed = cosignedSubtree(name, timestamp, checkpoint);
+      if (!signed.ok) {
+        throw new RangeError(signed.error);
+      }
+      return concatBytes(encodeUint64(timestamp), ml_dsa44.sign(signed.value, secretKey));
     },
     signSubtree: async (subtree: CosignedSubtree) => {
       const encoded = encodeCosignedSubtree(name, 0n, subtree);

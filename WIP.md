@@ -2,11 +2,11 @@
 
 ## Current step
 
-Step 8 of 20: client low bugs.
+Step 9 of 20: core low bugs.
 
 ## Status
 
-⏸️ WAITING - step 8 awaiting commit approval
+⏸️ WAITING - step 9 awaiting commit approval
 
 ## Completed
 
@@ -17,7 +17,8 @@ Step 8 of 20: client low bugs.
 - [x] Step 5: appender low bugs.
 - [x] Step 6: audit trail low bugs.
 - [x] Step 7: CLI low bugs.
-- [ ] Step 8 ← current
+- [x] Step 8: client low bugs.
+- [ ] Step 9 ← current
 
 ## Blockers
 
@@ -25,4 +26,4 @@ None.
 
 ## Next action
 
-Commit step 8, then step 9: core low bugs (negative leaf index, ML-DSA cosigner name length message, `rfc6962VerifierKey` checks the key, `formatTlogProof` refuses what `parseTlogProof` would).
+Commit step 9, then step 10: the POSIX witness and mirror stores refuse writes after `close()`.

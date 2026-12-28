@@ -7,6 +7,7 @@ import {
   openNote,
   parseCosignerKey,
   parseCosignerVerifierKey,
+  parseSubtreeCosignerKey,
   parsePolicy,
   policySatisfied,
   signNote,
@@ -163,9 +164,17 @@ describe("names and origins longer than the 255 bytes CosignedSubtree allows", (
   it("refuses to cosign under a longer cosigner name", async () => {
     const signer = parseCosignerKey(longKeys().signerKey);
     expect(signer.ok).toBe(true);
-    await expect(signNote({ text: mldsaVectors.checkpoint, signers: signer.ok ? [signer.value] : [] })).rejects.toThrow(
-      new RangeError("ML-DSA-44 cosigners can only sign checkpoints"),
+    await expect(signNote({ text: mldsaVectors.checkpoint, signers: signer.ok ? [signer.value] : [] })).rejects.toEqual(
+      new RangeError(`the cosigner name ${LONG} is over 255 bytes`),
     );
+  });
+
+  it("names the cosigner, not the log, when refusing to cosign a subtree under a longer name", async () => {
+    const signer = parseSubtreeCosignerKey(longKeys().signerKey);
+    expect(signer.ok).toBe(true);
+    await expect(
+      signer.ok ? signer.value.signSubtree({ origin: "example.com/log", start: 0n, end: 1n, hash: new Uint8Array(32) }) : Promise.resolve(),
+    ).rejects.toEqual(new RangeError(`the cosigner name ${LONG} is over 255 bytes`));
   });
 
   it("does not verify under a longer cosigner name", async () => {

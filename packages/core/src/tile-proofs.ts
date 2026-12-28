@@ -26,7 +26,7 @@ export const inclusionProofFromTiles = async ({
   readonly treeSize: bigint;
   readonly readTile: TileReader;
 }): Promise<Hashes> => {
-  if (leafIndex >= treeSize) {
+  if (leafIndex < 0n || leafIndex >= treeSize) {
     throw new RangeError(`leaf index ${leafIndex} is outside a tree of ${treeSize}`);
   }
   return path(leafIndex, 0n, treeSize, subtreeHasher(treeSize, readTile));

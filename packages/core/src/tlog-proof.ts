@@ -44,6 +44,9 @@ export const formatTlogProof = ({ index, proof, checkpoint, extra }: TlogProof):
   if (index < 0n || index >= INDEX_LIMIT) {
     throw new RangeError(`tlog proof index ${index} is outside 0 to 2^63 - 1`);
   }
+  if (proof.length > MAX_HASHES) {
+    throw new RangeError(TOO_MANY_HASHES_ERROR);
+  }
   if (proof.some((hash) => hash.length !== HASH_BYTES)) {
     throw new RangeError(`tlog proof hashes must be ${HASH_BYTES} bytes`);
   }

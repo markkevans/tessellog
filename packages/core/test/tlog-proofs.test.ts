@@ -54,6 +54,7 @@ describe("writing tlog proofs (c2sp.org/tlog-proof@v1)", () => {
     ["an index of 2^63", { index: 2n ** 63n }, "tlog proof index 9223372036854775808 is outside 0 to 2^63 - 1"],
     ["a hash that is not 32 bytes", { proof: [new Uint8Array(31)] }, "tlog proof hashes must be 32 bytes"],
     ["an empty checkpoint", { checkpoint: new Uint8Array() }, "tlog proof checkpoint must not be empty"],
+    ["64 hashes, which no reader accepts", { proof: Array.from({ length: 64 }, () => new Uint8Array(32)) }, "tlog proof must have at most 63 hashes"],
   ])("refuses to write %s", (_, overrides, message) => {
     expect(() =>
       formatTlogProof({ index: 0n, proof: [], checkpoint: encode("checkpoint\n"), ...overrides }),

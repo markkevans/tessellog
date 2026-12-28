@@ -81,6 +81,16 @@ describe("building inclusion proofs from tiles", () => {
       }),
     ).rejects.toThrow(new RangeError("leaf index 3 is outside a tree of 3"));
   });
+
+  it("refuses a negative leaf index", async () => {
+    await expect(
+      inclusionProofFromTiles({
+        leafIndex: -1n,
+        treeSize: 3n,
+        readTile: await tileReaderFor(leafHashesFor(3)),
+      }),
+    ).rejects.toEqual(new RangeError("leaf index -1 is outside a tree of 3"));
+  });
 });
 
 describe("building consistency proofs from tiles", () => {

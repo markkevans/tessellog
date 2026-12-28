@@ -86,13 +86,15 @@ export const rfc6962VerifierKey = ({
   readonly publicKey: Uint8Array;
 }): Result<string> => {
   const name = logUrl.toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
-  return isValidKeyName(name)
-    ? success(
-        `${keyLabel({ name, keyId: keyIdOf(name, publicKey) })}+${encodeBase64(
-          concatBytes(Uint8Array.of(ALGORITHM_RFC6962_STH), publicKey),
-        )}`,
-      )
-    : failure(`invalid log name ${name}`);
+  if (!isValidKeyName(name)) {
+    return failure(`invalid log name ${name}`);
+  }
+  if (!isP256PublicKeyInfo(publicKey)) {
+    return failure(`${name}: only ECDSA P-256 RFC 6962 keys are supported`);
+  }
+  return success(
+    `${keyLabel({ name, keyId: keyIdOf(name, publicKey) })}+${encodeBase64(concatBytes(Uint8Array.of(ALGORITHM_RFC6962_STH), publicKey))}`,
+  );
 };
 
 export const createRFC6962SignerFrom = ({
