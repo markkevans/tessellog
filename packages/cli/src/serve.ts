@@ -2,7 +2,7 @@ import { createAppender } from "@tessellog/appender";
 import { openPosixDriver } from "@tessellog/driver-posix";
 import { createLogHandler } from "@tessellog/http";
 import { serveNode } from "@tessellog/http/node";
-import { parse, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
+import { parse, releasing, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readMirror, readOptionalPolicy, readSigner } from "./files.js";
 
@@ -44,20 +44,22 @@ entries, so keep the default host, or put an authenticating proxy in front.
     const checkpointInterval = wholeNumber("--checkpoint-interval-ms", values["checkpoint-interval-ms"]);
     const onError = reportErrors(context);
     const driver = await openPosixDriver({ root: context.path(storageDir) });
-    const appender = createAppender({
-      driver,
-      signer,
-      checkpointInterval,
-      onError,
-      ...(policy === undefined ? {} : { witnessing: { policy } }),
-      ...(mirrors.length === 0 ? {} : { mirroring: { mirrors } }),
+    await releasing(driver.close, async () => {
+      const appender = createAppender({
+        driver,
+        signer,
+        checkpointInterval,
+        onError,
+        ...(policy === undefined ? {} : { witnessing: { policy } }),
+        ...(mirrors.length === 0 ? {} : { mirroring: { mirrors } }),
+      });
+      await releasing(appender.shutdown, async () => {
+        const server = await serveNode({ handler: createLogHandler({ appender, onError }), port, host: values.host, onError });
+        context.out(`serving ${signer.name} at ${server.url}`);
+        await untilStopped(context.signal);
+        await server.close();
+      });
     });
-    const server = await serveNode({ handler: createLogHandler({ appender, onError }), port, host: values.host, onError });
-    context.out(`serving ${signer.name} at ${server.url}`);
-    await untilStopped(context.signal);
-    await server.close();
-    await appender.shutdown();
-    await driver.close();
     return EXIT_CODES.ok;
   },
 };

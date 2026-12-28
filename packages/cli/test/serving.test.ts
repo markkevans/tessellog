@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
@@ -279,3 +280,35 @@ describe("running a mirror", () => {
     }));
 });
 
+const busyPort = async (): Promise<{ readonly port: string; readonly close: () => Promise<void> }> => {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  return { port: typeof address === "object" && address !== null ? String(address.port) : "", close: () => new Promise((resolve) => server.close(() => resolve())) };
+};
+
+const exists = (path: string): Promise<boolean> =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
+describe("failing to start", () => {
+  it.each([
+    { command: "serve", args: ["serve", "--storage-dir", "state", "--private-key", "log.key"] },
+    { command: "witness", args: ["witness", "--storage-dir", "state", "--cosigner-key", "witness.key", "--log", "log.pub"] },
+    { command: "mirror", args: ["mirror", "--storage-dir", "state", "--cosigner-key", "witness.key", "--log", "log.pub"] },
+  ])("releases its storage when $command can't listen", ({ args }) =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      await witnessKey(cwd);
+      const busy = await busyPort();
+      try {
+        const ran = await tessellog([...args, "--port", busy.port], { cwd });
+        expect([ran.code, ran.err[0]?.startsWith("cannot run: listen EADDRINUSE")]).toEqual([3, true]);
+        expect(await exists(join(cwd, "state", ".state", "lock"))).toBe(false);
+      } finally {
+        await busy.close();
+      }
+    }));
+});

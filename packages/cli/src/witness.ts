@@ -1,7 +1,7 @@
 import { openPosixWitnessStore } from "@tessellog/driver-posix";
 import { serveNode } from "@tessellog/http/node";
 import { createWitness } from "@tessellog/witness";
-import { parse, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
+import { parse, releasing, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readCosigner, readVerifier } from "./files.js";
 
@@ -35,16 +35,17 @@ that keygen printed.`,
     const logs = verifiers.map((verifier) => ({ origin: verifier.name, verifiers: [verifier] }));
     const port = wholeNumber("--port", values.port);
     const store = await openPosixWitnessStore({ root: context.path(storageDir) });
-    const server = await serveNode({
-      handler: createWitness({ cosigners: [cosigner], logs, store }).handle,
-      port,
-      host: values.host,
-      onError: reportErrors(context),
+    await releasing(store.close, async () => {
+      const server = await serveNode({
+        handler: createWitness({ cosigners: [cosigner], logs, store }).handle,
+        port,
+        host: values.host,
+        onError: reportErrors(context),
+      });
+      context.out(`${cosigner.name} is witnessing ${logs.map(({ origin }) => origin).join(", ")} at ${server.url}`);
+      await untilStopped(context.signal);
+      await server.close();
     });
-    context.out(`${cosigner.name} is witnessing ${logs.map(({ origin }) => origin).join(", ")} at ${server.url}`);
-    await untilStopped(context.signal);
-    await server.close();
-    await store.close();
     return EXIT_CODES.ok;
   },
 };

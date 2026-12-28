@@ -1,7 +1,7 @@
 import { openPosixMirrorStore } from "@tessellog/driver-posix";
 import { serveNode } from "@tessellog/http/node";
 import { createMirror } from "@tessellog/witness";
-import { parse, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
+import { parse, releasing, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readCosigner, readVerifier } from "./files.js";
 
@@ -36,16 +36,17 @@ can read the log from the mirror. Logs push to it with
     const port = wholeNumber("--port", values.port);
     const store = await openPosixMirrorStore({ root: context.path(storageDir) });
     const onError = reportErrors(context);
-    const server = await serveNode({
-      handler: createMirror({ cosigners: [cosigner], logs, store, onError }).handle,
-      port,
-      host: values.host,
-      onError,
+    await releasing(store.close, async () => {
+      const server = await serveNode({
+        handler: createMirror({ cosigners: [cosigner], logs, store, onError }).handle,
+        port,
+        host: values.host,
+        onError,
+      });
+      context.out(`${cosigner.name} is mirroring ${logs.map(({ origin }) => origin).join(", ")} at ${server.url}`);
+      await untilStopped(context.signal);
+      await server.close();
     });
-    context.out(`${cosigner.name} is mirroring ${logs.map(({ origin }) => origin).join(", ")} at ${server.url}`);
-    await untilStopped(context.signal);
-    await server.close();
-    await store.close();
     return EXIT_CODES.ok;
   },
 };

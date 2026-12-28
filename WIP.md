@@ -2,16 +2,17 @@
 
 ## Current step
 
-Step 2 of 20: CLI commands release the appender, driver and stores when they fail.
+Step 3 of 20: POSIX lock keyed on the resolved path, and a race-free takeover.
 
 ## Status
 
-🔴 RED - step 2
+🔴 RED - step 3
 
 ## Completed
 
 - [x] Step 1: stored bundles must hold exactly their width (appender).
-- [ ] Step 2 ← current
+- [x] Step 2: CLI commands release what they opened when they fail.
+- [ ] Step 3 ← current
 
 ## Blockers
 
@@ -19,4 +20,4 @@ None.
 
 ## Next action
 
-Write failing tests: serve on a busy port exits and releases the lock; append with an oversized entry exits; witness and mirror close their stores.
+Write failing tests for the POSIX lock: same process via another spelling of the path, and two openers taking over a dead writer's lock.

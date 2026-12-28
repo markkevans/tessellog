@@ -1,6 +1,6 @@
 import { createAppender } from "@tessellog/appender";
 import { openPosixDriver } from "@tessellog/driver-posix";
-import { parse, usageError, type Command } from "./context.js";
+import { parse, releasing, usageError, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readSigner } from "./files.js";
 
@@ -32,20 +32,17 @@ each file's position (its index) in the log.
       positionals.map(async (file) => ({ file, content: await readBytes(file, context) })),
     );
     const driver = await openPosixDriver({ root: context.path(storageDir) });
-    try {
+    const added = await releasing(driver.close, async () => {
       const appender = createAppender({
         driver,
         signer,
         ...(policy === undefined ? {} : { witnessing: { policy } }),
       });
-      const added = await Promise.all(
-        inputs.map(async ({ file, content }) => ({ file, index: (await appender.add(content)).index })),
+      return releasing(appender.shutdown, () =>
+        Promise.all(inputs.map(async ({ file, content }) => ({ file, index: (await appender.add(content)).index }))),
       );
-      await appender.shutdown();
-      added.forEach(({ file, index }) => context.out(`${file}: ${index}`));
-      return EXIT_CODES.ok;
-    } finally {
-      await driver.close();
-    }
+    });
+    added.forEach(({ file, index }) => context.out(`${file}: ${index}`));
+    return EXIT_CODES.ok;
   },
 };

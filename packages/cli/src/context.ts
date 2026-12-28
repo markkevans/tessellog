@@ -27,6 +27,14 @@ export const usageError = (command: Command, context: Context): number => {
   return EXIT_CODES.cannotRun;
 };
 
+export const releasing = async <T>(release: () => Promise<void>, use: () => Promise<T>): Promise<T> => {
+  try {
+    return await use();
+  } finally {
+    await release();
+  }
+};
+
 export const untilStopped = (signal: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     signal.addEventListener("abort", () => resolve(), { once: true });

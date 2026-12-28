@@ -74,6 +74,15 @@ describe("adding files to a log kept in a folder", () => {
       );
     }));
 
+  it("publishes the files it added before one that was too large, and lets the next run use the log", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      await files(cwd, { "a.txt": "first\n", "big.bin": "x".repeat(65_536) });
+      const ran = await tessellog(["append", "--storage-dir", "my-log", "--private-key", "log.key", "a.txt", "big.bin"], { cwd });
+      expect([ran.code, ran.err]).toEqual([3, ["cannot run: entry of 65536 bytes exceeds the 65535-byte limit"]]);
+      expect((await verifiedIn(cwd, "a.txt", 0n)).ok).toBe(true);
+    }));
+
   it("needs at least one file", () =>
     withFolder(async (cwd) => {
       await logKeys(cwd);
