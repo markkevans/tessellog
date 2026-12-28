@@ -17,6 +17,11 @@
 - **Issue**: `read` and `forget` got keys 0, 1, 2… until one was missing, so a gap or a half-finished `forget` hid every later event, and `forget` left records and salts behind. The file store listed its directory and was fine.
 - **Solution**: `ObjectStore.list(prefix)` (S3 continuation tokens, R2 cursors, both tested past 1,000 keys). The log driver still never lists, so ADR 8's "no list permission" holds for logs; the evidence bucket needs `s3:ListBucket`.
 
+### A concurrency test that passes before the fix proves nothing
+- **Context**: step 8, the trust store's lock takeover.
+- **Issue**: eight concurrent in-process saves over a stale lock never hit the race; the test passed six times out of six on the old code.
+- **Solution**: delete it, and test the guard by mocking `open` so a rival rewrites the lock right after the claim. The POSIX lock's concurrency test (step 3) did fail first, so it stays.
+
 ## Patterns that worked
 
 ## Decisions made

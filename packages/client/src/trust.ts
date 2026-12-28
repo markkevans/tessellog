@@ -30,9 +30,6 @@ export type Comparison = {
   readonly stale: boolean;
 };
 
-const signedTextOf = ({ note }: OpenedCheckpoint): string =>
-  `${note.text}\n${[...note.verifiedSignatures, ...note.unverifiedSignatures].map(({ name, base64 }) => `\u2014 ${name} ${base64}\n`).join("")}`;
-
 const trustedCheckpointIn = (text: string): Result<Checkpoint> => {
   const parsed = parseCheckpoint(noteText(text));
   return parsed.ok ? parsed : { ok: false, error: `the trusted checkpoint is damaged: ${parsed.error}` };
@@ -64,7 +61,7 @@ export const compareWithTrusted = async (
 };
 
 export const saveTrusted = (store: CheckpointStore, opened: OpenedCheckpoint, replaces: string | undefined): Promise<Result<boolean>> =>
-  resultOf(store.save(signedTextOf(opened), replaces), "cannot save the trusted checkpoint");
+  resultOf(store.save(opened.signedNote, replaces), "cannot save the trusted checkpoint");
 
 const TRUSTED: Result<void> = { ok: true, value: undefined };
 

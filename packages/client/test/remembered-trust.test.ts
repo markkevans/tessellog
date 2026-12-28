@@ -1,8 +1,8 @@
-import { formatCheckpoint, parseCheckpoint, type Checkpoint } from "@tessellog/core";
+import { formatCheckpoint, noteText, parseCheckpoint, signNote, type Checkpoint } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createHttpFetcher, createLogClient, createMemoryCheckpointStore, type CheckpointStore } from "../src/index.js";
 import { clientFor } from "./fixtures/client.js";
-import { logVerifier } from "./fixtures/keys.js";
+import { logSigner, logVerifier, signerFor, WITNESS_SKEY } from "./fixtures/keys.js";
 import { latestCheckpointOf } from "./fixtures/opened.js";
 import { BASE_URL, entriesFor, fakeServer, servedLog } from "./fixtures/served-log.js";
 
@@ -112,6 +112,16 @@ describe("remembering the checkpoint a client trusts", () => {
     const store = createMemoryCheckpointStore();
     await trustingClient(files, store).latestCheckpoint();
     expect(await store.load()).toBe(new TextDecoder().decode(files.get("checkpoint")));
+  });
+
+  it("keeps the served signature lines in their order, even when an unknown witness's line comes before the log's", async () => {
+    const { files } = await servedLog(entriesFor(10));
+    const served = new TextDecoder().decode(files.get("checkpoint"));
+    const signed = await signNote({ text: noteText(served), signers: [signerFor(WITNESS_SKEY), logSigner()] });
+    if (!signed.ok) throw new Error(signed.error);
+    const store = createMemoryCheckpointStore();
+    await trustingClient(new Map([...files, ["checkpoint", new TextEncoder().encode(signed.value)]]), store).latestCheckpoint();
+    expect(await store.load()).toBe(signed.value);
   });
 
   it("refuses a damaged trusted checkpoint, rather than trusting nothing", async () => {

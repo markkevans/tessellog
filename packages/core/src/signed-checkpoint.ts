@@ -7,6 +7,7 @@ import { failure, success, type Result } from "./result.js";
 export type OpenedCheckpoint = {
   readonly checkpoint: Checkpoint;
   readonly note: OpenedNote;
+  readonly signedNote: string;
 };
 
 export const openCheckpoint = async ({
@@ -39,5 +40,5 @@ export const openCheckpoint = async ({
       `checkpoint origin ${checkpoint.value.origin} does not match ${origin}`,
     );
   }
-  return success({ checkpoint: checkpoint.value, note: note.value });
+  return success({ checkpoint: checkpoint.value, note: note.value, signedNote: new TextDecoder().decode(message) });
 };

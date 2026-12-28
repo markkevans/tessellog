@@ -100,6 +100,28 @@ describe("saving to a file only over what was loaded", () => {
       expect(await createFileCheckpointStore({ path }).save(SIGNED, undefined)).toBe(true);
     }));
 
+  it("waits, rather than taking over, while another process is claiming a crashed lock", () =>
+    withFolder(async (folder) => {
+      const path = join(folder, "trusted");
+      await writeFile(`${path}.lock`, "");
+      await writeFile(`${path}.lock.takeover`, "");
+      const longAgo = new Date(Date.now() - 60_000);
+      await utimes(`${path}.lock`, longAgo, longAgo);
+      const started = performance.now();
+      await expect(createFileCheckpointStore({ path }).save(SIGNED, undefined)).rejects.toEqual(
+        new Error(`the trust store ${path} is locked by another process: remove ${path}.lock if none is running`),
+      );
+      expect(performance.now() - started).toBeGreaterThan(500);
+    }));
+
+  it("says why it can't lock a store whose folder doesn't exist, rather than blaming another process", () =>
+    withFolder(async (folder) => {
+      const path = join(folder, "missing", "trusted");
+      await expect(createFileCheckpointStore({ path }).save(SIGNED, undefined)).rejects.toEqual(
+        new Error(`cannot lock the trust store ${path}: ENOENT: no such file or directory, open '${path}.lock'`),
+      );
+    }));
+
   it("gives up on a lock another process is holding", () =>
     withFolder(async (folder) => {
       const path = join(folder, "trusted");

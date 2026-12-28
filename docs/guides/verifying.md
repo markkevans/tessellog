@@ -44,7 +44,7 @@ The client can't tell how old a checkpoint is. A checkpoint holds no time, so a 
 | `createMemoryCheckpointStore()` | in memory, for a long-running service or a web page |
 | your own `{ load, save }`, which store the signed checkpoint as text | anywhere else, such as a database or the browser's `localStorage` |
 
-`save(signedCheckpoint, replaces)` must write only if the store still holds `replaces` (or nothing, when `replaces` is `undefined`), and return whether it did. That's what stops two checks running at once from moving the trust backwards: the slower one finds the store has changed, checks again against what is there now, and doesn't save an older checkpoint over a newer one. The file store takes a lock file, `<path>.lock`, so two processes can share it.
+`save(signedCheckpoint, replaces)` must write only if the store still holds `replaces` (or nothing, when `replaces` is `undefined`), and return whether it did. That's what stops two checks running at once from moving the trust backwards: the slower one finds the store has changed, checks again against what is there now, and doesn't save an older checkpoint over a newer one. The file store takes a lock file, `<path>.lock`, so two processes can share it. A lock more than 30 seconds old was left by a crash, and one process takes it over; another process starting at the same moment waits. If a crash leaves `<path>.lock.takeover` behind as well, remove both files. The store keeps the signed checkpoint exactly as the log served it, signature lines in their order, so it can stand as evidence.
 
 Don't let users delete the store to make an error go away. The store is there to catch an inconsistency ([Mistakes to avoid](#mistakes-to-avoid-in-a-client)).
 
