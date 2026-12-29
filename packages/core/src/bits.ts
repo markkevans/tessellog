@@ -8,7 +8,7 @@ export const trailingZeros = (n: bigint): number => {
   return binary.length - 1 - binary.lastIndexOf("1");
 };
 
-export const isPowerOfTwo = (n: bigint): boolean => (n & (n - 1n)) === 0n;
+export const isPowerOfTwo = (n: bigint): boolean => n > 0n && (n & (n - 1n)) === 0n;
 
 export const largestPowerOfTwoBelow = (n: bigint): bigint =>
   1n << BigInt(bitLength(n - 1n) - 1);
