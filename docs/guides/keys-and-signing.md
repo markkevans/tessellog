@@ -54,7 +54,7 @@ The signer key is the log's identity. Anyone who holds it can sign a different h
 - Only the writer process should be able to read it. Readers and witnesses never need it.
 - You can use a key management service (KMS) or a hardware security module (HSM), which signs without ever revealing the key. For AWS KMS, use `@tessellog/signer-aws-kms` ([below](#keeping-the-key-in-aws-kms)). For anything else, implement `NoteSigner`: a small interface with a `name`, a `keyId` and an async `sign(message)` that returns an Ed25519 signature.
 
-If the key is ever stolen or leaked, follow the steps in [When things go wrong](./operations.md#when-things-go-wrong).
+If the key is ever stolen or leaked, follow the steps in [When things go wrong](./troubleshooting.md#the-log-s-private-key-has-been-stolen-or-leaked).
 
 ### Keeping the key in AWS KMS
 
