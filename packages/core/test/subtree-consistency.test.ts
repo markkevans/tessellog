@@ -1,8 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { describe, expect, it } from "vitest";
 import {
-  consistencyProof,
-  inclusionProof,
   isValidSubtree,
   leafHash,
   rootHash,
@@ -89,16 +87,6 @@ describe("building subtree consistency proofs", () => {
     }, sha256.create());
     expect(toHex(digest.digest())).toBe(TORCHWOOD_ACCUMULATED_PROOFS);
   }, 60_000);
-
-  it("gives a consistency proof for a subtree that starts at 0", () => {
-    const leaves = torchwoodLeaves(13);
-    expect(subtreeConsistencyProof({ leafHashes: leaves, start: 0n, end: 6n })).toEqual(consistencyProof({ leafHashes: leaves, oldSize: 6n }));
-  });
-
-  it("gives an inclusion proof for a subtree of one leaf", () => {
-    const leaves = torchwoodLeaves(13);
-    expect(subtreeConsistencyProof({ leafHashes: leaves, start: 9n, end: 10n })).toEqual(inclusionProof({ leafHashes: leaves, leafIndex: 9n }));
-  });
 
   it.each([
     [2n, 6n, 16, "[2, 6) is not a valid subtree"],

@@ -1,24 +1,5 @@
-import { rootHash, splitTree, type Hashes } from "./merkle.js";
-
-const path = (index: number, leafHashes: Hashes): Hashes => {
-  if (leafHashes.length <= 1) {
-    return [];
-  }
-  const { split, left, right } = splitTree(leafHashes);
-  return index < split
-    ? [...path(index, left), rootHash(right)]
-    : [...path(index - split, right), rootHash(left)];
-};
-
-const subproof = (oldSize: number, leafHashes: Hashes, isWholeOldTree: boolean): Hashes => {
-  if (oldSize === leafHashes.length) {
-    return isWholeOldTree ? [] : [rootHash(leafHashes)];
-  }
-  const { split, left, right } = splitTree(leafHashes);
-  return oldSize <= split
-    ? [...subproof(oldSize, left, isWholeOldTree), rootHash(right)]
-    : [...subproof(oldSize - split, right, false), rootHash(left)];
-};
+import type { Hashes } from "./merkle.js";
+import { subtreeConsistencyProof } from "./subtrees.js";
 
 export const inclusionProof = ({
   leafHashes,
@@ -30,7 +11,7 @@ export const inclusionProof = ({
   if (leafIndex < 0n || leafIndex >= BigInt(leafHashes.length)) {
     throw new RangeError(`leaf index ${leafIndex} is outside a tree of ${leafHashes.length}`);
   }
-  return path(Number(leafIndex), leafHashes);
+  return subtreeConsistencyProof({ leafHashes, start: leafIndex, end: leafIndex + 1n });
 };
 
 export const consistencyProof = ({
@@ -45,5 +26,5 @@ export const consistencyProof = ({
       `old size ${oldSize} must be between 1 and the current size ${leafHashes.length}`,
     );
   }
-  return subproof(Number(oldSize), leafHashes, true);
+  return subtreeConsistencyProof({ leafHashes, start: 0n, end: oldSize });
 };
