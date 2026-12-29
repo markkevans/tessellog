@@ -22,6 +22,15 @@ if (onePackage !== undefined && !(onePackage in BREAK_BELOW)) {
 
 const sourcesOf = (name) => `packages/${name}/src/**/*.ts`;
 
+const dashboardKey = process.env["STRYKER_DASHBOARD_API_KEY"] ?? "";
+
+const toDashboard =
+  onePackage !== undefined && dashboardKey !== ""
+    ? {
+        dashboard: { project: "github.com/markkevans/tessellog", version: process.env["GITHUB_REF_NAME"] ?? "main", module: onePackage },
+      }
+    : {};
+
 export default {
   testRunner: "vitest",
   plugins: ["@stryker-mutator/vitest-runner"],
@@ -32,7 +41,8 @@ export default {
     "!packages/*/src/node.ts",
   ],
   ...(onePackage === undefined ? {} : { thresholds: { high: 95, low: 90, break: BREAK_BELOW[onePackage] ?? 100 } }),
-  reporters: ["clear-text", "progress", "html", "json"],
+  reporters: ["clear-text", "progress", "html", "json", ...(Object.keys(toDashboard).length === 0 ? [] : ["dashboard"])],
+  ...toDashboard,
   htmlReporter: { fileName: "reports/mutation/index.html" },
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   tempDirName: ".stryker-tmp",

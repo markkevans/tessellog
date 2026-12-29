@@ -50,6 +50,7 @@ jobs:
       - name: Mutate the package against its own tests, failing below its threshold in stryker.config.mjs
         env:
           MUTATE_PACKAGE: ${{ matrix.package }}
+          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
         run: pnpm mutate
       - name: Keep the report
         if: always()
