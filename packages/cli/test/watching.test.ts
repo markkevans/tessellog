@@ -121,7 +121,7 @@ describe("verifying a file is in a log", () => {
       await writeFile(join(cwd, "b.txt"), "b");
       const ran = await tessellog(["verify", "--dir", "my-log", "--log-key", "log.pub", "--index", "0", "b.txt"], { cwd });
       expect(ran.code).toBe(1);
-      expect(ran.err[0]).toMatch(/^failed: /);
+      expect(ran.err).toEqual(["failed: the entry is not the one at index 0: calculated root does not match expected root"]);
     }));
 
   it("refuses a log that rewrote the history it trusted before", () =>

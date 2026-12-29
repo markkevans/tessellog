@@ -163,7 +163,7 @@ describe("verifying an entry in one step", () => {
   it("refuses an entry that is not at the given index", async () => {
     const { files } = await servedLog(entriesFor(10));
     const verified = await clientFor(files).verifyEntry({ entry: new TextEncoder().encode("entry 3"), index: 4n });
-    expect(verified.ok).toBe(false);
+    expect(verified).toEqual({ ok: false, error: "the entry is not the one at index 4: calculated root does not match expected root" });
   });
 
   it("refuses an entry beyond the latest checkpoint", async () => {

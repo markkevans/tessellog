@@ -148,7 +148,7 @@ verified: entry 0 is in example.com/browser-log (checkpoint size 1)
 Change one letter of the record and check again:
 
 ```text
-not verified: calculated root does not match expected root
+not verified: the entry is not the one at index 0: calculated root does not match expected root
 ```
 
 From your text and the proof, the page worked out the log's root hash, and it didn't match the one the log signed.

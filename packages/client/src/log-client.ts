@@ -82,6 +82,7 @@ export const createLogClient = ({
 }: LogClientOptions): LogClient => {
   const checkConsistency = checkConsistencyWith(fetcher);
   const proveInclusion = proveInclusionWith(fetcher, layout);
+  const proveEntry = proveInclusionWith(fetcher, layout, (index, error) => `the entry is not the one at index ${index}: ${error}`);
   const trusts = checkAgainstTrust(trustStore, checkConsistency);
   const verifiers = [...otherVerifiers, ...(witnessPolicy?.witnesses.map(({ verifier }) => verifier) ?? [])];
   const readCheckpoint = async (): Promise<Result<Uint8Array>> => {
@@ -138,7 +139,7 @@ export const createLogClient = ({
         return latest;
       }
       const { checkpoint } = latest.value.opened;
-      const proven = await proveInclusion({ entry, index, checkpoint });
+      const proven = await proveEntry({ entry, index, checkpoint });
       return proven.ok ? { ok: true, value: checkpoint } : proven;
     },
   };
