@@ -1,4 +1,4 @@
-import { messageOf } from "@tessellog/core";
+import { messageOf, signNote } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
 import { logSigner, signerFor, WITNESS_ONE_COSIGNER_SKEY } from "./fixtures/keys.js";
@@ -64,6 +64,16 @@ describe("signing only a tree consistent with what was published before", () => 
     await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
     await appender.shutdown();
     expect(errors[0]).toBe("the tree (size 3) is behind the published checkpoint (size 5): was storage restored from an older backup?");
+  });
+
+  it("refuses to publish over an empty checkpoint in storage whose root is not the empty tree's", async () => {
+    const driver = createMemoryDriver();
+    const signed = await signNote({ text: "PeterNeumann\n0\nAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=\n", signers: [logSigner()] });
+    await driver.writeCheckpoint(new TextEncoder().encode(signed.ok ? signed.value : ""), undefined);
+    const errors = await errorsAfterAdding(driver, "a");
+    expect(errors[0]).toBe(
+      "the tree at size 1 is not consistent with the last published checkpoint at size 0: an empty checkpoint must have the empty root. Has storage been altered?",
+    );
   });
 
   it("refuses a checkpoint in storage that belongs to another log", async () => {

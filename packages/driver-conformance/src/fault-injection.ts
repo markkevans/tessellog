@@ -1,11 +1,10 @@
 import type { LogDriver } from "@tessellog/appender";
 import {
-  consistencyProofFromTiles,
   inclusionProofFromTiles,
   leafHash,
   openCheckpoint,
   tilePath,
-  verifyConsistency,
+  verifyGrowthFromTiles,
   verifyInclusion,
   type Checkpoint,
   type NoteVerifier,
@@ -86,16 +85,7 @@ const pairProblem = async (readTile: TileReader, older: Checkpoint, newer: Check
   if (newer.size < older.size) {
     return [`published size went down from ${older.size} to ${newer.size}`];
   }
-  if (older.size === 0n) {
-    return [];
-  }
-  const consistent = verifyConsistency({
-    oldSize: older.size,
-    newSize: newer.size,
-    oldRoot: older.rootHash,
-    newRoot: newer.rootHash,
-    proof: await consistencyProofFromTiles({ oldSize: older.size, newSize: newer.size, readTile }),
-  });
+  const consistent = await verifyGrowthFromTiles({ older, newer, readTile });
   return consistent.ok ? [] : [`checkpoints at sizes ${older.size} and ${newer.size} are not consistent: ${consistent.error}`];
 };
 

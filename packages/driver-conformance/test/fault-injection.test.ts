@@ -1,4 +1,5 @@
 import { createAppender, createMemoryDriver, type LogDriver } from "@tessellog/appender";
+import { signNote } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { checkLogInvariants, faultyDriver } from "../src/index.js";
 import { TEST_ORIGIN, testSigner, testVerifier } from "../src/keys.js";
@@ -100,6 +101,14 @@ describe("checking a log's invariants", () => {
     const emptyCheckpoint = await empty.readCheckpoint();
     const logged = await logOf(["a", "b"]);
     expect(await violationsOf({ ...logged, checkpoints: [emptyCheckpoint ?? new Uint8Array(), ...logged.checkpoints] })).toEqual([]);
+  });
+
+  it("reports an empty published checkpoint whose root is not the empty tree's", async () => {
+    const signed = await signNote({ text: `${TEST_ORIGIN}\n0\nAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=\n`, signers: [testSigner()] });
+    const logged = await logOf(["a", "b"]);
+    expect(await violationsOf({ ...logged, checkpoints: [entry(signed.ok ? signed.value : ""), ...logged.checkpoints] })).toEqual([
+      "checkpoints at sizes 0 and 2 are not consistent: an empty checkpoint must have the empty root",
+    ]);
   });
 
   it("reports a published checkpoint that doesn't open", async () => {

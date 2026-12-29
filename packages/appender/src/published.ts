@@ -1,4 +1,4 @@
-import { consistencyProofFromTiles, openCheckpoint, parseCheckpoint, verifyConsistency, type NoteVerifier } from "@tessellog/core";
+import { openCheckpoint, parseCheckpoint, verifyGrowthFromTiles, type NoteVerifier } from "@tessellog/core";
 import type { LogDriver, TreeState } from "./driver.js";
 import { requireTile } from "./tile-reading.js";
 
@@ -36,19 +36,10 @@ export const requireNotBehind = async (driver: LogDriver, origin: string, logVer
 };
 
 export const requireConsistent = async (driver: LogDriver, published: TreeState, tree: TreeState): Promise<void> => {
-  if (published.size === 0n) {
-    return;
-  }
   if (tree.size < published.size) {
     throw behind(tree.size, published.size);
   }
-  const consistent = verifyConsistency({
-    oldSize: published.size,
-    newSize: tree.size,
-    oldRoot: published.rootHash,
-    newRoot: tree.rootHash,
-    proof: await consistencyProofFromTiles({ oldSize: published.size, newSize: tree.size, readTile: requireTile(driver) }),
-  });
+  const consistent = await verifyGrowthFromTiles({ older: published, newer: tree, readTile: requireTile(driver) });
   if (!consistent.ok) {
     throw new Error(
       `the tree at size ${tree.size} is not consistent with the last published checkpoint at size ${published.size}: ${consistent.error}. Has storage been altered?`,

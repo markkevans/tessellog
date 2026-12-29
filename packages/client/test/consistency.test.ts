@@ -48,6 +48,16 @@ describe("checking a log only grows", () => {
     });
   });
 
+  it("rejects a newer empty checkpoint whose root is not the empty tree's", async () => {
+    const older = await checkpointOf([]);
+    const newer = { ...older, rootHash: new Uint8Array(32).fill(1) };
+    const { files } = await servedLog([]);
+    expect(await clientFor(files).checkConsistency(older, newer)).toEqual({
+      ok: false,
+      error: "an empty checkpoint must have the empty root",
+    });
+  });
+
   it("detects a fork that rewrote earlier entries", async () => {
     const older = await checkpointOf(entriesFor(5, "forked"));
     const { files } = await servedLog(entriesFor(10));

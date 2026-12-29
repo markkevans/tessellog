@@ -1,4 +1,4 @@
-import { openNote, parseCheckpoint, rootHash, toHex, verifyConsistency, type Checkpoint, type NoteVerifier } from "@tessellog/core";
+import { openNote, parseCheckpoint, rootHash, verifyGrowth, type Checkpoint, type NoteVerifier } from "@tessellog/core";
 import { parseAddCheckpoint, type AddCheckpointRequest } from "./request.js";
 import { respond } from "./responses.js";
 import type { WitnessedCheckpoint } from "./store.js";
@@ -16,8 +16,6 @@ export type Submission<T extends WitnessedCheckpoint> = {
   readonly previous: T | undefined;
 };
 
-const EMPTY_ROOT = toHex(rootHash([]));
-
 export const conflict = (size: bigint): Response => respond(409, `${size}\n`, "text/x.tlog.size");
 
 const openSubmitted = async (
@@ -33,19 +31,7 @@ const openSubmitted = async (
 };
 
 const inconsistency = (request: AddCheckpointRequest, checkpoint: Checkpoint, previousRoot: Uint8Array): string | undefined => {
-  if (checkpoint.size === 0n && toHex(checkpoint.rootHash) !== EMPTY_ROOT) {
-    return "an empty checkpoint must have the empty root";
-  }
-  if (request.oldSize === 0n) {
-    return request.proof.length === 0 ? undefined : "no proof is needed from an old size of zero";
-  }
-  const verified = verifyConsistency({
-    oldSize: request.oldSize,
-    newSize: checkpoint.size,
-    oldRoot: previousRoot,
-    newRoot: checkpoint.rootHash,
-    proof: request.proof,
-  });
+  const verified = verifyGrowth({ older: { size: request.oldSize, rootHash: previousRoot }, newer: checkpoint, proof: request.proof });
   return verified.ok ? undefined : verified.error;
 };
 
