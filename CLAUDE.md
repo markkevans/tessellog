@@ -48,6 +48,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - Every expected value in a test comes from an upstream vector (Go `note`/`formats` tests, `packages/core/test/vectors/merkle`, RFC 6962) or an independent oracle (`node:crypto`, Python `hashlib -I`). Never from memory.
 - Use `Result<T>` when parsing untrusted bytes. Throw `RangeError` for invalid input from our own code.
 - Stage explicit paths. Never `git add -A`.
+- All work goes through a pull request. The "Protect main" ruleset refuses direct pushes, force pushes and deletion of `main`, and requires CI's Lint, Node 24, Node 26, Interop, Docs site and Pack and install checks before a merge. Branch from `main`, commit after the gate, push the branch, open the PR with `gh pr create`, and watch its checks with `gh pr checks <n> --watch`. Merging is squash only (title from the PR, message from its commits, so the commit trailers survive), and merged branches are deleted. Only deploy keys bypass the ruleset (a personal repository's ruleset can't exempt GitHub Actions), so `release.yml` checks out and pushes its version commit to `main` with the write deploy key in the `RELEASE_DEPLOY_KEY` secret.
 
 ## Gotchas
 
