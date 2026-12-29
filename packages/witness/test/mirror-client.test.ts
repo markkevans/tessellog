@@ -236,6 +236,17 @@ describe("failing to push a log to a mirror", () => {
     });
   });
 
+  it("starts an upload of a huge log without first listing every package", async () => {
+    const fetch = scripted({ "add-checkpoint": [accepted], "add-entries": [() => new Response("nope", { status: 422 })] });
+    const huge = {
+      ...(await mirrorSubmission(1)),
+      size: 2n ** 40n,
+      subtreeProof: async () => [],
+      entries: async (start: bigint, end: bigint) => Array.from({ length: Number(end - start) }, () => new Uint8Array(1)),
+    };
+    expect(await clientWith(fetch).mirror(huge)).toEqual({ ok: false, error: "mirror mirror.example/m1 refused the entries with status 422: nope" });
+  });
+
   it("reports a malformed reply to an upload", async () => {
     const fetch = scripted({ "add-checkpoint": [accepted], "add-entries": [info("banana")] });
     expect(await clientWith(fetch).mirror(await mirrorSubmission(300))).toEqual({

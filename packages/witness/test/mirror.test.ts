@@ -1,4 +1,4 @@
-import { encodeBundle, integrate, leafHash, openNote, parseCheckpoint, signNote, tilePath, type NoteSigner } from "@tessellog/core";
+import { encodeBundle, formatCheckpoint, integrate, leafHash, openNote, parseCheckpoint, signNote, tilePath, type NoteSigner } from "@tessellog/core";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryMirrorStore, createMirror, type MirrorStore } from "../src/index.js";
@@ -237,6 +237,18 @@ describe("compressed and concurrent uploads (tlog-mirror add-entries)", () => {
       }),
     );
     expect([response.status, response.headers.get("accept-encoding")]).toEqual([200, "gzip"]);
+  });
+
+  it("reads a short upload against a huge pending checkpoint without first listing every package", async () => {
+    const mirror = newMirror();
+    const size = 2n ** 40n;
+    const signed = await signNote({
+      text: formatCheckpoint({ origin: ORIGIN, size, rootHash: new Uint8Array(32).fill(7), extensions: [] }),
+      signers: [logSigner()],
+    });
+    expect((await mirror.handle(new Request(`${MIRROR_URL}/add-checkpoint`, { method: "POST", body: `old 0\n\n${signed.ok ? signed.value : ""}` }))).status).toBe(200);
+    const header = addEntriesHeader({ start: 0, end: Number(size) });
+    await expectResponse(await addEntries(mirror, header), 400, "missing or truncated request body");
   });
 
   it("treats a gzip stream that breaks off as the end of the body", async () => {

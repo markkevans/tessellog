@@ -1,5 +1,5 @@
 import { decodeBase64, encodeBundle, failure, type Result, success } from "@tessellog/core";
-import { packageBounds, type PackageBounds } from "./packages.js";
+import { firstPackageBounds, type PackageBounds } from "./packages.js";
 import { addCheckpointBody, CONFLICT, DECIMAL_SIZE, peerFor, postToPeer, type PeerOptions } from "./peer-request.js";
 import { verifiedCosignatureLines } from "./signature-lines.js";
 import type { CheckpointSubmission } from "./witness-client.js";
@@ -44,9 +44,7 @@ type UploadBody = { readonly stream: ReadableStream<Uint8Array<ArrayBuffer>>; re
 const uploadBody = (submission: MirrorSubmission, origin: string, start: bigint, ticket: Uint8Array): UploadBody => {
   const chunks = [
     async () => header(origin, start, submission.size, ticket),
-    ...packageBounds(start, submission.size)
-      .slice(0, MAX_PACKAGES_PER_REQUEST)
-      .map((bounds) => () => encodedPackage(submission, bounds)),
+    ...firstPackageBounds(start, submission.size, MAX_PACKAGES_PER_REQUEST).map((bounds) => () => encodedPackage(submission, bounds)),
   ];
   let next = 0;
   let failure: { readonly error: unknown } | undefined = undefined;

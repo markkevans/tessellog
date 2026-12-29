@@ -226,13 +226,13 @@ const progress = (upload: Upload, status: number): Promise<Response> => {
 };
 
 const storePackages = async (upload: Upload, reader: ByteReader): Promise<Response | undefined> => {
-  for (const [i, { tileStart, start, end }] of packageBounds(upload.header.uploadStart, upload.header.uploadEnd).entries()) {
+  for (const { tileStart, start, end } of packageBounds(upload.header.uploadStart, upload.header.uploadEnd)) {
     const read = await readPackage(reader, Number(end - start));
     if (read === "too many hashes") {
       return respond(400, `an entry package carries at most ${MAX_PROOF_HASHES} proof hashes`);
     }
     if (read === "truncated") {
-      return i === 0 ? respond(400, TRUNCATED) : progress(upload, 202);
+      return start === upload.header.uploadStart ? respond(400, TRUNCATED) : progress(upload, 202);
     }
     const problem = await storePackage(upload, read, tileStart, start, end);
     if (problem !== undefined) {
