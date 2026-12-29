@@ -1,6 +1,6 @@
 {
   "name": "@tessellog/driver-cloudflare",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Stores a tessellog transparency log in Cloudflare R2, with D1 for sequencing, tree state and antispam.",
   "keywords": [
     "transparency-log",

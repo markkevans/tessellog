@@ -1,5 +1,13 @@
 # @tessellog/appender
 
+## 0.13.1
+
+### Patch Changes
+
+- Updated dependencies [ebedf96]
+  - @tessellog/witness@0.13.1
+  - @tessellog/core@0.13.1
+
 ## 0.13.0
 
 ### Minor Changes

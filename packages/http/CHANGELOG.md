@@ -1,5 +1,12 @@
 # @tessellog/http
 
+## 0.13.1
+
+### Patch Changes
+
+- @tessellog/appender@0.13.1
+  - @tessellog/core@0.13.1
+
 ## 0.13.0
 
 ### Patch Changes

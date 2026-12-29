@@ -2,6 +2,14 @@
 
 Every tessellog package shares one version number. This file lists each release's changes once, with the packages they touched. Each package's own `CHANGELOG.md` lists only the changes to that package.
 
+## 0.13.1
+
+### Patch changes
+
+- The mirror works out each entry package of an upload as it reads it, and the mirror client only the packages it sends, instead of listing every package in the upload's range first. A short request against a large pending checkpoint used to cost the mirror memory in proportion to the range (about 400 MB for a billion entries), and a range of 2^40 entries failed with a 500.
+
+  Packages: `@tessellog/witness`.
+
 ## 0.13.0
 
 ### Upgrading from 0.12.0
