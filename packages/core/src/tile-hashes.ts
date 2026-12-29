@@ -41,6 +41,9 @@ export const subtreeHasher = (treeSize: bigint, readTile: TileReader): SubtreeHa
   };
   const rangeHash: SubtreeHasher = async (start, end) => {
     const size = end - start;
+    if (size <= 0n) {
+      throw new RangeError(`[${start}, ${end}) holds no leaves`);
+    }
     if (isPowerOfTwo(size)) {
       return perfectSubtree(start, size);
     }
