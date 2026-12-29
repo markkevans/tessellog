@@ -3,6 +3,30 @@ import { defineConfig } from "vitest/config";
 
 const packages = fileURLToPath(new URL("./packages/", import.meta.url));
 
+const MUTATED = [
+  "core",
+  "client",
+  "static-ct",
+  "witness",
+  "http",
+  "appender",
+  "driver-posix",
+  "driver-cloudflare",
+  "driver-aws",
+  "signer-aws-kms",
+  "driver-object-store",
+  "audit-trail",
+  "cli",
+];
+
+const onePackage = process.env["MUTATE_PACKAGE"];
+
+if (onePackage !== undefined && !MUTATED.includes(onePackage)) {
+  throw new Error(`MUTATE_PACKAGE must be one of ${MUTATED.join(", ")}, not ${onePackage}`);
+}
+
+const testsOf = (name: string): string => `packages/${name}/test/**/*.test.ts`;
+
 export default defineConfig({
   resolve: {
     alias: [
@@ -11,21 +35,6 @@ export default defineConfig({
     ],
   },
   test: {
-    include: [
-      "packages/core/test/**/*.test.ts",
-      "packages/client/test/**/*.test.ts",
-      "packages/static-ct/test/**/*.test.ts",
-      "packages/witness/test/**/*.test.ts",
-      "packages/http/test/**/*.test.ts",
-      "packages/appender/test/**/*.test.ts",
-      "packages/driver-posix/test/**/*.test.ts",
-      "packages/driver-cloudflare/test/**/*.test.ts",
-      "packages/driver-aws/test/**/*.test.ts",
-      "packages/signer-aws-kms/test/**/*.test.ts",
-      "packages/driver-object-store/test/**/*.test.ts",
-      "packages/driver-conformance/test/**/*.test.ts",
-      "packages/audit-trail/test/**/*.test.ts",
-      "packages/cli/test/**/*.test.ts",
-    ],
+    include: onePackage === undefined ? [...MUTATED, "driver-conformance"].map(testsOf) : [testsOf(onePackage)],
   },
 });

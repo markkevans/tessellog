@@ -10,9 +10,26 @@ permissions:
 
 jobs:
   mutate:
-    name: Stryker
+    name: Stryker (${{ matrix.package }})
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - core
+          - client
+          - static-ct
+          - witness
+          - http
+          - appender
+          - driver-posix
+          - driver-cloudflare
+          - driver-aws
+          - signer-aws-kms
+          - driver-object-store
+          - audit-trail
+          - cli
     services:
       floci:
         image: floci/floci:2.4.0
@@ -30,11 +47,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Wait for Floci
         run: for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4566 && exit 0; sleep 1; done; exit 1
-      - run: pnpm mutate
+      - name: Mutate the package against its own tests
+        env:
+          MUTATE_PACKAGE: ${{ matrix.package }}
+        run: pnpm mutate --mutate "packages/${MUTATE_PACKAGE}/src/**/*.ts,!packages/${MUTATE_PACKAGE}/src/index.ts,!packages/${MUTATE_PACKAGE}/src/node.ts"
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-report
+          name: mutation-report-${{ matrix.package }}
           path: reports/mutation/
           retention-days: 30
