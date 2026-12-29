@@ -116,7 +116,41 @@ const formatEntry =
     return `${body}\n\n  Packages: ${touched}.\n`;
   };
 
-export const releaseNotes = (changelogs: readonly PackageChangelog[], version: string): string => {
+const UPGRADE_HEADING = /^## (\S+)$/;
+
+const upgradeNoteFor = (upgrading: string, version: string): string | undefined => {
+  const lines = upgrading.split("\n");
+  const start = lines.findIndex((line) => UPGRADE_HEADING.exec(line)?.[1] === version);
+  if (start === -1) {
+    return undefined;
+  }
+  const after = lines.slice(start + 1);
+  const end = after.findIndex((line) => UPGRADE_HEADING.test(line));
+  return (end === -1 ? after : after.slice(0, end)).join("\n").trim();
+};
+
+const sortKey = (version: string): string =>
+  version
+    .split(".")
+    .map((part) => part.padStart(10, "0"))
+    .join(".");
+
+const byNewest = (a: string, b: string): number => sortKey(b).localeCompare(sortKey(a));
+
+const allVersions = (changelogs: readonly PackageChangelog[]): readonly string[] =>
+  [...new Set(changelogs.flatMap((changelog) => versionsOf(changelog).map(({ version }) => version)))].sort(byNewest);
+
+const upgradeSection = (changelogs: readonly PackageChangelog[], version: string, upgrading: string): readonly string[] => {
+  const note = upgradeNoteFor(upgrading, version);
+  if (note === undefined) {
+    return [];
+  }
+  const versions = allVersions(changelogs);
+  const previous = versions[versions.indexOf(version) + 1];
+  return [`${previous === undefined ? "### Upgrading" : `### Upgrading from ${previous}`}\n\n${note}\n`];
+};
+
+export const releaseNotes = (changelogs: readonly PackageChangelog[], version: string, upgrading = ""): string => {
   const found = changelogs.flatMap((changelog) =>
     versionsOf(changelog)
       .filter((entry) => entry.version === version)
@@ -130,18 +164,8 @@ export const releaseNotes = (changelogs: readonly PackageChangelog[], version: s
     const entries = merged.filter((entry) => highestBump(entry) === bump);
     return entries.length === 0 ? [] : [`${SECTION_TITLES[bump]}\n\n${entries.map(formatEntry(found.length)).join("\n")}`];
   });
-  return sections.length === 0 ? NO_CHANGES : sections.join("\n");
+  return [...upgradeSection(changelogs, version, upgrading), sections.length === 0 ? NO_CHANGES : sections.join("\n")].join("\n");
 };
 
-const sortKey = (version: string): string =>
-  version
-    .split(".")
-    .map((part) => part.padStart(10, "0"))
-    .join(".");
-
-const byNewest = (a: string, b: string): number => sortKey(b).localeCompare(sortKey(a));
-
-export const mergeChangelogs = (changelogs: readonly PackageChangelog[]): string => {
-  const versions = [...new Set(changelogs.flatMap((changelog) => versionsOf(changelog).map(({ version }) => version)))].sort(byNewest);
-  return [INTRODUCTION, ...versions.map((version) => `## ${version}\n\n${releaseNotes(changelogs, version)}`)].join("\n");
-};
+export const mergeChangelogs = (changelogs: readonly PackageChangelog[], upgrading = ""): string =>
+  [INTRODUCTION, ...allVersions(changelogs).map((version) => `## ${version}\n\n${releaseNotes(changelogs, version, upgrading)}`)].join("\n");

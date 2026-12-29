@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { mergeChangelogs } from "../src/merge.js";
-import { readPackageChangelogs, updateChangelog } from "../src/update.js";
+import { readPackageChangelogs, readUpgrading, updateChangelog } from "../src/update.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 
@@ -49,6 +49,15 @@ describe("updating the root changelog", () => {
       expect(await readFile(path, "utf8")).toBe("### Minor changes\n\n- Core change.\n\n  Packages: all.\n");
     }));
 
+  it("adds the upgrade notes in UPGRADING.md to the changelog and the release's notes", () =>
+    withRepo({ core: CORE, client: CLIENT }, async (root) => {
+      await writeFile(join(root, "UPGRADING.md"), "# Upgrading\n\n## 0.2.0\n\nRestart once.\n");
+      const path = join(root, "notes.md");
+      await updateChangelog({ root, notes: { version: "0.2.0", path } });
+      expect(await readFile(path, "utf8")).toBe("### Upgrading from 0.1.0\n\nRestart once.\n\n### Minor changes\n\n- Core change.\n\n  Packages: all.\n");
+      expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## 0.2.0\n\n### Upgrading from 0.1.0\n\nRestart once.\n");
+    }));
+
   it("refuses a package changelog it can't read, rather than skipping the package", () =>
     withRepo({ core: undefined }, async (root) => {
       await mkdir(join(root, "packages", "core", "CHANGELOG.md"));
@@ -64,6 +73,6 @@ describe("updating the root changelog", () => {
 describe("the committed changelog", () => {
   it("matches what the packages' changelogs give", async () => {
     const changelogs = await readPackageChangelogs(REPO_ROOT);
-    expect(await readFile(join(REPO_ROOT, "CHANGELOG.md"), "utf8")).toBe(mergeChangelogs(changelogs));
+    expect(await readFile(join(REPO_ROOT, "CHANGELOG.md"), "utf8")).toBe(mergeChangelogs(changelogs, await readUpgrading(REPO_ROOT)));
   });
 });

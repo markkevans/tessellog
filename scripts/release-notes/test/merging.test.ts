@@ -137,6 +137,28 @@ describe("merging package changelogs", () => {
   });
 });
 
+const UPGRADING = "# Upgrading\n\n## 0.2.0\n\nRename `maxSize` to `writeAtSize`.\n\nThen restart.\n\n## 0.1.0\n\nNothing to do.\n";
+
+describe("adding upgrade notes", () => {
+  it("puts the version's upgrade note first, headed with the version before it", () => {
+    expect(releaseNotes([CORE, CLIENT, HTTP], "0.2.0", UPGRADING)).toMatch(
+      /^### Upgrading from 0\.1\.0\n\nRename `maxSize` to `writeAtSize`\.\n\nThen restart\.\n\n### Minor changes\n/,
+    );
+  });
+
+  it("heads the note for the first version without a version before it", () => {
+    expect(releaseNotes([CORE, CLIENT, HTTP], "0.1.0", UPGRADING)).toMatch(/^### Upgrading\n\nNothing to do\.\n\n### Patch changes\n/);
+  });
+
+  it("adds nothing for a version without a note", () => {
+    expect(releaseNotes([CORE, CLIENT, HTTP], "0.2.0", "# Upgrading\n\n## 0.1.0\n\nNothing to do.\n")).toBe(releaseNotes([CORE, CLIENT, HTTP], "0.2.0"));
+  });
+
+  it("adds each version's note to the whole changelog", () => {
+    expect(mergeChangelogs([CORE, CLIENT, HTTP], UPGRADING)).toContain("## 0.2.0\n\n### Upgrading from 0.1.0\n\nRename `maxSize`");
+  });
+});
+
 describe("writing the whole changelog", () => {
   it("has a title, then every version, newest first by number", () => {
     const ten = changelog("a", "## 0.10.0\n\n### Patch Changes\n\n- 1111111: Ten.\n", "## 0.9.0\n\n### Patch Changes\n\n- 2222222: Nine.\n");

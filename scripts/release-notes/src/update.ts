@@ -7,13 +7,18 @@ const TITLE = /^# (\S+)\n/;
 const isNotFound = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 
-const readChangelog = async (path: string): Promise<readonly PackageChangelog[]> => {
-  const markdown = await readFile(path, "utf8").catch((error: unknown) => {
+const readIfPresent = (path: string): Promise<string | undefined> =>
+  readFile(path, "utf8").catch((error: unknown) => {
     if (isNotFound(error)) {
       return undefined;
     }
     throw error;
   });
+
+export const readUpgrading = async (root: string): Promise<string> => (await readIfPresent(join(root, "UPGRADING.md"))) ?? "";
+
+const readChangelog = async (path: string): Promise<readonly PackageChangelog[]> => {
+  const markdown = await readIfPresent(path);
   if (markdown === undefined) {
     return [];
   }
@@ -38,8 +43,9 @@ export const updateChangelog = async ({
   readonly notes?: { readonly version: string; readonly path: string };
 }): Promise<void> => {
   const changelogs = await readPackageChangelogs(root);
-  await writeFile(join(root, "CHANGELOG.md"), mergeChangelogs(changelogs));
+  const upgrading = await readUpgrading(root);
+  await writeFile(join(root, "CHANGELOG.md"), mergeChangelogs(changelogs, upgrading));
   if (notes !== undefined) {
-    await writeFile(notes.path, releaseNotes(changelogs, notes.version));
+    await writeFile(notes.path, releaseNotes(changelogs, notes.version, upgrading));
   }
 };
