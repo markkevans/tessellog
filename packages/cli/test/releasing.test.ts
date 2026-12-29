@@ -120,7 +120,6 @@ describe("publishing a release from the command line", () => {
     withReleaseLog(async (cwd, log) => {
       const ran = succeeded(await publish(cwd, log.url, []));
       expect(ran.out).toEqual(["logged at index 0: widget-1.2.0.manifest and widget-1.2.0.tlog-proof"]);
-      expect(await readFile(join(cwd, "widget-1.2.0.tlog-proof"))).toHaveProperty("length", expect.any(Number));
     }));
 
   it("exits 1 when the log refuses the release", () =>

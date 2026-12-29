@@ -1,10 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
-import { makeTempDir, removeDir } from "./fixtures/temp-dir.js";
+import { finishedProcess, makeTempDir, removeDir } from "./fixtures/temp-dir.js";
 
 const claims: { afterClaim: () => Promise<void> } = { afterClaim: async () => undefined };
 
@@ -32,12 +31,6 @@ const withTempLog = async (test: (root: string) => Promise<void>): Promise<void>
   }
 };
 
-const deadProcess = (): number => {
-  const { pid } = spawnSync(process.execPath, ["-e", ""]);
-  if (pid === undefined) throw new Error("could not start a process");
-  return pid;
-};
-
 const lockPath = (root: string): string => join(root, ".state", "lock");
 
 describe("taking over a crashed writer's lock", () => {
@@ -50,7 +43,7 @@ describe("taking over a crashed writer's lock", () => {
     },
   ])("leaves the lock alone when $rival took it over while this one was claiming it", ({ holder, reason }) =>
     withTempLog(async (root) => {
-      const dead = deadProcess();
+      const dead = finishedProcess();
       await mkdir(join(root, ".state"));
       await writeFile(lockPath(root), `${dead} ${hostname()}\n`);
       const rival = `${holder(dead)}\n`;
@@ -61,7 +54,7 @@ describe("taking over a crashed writer's lock", () => {
 
   it("refuses while a claim on the crashed writer's lock is in place", () =>
     withTempLog(async (root) => {
-      const dead = deadProcess();
+      const dead = finishedProcess();
       await mkdir(join(root, ".state"));
       await writeFile(lockPath(root), `${dead} ${hostname()}\n`);
       await writeFile(`${lockPath(root)}.takeover-${dead}`, "");

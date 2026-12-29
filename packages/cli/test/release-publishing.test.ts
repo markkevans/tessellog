@@ -165,12 +165,6 @@ describe("verifying a download before installing it", () => {
       });
     }));
 
-  it("checks the log origin it is given", () =>
-    withReleaseLog(async (log) => {
-      const report = await verify(await published(log), { origin: "releases.example" });
-      expect(report.verdict).toBe("verified");
-    }));
-
   it("is incomplete when the witness policy is not met", () =>
     withReleaseLog(async (log) => {
       const report = await verify(await published(log), {

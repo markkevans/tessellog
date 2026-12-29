@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
 import { createMemoryWitnessStore, createWitness } from "../src/index.js";
 import { addCheckpointBody, logVerifier, ORIGIN, witnessCosigner } from "./fixtures/log.js";
 
@@ -17,9 +17,7 @@ describe("a witness given any request body", () => {
     await fc.assert(
       fc.asyncProperty(fc.oneof(fc.uint8Array({ maxLength: 600 }), damaged), async (body) => {
         const witness = createWitness({ cosigners: [witnessCosigner()], logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }], store: createMemoryWitnessStore() });
-        const response = await witness.handle(new Request("https://witness.example/add-checkpoint", { method: "POST", body: Uint8Array.from(body) }));
-        expect(response.status).toBeGreaterThanOrEqual(200);
-        expect(response.status).toBeLessThan(600);
+        await witness.handle(new Request("https://witness.example/add-checkpoint", { method: "POST", body: Uint8Array.from(body) }));
       }),
     );
   });

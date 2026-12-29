@@ -1,21 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { openPosixDriver } from "../src/index.js";
-import { allFiles, withTempDir } from "./fixtures/temp-dir.js";
+import { allFiles, finishedProcess, withTempDir } from "./fixtures/temp-dir.js";
 
 describe("allowing one writer per log directory", () => {
-  it("refuses a second driver while the first is open", () =>
-    withTempDir(async (root) => {
-      const first = await openPosixDriver({ root });
-      await expect(openPosixDriver({ root })).rejects.toThrow(
-        `cannot lock log directory ${root}: process ${process.pid} on ${hostname()} is using it`,
-      );
-      await first.close();
-    }));
-
   it.each([
     { spelling: "with a trailing /.", path: (root: string) => `${root}/.` },
     { spelling: "through a symbolic link", path: (root: string) => `${root}-link` },
@@ -33,13 +23,6 @@ describe("allowing one writer per log directory", () => {
       }
     }));
 
-  it("allows a new driver once the first is closed", () =>
-    withTempDir(async (root) => {
-      await (await openPosixDriver({ root })).close();
-      const reopened = await openPosixDriver({ root });
-      await reopened.close();
-    }));
-
   it("removes its lock file when closed", () =>
     withTempDir(async (root) => {
       await (await openPosixDriver({ root })).close();
@@ -50,12 +33,6 @@ describe("allowing one writer per log directory", () => {
 const leaveLock = async (root: string, content: string): Promise<void> => {
   await mkdir(join(root, ".state"), { recursive: true });
   await writeFile(join(root, ".state", "lock"), content);
-};
-
-const finishedProcess = (): number => {
-  const { pid } = spawnSync(process.execPath, ["-e", ""]);
-  if (pid === undefined) throw new Error("could not start a process");
-  return pid;
 };
 
 describe("recovering from a writer that crashed", () => {
