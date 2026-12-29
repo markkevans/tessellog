@@ -1,5 +1,7 @@
 import {
   consistencyProofFromTiles,
+  equalBytes,
+  rootHash,
   verifyConsistency,
   type Checkpoint,
   type Result,
@@ -7,6 +9,8 @@ import {
 import type { LogFetcher } from "./fetcher.js";
 import { resultOf } from "./result-of.js";
 import { requireTile } from "./tiles.js";
+
+const EMPTY_ROOT = rootHash([]);
 
 export const checkConsistencyWith =
   (fetcher: LogFetcher) =>
@@ -18,7 +22,9 @@ export const checkConsistencyWith =
       };
     }
     if (older.size === 0n) {
-      return { ok: true, value: undefined };
+      return equalBytes(older.rootHash, EMPTY_ROOT)
+        ? { ok: true, value: undefined }
+        : { ok: false, error: "an empty checkpoint must have the empty root" };
     }
     const proof = await resultOf(consistencyProofFromTiles({ oldSize: older.size, newSize: newer.size, readTile: requireTile(fetcher) }));
     return proof.ok
