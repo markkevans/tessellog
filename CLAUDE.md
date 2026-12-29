@@ -60,7 +60,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **Upstream vectors miss paths.** The transparency-dev/merkle consistency probes never rebuild an old root through a left sibling. The RFC 6962 example 3→8 does.
 - **Coverage slows heavy tests about 5×.** Prefer tile-boundary sizes (0–3, 127, 255–257, 511–513, 600) to exhaustive sweeps. Give the genuine 70,000-leaf level-2 tests an explicit 20s timeout.
 - **`Promise.race([p.then(...), Promise.resolve()])` always reports "pending".** Track settlement with a flag and read it after `vi.advanceTimersByTimeAsync`.
-- **Fake timers plus batching:** `await Promise.all(adds)` deadlocks, because the age timer never fires. Start the adds, advance past `maxAge`, then await. Tests that aren't about batching use `batching: { maxSize: 1 }`.
+- **Fake timers plus batching:** `await Promise.all(adds)` deadlocks, because the age timer never fires. Start the adds, advance past `writeAtAge`, then await. Tests that aren't about batching use `batching: { writeAtSize: 1 }`.
 - **Never run Vitest with `--root /`.** It walks the whole filesystem.
 - **Treating a missing file as empty is a recurring trap.** It hid data loss twice (a partial bundle, then a POSIX batch). Reads that must exist use a reader that throws (`readExisting`), and an uncovered `??` fallback is a clue.
 - **A failed `grep` guard silently skips a chained `cd`**, and relative-path edit scripts then write to the wrong place. Use absolute paths in edit scripts and check `git status` afterwards.
@@ -86,7 +86,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **`preserveSymlinks` breaks the AWS SDK's types under pnpm.** Package builds map `@tessellog/*` to built `.d.ts` files through `paths` in `tsconfig.build.json` instead.
 - **Headers are not iterable without `DOM.Iterable`.** Use `headers.forEach`. `Uint8Array<ArrayBufferLike>` is not `BodyInit`, so copy with `Uint8Array.from`.
 - **`changeset init` (v3) is interactive.** `.changeset/config.json` was written by hand from `@changesets/config`'s schema.
-- **Zod 4 `.default({})` skips the inner defaults.** It returns the `{}` as it is. Use `.prefault({})` so nested fields such as `batching.maxSize` still get their defaults.
+- **Zod 4 `.default({})` skips the inner defaults.** It returns the `{}` as it is. Use `.prefault({})` so nested fields such as `batching.writeAtSize` still get their defaults.
 - **Upstream Merkle vectors hold 2^64 − 1**, and `JSON.parse` rounds it. The vector fixture quotes the size fields before parsing and reads them with `BigInt`. Zod 4's `.int()` rejects unsafe integers, which exposed this.
 - **CI and Release run `pnpm audit --prod --audit-level high`.** A high-severity advisory in a published dependency blocks a release until it is fixed.
 - **Vitest 5 counts function coverage from the AST.** It caught two `.catch` handlers that Vitest 3 counted as covered. Expect stricter results after upgrading a coverage tool, and write the missing behaviour test rather than lowering the bar.

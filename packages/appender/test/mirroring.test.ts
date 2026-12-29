@@ -28,7 +28,7 @@ const routeTo =
     mirror.handle(new Request(urlOf(input).replace(MIRROR_URL, "https://mirror.example"), init));
 
 const appenderWith = (overrides: Partial<AppenderOptions>): Appender =>
-  createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { maxSize: 1000, maxAge: 0 }, checkpointInterval: 10, ...overrides });
+  createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { writeAtSize: 1000, writeAtAge: 0 }, checkpointInterval: 10, ...overrides });
 
 const mirroredSize = async (mirror: Mirror): Promise<string | undefined> => {
   const reply = await mirror.handle(new Request(`https://mirror.example/${ORIGIN_HASH}/checkpoint`));

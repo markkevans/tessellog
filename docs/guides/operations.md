@@ -8,8 +8,8 @@ For measured figures, such as entries per second and bytes per entry, see [Perfo
 
 | Option | Default | Trade-off |
 |---|---|---|
-| `batching.maxSize` | 256 | A batch this size is stored straight away. Larger batches mean fewer storage writes, so more throughput. While one batch is being stored, the next one collects every entry that arrives, even beyond this size, up to `pushback.maxOutstanding`. So the largest batch is `pushback.maxOutstanding` entries of the largest size: 4,096 entries of 65,535 bytes (268 MB) with the defaults, or 1 GiB for a static-CT log, whose entries can reach 256 KiB. The appender holds a batch in memory and the driver writes it as one file or object. |
-| `batching.maxAge` (ms) | 250 | The longest an entry waits for its batch to fill. Lower it for lower latency on quiet logs. |
+| `batching.writeAtSize` | 256 | Once this many entries are waiting, the appender starts storing them as a batch. It isn't a maximum. Larger batches mean fewer storage writes, so more throughput. While one batch is being stored, the next one collects every entry that arrives, even beyond this size, up to `pushback.maxOutstanding`, which is the real limit. So the largest batch is `pushback.maxOutstanding` entries of the largest size: 4,096 entries of 65,535 bytes (268 MB) with the defaults, or 1 GiB for a static-CT log, whose entries can reach 256 KiB. The appender holds a batch in memory and the driver writes it as one file or object. |
+| `batching.writeAtAge` (ms) | 250 | Once the oldest waiting entry is this old, the appender starts storing the batch, even if it is smaller than `writeAtSize`. An entry can wait longer while an earlier batch is still being stored. Lower it for lower latency on quiet logs. |
 | `checkpointInterval` (ms) | 10,000 | How often a new checkpoint is published. This bounds `awaitPublication`, and is the latency clients see before an entry is provable. Each publication costs a signature, a write and, with witnessing, a round to every witness the quorum refers to. |
 | `checkpointRepublishInterval` (ms) | 600,000 | An unchanged checkpoint is re-signed this often. With witnessing, it gets fresh cosignatures, and their times show the log is still running. An Ed25519 signature on the same checkpoint is the same each time, so without witnesses a reader can't tell a re-signed checkpoint from the old one. It must be at least `checkpointInterval`. |
 | `pushback.maxOutstanding` | 4,096 | Entries accepted but not yet integrated before `add` throws `PushbackError`. |
@@ -31,7 +31,7 @@ export const runUntilSignalled = async (signer: NoteSigner) => {
   const appender = createAppender({
     driver,
     signer,
-    batching: { maxSize: 256, maxAge: 250 },
+    batching: { writeAtSize: 256, writeAtAge: 250 },
     checkpointInterval: 1_000,
     garbageCollection: { interval: 60_000 },
     onError: (error) => console.error("background task failed", error),

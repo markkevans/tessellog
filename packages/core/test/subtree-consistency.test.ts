@@ -20,8 +20,8 @@ const flip = (hash: Uint8Array): Uint8Array => Uint8Array.from(hash, (byte, i) =
 
 type Subtree = { readonly treeSize: number; readonly start: number; readonly end: number };
 
-const validSubtreesUpTo = (maxSize: number): readonly Subtree[] =>
-  Array.from({ length: maxSize + 1 }, (_, treeSize) =>
+const validSubtreesUpTo = (writeAtSize: number): readonly Subtree[] =>
+  Array.from({ length: writeAtSize + 1 }, (_, treeSize) =>
     Array.from({ length: treeSize + 1 }, (_, end) =>
       Array.from({ length: end + 1 }, (_, start) => ({ treeSize, start, end })).filter(({ start, end }) =>
         isValidSubtree({ start: BigInt(start), end: BigInt(end) }),

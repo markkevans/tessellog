@@ -10,7 +10,7 @@ import { withTempDir } from "./fixtures/temp-dir.js";
 const text = (value: string): Uint8Array => new TextEncoder().encode(value);
 
 const appenderOn = (driver: LogDriver) =>
-  createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, checkpointInterval: 20, garbageCollection: { interval: 0 }, onError: () => undefined });
+  createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 }, checkpointInterval: 20, garbageCollection: { interval: 0 }, onError: () => undefined });
 
 const logThree = async (root: string): Promise<void> => {
   const driver = await openPosixDriver({ root });

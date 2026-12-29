@@ -26,7 +26,7 @@ export const runUntilSignalled = async (signer: NoteSigner) => {
   const appender = createAppender({
     driver,
     signer,
-    batching: { maxSize: 256, maxAge: 250 },
+    batching: { writeAtSize: 256, writeAtAge: 250 },
     checkpointInterval: 1_000,
     garbageCollection: { interval: 60_000 },
     onError: (error) => console.error("background task failed", error),
@@ -74,7 +74,7 @@ export const freeze = async () => {
 | `additionalSigners` | `[]`, all named like `signer` |
 | `origin` | `signer.name` |
 | `firstPublication` | `false`; set once after a migration, when the storage has entries but no checkpoint |
-| `batching` | `{ maxSize: 256, maxAge: 250 }` |
+| `batching` | `{ writeAtSize: 256, writeAtAge: 250 }`. A batch starts being stored once `writeAtSize` entries are waiting or the oldest is `writeAtAge` ms old. Entries that arrive during a write join the next batch, so a batch can be larger than `writeAtSize`; `pushback.maxOutstanding` bounds it. |
 | `checkpointInterval` / `checkpointRepublishInterval` | `10_000` / `600_000` ms |
 | `pushback` | `{ maxOutstanding: 4096 }` |
 | `antispam` | off; `{ inMemoryEntries: 262144, store?, pushbackThreshold: 2048 }` |

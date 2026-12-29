@@ -9,7 +9,7 @@ export const publishedLog = async (
   signer: NoteSigner = logSigner(),
 ): Promise<{ readonly driver: LogDriver; readonly checkpoint: Uint8Array }> => {
   const driver = createMemoryDriver();
-  const appender = createAppender({ driver, signer, batching: { maxSize: 1 }, checkpointInterval: 10 });
+  const appender = createAppender({ driver, signer, batching: { writeAtSize: 1 }, checkpointInterval: 10 });
   await Promise.all(texts.map((text) => appender.add(entry(text))));
   const checkpoint = await appender.awaitPublication(BigInt(texts.length - 1));
   await appender.shutdown();

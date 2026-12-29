@@ -14,7 +14,7 @@ const evidenceIn = async (cwd: string): Promise<void> => {
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: signerFromKey(await readFile(join(cwd, "log.key"), "utf8")),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
   });
   const store = createMemoryEvidenceStore();

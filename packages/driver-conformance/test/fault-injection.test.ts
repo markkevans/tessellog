@@ -13,7 +13,7 @@ type Logged = {
 };
 
 const logOf = async (texts: readonly string[], driver: LogDriver = createMemoryDriver()): Promise<Logged> => {
-  const appender = createAppender({ driver, signer: testSigner(), batching: { maxSize: 1 }, checkpointInterval: 10 });
+  const appender = createAppender({ driver, signer: testSigner(), batching: { writeAtSize: 1 }, checkpointInterval: 10 });
   const acknowledged = await Promise.all(texts.map(async (text) => ({ entry: entry(text), index: (await appender.add(entry(text))).index })));
   const last = acknowledged.at(-1);
   const checkpoint = last === undefined ? undefined : await appender.awaitPublication(last.index);

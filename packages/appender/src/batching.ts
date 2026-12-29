@@ -4,8 +4,8 @@ export type AddResult = {
 };
 
 type BatchingSettings = {
-  readonly maxSize: number;
-  readonly maxAge: number;
+  readonly writeAtSize: number;
+  readonly writeAtAge: number;
 };
 
 type Pending = {
@@ -21,8 +21,8 @@ export type Batcher = {
 };
 
 export const createBatcher = ({
-  maxSize,
-  maxAge,
+  writeAtSize,
+  writeAtAge,
   sequence,
 }: BatchingSettings & {
   readonly sequence: (entries: readonly Uint8Array[]) => Promise<bigint>;
@@ -54,11 +54,11 @@ export const createBatcher = ({
     if (writing !== undefined || oldest === undefined) {
       return;
     }
-    if (waiting.length >= maxSize) {
+    if (waiting.length >= writeAtSize) {
       start();
       return;
     }
-    timer ??= setTimeout(start, Math.max(0, oldest.arrived + maxAge - Date.now()));
+    timer ??= setTimeout(start, Math.max(0, oldest.arrived + writeAtAge - Date.now()));
   };
 
   const drain = async (): Promise<void> => {

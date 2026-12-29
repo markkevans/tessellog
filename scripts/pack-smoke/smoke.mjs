@@ -62,7 +62,7 @@ const keys = unwrap(generateNoteKey({ name: "example.com/smoke" }));
 const directory = await mkdtemp(join(tmpdir(), "tessellog-smoke-"));
 try {
   const driver = await openPosixDriver({ root: directory });
-  const appender = createAppender({ driver, signer: unwrap(parseSignerKey(keys.signerKey)), batching: { maxSize: 1 } });
+  const appender = createAppender({ driver, signer: unwrap(parseSignerKey(keys.signerKey)), batching: { writeAtSize: 1 } });
   const entry = new TextEncoder().encode("hello from a packed tarball");
   const { index } = await appender.add(entry);
   const published = appender.awaitPublication(index);
@@ -97,7 +97,7 @@ try {
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: unwrap(parseSignerKey(logKeys.signerKey)),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
   });
   const store = createMemoryEvidenceStore();

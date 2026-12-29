@@ -30,7 +30,7 @@ type Source = {
 const sourceLogInSessions = async (sessions: readonly (readonly Uint8Array[])[]): Promise<Source> => {
   const driver = createMemoryDriver();
   for (const added of sessions) {
-    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 } });
+    const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 256, writeAtAge: 0 } });
     await Promise.all(added.map((entry) => appender.add(entry)));
     await appender.shutdown();
   }
@@ -221,7 +221,7 @@ describe("taking over a migrated log", () => {
       sourceSize: source.size,
       sourceRoot: source.root,
     });
-    const appender = createAppender({ driver: target, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 }, firstPublication: true });
+    const appender = createAppender({ driver: target, signer: logSigner(), batching: { writeAtSize: 256, writeAtAge: 0 }, firstPublication: true });
     const indices = await Promise.all(
       Array.from({ length: 10 }, async (_, i) => (await appender.add(new TextEncoder().encode(`after ${i}`))).index),
     );

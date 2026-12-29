@@ -10,7 +10,7 @@ const errorsAfterAdding = async (driver: LogDriver, text: string): Promise<reado
   const appender = createAppender({
     driver,
     signer: logSigner(),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
     onError: (error) => errors.push(messageOf(error)),
   });
@@ -51,7 +51,7 @@ describe("signing only a tree consistent with what was published before", () => 
     const appender = createAppender({
       driver,
       signer: logSigner(),
-      batching: { maxSize: 1 },
+      batching: { writeAtSize: 1 },
       checkpointInterval: 10,
       onError: (error) => errors.push(messageOf(error)),
     });
@@ -116,7 +116,7 @@ describe("signing only a tree consistent with what was published before", () => 
     const appender = createAppender({
       driver,
       signer: logSigner(),
-      batching: { maxSize: 1 },
+      batching: { writeAtSize: 1 },
       checkpointInterval: 10,
       onError: (error) => errors.push(messageOf(error)),
     });
@@ -153,7 +153,7 @@ describe("recovering from a checkpoint write that landed but reported an error",
     const appender = createAppender({
       driver: landingThenFailing(memory, 2),
       signer: logSigner(),
-      batching: { maxSize: 1 },
+      batching: { writeAtSize: 1 },
       checkpointInterval: 10,
       onError: (error) => errors.push(messageOf(error)),
     });

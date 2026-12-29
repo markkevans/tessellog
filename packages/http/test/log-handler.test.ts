@@ -219,7 +219,7 @@ describe("serving a log through the log handler", () => {
         expect(bundle.headers.get("content-type")).toBe("application/octet-stream");
         expect((await full.arrayBuffer()).byteLength).toBe(256 * 32);
       },
-      { appender: appenderWith({ batching: { maxSize: 257 } }) },
+      { appender: appenderWith({ batching: { writeAtSize: 257 } }) },
     ));
 
   it("answers HEAD requests with GET's status and headers", () =>

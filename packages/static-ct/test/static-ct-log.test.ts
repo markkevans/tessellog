@@ -26,7 +26,7 @@ const ctAppender = (driver: LogDriver = createMemoryDriver({ entriesPath: static
     driver,
     signer: ctSigner(),
     layout: staticCtLayout,
-    batching: { maxSize: 256, maxAge: 0 },
+    batching: { writeAtSize: 256, writeAtAge: 0 },
     antispam: { inMemoryEntries: 100 },
   });
 
@@ -64,7 +64,7 @@ describe("running a static-CT log", () => {
 
   it("appends to a partially filled data tile across integrations", async () => {
     const driver = createMemoryDriver({ entriesPath: staticCtEntriesPath });
-    const appender = createAppender({ driver, signer: ctSigner(), layout: staticCtLayout, batching: { maxSize: 1 } });
+    const appender = createAppender({ driver, signer: ctSigner(), layout: staticCtLayout, batching: { writeAtSize: 1 } });
     await appender.add(encodeCtSubmission(CERTIFICATE_ENTRY));
     await appender.add(encodeCtSubmission(PRECERTIFICATE_ENTRY));
     await appender.shutdown();

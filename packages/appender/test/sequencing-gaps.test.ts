@@ -52,7 +52,7 @@ describe("integrating sequenced entries", () => {
     const memory = createMemoryDriver();
     const driver: LogDriver = { ...memory, readSequenced: () => memory.readSequenced(0n) };
     const errors: unknown[] = [];
-    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, onError: (error) => errors.push(error) });
+    const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 }, onError: (error) => errors.push(error) });
     await appender.add(entry("a"));
     await vi.waitFor(async () => expect(await appender.reader.integratedSize()).toBe(1n));
     await appender.add(entry("b"));

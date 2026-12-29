@@ -90,7 +90,7 @@ const runModel = async (storage: Storage, seed: number, actions: number): Promis
     const appender = createAppender({
       driver: wrap(inner),
       signer: logSigner(),
-      batching: { maxSize: 1 + random(4), maxAge: 1 },
+      batching: { writeAtSize: 1 + random(4), writeAtAge: 1 },
       checkpointInterval: 20,
       garbageCollection: { interval: 0 },
       onError: () => undefined,

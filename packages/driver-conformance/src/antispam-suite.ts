@@ -52,7 +52,7 @@ export const describeAntispamStore = (name: string, setup: AntispamSetup): void 
           createAppender({
             driver,
             signer: testSigner(),
-            batching: { maxSize: 1 },
+            batching: { writeAtSize: 1 },
             antispam: { store },
           });
         const first = appenderOn();

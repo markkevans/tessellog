@@ -36,7 +36,7 @@ const logWith = async (keys: NoteKeyPair, texts: readonly string[]): Promise<App
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: unwrap(parseSignerKey(keys.signerKey)),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
   });
   await appendTo(appender, texts);

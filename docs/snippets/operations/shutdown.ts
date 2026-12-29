@@ -7,7 +7,7 @@ export const runUntilSignalled = async (signer: NoteSigner) => {
   const appender = createAppender({
     driver,
     signer,
-    batching: { maxSize: 256, maxAge: 250 },
+    batching: { writeAtSize: 256, writeAtAge: 250 },
     checkpointInterval: 1_000,
     garbageCollection: { interval: 60_000 },
     onError: (error) => console.error("background task failed", error),

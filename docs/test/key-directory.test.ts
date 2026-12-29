@@ -32,7 +32,7 @@ const withDirectory = async (test: (directory: Directory) => Promise<void>): Pro
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: signerFromKey(keys.value.signerKey),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
   });
   const server = await serveNode({ handler: createLogHandler({ appender }), port: 0, host: "127.0.0.1", onError: console.error });

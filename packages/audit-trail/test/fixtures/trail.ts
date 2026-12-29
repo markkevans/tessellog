@@ -63,7 +63,7 @@ export const withTrail = async (
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: logKeys.signer,
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval,
   });
   try {

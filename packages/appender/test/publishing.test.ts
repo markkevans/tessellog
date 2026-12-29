@@ -82,7 +82,7 @@ describe("publishing checkpoints", () => {
 
   it("honours a configured checkpoint interval", async () => {
     vi.useFakeTimers();
-    const appender = appenderWith({ checkpointInterval: 1_000, batching: { maxSize: 1 } });
+    const appender = appenderWith({ checkpointInterval: 1_000, batching: { writeAtSize: 1 } });
     await appender.add(entry("a"));
     await vi.advanceTimersByTimeAsync(999);
     expect((await publishedCheckpoint(appender))?.size).toBe(0n);

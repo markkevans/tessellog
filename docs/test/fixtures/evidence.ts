@@ -23,7 +23,7 @@ export const sessionEvidence = async (): Promise<SessionEvidence> => {
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: signerFromKey(log.signerKey),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
   });
   const store = createMemoryEvidenceStore();

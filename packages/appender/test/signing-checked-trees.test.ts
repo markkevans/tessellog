@@ -11,7 +11,7 @@ const appenderOn = (driver: LogDriver, errors: string[] = []) =>
   createAppender({
     driver,
     signer: logSigner(),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
     onError: (error) => errors.push(messageOf(error)),
   });
@@ -67,7 +67,7 @@ describe("publishing the first checkpoint", () => {
         await memory.writeIntegration(update);
       },
     };
-    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, checkpointInterval: 60_000 });
+    const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 }, checkpointInterval: 60_000 });
     await appender.add(entry("a"));
     await vi.waitFor(() => expect(calls).toContain("integrate to 1"));
     await appender.shutdown();

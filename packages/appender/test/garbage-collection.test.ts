@@ -21,7 +21,7 @@ const recordingGarbage = (): { driver: LogDriver; collected: () => readonly bigi
 };
 
 const appenderWith = (overrides: Partial<AppenderOptions>) =>
-  createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { maxSize: 1 }, ...overrides });
+  createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { writeAtSize: 1 }, ...overrides });
 
 afterEach(() => {
   vi.useRealTimers();

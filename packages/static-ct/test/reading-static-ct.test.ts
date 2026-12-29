@@ -30,7 +30,7 @@ const writeLog = async (driver: LogDriver, entries: readonly CtEntry[]): Promise
     driver,
     signer: ctSigner(),
     layout: staticCtLayout,
-    batching: { maxSize: 256, maxAge: 0 },
+    batching: { writeAtSize: 256, writeAtAge: 0 },
   });
   await Promise.all(entries.map((entry) => appender.add(encodeCtSubmission(entry))));
   await appender.shutdown();

@@ -36,7 +36,7 @@ const appenderWith = (overrides?: Partial<AppenderOptions>) =>
   createAppender({
     driver: createMemoryDriver(),
     signer: logSigner(),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     antispam: { inMemoryEntries: 10 },
     ...overrides,
   });
@@ -124,7 +124,7 @@ describe("deduplicating recently added entries", () => {
     const appender = createAppender({
       driver: createMemoryDriver(),
       signer: logSigner(),
-      batching: { maxSize: 1 },
+      batching: { writeAtSize: 1 },
     });
     try {
       await appender.add(entry("a"));
@@ -205,7 +205,7 @@ describe("following the log into the antispam store", () => {
 
   it("follows entries spread across several bundles", async () => {
     const store = createMemoryAntispamStore();
-    await withAppender({ overrides: { batching: { maxSize: 256, maxAge: 0 }, antispam: { store } } }, async (appender) => {
+    await withAppender({ overrides: { batching: { writeAtSize: 256, writeAtAge: 0 }, antispam: { store } } }, async (appender) => {
       await Promise.all(Array.from({ length: 300 }, (_, i) => appender.add(entry(`e${i}`))));
     });
     expect(await store.followedSize()).toBe(300n);
@@ -216,7 +216,7 @@ describe("following the log into the antispam store", () => {
     const driver = createMemoryDriver();
     const store = createMemoryAntispamStore();
     const session = (from: number, count: number) =>
-      withAppender({ overrides: { driver, batching: { maxSize: count, maxAge: 0 }, antispam: { store } } }, async (appender) => {
+      withAppender({ overrides: { driver, batching: { writeAtSize: count, writeAtAge: 0 }, antispam: { store } } }, async (appender) => {
         await Promise.all(Array.from({ length: count }, (_, i) => appender.add(entry(`e${from + i}`))));
       });
     await session(0, 600);
@@ -361,7 +361,7 @@ describe("pushing back when the antispam follower lags", () => {
     async () => {
       const { store, release } = gatedStore();
       await withAppender(
-        { overrides: { batching: { maxSize: 256, maxAge: 0 }, antispam: { store } }, beforeShutdown: release },
+        { overrides: { batching: { writeAtSize: 256, writeAtAge: 0 }, antispam: { store } }, beforeShutdown: release },
         async (appender) => {
           const addMany = (from: number, count: number) =>
             Promise.all(Array.from({ length: count }, (_, i) => appender.add(entry(`e${from + i}`))));

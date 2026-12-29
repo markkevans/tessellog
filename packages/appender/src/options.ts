@@ -130,9 +130,10 @@ export const AppenderOptionsSchema = z
     checkpointRepublishInterval: positiveInteger.default(600_000),
     batching: z
       .object({
-        maxSize: positiveInteger.default(256),
-        maxAge: z.number().int().nonnegative().default(250),
+        writeAtSize: positiveInteger.default(256),
+        writeAtAge: z.number().int().nonnegative().default(250),
       })
+      .strict()
       .prefault({}),
     pushback: z.object({ maxOutstanding: positiveInteger.default(4096) }).prefault({}),
     witnessing: witnessingSchema.optional(),

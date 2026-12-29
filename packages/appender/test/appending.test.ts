@@ -12,7 +12,7 @@ import { logSigner } from "./fixtures/keys.js";
 
 const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-const UNBATCHED = { maxSize: 1 } as const;
+const UNBATCHED = { writeAtSize: 1 } as const;
 
 const withAppender = async (
   overrides: Partial<AppenderOptions>,

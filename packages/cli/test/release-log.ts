@@ -40,7 +40,7 @@ export const withReleaseLog = async (test: (log: ReleaseLog) => Promise<void>): 
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: logKeys.signer,
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
   });
   const handler = createLogHandler({ appender });

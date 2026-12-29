@@ -78,7 +78,7 @@ describe("reporting a tree size only once it is on disk", () => {
       const appender = createAppender({
         driver,
         signer: logSigner(),
-        batching: { maxSize: 1 },
+        batching: { writeAtSize: 1 },
         checkpointInterval: 10,
         onError: (error) => errors.push(error),
       });

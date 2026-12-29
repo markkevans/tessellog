@@ -24,7 +24,7 @@ const withTempLog = async (test: (root: string) => Promise<void>): Promise<void>
 
 const appendSession = async (root: string, entries: readonly Uint8Array[]): Promise<void> => {
   const driver = await openPosixDriver({ root });
-  const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 } });
+  const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 256, writeAtAge: 0 } });
   await Promise.all(entries.map((entry) => appender.add(entry)));
   await appender.shutdown();
   await driver.close();

@@ -35,7 +35,7 @@ const benchLog = async (size: number): Promise<BenchLog> => {
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: logSigner(),
-    batching: { maxSize: 256, maxAge: 0 },
+    batching: { writeAtSize: 256, writeAtAge: 0 },
     checkpointInterval: 10,
     pushback: { maxOutstanding: ADD_ROUND * 2 },
   });

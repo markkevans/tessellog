@@ -58,7 +58,7 @@ const witnessVerifiers = (): readonly NoteVerifier[] => [
 ];
 
 const appenderWith = (overrides: Partial<AppenderOptions>): Appender =>
-  createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { maxSize: 1 }, ...overrides });
+  createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { writeAtSize: 1 }, ...overrides });
 
 const openedPublished = async (appender: Appender) => {
   const message = await appender.reader.readCheckpoint();

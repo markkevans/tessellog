@@ -49,9 +49,9 @@ describe("validating appender options", () => {
 
   it.each<[string, Partial<AppenderOptions>, string]>([
     ["a zero checkpoint interval", { checkpointInterval: 0 }, "checkpointInterval: Too small: expected number to be >0"],
-    ["a zero batch size", { batching: { maxSize: 0 } }, "batching.maxSize: Too small: expected number to be >0"],
-    ["a fractional batch size", { batching: { maxSize: 1.5 } }, "batching.maxSize: Invalid input: expected int, received number"],
-    ["a negative batch age", { batching: { maxAge: -1 } }, "batching.maxAge: Too small: expected number to be >=0"],
+    ["a zero batch size", { batching: { writeAtSize: 0 } }, "batching.writeAtSize: Too small: expected number to be >0"],
+    ["a fractional batch size", { batching: { writeAtSize: 1.5 } }, "batching.writeAtSize: Invalid input: expected int, received number"],
+    ["a negative batch age", { batching: { writeAtAge: -1 } }, "batching.writeAtAge: Too small: expected number to be >=0"],
     ["a zero outstanding limit", { pushback: { maxOutstanding: 0 } }, "pushback.maxOutstanding: Too small: expected number to be >0"],
     ["an empty origin", { origin: "" }, "origin: Invalid string: must match pattern /^[^\\x00-\\x1f]+$/"],
     ["an origin spanning lines", { origin: "a\nb" }, "origin: Invalid string: must match pattern /^[^\\x00-\\x1f]+$/"],
@@ -66,8 +66,8 @@ describe("validating appender options", () => {
   });
 
   it("lists every problem, separated by semicolons", () => {
-    expect(() => createAppender(validOptions({ checkpointInterval: 0, batching: { maxSize: 0 } }))).toThrow(
-      refusal("checkpointInterval: Too small: expected number to be >0; batching.maxSize: Too small: expected number to be >0"),
+    expect(() => createAppender(validOptions({ checkpointInterval: 0, batching: { writeAtSize: 0 } }))).toThrow(
+      refusal("checkpointInterval: Too small: expected number to be >0; batching.writeAtSize: Too small: expected number to be >0"),
     );
   });
 
@@ -118,6 +118,8 @@ describe("rejecting options of the wrong shape from an untyped caller", () => {
     ["a policy without a witness list", { witnessing: { policy: { ...policy(), witnesses: "W" } } }, POLICY],
     ["a policy without a quorum", { witnessing: { policy: { ...policy(), quorum: null } } }, POLICY],
     ["a fetch that is not a function", { witnessing: { policy: policy(), fetch: "fetch" } }, "witnessing.fetch: fetch must be a function"],
+    ["the old batching.maxSize name", { batching: { maxSize: 1 } }, 'batching: Unrecognized key: "maxSize"'],
+    ["the old batching.maxAge name", { batching: { maxAge: 0 } }, 'batching: Unrecognized key: "maxAge"'],
   ])("rejects %s", (_, overrides, issue) => {
     expect(issuesFromUntypedCaller({ ...validOptions(), ...overrides })).toEqual([issue]);
   });

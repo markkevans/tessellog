@@ -30,7 +30,7 @@ const appender = createAppender({
   driver,
   signer: signer.ok ? signer.value : fail(signer.error),
   layout: staticCtLayout,
-  batching: { maxSize: 256, maxAge: 10 },
+  batching: { writeAtSize: 256, writeAtAge: 10 },
 });
 await Promise.all(Array.from({ length: count }, (_, i) => appender.add(encodeCtSubmission(interopCtEntry(i)))));
 await appender.shutdown();

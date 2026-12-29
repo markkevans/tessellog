@@ -12,7 +12,7 @@ const appenderWith = (overrides?: Partial<AppenderOptions>): Appender =>
   createAppender({
     driver: createMemoryDriver(),
     signer: logSigner(),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     ...overrides,
   });
 

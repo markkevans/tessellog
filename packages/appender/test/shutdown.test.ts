@@ -46,7 +46,7 @@ describe("shutting down", () => {
           return memory.sequence(entries);
         },
       },
-      batching: { maxSize: 1 },
+      batching: { writeAtSize: 1 },
     });
     await appender.add(entry(0));
     await appender.shutdown();
@@ -105,7 +105,7 @@ describe("adds that race a shutdown", () => {
       },
     };
     const driver = createMemoryDriver();
-    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, antispam: { store: slowStore } });
+    const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 }, antispam: { store: slowStore } });
     const late = appender.add(entry(0));
     await reached;
     await appender.shutdown();

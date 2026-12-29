@@ -6,7 +6,7 @@ const entry = (i: number): Uint8Array => new TextEncoder().encode(`entry ${i}`);
 
 const writtenLog = async (entries: number): Promise<LogDriver> => {
   const driver = createMemoryDriver();
-  const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 } });
+  const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 } });
   await Promise.all(Array.from({ length: entries }, (_, i) => appender.add(entry(i))));
   await appender.shutdown();
   return driver;

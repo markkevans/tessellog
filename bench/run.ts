@@ -58,7 +58,7 @@ const appenderFor = (driver: LogDriver, signer: NoteSigner, options: { readonly 
   createAppender({
     driver,
     signer,
-    batching: { maxSize: 256, maxAge: 0 },
+    batching: { writeAtSize: 256, writeAtAge: 0 },
     checkpointInterval: 100,
     pushback: { maxOutstanding: ROUND * 2 },
     garbageCollection: { interval: 0 },
@@ -114,7 +114,7 @@ const latency = async (): Promise<void> => {
   console.log("\nLatency on a quiet log (POSIX driver, one entry at a time; 200 entries)");
   await withFolder(async (folder) => {
     const driver = await openPosixDriver({ root: folder });
-    const appender = createAppender({ driver, signer: keys.signer, batching: { maxSize: 256, maxAge: 0 }, checkpointInterval: 100 });
+    const appender = createAppender({ driver, signer: keys.signer, batching: { writeAtSize: 256, writeAtAge: 0 }, checkpointInterval: 100 });
     const addTimes: number[] = [];
     const publishTimes: number[] = [];
     for (const i of Array.from({ length: 200 }, (_, k) => k)) {
@@ -269,7 +269,7 @@ const storage = async (count: number): Promise<void> => {
     const appender = createAppender({
       driver,
       signer: keys.signer,
-      batching: { maxSize: 256, maxAge: 0 },
+      batching: { writeAtSize: 256, writeAtAge: 0 },
       checkpointInterval: 100,
       pushback: { maxOutstanding: ROUND * 2 },
       garbageCollection: { interval: 50 },

@@ -49,7 +49,7 @@ export const servedLog = async (
   const appender = createAppender({
     driver: createMemoryDriver(),
     signer: logSigner(),
-    batching: { maxSize: 256, maxAge: 0 },
+    batching: { writeAtSize: 256, writeAtAge: 0 },
     ...options,
   });
   await Promise.all(entries.map((entry) => appender.add(entry)));

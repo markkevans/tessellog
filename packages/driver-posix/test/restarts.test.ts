@@ -41,7 +41,7 @@ const publishedCheckpoint = async (driver: PosixDriver): Promise<Checkpoint> => 
 };
 
 const appendAll = async (driver: PosixDriver, entries: readonly Uint8Array[]) => {
-  const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 } });
+  const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 } });
   const indices = await entries.reduce<Promise<readonly bigint[]>>(
     async (previous, next) => [...(await previous), (await appender.add(next)).index],
     Promise.resolve([]),
@@ -98,7 +98,7 @@ describe("reopening a POSIX log directory", () => {
   it("refuses to extend a tree whose stored tiles were altered, rather than signing over them", () =>
     withTempDir(async (root) => {
       const addAll = (driver: PosixDriver, from: number, to: number, onError: (error: unknown) => void = () => undefined) => {
-        const appender = createAppender({ driver, signer: logSigner(), checkpointInterval: 10, batching: { maxSize: 64, maxAge: 1 }, onError });
+        const appender = createAppender({ driver, signer: logSigner(), checkpointInterval: 10, batching: { writeAtSize: 64, writeAtAge: 1 }, onError });
         return { appender, added: Promise.all(Array.from({ length: to - from }, (_, i) => appender.add(entry(from + i)))) };
       };
       await session(root, async (driver) => {

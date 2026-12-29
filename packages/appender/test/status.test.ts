@@ -7,7 +7,7 @@ const entry = (text: string): Uint8Array => new TextEncoder().encode(text);
 const START = Date.UTC(2026, 11, 24, 9, 0, 0);
 
 const withAppender = async (overrides: Partial<AppenderOptions>, test: (appender: Appender) => Promise<void>): Promise<void> => {
-  const appender = createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { maxSize: 1 }, ...overrides });
+  const appender = createAppender({ driver: createMemoryDriver(), signer: logSigner(), batching: { writeAtSize: 1 }, ...overrides });
   try {
     await test(appender);
   } finally {

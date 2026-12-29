@@ -20,7 +20,7 @@ const countingSequencer = (): { driver: LogDriver; sequenced: () => number } => 
 };
 
 const withAppender = async (driver: LogDriver, test: (appender: Appender) => Promise<void>): Promise<void> => {
-  const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 } });
+  const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 } });
   try {
     await test(appender);
   } finally {

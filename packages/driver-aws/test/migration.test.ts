@@ -9,7 +9,7 @@ describe("migrating a log onto AWS", () => {
   it("reproduces the source root on S3 and DynamoDB and accepts new entries", async () => {
     const added = Array.from({ length: 300 }, (_, i) => new TextEncoder().encode(`entry ${i}`));
     const source = createMemoryDriver();
-    const sourceAppender = createAppender({ driver: source, signer: logSigner(), batching: { maxSize: 256, maxAge: 0 } });
+    const sourceAppender = createAppender({ driver: source, signer: logSigner(), batching: { writeAtSize: 256, writeAtAge: 0 } });
     await Promise.all(added.map((entry) => sourceAppender.add(entry)));
     await sourceAppender.shutdown();
     const s3 = flociS3();
@@ -26,7 +26,7 @@ describe("migrating a log onto AWS", () => {
         });
         expect(migrated).toEqual({ ok: true, value: undefined });
         expect(await target.readTreeState()).toEqual({ size: 300n, rootHash: rootHash(added.map(leafHash)) });
-        const appender = createAppender({ driver: target, signer: logSigner(), batching: { maxSize: 1 } });
+        const appender = createAppender({ driver: target, signer: logSigner(), batching: { writeAtSize: 1 } });
         try {
           expect((await appender.add(new TextEncoder().encode("after migration"))).index).toBe(300n);
         } finally {

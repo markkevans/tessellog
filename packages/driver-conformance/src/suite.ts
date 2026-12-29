@@ -214,7 +214,7 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
           const appender = createAppender({
             driver,
             signer: testSigner(),
-            batching: { maxSize: 256, maxAge: 0 },
+            batching: { writeAtSize: 256, writeAtAge: 0 },
           });
           const added = await Promise.all(
             Array.from({ length: 300 }, async (_, i) => ({

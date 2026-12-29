@@ -24,7 +24,7 @@ The interop script ([`interop/run.sh`](../../interop/run.sh)) checks tessellog a
 | `appender.Add(ctx, entry)()` | `await appender.add(entry)` returns `{ index, isDup }` |
 | `tessera.NewPublicationAwaiter` / `Await` | `await appender.awaitPublication(index)` |
 | `WithCheckpointSigner(s, additional...)` | `signer`, `additionalSigners` |
-| `WithBatching(size, age)` | `batching: { maxSize, maxAge }` |
+| `WithBatching(size, age)` | `batching: { writeAtSize, writeAtAge }` |
 | `WithCheckpointInterval` | `checkpointInterval` (ms) |
 | `WithCheckpointRepublishInterval` | `checkpointRepublishInterval` (ms) |
 | `WithPushback(n)` | `pushback: { maxOutstanding }` |

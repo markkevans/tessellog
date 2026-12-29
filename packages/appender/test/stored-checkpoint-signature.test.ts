@@ -15,7 +15,7 @@ const errorsOnRestart = async (driver: LogDriver): Promise<readonly string[]> =>
   const appender = createAppender({
     driver,
     signer: logSigner(),
-    batching: { maxSize: 1 },
+    batching: { writeAtSize: 1 },
     checkpointInterval: 10,
     onError: (error) => errors.push(messageOf(error)),
   });

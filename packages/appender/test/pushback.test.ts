@@ -57,7 +57,7 @@ const refusalOf = (adding: Promise<unknown>): Promise<unknown> =>
 
 describe("pushing back when integration falls behind", () => {
   it("refuses entries beyond the configured outstanding limit", () =>
-    withGatedAppender({ overrides: { batching: { maxSize: 1 }, pushback: { maxOutstanding: 2 } } }, async (appender) => {
+    withGatedAppender({ overrides: { batching: { writeAtSize: 1 }, pushback: { maxOutstanding: 2 } } }, async (appender) => {
       await appender.add(entry(0));
       await appender.add(entry(1));
       const refused = await refusalOf(appender.add(entry(2)));
@@ -75,7 +75,7 @@ describe("pushing back when integration falls behind", () => {
         await memory.writeIntegration(update);
       },
     };
-    const appender = createAppender({ driver, signer: logSigner(), batching: { maxSize: 1 }, pushback: { maxOutstanding: 2 } });
+    const appender = createAppender({ driver, signer: logSigner(), batching: { writeAtSize: 1 }, pushback: { maxOutstanding: 2 } });
     try {
       await appender.add(entry(0));
       await vi.waitFor(() => expect(gates).toHaveLength(1));
@@ -93,7 +93,7 @@ describe("pushing back when integration falls behind", () => {
 
   it("accepts entries again once integration catches up", () =>
     withGatedAppender(
-      { overrides: { batching: { maxSize: 1 }, pushback: { maxOutstanding: 2 } } },
+      { overrides: { batching: { writeAtSize: 1 }, pushback: { maxOutstanding: 2 } } },
       async (appender, release) => {
         await appender.add(entry(0));
         await appender.add(entry(1));
@@ -147,7 +147,7 @@ describe("pushing back after a restart with a backlog", () => {
     const appender = createAppender({
       driver,
       signer: logSigner(),
-      batching: { maxSize: 1, maxAge: 0 },
+      batching: { writeAtSize: 1, writeAtAge: 0 },
       pushback: { maxOutstanding: 4 },
       checkpointInterval: 60_000,
       garbageCollection: { interval: 0 },
@@ -189,7 +189,7 @@ describe("pushing back after a restart with a backlog", () => {
     const appender = createAppender({
       driver,
       signer: logSigner(),
-      batching: { maxSize: 1, maxAge: 0 },
+      batching: { writeAtSize: 1, writeAtAge: 0 },
       pushback: { maxOutstanding: 1 },
       checkpointInterval: 60_000,
       garbageCollection: { interval: 0 },
