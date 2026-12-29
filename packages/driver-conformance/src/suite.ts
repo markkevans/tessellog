@@ -183,6 +183,17 @@ export const describeLogDriver = (name: string, setup: DriverSetup): void => {
         expect(indexedFrom(await driver.readSequenced(2n), 2n)).toEqual(indexedEntries(2n, [entry(2)]));
       }));
 
+    it("refuses to collect up to a smaller size than before, keeping later entries", () =>
+      using(setup, async ({ driver }) => {
+        await driver.sequence([entry(0), entry(1), entry(2)]);
+        await driver.sequence([entry(3)]);
+        await driver.writeIntegration({ fromSize: 0n, size: 3n, rootHash: rootHash([]), tiles: [], bundles: [] });
+        await driver.collectGarbage(3n);
+        await expect(driver.collectGarbage(1n)).rejects.toThrow();
+        expect(indexedFrom(await driver.readSequenced(3n), 3n)).toEqual(indexedEntries(3n, [entry(3)]));
+        expect(await driver.sequence([entry(4)])).toBe(4n);
+      }));
+
     it("keeps later sequenced entries across repeated collections", () =>
       using(setup, async ({ driver }) => {
         await driver.sequence([entry(0)]);

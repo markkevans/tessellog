@@ -28,6 +28,9 @@ export const createMemoryCoordinator = (): Coordinator => {
       return true;
     },
     forgetSequencedBefore: async (size) => {
+      if (size <= retainedFrom) {
+        return;
+      }
       sequenced = sequenced.slice(Number(size - retainedFrom));
       retainedFrom = size;
     },
