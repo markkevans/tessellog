@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes } from "@noble/hashes/utils.js";
-import { HASH_BYTES, leafHash, type Result } from "@tessellog/core";
+import { failure, HASH_BYTES, leafHash, type Result, success } from "@tessellog/core";
 
 export type CtEntryCommon = {
   readonly timestamp: bigint;
@@ -159,8 +159,8 @@ const readAll = (read: ReturnType<typeof cursor>): readonly IndexedCtEntry[] =>
 
 export const decodeTileLeaves = (bytes: Uint8Array): Result<readonly IndexedCtEntry[]> => {
   try {
-    return { ok: true, value: readAll(cursor(bytes)) };
+    return success(readAll(cursor(bytes)));
   } catch (error) {
-    return { ok: false, error: String(error) };
+    return failure(String(error));
   }
 };

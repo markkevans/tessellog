@@ -101,7 +101,7 @@ export {
   type TlogProof,
   type TlogProofVerdict,
 } from "./tlog-proof.js";
-export type { Result } from "./result.js";
+export { failure, success, type Result } from "./result.js";
 export { decodeBase64, encodeBase64 } from "./base64.js";
 export { equalBytes, fromHex, toHex } from "./hex.js";
 export { messageOf } from "./error-message.js";

@@ -1,11 +1,13 @@
 import {
+  type BundleAddress,
   bundleWidth,
   equalBytes,
+  failure,
   messageOf,
+  type Result,
+  success,
   TILE_WIDTH,
   TILE_WIDTH_BIGINT,
-  type BundleAddress,
-  type Result,
 } from "@tessellog/core";
 import type { AntispamStore } from "./antispam-store.js";
 import { bundlesBetween, decodeStoredBundle, type BundleReader } from "./bundling.js";
@@ -70,7 +72,7 @@ export const createMigrationTarget = ({
       await (antispam === undefined ? Promise.resolve() : followOutstanding(driver, layout, antispam));
       const { size, rootHash } = await driver.readTreeState();
       return size === source.sourceSize && equalBytes(rootHash, source.sourceRoot)
-        ? { ok: true, value: undefined }
-        : { ok: false, error: `migrated root does not match the source root at size ${source.sourceSize}` };
-    })().catch((error: unknown): Result<void> => ({ ok: false, error: messageOf(error) })),
+        ? success(undefined)
+        : failure(`migrated root does not match the source root at size ${source.sourceSize}`);
+    })().catch((error: unknown): Result<void> => (failure(messageOf(error)))),
 });

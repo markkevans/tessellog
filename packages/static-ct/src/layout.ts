@@ -1,5 +1,5 @@
 import type { EntryLayout } from "@tessellog/appender";
-import { entriesPath, type BundleAddress, type Result } from "@tessellog/core";
+import { type BundleAddress, entriesPath, failure, type Result, success } from "@tessellog/core";
 import { ctIdentity, decodeTileLeaves, encodeTileLeaf, merkleTreeLeafHash, type CtEntry } from "./entries.js";
 
 const STATIC_CT_MAX_ENTRY_BYTES = 256 * 1024;
@@ -19,7 +19,7 @@ const singleLeaf = (submission: Uint8Array): Result<CtEntry> => {
     return parsed;
   }
   const [only, ...rest] = parsed.value;
-  return only === undefined || rest.length > 0 ? { ok: false, error: "expected exactly one TileLeaf" } : { ok: true, value: only.entry };
+  return only === undefined || rest.length > 0 ? failure("expected exactly one TileLeaf") : success(only.entry);
 };
 
 const problemWith = (submission: Uint8Array): string | undefined => {
@@ -54,8 +54,8 @@ export const staticCtLayout: EntryLayout = {
     const misplaced = parsed.value.findIndex(({ index }, i) => index !== firstIndex + BigInt(i));
     const leaf = parsed.value[misplaced];
     return leaf === undefined
-      ? { ok: true, value: parsed.value.map(({ entry }) => encodeCtSubmission(entry)) }
-      : { ok: false, error: `TileLeaf ${misplaced} carries leaf index ${leaf.index}, want ${firstIndex + BigInt(misplaced)}` };
+      ? success(parsed.value.map(({ entry }) => encodeCtSubmission(entry)))
+      : failure(`TileLeaf ${misplaced} carries leaf index ${leaf.index}, want ${firstIndex + BigInt(misplaced)}`);
   },
   identity: (submission) => ctIdentity(entryOf(submission)),
   validateEntry: problemWith,

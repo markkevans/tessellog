@@ -1,4 +1,4 @@
-import { noteText, parseCheckpoint, type Checkpoint, type OpenedCheckpoint, type Result } from "@tessellog/core";
+import { type Checkpoint, failure, noteText, type OpenedCheckpoint, parseCheckpoint, type Result, success } from "@tessellog/core";
 import { resultOf } from "./result-of.js";
 
 export type CheckpointStore = {
@@ -30,7 +30,7 @@ type Comparison =
 
 const trustedCheckpointIn = (text: string): Result<Checkpoint> => {
   const parsed = parseCheckpoint(noteText(text));
-  return parsed.ok ? parsed : { ok: false, error: `the trusted checkpoint is damaged: ${parsed.error}` };
+  return parsed.ok ? parsed : failure(`the trusted checkpoint is damaged: ${parsed.error}`);
 };
 
 export const compareWithTrusted = async (
@@ -43,7 +43,7 @@ export const compareWithTrusted = async (
     return loaded;
   }
   if (loaded.value === undefined) {
-    return { ok: true, value: { trusted: undefined, loaded: undefined, stale: false } };
+    return success({ trusted: undefined, loaded: undefined, stale: false });
   }
   const read = trustedCheckpointIn(loaded.value);
   if (!read.ok) {
@@ -54,14 +54,14 @@ export const compareWithTrusted = async (
   const [older, newer] = stale ? [latest, trusted] : [trusted, latest];
   const consistent = await checkConsistency(older, newer);
   return consistent.ok
-    ? { ok: true, value: { trusted, loaded: loaded.value, stale } }
-    : { ok: false, error: `log is inconsistent with the trusted checkpoint of size ${trusted.size}: ${consistent.error}` };
+    ? success({ trusted, loaded: loaded.value, stale })
+    : failure(`log is inconsistent with the trusted checkpoint of size ${trusted.size}: ${consistent.error}`);
 };
 
 export const saveTrusted = (store: CheckpointStore, opened: OpenedCheckpoint, replaces: string | undefined): Promise<Result<boolean>> =>
   resultOf(store.save(opened.signedNote, replaces), "cannot save the trusted checkpoint");
 
-const TRUSTED: Result<void> = { ok: true, value: undefined };
+const TRUSTED: Result<void> = success(undefined);
 
 export const checkAgainstTrust =
   (store: CheckpointStore | undefined, checkConsistency: ConsistencyCheck) =>
@@ -86,7 +86,7 @@ export const checkAgainstTrust =
       }
       return attemptsLeft > 1
         ? settle(attemptsLeft - 1)
-        : { ok: false, error: "the trusted checkpoint kept changing while it was being checked" };
+        : failure("the trusted checkpoint kept changing while it was being checked");
     };
     return settle(ATTEMPTS);
   };

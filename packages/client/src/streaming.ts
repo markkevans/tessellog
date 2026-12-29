@@ -1,14 +1,16 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import {
+  type BundleAddress,
   bundleWidth,
+  type Checkpoint,
   equalBytes,
+  failure,
+  type Result,
   rootFromTilesAndLeaves,
+  success,
   TILE_WIDTH,
   TILE_WIDTH_BIGINT,
   tilePath,
-  type BundleAddress,
-  type Checkpoint,
-  type Result,
 } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
 import { proveInclusionWith } from "./inclusion.js";
@@ -51,18 +53,15 @@ const readBundle = async (
 ): Promise<Result<readonly Uint8Array[]>> => {
   const bytes = await fetcher.readEntryBundle(address);
   if (bytes === undefined) {
-    return { ok: false, error: `missing entry bundle ${layout.entriesPath(address)}` };
+    return failure(`missing entry bundle ${layout.entriesPath(address)}`);
   }
   const decoded = layout.decodeBundle(bytes, address.index * TILE_WIDTH_BIGINT);
   if (!decoded.ok) {
-    return { ok: false, error: `corrupt entry bundle ${layout.entriesPath(address)}: ${decoded.error}` };
+    return failure(`corrupt entry bundle ${layout.entriesPath(address)}: ${decoded.error}`);
   }
   return decoded.value.length === address.width
     ? decoded
-    : {
-        ok: false,
-        error: `entry bundle ${layout.entriesPath(address)} holds ${decoded.value.length} entries, want ${address.width}`,
-      };
+    : failure(`entry bundle ${layout.entriesPath(address)} holds ${decoded.value.length} entries, want ${address.width}`);
 };
 
 const checkBundle = async ({ fetcher, cached, layout, checkpoint, address, entries }: BundleCheck): Promise<Result<void>> => {
@@ -75,15 +74,15 @@ const checkBundle = async ({ fetcher, cached, layout, checkpoint, address, entri
     return ownTile;
   }
   if (!equalBytes(ownTile.value, concatBytes(...leafHashes))) {
-    return { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match tile ${tilePath(tileAddress)}` };
+    return failure(`entry bundle ${layout.entriesPath(address)} does not match tile ${tilePath(tileAddress)}`);
   }
   const root = await resultOf(rootFromTilesAndLeaves({ treeSize: checkpoint.size, start: address.index * TILE_WIDTH_BIGINT, leafHashes, readTile }));
   if (!root.ok) {
     return root;
   }
   return equalBytes(root.value, checkpoint.rootHash)
-    ? { ok: true, value: undefined }
-    : { ok: false, error: `entry bundle ${layout.entriesPath(address)} does not match the checkpoint` };
+    ? success(undefined)
+    : failure(`entry bundle ${layout.entriesPath(address)} does not match the checkpoint`);
 };
 
 type Stream = {
@@ -103,14 +102,14 @@ async function* provenOneByOne(
   for (const streamed of entries) {
     const proven = await prove({ ...streamed, checkpoint });
     if (!proven.ok) {
-      yield { ok: false, error: `entry ${streamed.index}: ${proven.error}` };
+      yield failure(`entry ${streamed.index}: ${proven.error}`);
       return;
     }
     if (inRange(streamed)) {
-      yield { ok: true, value: streamed };
+      yield success(streamed);
     }
   }
-  yield { ok: false, error: bundleProblem };
+  yield failure(bundleProblem);
 }
 
 async function* bundleEntries(stream: Stream, bundleIndex: bigint): AsyncGenerator<Result<StreamedEntry>, boolean> {
@@ -138,7 +137,7 @@ export async function* streamEntries(
   { checkpoint, from = 0n, to = checkpoint.size }: EntryRange,
 ): AsyncGenerator<Result<StreamedEntry>> {
   if (to > checkpoint.size) {
-    yield { ok: false, error: `range [${from}, ${to}) is outside a checkpoint of size ${checkpoint.size}` };
+    yield failure(`range [${from}, ${to}) is outside a checkpoint of size ${checkpoint.size}`);
     return;
   }
   const stream: Stream = {

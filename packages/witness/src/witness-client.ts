@@ -1,4 +1,4 @@
-import { decodeBase64, encodeBase64, type Result } from "@tessellog/core";
+import { decodeBase64, encodeBase64, failure, type Result, success } from "@tessellog/core";
 import { addCheckpointBody, CONFLICT, DECIMAL_SIZE, peerFor, postToPeer, type PeerOptions, type PeerReply } from "./peer-request.js";
 import { verifiedCosignatureLines } from "./signature-lines.js";
 
@@ -54,17 +54,17 @@ export const createWitnessClient = (options: PeerOptions): WitnessClient => {
 
   const resolve = async (result: Attempt, submission: CheckpointSubmission): Promise<Result<string>> => {
     if (result.kind === "failed") {
-      return { ok: false, error: result.error };
+      return failure(result.error);
     }
     if (result.kind === "conflict") {
-      return { ok: false, error: `witness ${name} kept reporting a different size` };
+      return failure(`witness ${name} kept reporting a different size`);
     }
     const lines = await verifiedCosignatureLines(verifier, submission.checkpoint, result.lines);
     if (lines === undefined) {
-      return { ok: false, error: `witness ${name} returned no valid cosignature` };
+      return failure(`witness ${name} returned no valid cosignature`);
     }
     knownSize = submission.size;
-    return { ok: true, value: lines };
+    return success(lines);
   };
 
   return {
@@ -74,10 +74,7 @@ export const createWitnessClient = (options: PeerOptions): WitnessClient => {
         return resolve(first, submission);
       }
       if (first.size > submission.size) {
-        return {
-          ok: false,
-          error: `witness ${name} has cosigned a larger tree (${first.size}) than this checkpoint (${submission.size})`,
-        };
+        return failure(`witness ${name} has cosigned a larger tree (${first.size}) than this checkpoint (${submission.size})`);
       }
       knownSize = first.size;
       return resolve(await attempt(first.size, submission, signal), submission);
@@ -85,20 +82,20 @@ export const createWitnessClient = (options: PeerOptions): WitnessClient => {
     signSubtree: async ({ start, end, hash, proof, checkpoint }, { signal } = {}) => {
       const verifySubtree = verifier.verifySubtree;
       if (verifySubtree === undefined) {
-        return { ok: false, error: `witness ${name} has an Ed25519 key, which can't sign subtrees` };
+        return failure(`witness ${name} has an Ed25519 key, which can't sign subtrees`);
       }
       const lines = [`subtree ${start} ${end}`, encodeBase64(hash), ...proof.map(encodeBase64)].map((line) => `${line}\n`).join("");
       const reply = await post("sign-subtree", `${lines}\n${checkpoint}`, signal);
       if (reply.kind === "failed") {
-        return { ok: false, error: reply.error };
+        return failure(reply.error);
       }
       if (!reply.ok) {
-        return { ok: false, error: `witness ${name} refused the subtree with status ${reply.status}: ${reply.body}` };
+        return failure(`witness ${name} refused the subtree with status ${reply.status}: ${reply.body}`);
       }
       const signature = reply.body.endsWith("\n") ? decodeBase64(reply.body.slice(0, -1)) : undefined;
       const origin = checkpoint.slice(0, checkpoint.indexOf("\n"));
       const valid = signature !== undefined && (await verifySubtree({ origin, start, end, hash }, signature));
-      return valid ? { ok: true, value: signature } : { ok: false, error: `witness ${name} returned no valid subtree cosignature` };
+      return valid ? success(signature) : failure(`witness ${name} returned no valid subtree cosignature`);
     },
   };
 };

@@ -1,4 +1,4 @@
-import type { Result } from "@tessellog/core";
+import { failure, type Result, success } from "@tessellog/core";
 import type { z } from "zod";
 
 export const describeIssues = (error: z.ZodError): string =>
@@ -6,8 +6,8 @@ export const describeIssues = (error: z.ZodError): string =>
 
 export const parseJson = (text: string, what: string): Result<unknown> => {
   try {
-    return { ok: true, value: JSON.parse(text) };
+    return success(JSON.parse(text));
   } catch {
-    return { ok: false, error: `${what} is not JSON` };
+    return failure(`${what} is not JSON`);
   }
 };

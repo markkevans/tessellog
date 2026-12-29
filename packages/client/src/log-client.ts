@@ -1,12 +1,14 @@
 import {
-  formatTlogProof,
-  openCheckpoint,
-  witnessPolicyProblem,
   type Checkpoint,
+  failure,
+  formatTlogProof,
   type NoteVerifier,
+  openCheckpoint,
   type OpenedCheckpoint,
   type Policy,
   type Result,
+  success,
+  witnessPolicyProblem,
 } from "@tessellog/core";
 import { checkConsistencyWith } from "./consistency.js";
 import type { LogFetcher } from "./fetcher.js";
@@ -63,12 +65,12 @@ const meetsPolicy = (
 ): Result<OpenedCheckpoint> => {
   const problem =
     policy === undefined ? undefined : witnessPolicyProblem({ signatures: opened.note.verifiedSignatures, policy, logKey: logVerifier });
-  return problem === undefined ? { ok: true, value: opened } : { ok: false, error: problem };
+  return problem === undefined ? success(opened) : failure(problem);
 };
 
 const allOrFirstFailure = <T>(results: readonly Result<T>[]): Result<readonly T[]> => {
   const failed = results.find((result) => !result.ok);
-  return failed ?? { ok: true, value: results.filter((result) => result.ok).map(({ value }) => value) };
+  return failed ?? success(results.filter((result) => result.ok).map(({ value }) => value));
 };
 
 export const createLogClient = ({
@@ -90,7 +92,7 @@ export const createLogClient = ({
     if (!read.ok) {
       return read;
     }
-    return read.value === undefined ? { ok: false, error: "log has no published checkpoint" } : { ok: true, value: read.value };
+    return read.value === undefined ? failure("log has no published checkpoint") : success(read.value);
   };
   const openTrusted = async (message: Uint8Array): Promise<Result<OpenedCheckpoint>> => {
     const opened = await openCheckpoint({ message, origin, logVerifier, otherVerifiers: verifiers });
@@ -107,11 +109,11 @@ export const createLogClient = ({
       return read;
     }
     const opened = await openTrusted(read.value);
-    return opened.ok ? { ok: true, value: { message: read.value, opened: opened.value } } : opened;
+    return opened.ok ? success({ message: read.value, opened: opened.value }) : opened;
   };
   const proofAgainst = async ({ message, opened }: LatestCheckpoint, index: bigint, extra: Uint8Array | undefined): Promise<Result<Uint8Array>> => {
     const proof = await proofFromFetcher(fetcher, index, opened.checkpoint.size);
-    return proof.ok ? { ok: true, value: formatTlogProof({ index, proof: proof.value, checkpoint: message, extra }) } : proof;
+    return proof.ok ? success(formatTlogProof({ index, proof: proof.value, checkpoint: message, extra })) : proof;
   };
   const tlogProofs = async ({ indices, extra }: TlogProofsRequest): Promise<Result<readonly Uint8Array[]>> => {
     const latest = await readLatest();
@@ -123,7 +125,7 @@ export const createLogClient = ({
   return {
     latestCheckpoint: async () => {
       const latest = await readLatest();
-      return latest.ok ? { ok: true, value: latest.value.opened } : latest;
+      return latest.ok ? success(latest.value.opened) : latest;
     },
     proveInclusion,
     checkConsistency,
@@ -140,7 +142,7 @@ export const createLogClient = ({
       }
       const { checkpoint } = latest.value.opened;
       const proven = await proveEntry({ entry, index, checkpoint });
-      return proven.ok ? { ok: true, value: checkpoint } : proven;
+      return proven.ok ? success(checkpoint) : proven;
     },
   };
 };

@@ -1,9 +1,10 @@
 import {
   consistencyProofFromTiles,
   describeCosigners,
+  failure,
   messageOf,
-  policySatisfied,
   type NoteVerifier,
+  policySatisfied,
   type Result,
 } from "@tessellog/core";
 import { createWitnessClient, type WitnessClient } from "@tessellog/witness";
@@ -40,7 +41,7 @@ const ask = async (
       },
       { signal },
     )
-    .catch((error: unknown): Result<string> => ({ ok: false, error: messageOf(error) }));
+    .catch((error: unknown): Result<string> => (failure(messageOf(error))));
   return { verifier, lines: result.ok ? result.value : undefined };
 };
 

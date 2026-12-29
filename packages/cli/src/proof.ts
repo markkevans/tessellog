@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { fromHex, HASH_BYTES, leafHash, verifyTlogProof, type Result } from "@tessellog/core";
+import { failure, fromHex, HASH_BYTES, leafHash, type Result, success, verifyTlogProof } from "@tessellog/core";
 import { parse, position, usageError, type Command, type Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readVerifier } from "./files.js";
@@ -25,16 +25,16 @@ const cannotVerify = (reason: string, context: Context): number => {
 const leafHashFrom = async (values: Values, context: Context): Promise<Result<Uint8Array>> => {
   const hex = values["leaf-hash"];
   if (values.entry !== undefined && hex !== undefined) {
-    return { ok: false, error: "give either an entry or a leaf hash, not both" };
+    return failure("give either an entry or a leaf hash, not both");
   }
   if (values.entry !== undefined) {
-    return { ok: true, value: leafHash(await readBytes(values.entry, context)) };
+    return success(leafHash(await readBytes(values.entry, context)));
   }
   if (hex === undefined) {
-    return { ok: false, error: "give either an entry or a leaf hash" };
+    return failure("give either an entry or a leaf hash");
   }
   const decoded = fromHex(hex);
-  return decoded.ok && decoded.value.length === HASH_BYTES ? decoded : { ok: false, error: "a leaf hash must be 64 hex digits" };
+  return decoded.ok && decoded.value.length === HASH_BYTES ? decoded : failure("a leaf hash must be 64 hex digits");
 };
 
 const make = async (values: Values, context: Context): Promise<number> => {

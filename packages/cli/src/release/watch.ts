@@ -1,5 +1,5 @@
 import { createMonitor, type CheckpointStore, type LogClient, type Poll, type StreamedEntry } from "@tessellog/client";
-import { openNote, type NoteVerifier, type Result } from "@tessellog/core";
+import { type NoteVerifier, openNote, type Result, success } from "@tessellog/core";
 import { parseManifest } from "./manifest.js";
 
 export type ReleaseAlert = {
@@ -52,7 +52,7 @@ export const createReleaseWatcher = ({
     poll: async () => {
       alerts = [];
       const polled = await monitor.poll();
-      return polled.ok ? { ok: true, value: { ...polled.value, alerts } } : polled;
+      return polled.ok ? success({ ...polled.value, alerts }) : polled;
     },
   };
 };

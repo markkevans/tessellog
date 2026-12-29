@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { messageOf, type Result } from "@tessellog/core";
+import { failure, messageOf, type Result, success } from "@tessellog/core";
 
 export const MANIFEST_FORMAT = "tessellog/release/v1";
 
@@ -74,28 +74,28 @@ const parseArtifact = (line: string): ReleaseArtifact | undefined => {
 const canonical = (manifest: ReleaseManifest, text: string): Result<ReleaseManifest> => {
   try {
     return formatManifest(manifest) === text
-      ? { ok: true, value: manifest }
-      : { ok: false, error: "release manifest is not in the canonical form" };
+      ? success(manifest)
+      : failure("release manifest is not in the canonical form");
   } catch (error) {
-    return { ok: false, error: `release manifest is not in the canonical form: ${messageOf(error)}` };
+    return failure(`release manifest is not in the canonical form: ${messageOf(error)}`);
   }
 };
 
 export const parseManifest = (text: string): Result<ReleaseManifest> => {
   const [header, projectLine = "", versionLine = "", ...rest] = text.split("\n");
   if (header !== MANIFEST_FORMAT) {
-    return { ok: false, error: `release manifest is not a ${MANIFEST_FORMAT} manifest` };
+    return failure(`release manifest is not a ${MANIFEST_FORMAT} manifest`);
   }
   const project = PROJECT_LINE.exec(projectLine)?.[1];
   const version = VERSION_LINE.exec(versionLine)?.[1];
   if (project === undefined || version === undefined) {
-    return { ok: false, error: "release manifest must name a project, then a version" };
+    return failure("release manifest must name a project, then a version");
   }
   const artifactLines = rest.at(-1) === "" ? rest.slice(0, -1) : rest;
   const artifacts = artifactLines.map(parseArtifact);
   const listed = artifacts.flatMap((artifact) => (artifact === undefined ? [] : [artifact]));
   if (listed.length !== artifacts.length) {
-    return { ok: false, error: "release manifest has a malformed artifact line" };
+    return failure("release manifest has a malformed artifact line");
   }
   return canonical({ project, version, artifacts: listed }, text);
 };

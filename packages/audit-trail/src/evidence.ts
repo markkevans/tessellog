@@ -1,4 +1,4 @@
-import type { Result } from "@tessellog/core";
+import { failure, type Result, success } from "@tessellog/core";
 import { z } from "zod";
 import type { EvidenceStore } from "./store.js";
 
@@ -36,7 +36,7 @@ export const exportSession = async ({
 }): Promise<Result<string>> => {
   const stored = await store.read(session);
   if (stored === undefined) {
-    return { ok: false, error: `no evidence for session ${session}` };
+    return failure(`no evidence for session ${session}`);
   }
   const proofs = await client.tlogProofs({ indices: stored.map(({ index }) => index) });
   if (!proofs.ok) {
@@ -46,5 +46,5 @@ export const exportSession = async ({
     ({ record, salt, attestation }, i): ExportedEvent => ({ record, salt, attestation, proof: new TextDecoder().decode(proofs.value[i]) }),
   );
   const bundle: EvidenceBundle = { format: EVIDENCE_FORMAT, session, events };
-  return { ok: true, value: `${JSON.stringify(bundle, null, 2)}\n` };
+  return success(`${JSON.stringify(bundle, null, 2)}\n`);
 };

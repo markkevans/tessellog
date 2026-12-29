@@ -1,4 +1,4 @@
-import type { Checkpoint, Result } from "@tessellog/core";
+import { type Checkpoint, failure, type Result, success } from "@tessellog/core";
 import type { LogClient } from "./log-client.js";
 import type { StreamedEntry } from "./streaming.js";
 import { compareWithTrusted, createMemoryCheckpointStore, saveTrusted, type CheckpointStore } from "./trust.js";
@@ -29,7 +29,7 @@ const reportEntries = async (
     }
     await onEntry(streamed.value);
   }
-  return { ok: true, value: undefined };
+  return success(undefined);
 };
 
 export const createMonitor = ({
@@ -48,7 +48,7 @@ export const createMonitor = ({
       return compared;
     }
     if (compared.value.stale) {
-      return { ok: true, value: { checkpoint: compared.value.trusted, newEntries: 0n, stale: true, served: checkpoint } };
+      return success({ checkpoint: compared.value.trusted, newEntries: 0n, stale: true, served: checkpoint });
     }
     const { trusted, loaded } = compared.value;
     const from = trusted?.size ?? 0n;
@@ -61,7 +61,7 @@ export const createMonitor = ({
       return saved;
     }
     return saved.value
-      ? { ok: true, value: { checkpoint, newEntries: checkpoint.size - from, stale: false } }
-      : { ok: false, error: "the trusted checkpoint changed while polling: is another monitor using the same trust store?" };
+      ? success({ checkpoint, newEntries: checkpoint.size - from, stale: false })
+      : failure("the trusted checkpoint changed while polling: is another monitor using the same trust store?");
   },
 });

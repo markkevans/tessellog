@@ -1,9 +1,11 @@
 import {
+  type Checkpoint,
+  failure,
   inclusionProofFromTiles,
   messageOf,
-  verifyInclusion,
-  type Checkpoint,
   type Result,
+  success,
+  verifyInclusion,
 } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
 import type { ClientLayout } from "./layouts.js";
@@ -18,15 +20,15 @@ export type InclusionClaim = {
 
 const hashOf = (layout: ClientLayout, entry: Uint8Array, index: bigint): Result<Uint8Array> => {
   try {
-    return { ok: true, value: layout.leafHash(entry, index) };
+    return success(layout.leafHash(entry, index));
   } catch (error) {
-    return { ok: false, error: `can't hash the entry: ${messageOf(error)}` };
+    return failure(`can't hash the entry: ${messageOf(error)}`);
   }
 };
 
 export const proofFromFetcher = async (fetcher: LogFetcher, index: bigint, size: bigint): Promise<Result<readonly Uint8Array[]>> =>
   index >= size
-    ? { ok: false, error: `index ${index} is outside a checkpoint of size ${size}` }
+    ? failure(`index ${index} is outside a checkpoint of size ${size}`)
     : resultOf(inclusionProofFromTiles({ leafIndex: index, treeSize: size, readTile: requireTile(fetcher) }));
 
 type MismatchDescriber = (index: bigint, error: string) => string;
@@ -43,5 +45,5 @@ export const proveInclusionWith =
       return proof;
     }
     const included = verifyInclusion({ leafIndex: index, treeSize: size, leafHash: leafHash.value, proof: proof.value, rootHash });
-    return included.ok ? included : { ok: false, error: describeMismatch(index, included.error) };
+    return included.ok ? included : failure(describeMismatch(index, included.error));
   };

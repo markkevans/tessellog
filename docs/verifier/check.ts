@@ -1,14 +1,16 @@
 import { auditEvidence } from "@tessellog/audit-trail";
 import {
+  failure,
   fromHex,
   HASH_BYTES,
   leafHash as hashLeaf,
+  type NoteVerifier,
   parsePolicy,
   parseVerifierKey,
-  verifyTlogProof,
-  type NoteVerifier,
   type Policy,
   type Result,
+  success,
+  verifyTlogProof,
 } from "@tessellog/core";
 
 export type Verdict = "verified" | "failed" | "incomplete" | "cannot-check";
@@ -45,7 +47,7 @@ const blankToUndefined = (text: string | undefined): string | undefined => (text
 
 const logVerifierFrom = (key: string): Result<NoteVerifier> => {
   const parsed = parseVerifierKey(key.trim());
-  return parsed.ok ? parsed : { ok: false, error: `the log key is not a verifier key: ${parsed.error}` };
+  return parsed.ok ? parsed : failure(`the log key is not a verifier key: ${parsed.error}`);
 };
 
 const actorVerifiersFrom = (text: string): Result<readonly NoteVerifier[]> => {
@@ -54,7 +56,7 @@ const actorVerifiersFrom = (text: string): Result<readonly NoteVerifier[]> => {
     .map((line) => line.trim())
     .filter((line) => line !== "");
   if (keys.length === 0) {
-    return { ok: false, error: "give the verifier key of at least one actor" };
+    return failure("give the verifier key of at least one actor");
   }
   return keys.reduce<Result<readonly NoteVerifier[]>>((parsed, key, position) => {
     if (!parsed.ok) {
@@ -62,31 +64,31 @@ const actorVerifiersFrom = (text: string): Result<readonly NoteVerifier[]> => {
     }
     const verifier = parseVerifierKey(key);
     return verifier.ok
-      ? { ok: true, value: [...parsed.value, verifier.value] }
-      : { ok: false, error: `actor key ${position + 1} is not a verifier key: ${verifier.error}` };
-  }, { ok: true, value: [] });
+      ? success([...parsed.value, verifier.value])
+      : failure(`actor key ${position + 1} is not a verifier key: ${verifier.error}`);
+  }, success([]));
 };
 
 const policyFrom = (text: string | undefined): Result<Policy | undefined> => {
   if (text === undefined) {
-    return { ok: true, value: undefined };
+    return success(undefined);
   }
   const parsed = parsePolicy(text);
-  return parsed.ok ? parsed : { ok: false, error: `the witness policy is invalid: ${parsed.error}` };
+  return parsed.ok ? parsed : failure(`the witness policy is invalid: ${parsed.error}`);
 };
 
 const leafHashFrom = (entry: Uint8Array | undefined, hex: string | undefined): Result<Uint8Array> => {
   if (entry !== undefined && hex !== undefined) {
-    return { ok: false, error: "give either an entry or a leaf hash, not both" };
+    return failure("give either an entry or a leaf hash, not both");
   }
   if (entry !== undefined) {
-    return { ok: true, value: hashLeaf(entry) };
+    return success(hashLeaf(entry));
   }
   if (hex === undefined) {
-    return { ok: false, error: "give either an entry or a leaf hash" };
+    return failure("give either an entry or a leaf hash");
   }
   const decoded = fromHex(hex.trim());
-  return decoded.ok && decoded.value.length === HASH_BYTES ? decoded : { ok: false, error: "a leaf hash must be 64 hex digits" };
+  return decoded.ok && decoded.value.length === HASH_BYTES ? decoded : failure("a leaf hash must be 64 hex digits");
 };
 
 const withPolicyWarning = (outcome: Outcome, policy: Policy | undefined): Outcome =>

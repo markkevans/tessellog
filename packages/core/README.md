@@ -50,7 +50,7 @@ console.log(tilePath({ level: 0, index: 1234067n, width: 8 }));
 | Offline proofs (experimental) | `formatTlogProof`, `parseTlogProof`, `verifyTlogProof`, for [C2SP tlog-proof](https://c2sp.org/tlog-proof). The spec is a draft, so these may change in a minor release. |
 | Utilities | `Result`, `encodeBase64`, `decodeBase64`, `toHex` |
 
-Anything that parses untrusted input returns a `Result<T>`: either `{ ok: true, value }` or `{ ok: false, error }`. Indices and sizes are `bigint`.
+Anything that parses untrusted input returns a `Result<T>`: either `{ ok: true, value }` or `{ ok: false, error }`. `success(value)` and `failure(error)` build one. Indices and sizes are `bigint`.
 
 Guides: [concepts](https://github.com/markkevans/tessellog/blob/main/docs/guides/concepts.md) and [keys and signing](https://github.com/markkevans/tessellog/blob/main/docs/guides/keys-and-signing.md).
 

@@ -3,11 +3,13 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import {
   decodeBase64,
   encodeBase64,
-  openNote,
-  signNote,
+  failure,
   type NoteSigner,
   type NoteVerifier,
+  openNote,
   type Result,
+  signNote,
+  success,
 } from "@tessellog/core";
 import { canonicalJson } from "./canonical-json.js";
 import { AuditEventSchema, type AuditEvent } from "./event.js";
@@ -66,9 +68,9 @@ const readEvent = (record: string): Result<AuditEvent> => {
   }
   const event = AuditEventSchema.safeParse(json.value);
   if (!event.success) {
-    return { ok: false, error: `record is not an audit event: ${describeIssues(event.error)}` };
+    return failure(`record is not an audit event: ${describeIssues(event.error)}`);
   }
-  return canonicalJson(event.data) === record ? { ok: true, value: event.data } : { ok: false, error: "record is not canonical JSON" };
+  return canonicalJson(event.data) === record ? success(event.data) : failure("record is not canonical JSON");
 };
 
 export const openSealedEvent = async ({
@@ -84,19 +86,19 @@ export const openSealedEvent = async ({
   }
   const salt = decodeBase64(sealed.salt);
   if (salt === undefined || salt.length !== SALT_BYTES) {
-    return { ok: false, error: `salt must be ${SALT_BYTES} bytes of canonical base64` };
+    return failure(`salt must be ${SALT_BYTES} bytes of canonical base64`);
   }
   const { actor } = event.value;
   const actorVerifiers = verifiers.filter(({ name }) => name === actor);
   if (actorVerifiers.length === 0) {
-    return { ok: false, error: `no verifier key for ${actor}` };
+    return failure(`no verifier key for ${actor}`);
   }
   const opened = await openNote({ message: new TextEncoder().encode(sealed.attestation), verifiers: actorVerifiers });
   if (!opened.ok) {
-    return { ok: false, error: `attestation is not signed by ${actor}: ${opened.error}` };
+    return failure(`attestation is not signed by ${actor}: ${opened.error}`);
   }
   const commitment = commitmentTo(sealed.record, salt);
   return opened.value.text === attestationText(commitment)
-    ? { ok: true, value: { event: event.value, commitment } }
-    : { ok: false, error: `${actor} did not attest this record` };
+    ? success({ event: event.value, commitment })
+    : failure(`${actor} did not attest this record`);
 };

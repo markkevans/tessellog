@@ -1,4 +1,4 @@
-import { decodeBase64, encodeBundle, type Result } from "@tessellog/core";
+import { decodeBase64, encodeBundle, failure, type Result, success } from "@tessellog/core";
 import { packageBounds, type PackageBounds } from "./packages.js";
 import { addCheckpointBody, CONFLICT, DECIMAL_SIZE, peerFor, postToPeer, type PeerOptions } from "./peer-request.js";
 import { verifiedCosignatureLines } from "./signature-lines.js";
@@ -99,20 +99,20 @@ export const createMirrorClient = (options: PeerOptions): MirrorClient => {
     const body = await addCheckpointBody(oldSize, submission);
     const reply = await postToPeer(peer, "add-checkpoint", { body, ...(signal === undefined ? {} : { signal }) });
     if (reply.kind === "failed") {
-      return { ok: false, error: reply.error };
+      return failure(reply.error);
     }
     if (reply.status !== CONFLICT) {
-      return reply.ok ? { ok: true, value: submission.size } : { ok: false, error: `mirror ${name} refused the checkpoint with status ${reply.status}: ${reply.body}` };
+      return reply.ok ? success(submission.size) : failure(`mirror ${name} refused the checkpoint with status ${reply.status}: ${reply.body}`);
     }
     const size = reply.body.trim();
     if (!DECIMAL_SIZE.test(size)) {
-      return { ok: false, error: `mirror ${name} reported a conflict without a valid size: ${reply.body}` };
+      return failure(`mirror ${name} reported a conflict without a valid size: ${reply.body}`);
     }
     if (BigInt(size) > submission.size) {
-      return { ok: false, error: `mirror ${name} has a newer pending checkpoint (${size}) than this one (${submission.size})` };
+      return failure(`mirror ${name} has a newer pending checkpoint (${size}) than this one (${submission.size})`);
     }
     return retried
-      ? { ok: false, error: `mirror ${name} kept reporting a different pending size` }
+      ? failure(`mirror ${name} kept reporting a different pending size`)
       : addCheckpoint(submission, BigInt(size), signal, true);
   };
 
@@ -126,33 +126,30 @@ export const createMirrorClient = (options: PeerOptions): MirrorClient => {
       ...(signal === undefined ? {} : { signal }),
     };
     const reply = await postToPeer(peer, "add-entries", streamed);
-    const failure = body.failure();
-    if (failure !== undefined) {
-      return Promise.reject(failure.error);
+    const broken = body.failure();
+    if (broken !== undefined) {
+      return Promise.reject(broken.error);
     }
     if (reply.kind === "failed") {
-      return { ok: false, error: reply.error };
+      return failure(reply.error);
     }
     gzip = gzip || acceptsGzip(reply.headers);
     if (reply.status === CONFLICT || reply.status === ACCEPTED) {
       const mirrorInfo = parseMirrorInfo(reply.body);
       if (mirrorInfo === undefined) {
-        return { ok: false, error: `mirror ${name} sent a malformed reply to add-entries: ${reply.body}` };
+        return failure(`mirror ${name} sent a malformed reply to add-entries: ${reply.body}`);
       }
       const stalledNow = mirrorInfo.next > start ? 0 : stalled + 1;
       if (stalledNow === MAX_ATTEMPTS_WITHOUT_PROGRESS) {
-        return {
-          ok: false,
-          error: `mirror ${name} kept answering 409 without taking entries (pending ${mirrorInfo.pending}, next entry ${mirrorInfo.next})`,
-        };
+        return failure(`mirror ${name} kept answering 409 without taking entries (pending ${mirrorInfo.pending}, next entry ${mirrorInfo.next})`);
       }
       return upload(submission, { start: mirrorInfo.next, ticket: mirrorInfo.ticket, stalled: stalledNow }, signal);
     }
     if (!reply.ok) {
-      return { ok: false, error: `mirror ${name} refused the entries with status ${reply.status}: ${reply.body}` };
+      return failure(`mirror ${name} refused the entries with status ${reply.status}: ${reply.body}`);
     }
     const lines = await verifiedCosignatureLines(verifier, submission.checkpoint, reply.body);
-    return lines === undefined ? { ok: false, error: `mirror ${name} returned no valid cosignature` } : { ok: true, value: lines };
+    return lines === undefined ? failure(`mirror ${name} returned no valid cosignature`) : success(lines);
   };
 
   return {
