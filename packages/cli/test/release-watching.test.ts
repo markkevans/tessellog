@@ -2,10 +2,10 @@ import { createMemoryCheckpointStore, type CheckpointStore } from "@tessellog/cl
 import { signNote, type NoteSigner } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createReleaseWatcher, formatManifest, publishRelease, type ReleaseWatcher } from "../src/index.js";
-import { LOG_URL, maintainer, releaseOf, thief, withReleaseLog, type ReleaseLog } from "./release-log.js";
+import { LOG_URL, logKeys, maintainer, releaseOf, thief, withReleaseLog, type ReleaseLog } from "./release-log.js";
 
 const publish = async (log: ReleaseLog, version: string, publisher: NoteSigner = maintainer.signer): Promise<string> => {
-  const release = await publishRelease({ manifest: releaseOf(version), publisher, logUrl: LOG_URL, client: log.client, fetch: log.fetch });
+  const release = await publishRelease({ manifest: releaseOf(version), publisher, logUrl: LOG_URL, logVerifier: logKeys.verifier, client: log.client, fetch: log.fetch });
   if (release.kind !== "published") throw new Error(release.error);
   return release.release.manifest;
 };

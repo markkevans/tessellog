@@ -1,6 +1,7 @@
 import type { LogClient } from "@tessellog/client";
-import { signNote, type NoteSigner } from "@tessellog/core";
+import { signNote, type NoteSigner, type NoteVerifier, type Policy } from "@tessellog/core";
 import { CANONICAL_DECIMAL } from "../numbers.js";
+import { verifyManifestLogged } from "./logged.js";
 import { formatManifest, type ReleaseManifest } from "./manifest.js";
 
 export type PublishedRelease = {
@@ -21,12 +22,18 @@ export const publishRelease = async ({
   publisher,
   logUrl,
   client,
+  logVerifier,
+  origin = logVerifier.name,
+  witnessPolicy,
   fetch = globalThis.fetch,
 }: {
   readonly manifest: ReleaseManifest;
   readonly publisher: NoteSigner;
   readonly logUrl: string;
-  readonly client: Pick<LogClient, "latestCheckpoint" | "proveInclusion" | "tlogProof">;
+  readonly client: Pick<LogClient, "latestCheckpoint" | "tlogProof">;
+  readonly logVerifier: NoteVerifier;
+  readonly origin?: string | undefined;
+  readonly witnessPolicy?: Policy | undefined;
   readonly fetch?: typeof globalThis.fetch;
 }): Promise<PublishOutcome> => {
   const signed = await signNote({ text: formatManifest(manifest), signers: [publisher] });
@@ -47,14 +54,20 @@ export const publishRelease = async ({
   if (!latest.ok) {
     return failed(latest.error);
   }
-  const { checkpoint } = latest.value;
-  if (index >= checkpoint.size) {
+  if (index >= latest.value.checkpoint.size) {
     return { kind: "incomplete", error: `the log has not yet published the release at index ${index}` };
   }
-  const logged = await client.proveInclusion({ entry, index, checkpoint });
-  if (!logged.ok) {
-    return failed(`the log's entry at index ${index} is not the release: ${logged.error}`);
-  }
   const proof = await client.tlogProof({ index });
-  return proof.ok ? { kind: "published", release: { manifest: signed.value, proof: proof.value, index } } : failed(proof.error);
+  if (!proof.ok) {
+    return failed(proof.error);
+  }
+  const logged = await verifyManifestLogged({ manifest: signed.value, proof: proof.value, logVerifier, origin, witnessPolicy });
+  switch (logged.kind) {
+    case "verified":
+      return { kind: "published", release: { manifest: signed.value, proof: proof.value, index: logged.index } };
+    case "incomplete":
+      return { kind: "incomplete", error: logged.error };
+    case "failed":
+      return failed(`the log's proof does not show the release: ${logged.error}`);
+  }
 };

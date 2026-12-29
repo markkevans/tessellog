@@ -1,9 +1,10 @@
-import { parsePolicy, parseTlogProof, signNote, type OpenedCheckpoint, type Policy, type Result } from "@tessellog/core";
+import { leafHash, parsePolicy, signNote, verifyTlogProof, type OpenedCheckpoint, type Policy, type Result } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
 import { publishRelease, verifyDownload, type PublishedRelease } from "../src/index.js";
 import { UNMET_POLICY } from "./run.js";
 import {
   artifactBytes,
+  LOG_ORIGIN,
   LOG_URL,
   logKeys,
   maintainer,
@@ -18,7 +19,7 @@ const published = async (log: ReleaseLog, version = "1.2.0"): Promise<PublishedR
   const release = await publishRelease({
     manifest: releaseOf(version),
     publisher: maintainer.signer,
-    logUrl: LOG_URL,
+    logUrl: LOG_URL, logVerifier: logKeys.verifier,
     client: log.client,
     fetch: log.fetch,
   });
@@ -50,15 +51,20 @@ describe("publishing a release", () => {
       expect(release.index).toBe(0n);
       expect(release.manifest).toMatch(/^tessellog\/release\/v1\nproject example\.com\/widget\nversion 1\.2\.0\n/);
       expect(release.manifest).toContain("\n\n— example.com/widget/releases ");
-      const proof = parseTlogProof(release.proof);
-      expect(proof.ok && proof.value.index).toBe(0n);
+      const logged = await verifyTlogProof({
+        proof: release.proof,
+        leafHash: leafHash(new TextEncoder().encode(release.manifest)),
+        origin: LOG_ORIGIN,
+        logVerifier: logKeys.verifier,
+      });
+      expect(logged).toMatchObject({ kind: "verified", index: 0n });
     }));
 
   it("refuses a publisher key whose name is not a key name", () =>
     withReleaseLog(async (log) => {
       const misnamed = { ...maintainer.signer, name: "widget releases" };
       await expect(
-        publishRelease({ manifest: releaseOf("1.2.0"), publisher: misnamed, logUrl: LOG_URL, client: log.client, fetch: log.fetch }),
+        publishRelease({ manifest: releaseOf("1.2.0"), publisher: misnamed, logUrl: LOG_URL, logVerifier: logKeys.verifier, client: log.client, fetch: log.fetch }),
       ).rejects.toThrow(new RangeError("invalid signer name widget releases"));
     }));
 
@@ -66,7 +72,7 @@ describe("publishing a release", () => {
     withReleaseLog(async (log) => {
       const refusing: typeof fetch = async () => new Response("pushback\n", { status: 503 });
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: refusing }),
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client: log.client, fetch: refusing }),
       ).toEqual({ kind: "failed", error: "the log refused the release: 503 pushback" });
     }));
 
@@ -74,7 +80,7 @@ describe("publishing a release", () => {
     withReleaseLog(async (log) => {
       const confused: typeof fetch = async () => new Response("ok\n");
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: confused }),
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client: log.client, fetch: confused }),
       ).toEqual({ kind: "failed", error: "the log did not return an index: ok" });
     }));
 
@@ -83,7 +89,7 @@ describe("publishing a release", () => {
       await vi.waitFor(async () => expect((await log.client.latestCheckpoint()).ok).toBe(true));
       const slow: typeof fetch = async () => new Response("7\n", { status: 202 });
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: slow }),
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client: log.client, fetch: slow }),
       ).toEqual({ kind: "incomplete", error: "the log has not yet published the release at index 7" });
     }));
 
@@ -96,23 +102,56 @@ describe("publishing a release", () => {
         return new Response("0\n", { status: 202 });
       };
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: misdirecting }),
-      ).toEqual({ kind: "failed", error: "the log's entry at index 0 is not the release: calculated root does not match expected root" });
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client: log.client, fetch: misdirecting }),
+      ).toEqual({
+        kind: "failed",
+        error: "the log's proof does not show the release: inclusion proof does not lead to the checkpoint: calculated root does not match expected root",
+      });
     }));
 
   it("fails when the log's checkpoint can't be trusted", () =>
     withReleaseLog(async (log) => {
       const client = { ...log.client, latestCheckpoint: async (): Promise<Result<OpenedCheckpoint>> => ({ ok: false, error: "note has no verifiable signatures" }) };
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client, fetch: log.fetch }),
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client, fetch: log.fetch }),
       ).toEqual({ kind: "failed", error: "note has no verifiable signatures" });
+    }));
+
+  it("refuses a proof from a checkpoint the inclusion check did not see", () =>
+    withReleaseLog(async (log) =>
+      withReleaseLog(async (fork) => {
+        const other = await fork.appender.add(new TextEncoder().encode("someone else's entry"));
+        await fork.appender.awaitPublication(other.index);
+        const client = { ...log.client, tlogProof: fork.client.tlogProof };
+        expect(
+          await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client, fetch: log.fetch }),
+        ).toEqual({
+          kind: "failed",
+          error: "the log's proof does not show the release: inclusion proof does not lead to the checkpoint: calculated root does not match expected root",
+        });
+      }),
+    ));
+
+  it("is incomplete when the log's proof does not meet the witness policy", () =>
+    withReleaseLog(async (log) => {
+      expect(
+        await publishRelease({
+          manifest: releaseOf("1.2.0"),
+          publisher: maintainer.signer,
+          logUrl: LOG_URL,
+          logVerifier: logKeys.verifier,
+          witnessPolicy: policyOf(UNMET_POLICY),
+          client: log.client,
+          fetch: log.fetch,
+        }),
+      ).toEqual({ kind: "incomplete", error: "checkpoint does not satisfy the witness policy: cosigned by no witnesses" });
     }));
 
   it("reports a proof the log cannot give", () =>
     withReleaseLog(async (log) => {
       const client = { ...log.client, tlogProof: async (): Promise<Result<Uint8Array>> => ({ ok: false, error: "missing tile tile/0/000" }) };
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client, fetch: log.fetch }),
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, logVerifier: logKeys.verifier, client, fetch: log.fetch }),
       ).toEqual({ kind: "failed", error: "missing tile tile/0/000" });
     }));
 });

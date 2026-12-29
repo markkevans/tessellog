@@ -50,7 +50,15 @@ const publish = async (values: Values, files: readonly string[], context: Contex
   const artifacts = await Promise.all(
     files.map(async (file) => describeArtifact(basename(file), await readBytes(file, context))),
   );
-  const released = await publishRelease({ manifest: { project, version, artifacts }, publisher, logUrl: url, client });
+  const released = await publishRelease({
+    manifest: { project, version, artifacts },
+    publisher,
+    logUrl: url,
+    client,
+    logVerifier: await readVerifier(logKey, context),
+    origin: values.origin,
+    witnessPolicy: await readOptionalPolicy(values.policy, context),
+  });
   if (released.kind === "incomplete") {
     context.err(`cannot publish yet: ${released.error}`);
     return EXIT_CODES.incomplete;

@@ -1,4 +1,5 @@
-import { leafHash, openNote, verifyTlogProof, type NoteVerifier, type Policy, type TlogProofVerdict } from "@tessellog/core";
+import { openNote, type NoteVerifier, type Policy, type TlogProofVerdict } from "@tessellog/core";
+import { verifyManifestLogged } from "./logged.js";
 import { describeArtifact, parseManifest } from "./manifest.js";
 
 export type DownloadVerdict = TlogProofVerdict["kind"];
@@ -49,13 +50,7 @@ export const verifyDownload = async ({
   if (downloaded.sha256 !== listed.sha256 || downloaded.size !== listed.size) {
     return failed(`${artifact.name} does not match the manifest`);
   }
-  const logged = await verifyTlogProof({
-    proof,
-    leafHash: leafHash(manifestBytes),
-    origin,
-    logVerifier,
-    ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
-  });
+  const logged = await verifyManifestLogged({ manifest, proof, logVerifier, origin, witnessPolicy });
   switch (logged.kind) {
     case "verified":
       return {
