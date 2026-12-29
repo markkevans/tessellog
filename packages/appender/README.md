@@ -55,7 +55,7 @@ export const freeze = async () => {
 - `createAppender(options)` returns an `Appender` with these members:
   - `add(entry)` resolves with `{ index, isDup }` once the index is durable.
   - `awaitPublication(index)` resolves with the first published checkpoint that covers the index.
-  - `status()` reports the integrated and published sizes, how many entries are waiting to be published, when the last checkpoint was written and the last background failure. See [What to watch](../../docs/guides/operations.md#what-to-watch).
+  - `status()` reports the integrated and published sizes, how many entries are waiting to be published, when the last checkpoint was written, the last background failure, and `healthy`, which is false while there has been a failure since the last checkpoint. See [What to watch](../../docs/guides/operations.md#what-to-watch).
   - `shutdown()`.
   - `reader`, which is also a client fetcher.
 - `createLogReader({ driver })` gives read-only access to a log that has stopped growing.
@@ -83,6 +83,7 @@ export const freeze = async () => {
 | `garbageCollection` | `{ interval: 60_000 }` |
 | `layout` | `tlogTilesLayout` |
 | `onError` | logs to the console |
+| `errorRepeatInterval` | `300_000` (ms). A background failure that keeps happening is passed to `onError` once, then again only when its message changes, when it returns after a publication, or after this long. |
 
 Guides: [concepts](https://github.com/markkevans/tessellog/blob/main/docs/guides/concepts.md), [operations](https://github.com/markkevans/tessellog/blob/main/docs/guides/operations.md), [antispam](https://github.com/markkevans/tessellog/blob/main/docs/guides/antispam.md) and [witnessing](https://github.com/markkevans/tessellog/blob/main/docs/guides/witnessing.md).
 

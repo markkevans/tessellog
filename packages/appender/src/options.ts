@@ -149,6 +149,7 @@ export const AppenderOptionsSchema = z
       })
       .optional(),
     onError: errorHandlerSchema.default(() => logToConsole),
+    errorRepeatInterval: positiveInteger.default(300_000),
     firstPublication: z.boolean().default(false),
   })
   .superRefine((options, context) => {

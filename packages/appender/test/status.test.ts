@@ -33,6 +33,7 @@ describe("reporting the appender's status", () => {
         unpublishedEntries: 0n,
         lastPublishedAt: undefined,
         lastFailure: undefined,
+        healthy: true,
       });
     }));
 
@@ -46,6 +47,7 @@ describe("reporting the appender's status", () => {
         unpublishedEntries: 3n,
         lastPublishedAt: expect.any(Number),
         lastFailure: undefined,
+        healthy: true,
       });
     }));
 
@@ -63,6 +65,7 @@ describe("reporting the appender's status", () => {
           unpublishedEntries: 1n,
           lastPublishedAt: START + 1_000,
           lastFailure: undefined,
+          healthy: true,
         });
       }),
     ));
@@ -94,6 +97,83 @@ describe("reporting the appender's status", () => {
       );
     }),
   );
+});
+
+type Storage = { failure: string | undefined };
+
+const withFailingCheckpoints = (
+  storage: Storage,
+  test: (appender: Appender, reported: readonly string[]) => Promise<void>,
+): Promise<void> =>
+  atFakeTime(async () => {
+    const reported: string[] = [];
+    const driver = createMemoryDriver();
+    await withAppender(
+      {
+        driver: {
+          ...driver,
+          writeCheckpoint: async (checkpoint, replaces) => {
+            if (storage.failure !== undefined) {
+              throw new Error(storage.failure);
+            }
+            await driver.writeCheckpoint(checkpoint, replaces);
+          },
+        },
+        checkpointInterval: 1_000,
+        onError: (error) => reported.push(error instanceof Error ? error.message : String(error)),
+      },
+      (appender) => test(appender, reported),
+    );
+  });
+
+describe("reporting a background failure that keeps happening", () => {
+  it("reports it once, then again only after errorRepeatInterval", () =>
+    withFailingCheckpoints({ failure: "storage unavailable" }, async (appender, reported) => {
+      await appender.add(entry("a"));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(reported).toEqual(["storage unavailable"]);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(reported).toEqual(["storage unavailable", "storage unavailable"]);
+    }));
+
+  it("reports it straight away when the message changes", () => {
+    const storage: Storage = { failure: "storage unavailable" };
+    return withFailingCheckpoints(storage, async (appender, reported) => {
+      await appender.add(entry("a"));
+      await vi.advanceTimersByTimeAsync(1_000);
+      storage.failure = "storage full";
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(reported).toEqual(["storage unavailable", "storage full"]);
+    });
+  });
+
+  it("reports it again when it comes back after the log has published", () => {
+    const storage: Storage = { failure: "storage unavailable" };
+    return withFailingCheckpoints(storage, async (appender, reported) => {
+      await appender.add(entry("a"));
+      await vi.advanceTimersByTimeAsync(1_000);
+      storage.failure = undefined;
+      await vi.advanceTimersByTimeAsync(1_000);
+      storage.failure = "storage unavailable";
+      await appender.add(entry("b"));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(reported).toEqual(["storage unavailable", "storage unavailable"]);
+    });
+  });
+});
+
+describe("reporting whether the appender is healthy", () => {
+  it("is unhealthy while background work fails, and healthy again once the log publishes", () => {
+    const storage: Storage = { failure: "storage unavailable" };
+    return withFailingCheckpoints(storage, async (appender) => {
+      await appender.add(entry("a"));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(appender.status().healthy).toBe(false);
+      storage.failure = undefined;
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(appender.status().healthy).toBe(true);
+    });
+  });
 });
 
 describe("reporting unpublished entries when integration has never run", () => {

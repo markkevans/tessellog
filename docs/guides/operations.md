@@ -179,7 +179,7 @@ Anyone whose API token can edit the bucket's configuration can remove a lock rul
 
 A log can look fine to the people adding records while it is stuck. Watch these signs:
 - **Checkpoint age.** If the checkpoint stops changing while records are being added, the log isn't publishing. Your [monitor](./cli.md#checking-a-log) sees this directly. Alert when the size hasn't grown for several checkpoint intervals.
-- **`onError`.** Background work (adding entries to the tree, publishing, pushing to mirrors, clean-up) reports its failures here. An occasional failure may be a passing network problem. Repeated failures mean the log isn't moving forward.
+- **`onError`.** Background work (adding entries to the tree, publishing, pushing to mirrors, clean-up) reports its failures here. An occasional failure may be a passing network problem. A failure that keeps happening is reported once, then again if its message changes, if it returns after the log has published, or every `errorRepeatInterval` (five minutes by default) while it lasts. It means the log isn't moving forward.
 - **`202` and `503` responses** from `POST /add`. A `202` means an entry wasn't published in time, often because witnesses aren't answering. A `503` means the log is too busy and is pushing back.
 - **Your monitor's alarms.** An alarm means the log served something that doesn't check out. Treat it as an incident.
 
@@ -188,24 +188,22 @@ A log can look fine to the people adding records while it is stuck. Watch these 
 - `publishedSize`: the size of the last checkpoint this appender published;
 - `unpublishedEntries`: how many entries are in the tree but not yet in a checkpoint;
 - `lastPublishedAt`: when that checkpoint was written, in milliseconds since 1970;
-- `lastFailure`: the message and time of the most recent failure sent to `onError`.
+- `lastFailure`: the message and time of the most recent background failure, including repeats not passed to `onError`;
+- `healthy`: false while there has been a background failure since the last checkpoint was published.
 
-A failure stays in `lastFailure` after the work recovers, so compare its time with `lastPublishedAt`. This check reports entries left unpublished for five checkpoint intervals, and failures since the last checkpoint:
+A failure stays in `lastFailure` after the work recovers, and `healthy` turns true again once the log publishes. This check reports entries left unpublished for five checkpoint intervals, and failures since the last checkpoint:
 
 <!-- snippet: operations/status.ts -->
 ```ts
 import type { Appender } from "@tessellog/appender";
 
 export const healthProblems = (appender: Appender, checkpointInterval: number): readonly string[] => {
-  const { unpublishedEntries, lastPublishedAt, lastFailure } = appender.status();
-  const publishedSince = (at: number) => lastPublishedAt !== undefined && lastPublishedAt >= at;
-  const waiting =
-    unpublishedEntries > 0n && !publishedSince(Date.now() - 5 * checkpointInterval)
-      ? [`${unpublishedEntries} entries are waiting to be published`]
-      : [];
-  const failing =
-    lastFailure !== undefined && !publishedSince(lastFailure.at) ? [`background work is failing: ${lastFailure.message}`] : [];
-  return [...waiting, ...failing];
+  const { unpublishedEntries, lastPublishedAt, lastFailure, healthy } = appender.status();
+  const stuck = unpublishedEntries > 0n && (lastPublishedAt ?? 0) < Date.now() - 5 * checkpointInterval;
+  return [
+    ...(stuck ? [`${unpublishedEntries} entries are waiting to be published`] : []),
+    ...(healthy ? [] : [`background work is failing: ${lastFailure?.message ?? ""}`]),
+  ];
 };
 ```
 

@@ -39,6 +39,7 @@ export type AppenderStatus = {
   readonly unpublishedEntries: bigint;
   readonly lastPublishedAt: number | undefined;
   readonly lastFailure: BackgroundFailure | undefined;
+  readonly healthy: boolean;
 };
 
 export type Appender = {
@@ -96,11 +97,21 @@ export const createAppender = (options: AppenderOptions): Appender => {
     layout,
     firstPublication,
     onError: reportError,
+    errorRepeatInterval,
   } = resolveAppenderOptions(options);
   let lastFailure: BackgroundFailure | undefined;
+  let lastReportedAt = 0;
   let integratedSize: bigint | undefined;
+  const publishedSince = (at: number): boolean => (publishing.lastPublishedAt() ?? Number.NEGATIVE_INFINITY) >= at;
   const onError = (error: unknown): void => {
-    lastFailure = { message: messageOf(error), at: Date.now() };
+    const message = messageOf(error);
+    const now = Date.now();
+    const ongoing = lastFailure !== undefined && lastFailure.message === message && !publishedSince(lastFailure.at);
+    lastFailure = { message, at: now };
+    if (ongoing && now - lastReportedAt < errorRepeatInterval) {
+      return;
+    }
+    lastReportedAt = now;
     reportError(error);
   };
   const deduplicate = deduplicationFor(antispam, driver, layout);
@@ -186,6 +197,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
         unpublishedEntries: (integratedSize ?? publishedSize ?? 0n) - (publishedSize ?? 0n),
         lastPublishedAt: publishing.lastPublishedAt(),
         lastFailure,
+        healthy: lastFailure === undefined || publishedSince(lastFailure.at),
       };
     },
     awaitPublication: publishing.awaitPublication,
