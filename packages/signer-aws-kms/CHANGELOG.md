@@ -1,5 +1,19 @@
 # @tessellog/signer-aws-kms
 
+## 0.13.0
+
+### Patch Changes
+
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [0c00692]
+  - @tessellog/core@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

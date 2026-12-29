@@ -1,5 +1,33 @@
 # @tessellog/driver-cloudflare
 
+## 0.13.0
+
+### Minor Changes
+
+- 357916e: `ObjectStore` has a new method, `list(prefix)`, which returns every key under a prefix in order, across as many pages as the store needs. The S3, R2 and memory object stores implement it, `R2BucketLike` gains `list`, and `describeObjectStore` checks it. The audit trail's object evidence store uses it: `read` and `forget` used to stop at the first missing sequence number, so a gap in a session's numbering, or a `forget` that stopped part-way, hid every later event and left its record and salt behind. The evidence bucket now needs list permission (`s3:ListBucket` on S3).
+
+### Patch Changes
+
+- Updated dependencies [0d9bd23]
+- Updated dependencies [1016d27]
+- Updated dependencies [f0749e4]
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [e69090d]
+- Updated dependencies [d6b45e2]
+- Updated dependencies [7d2357c]
+- Updated dependencies [357916e]
+- Updated dependencies [0c00692]
+- Updated dependencies [8842a34]
+  - @tessellog/appender@0.13.0
+  - @tessellog/core@0.13.0
+  - @tessellog/driver-object-store@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

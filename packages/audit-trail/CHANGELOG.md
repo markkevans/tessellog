@@ -1,5 +1,25 @@
 # @tessellog/audit-trail
 
+## 0.13.0
+
+### Minor Changes
+
+- 2b2d785: `EvidenceObjects` now needs `create`, as every `ObjectStore` has, and the object evidence store saves an event with it. Two writers saving the same event at once can no longer both succeed: the second is refused with `session … already has event …`. The file evidence store refuses an event it already holds with that same `RangeError`, instead of the file system's `EEXIST`, so all three stores fail the same way.
+
+### Patch Changes
+
+- 541c064: `auditEvidence` reports evidence proven against two different trees of the same size as `the log signed 2 different trees of size N, so it has shown different readers different logs`, instead of asking for the evidence to be exported again. The file store's `read` returns `undefined` for a session that holds no events, as the other stores do, so a session whose first add failed can be started again. The file store syncs every folder it creates, and the one that holds them. `record` resolves once its event is saved, even if clearing the pending copy fails, so the session's numbering carries on rather than every later record failing.
+- 357916e: `ObjectStore` has a new method, `list(prefix)`, which returns every key under a prefix in order, across as many pages as the store needs. The S3, R2 and memory object stores implement it, `R2BucketLike` gains `list`, and `describeObjectStore` checks it. The audit trail's object evidence store uses it: `read` and `forget` used to stop at the first missing sequence number, so a gap in a session's numbering, or a `forget` that stopped part-way, hid every later event and left its record and salt behind. The evidence bucket now needs list permission (`s3:ListBucket` on S3).
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [0c00692]
+  - @tessellog/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

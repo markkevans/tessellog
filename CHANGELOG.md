@@ -2,6 +2,134 @@
 
 Every tessellog package shares one version number. This file lists each release's changes once, with the packages they touched. Each package's own `CHANGELOG.md` lists only the changes to that package.
 
+## 0.13.0
+
+### Upgrading from 0.12.0
+
+Nothing stored needs migrating. Shut down cleanly, upgrade every `@tessellog/*` package together, then check these:
+
+- **Appender options.** Rename `batching.maxSize` to `batching.writeAtSize` and `batching.maxAge` to `batching.writeAtAge`. The old names are now refused when the appender starts, instead of being ignored.
+- **Your own `ObjectStore`.** Add `list(prefix)`, which returns every key under the prefix in order. An audit-trail evidence bucket now needs list permission (`s3:ListBucket` on S3), and an `EvidenceObjects` store needs `create`.
+- **Your own driver built on core's partial-tile helpers.** Pass the entries path to `partialBundlesPrefix`, `partialPathsOf` and `partialPrefixesOf`; use `entriesPath` for the standard layout.
+- **`publishRelease`.** Pass `logVerifier`, and `witnessPolicy` if you use one. It returns a `PublishOutcome`: check `kind` (`published`, `failed` or `incomplete`) instead of `ok`, and read the release from `release`.
+- **`tessellog release publish`** exits 2 when the log hasn't published the release yet. Run it again later rather than treating it as a failure.
+- **Monitors.** `Poll` now has `stale`. Code that builds a `Poll`, or compares one whole, needs the new field.
+- **`LeaseLostError`** no longer takes a message.
+- **Scripts reading `tessellog serve`, `witness` or `mirror` errors.** Background errors are now `error: <message>`, without the error's class name.
+- **Tests using the in-memory driver or coordinator.** Reading sequenced entries from below the collected size now throws a `RangeError`.
+
+### Minor changes
+
+- `batching.maxSize` and `batching.maxAge` are now `batching.writeAtSize` and `batching.writeAtAge`. Neither was a maximum: they say when the appender starts storing a batch, and entries that arrive during a write join the next batch, which `pushback.maxOutstanding` bounds. The old names are refused rather than ignored.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-conformance`.
+
+- `status()` reports `healthy`, which is false while there has been a background failure since the last checkpoint was published, so health checks no longer compare timestamps themselves. A background failure that keeps happening is passed to `onError` once, then again only when its message changes, when it returns after a publication, or after `errorRepeatInterval` (a new option, five minutes by default). It used to be reported on every attempt.
+
+  Packages: `@tessellog/appender`.
+
+- The in-memory driver and the in-memory coordinator now share one sequencer, `createMemoryCoordinator`, which moved to `@tessellog/appender` (`@tessellog/driver-object-store` still exports it). A read from below the collected size throws a `RangeError`. It used to return the retained entries labelled with the requested index.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-conformance`, `@tessellog/driver-object-store`.
+
+- `ObjectStore` has a new method, `list(prefix)`, which returns every key under a prefix in order, across as many pages as the store needs. The S3, R2 and memory object stores implement it, `R2BucketLike` gains `list`, and `describeObjectStore` checks it. The audit trail's object evidence store uses it: `read` and `forget` used to stop at the first missing sequence number, so a gap in a session's numbering, or a `forget` that stopped part-way, hid every later event and left its record and salt behind. The evidence bucket now needs list permission (`s3:ListBucket` on S3).
+
+  Packages: `@tessellog/appender`, `@tessellog/audit-trail`, `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-conformance`, `@tessellog/driver-object-store`.
+
+- Core exports `bundleWidth(index, size)`, the width of entry bundle `index` in a tree of `size` entries. The appender's follower, migration and mirroring, the client's streaming and core's own tile reading all use it instead of their own copies of the rule. `LeaseLostError` no longer takes a message, since its message never varied.
+
+  Packages: `@tessellog/appender`, `@tessellog/client`, `@tessellog/core`.
+
+- `verifyGrowth` and `verifyGrowthFromTiles` (core) check that one tree head grew from another, including that an empty tree has the empty root. The client, the appender, the witness and `checkLogInvariants` all use them. The client, the appender and `checkLogInvariants` used to accept an empty checkpoint with any root.
+
+  Packages: `@tessellog/appender`, `@tessellog/client`, `@tessellog/core`, `@tessellog/driver-conformance`, `@tessellog/witness`.
+
+- `EvidenceObjects` now needs `create`, as every `ObjectStore` has, and the object evidence store saves an event with it. Two writers saving the same event at once can no longer both succeed: the second is refused with `session … already has event …`. The file evidence store refuses an event it already holds with that same `RangeError`, instead of the file system's `EEXIST`, so all three stores fail the same way.
+
+  Packages: `@tessellog/audit-trail`.
+
+- `publishRelease` takes the log's `logVerifier` (and optionally `origin` and `witnessPolicy`) and returns a `PublishOutcome`: `published` (with the release), `failed` or `incomplete`. It succeeds only when the proof it returns verifies the manifest it just signed, as `verifyDownload` checks it. A release beyond the log's latest checkpoint, as after a 202 reply, or a proof that doesn't meet the witness policy, is incomplete, and `tessellog release publish` then exits 2. A log could make it return a proof for another entry, or from a checkpoint it had not checked.
+
+  Packages: `@tessellog/cli`.
+
+- A monitor's `Poll` says whether the log served a checkpoint older than the one it trusts: `stale: true`, with the `served` checkpoint, or `stale: false`. `tessellog monitor` prints a warning when it is stale, so a log or mirror that has stopped growing or gone back is visible.
+
+  Packages: `@tessellog/cli`, `@tessellog/client`.
+
+- `openCheckpoint` also returns `signedNote`, the signed checkpoint exactly as it was given. The client's trust store saves that, so the stored checkpoint matches what the log served byte for byte, even when an unknown witness's signature line comes before the log's. The file trust store takes over a crashed process's lock through a claim file and re-checks the lock before deleting it, so two processes can no longer both take it over and both save. A store whose folder doesn't exist now fails with `cannot lock the trust store PATH: ENOENT …` at once, instead of blaming another process after a second.
+
+  Packages: `@tessellog/client`, `@tessellog/core`.
+
+- Core exports `witnessPolicyProblem({ signatures, policy, logKey })`, which says why a checkpoint's cosignatures don't satisfy a witness policy, or returns `undefined` when they do. `verifyTlogProof` and the client's checkpoint check both use it, so their messages can't drift apart.
+
+  Packages: `@tessellog/client`, `@tessellog/core`.
+
+- Core exports `success(value)` and `failure(error)`, which build a `Result`. The other packages use them instead of writing result objects by hand.
+
+  Packages: `@tessellog/core`.
+
+- `partialBundlesPrefix`, `partialPathsOf` and `partialPrefixesOf` now require the entries path, so a driver with its own layout can't fall back to tlog-tiles paths by leaving it out. Pass `entriesPath` for the standard layout.
+
+  Packages: `@tessellog/core`.
+
+- `@tessellog/driver-object-store` exports `DEFAULT_LEASE_DURATION_MS` (60 seconds), the lease the AWS and Cloudflare drivers take when given no `leaseDuration`. `checkLogInvariants` reads each tile once per check, however many entries and checkpoints need it, so it no longer fans out one read per proof step against a remote store.
+
+  Packages: `@tessellog/driver-conformance`, `@tessellog/driver-object-store`.
+
+### Patch changes
+
+- The appender refuses a driver without `collectGarbage` when it starts, rather than reporting an error from every garbage-collection run. `status().unpublishedEntries` is no longer negative when this process has published a checkpoint but never integrated. `awaitPublication` removes its listener from the caller's signal once the wait is over, so a long-lived signal no longer collects one per call. Overlapping sequenced batches are reported as `sequenced batches overlap: index N is stored more than once`, not as missing entries.
+
+  Packages: `@tessellog/appender`.
+
+- The in-memory coordinator ignores a request to forget entries before a smaller size than it already has, as the DynamoDB and D1 coordinators do. It used to move its retained index back, so later entries were read and numbered from the wrong place. The conformance suites check this, and that every log driver refuses to collect garbage up to a smaller size.
+
+  Packages: `@tessellog/appender`, `@tessellog/driver-conformance`.
+
+- The appender refuses a stored entry bundle that holds more or fewer entries than its width, when it extends a partial bundle, follows entries for antispam, migrates a log or pushes to a mirror. A partial bundle that had lost its last entries used to be extended without them, so the log signed a checkpoint its bundles didn't match.
+
+  Packages: `@tessellog/appender`.
+
+- `auditEvidence` reports evidence proven against two different trees of the same size as `the log signed 2 different trees of size N, so it has shown different readers different logs`, instead of asking for the evidence to be exported again. The file store's `read` returns `undefined` for a session that holds no events, as the other stores do, so a session whose first add failed can be started again. The file store syncs every folder it creates, and the one that holds them. `record` resolves once its event is saved, even if clearing the pending copy fails, so the session's numbering carries on rather than every later record failing.
+
+  Packages: `@tessellog/audit-trail`.
+
+- `keygen` writes the public key first and removes it if the private key can't be written, so a failed run never leaves a private key whose public half was not saved. `witness` sends the witness's background errors, such as storage it can't write, to its error output with the `error:` prefix, as `serve` and `mirror` do. Millisecond options such as `--interval-ms` and `--checkpoint-interval-ms` refuse values above 2147483647, which Node's timers would turn into 1 ms.
+
+  Packages: `@tessellog/cli`.
+
+- `serve`, `witness`, `mirror` and `append` release what they opened when they fail. `serve` on a port already in use used to keep running in the background, holding the log's lock and publishing checkpoints, and `witness` and `mirror` kept their stores locked; `append` with a file too large to add left its appender running, and the files it had already added unpublished.
+
+  Packages: `@tessellog/cli`.
+
+- `serve`, `witness` and `mirror` report a background error as `error: <message>`, without the error's class name in front (`error: Error: …` before).
+
+  Packages: `@tessellog/cli`.
+
+- `verifyEntry`, and so `tessellog verify`, now says what a failed inclusion check means: "the entry is not the one at index N", followed by the detail.
+
+  Packages: `@tessellog/cli`, `@tessellog/client`.
+
+- `inclusionProofFromTiles` refuses a negative leaf index instead of returning leaf 0's proof. `rfc6962VerifierKey` refuses a public key that isn't a P-256 SubjectPublicKeyInfo, such as the bare 65-byte point, so it can no longer format a verifier key that every reader rejects. `formatTlogProof` refuses more than 63 hashes, which `parseTlogProof` would refuse. An ML-DSA-44 cosigner whose name is over 255 bytes now fails with `the cosigner name NAME is over 255 bytes` from both `sign` and `signSubtree`, instead of blaming the log's name or the checkpoint.
+
+  Packages: `@tessellog/core`.
+
+- Inclusion and consistency proofs, from leaves and from tiles, are now built by the subtree consistency proof code, of which they are special cases. The proofs are unchanged.
+
+  Packages: `@tessellog/core`.
+
+- Two programs that start at once can no longer both take over a lock left by a crashed writer: a takeover now claims `.state/lock.takeover-<pid>` first and removes the old lock only if it still names the crashed process. A process also recognises its own lock when it opens the same directory by another path, such as a symbolic link, instead of taking it over. This applies to the log driver and to the POSIX witness and mirror stores.
+
+  Packages: `@tessellog/driver-posix`.
+
+- The POSIX witness and mirror stores refuse every write once closed (`the POSIX witness store is closed`, `the POSIX mirror store is closed`), as the POSIX driver already did. A request still running when a store closed could otherwise write without the lock, racing a new store opened on the same folder.
+
+  Packages: `@tessellog/driver-posix`.
+
+- The witness and mirror share one request-size cap, one guard that reports a failure and answers 500, one add-checkpoint request body, one check of a peer's cosignature and one split of an upload into 256-entry packages, instead of a copy each. The mirror uses core's tile width, hash size and entry bundle encoding.
+
+  Packages: `@tessellog/witness`.
+
 ## 0.12.0
 
 ### Minor changes

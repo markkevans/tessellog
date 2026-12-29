@@ -1,5 +1,33 @@
 # @tessellog/driver-object-store
 
+## 0.13.0
+
+### Minor Changes
+
+- e69090d: `@tessellog/driver-object-store` exports `DEFAULT_LEASE_DURATION_MS` (60 seconds), the lease the AWS and Cloudflare drivers take when given no `leaseDuration`. `checkLogInvariants` reads each tile once per check, however many entries and checkpoints need it, so it no longer fans out one read per proof step against a remote store.
+- 357916e: `ObjectStore` has a new method, `list(prefix)`, which returns every key under a prefix in order, across as many pages as the store needs. The S3, R2 and memory object stores implement it, `R2BucketLike` gains `list`, and `describeObjectStore` checks it. The audit trail's object evidence store uses it: `read` and `forget` used to stop at the first missing sequence number, so a gap in a session's numbering, or a `forget` that stopped part-way, hid every later event and left its record and salt behind. The evidence bucket now needs list permission (`s3:ListBucket` on S3).
+
+### Patch Changes
+
+- 7d2357c: The in-memory driver and the in-memory coordinator now share one sequencer, `createMemoryCoordinator`, which moved to `@tessellog/appender` (`@tessellog/driver-object-store` still exports it). A read from below the collected size throws a `RangeError`. It used to return the retained entries labelled with the requested index.
+- Updated dependencies [0d9bd23]
+- Updated dependencies [1016d27]
+- Updated dependencies [f0749e4]
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [d6b45e2]
+- Updated dependencies [7d2357c]
+- Updated dependencies [357916e]
+- Updated dependencies [0c00692]
+- Updated dependencies [8842a34]
+  - @tessellog/appender@0.13.0
+  - @tessellog/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

@@ -1,5 +1,31 @@
 # @tessellog/driver-posix
 
+## 0.13.0
+
+### Patch Changes
+
+- b1806d2: Two programs that start at once can no longer both take over a lock left by a crashed writer: a takeover now claims `.state/lock.takeover-<pid>` first and removes the old lock only if it still names the crashed process. A process also recognises its own lock when it opens the same directory by another path, such as a symbolic link, instead of taking it over. This applies to the log driver and to the POSIX witness and mirror stores.
+- 6b06815: The POSIX witness and mirror stores refuse every write once closed (`the POSIX witness store is closed`, `the POSIX mirror store is closed`), as the POSIX driver already did. A request still running when a store closed could otherwise write without the lock, racing a new store opened on the same folder.
+- Updated dependencies [0d9bd23]
+- Updated dependencies [1016d27]
+- Updated dependencies [f0749e4]
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [d6b45e2]
+- Updated dependencies [7d2357c]
+- Updated dependencies [357916e]
+- Updated dependencies [0c00692]
+- Updated dependencies [8842a34]
+- Updated dependencies [0d6de06]
+  - @tessellog/appender@0.13.0
+  - @tessellog/core@0.13.0
+  - @tessellog/witness@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

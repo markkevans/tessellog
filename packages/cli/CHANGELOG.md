@@ -1,5 +1,48 @@
 # @tessellog/cli
 
+## 0.13.0
+
+### Minor Changes
+
+- 70256c4: `publishRelease` takes the log's `logVerifier` (and optionally `origin` and `witnessPolicy`) and returns a `PublishOutcome`: `published` (with the release), `failed` or `incomplete`. It succeeds only when the proof it returns verifies the manifest it just signed, as `verifyDownload` checks it. A release beyond the log's latest checkpoint, as after a 202 reply, or a proof that doesn't meet the witness policy, is incomplete, and `tessellog release publish` then exits 2. A log could make it return a proof for another entry, or from a checkpoint it had not checked.
+
+### Patch Changes
+
+- ca0303a: `keygen` writes the public key first and removes it if the private key can't be written, so a failed run never leaves a private key whose public half was not saved. `witness` sends the witness's background errors, such as storage it can't write, to its error output with the `error:` prefix, as `serve` and `mirror` do. Millisecond options such as `--interval-ms` and `--checkpoint-interval-ms` refuse values above 2147483647, which Node's timers would turn into 1 ms.
+- 51d7c66: `serve`, `witness`, `mirror` and `append` release what they opened when they fail. `serve` on a port already in use used to keep running in the background, holding the log's lock and publishing checkpoints, and `witness` and `mirror` kept their stores locked; `append` with a file too large to add left its appender running, and the files it had already added unpublished.
+- 2358fe3: `serve`, `witness` and `mirror` report a background error as `error: <message>`, without the error's class name in front (`error: Error: …` before).
+- ddd822d: `verifyEntry`, and so `tessellog verify`, now says what a failed inclusion check means: "the entry is not the one at index N", followed by the detail.
+- 6d9c23c: A monitor's `Poll` says whether the log served a checkpoint older than the one it trusts: `stale: true`, with the `served` checkpoint, or `stale: false`. `tessellog monitor` prints a warning when it is stale, so a log or mirror that has stopped growing or gone back is visible.
+- Updated dependencies [0d9bd23]
+- Updated dependencies [1016d27]
+- Updated dependencies [f0749e4]
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [541c064]
+- Updated dependencies [2b2d785]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [ddd822d]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [d6b45e2]
+- Updated dependencies [7d2357c]
+- Updated dependencies [6d9c23c]
+- Updated dependencies [357916e]
+- Updated dependencies [0c00692]
+- Updated dependencies [8842a34]
+- Updated dependencies [b1806d2]
+- Updated dependencies [6b06815]
+- Updated dependencies [0d6de06]
+  - @tessellog/appender@0.13.0
+  - @tessellog/core@0.13.0
+  - @tessellog/client@0.13.0
+  - @tessellog/audit-trail@0.13.0
+  - @tessellog/witness@0.13.0
+  - @tessellog/driver-posix@0.13.0
+  - @tessellog/http@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

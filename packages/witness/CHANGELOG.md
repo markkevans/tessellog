@@ -1,5 +1,21 @@
 # @tessellog/witness
 
+## 0.13.0
+
+### Patch Changes
+
+- 0c00692: `verifyGrowth` and `verifyGrowthFromTiles` (core) check that one tree head grew from another, including that an empty tree has the empty root. The client, the appender, the witness and `checkLogInvariants` all use them. The client, the appender and `checkLogInvariants` used to accept an empty checkpoint with any root.
+- 0d6de06: The witness and mirror share one request-size cap, one guard that reports a failure and answers 500, one add-checkpoint request body, one check of a peer's cosignature and one split of an upload into 256-entry packages, instead of a copy each. The mirror uses core's tile width, hash size and entry bundle encoding.
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [0c00692]
+  - @tessellog/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

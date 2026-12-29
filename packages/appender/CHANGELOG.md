@@ -1,5 +1,33 @@
 # @tessellog/appender
 
+## 0.13.0
+
+### Minor Changes
+
+- 0d9bd23: `batching.maxSize` and `batching.maxAge` are now `batching.writeAtSize` and `batching.writeAtAge`. Neither was a maximum: they say when the appender starts storing a batch, and entries that arrive during a write join the next batch, which `pushback.maxOutstanding` bounds. The old names are refused rather than ignored.
+- 1016d27: `status()` reports `healthy`, which is false while there has been a background failure since the last checkpoint was published, so health checks no longer compare timestamps themselves. A background failure that keeps happening is passed to `onError` once, then again only when its message changes, when it returns after a publication, or after `errorRepeatInterval` (a new option, five minutes by default). It used to be reported on every attempt.
+- 7d2357c: The in-memory driver and the in-memory coordinator now share one sequencer, `createMemoryCoordinator`, which moved to `@tessellog/appender` (`@tessellog/driver-object-store` still exports it). A read from below the collected size throws a `RangeError`. It used to return the retained entries labelled with the requested index.
+- 357916e: `ObjectStore` has a new method, `list(prefix)`, which returns every key under a prefix in order, across as many pages as the store needs. The S3, R2 and memory object stores implement it, `R2BucketLike` gains `list`, and `describeObjectStore` checks it. The audit trail's object evidence store uses it: `read` and `forget` used to stop at the first missing sequence number, so a gap in a session's numbering, or a `forget` that stopped part-way, hid every later event and left its record and salt behind. The evidence bucket now needs list permission (`s3:ListBucket` on S3).
+
+### Patch Changes
+
+- f0749e4: The appender refuses a driver without `collectGarbage` when it starts, rather than reporting an error from every garbage-collection run. `status().unpublishedEntries` is no longer negative when this process has published a checkpoint but never integrated. `awaitPublication` removes its listener from the caller's signal once the wait is over, so a long-lived signal no longer collects one per call. Overlapping sequenced batches are reported as `sequenced batches overlap: index N is stored more than once`, not as missing entries.
+- 6d0f4c2: Core exports `bundleWidth(index, size)`, the width of entry bundle `index` in a tree of `size` entries. The appender's follower, migration and mirroring, the client's streaming and core's own tile reading all use it instead of their own copies of the rule. `LeaseLostError` no longer takes a message, since its message never varied.
+- d6b45e2: The in-memory coordinator ignores a request to forget entries before a smaller size than it already has, as the DynamoDB and D1 coordinators do. It used to move its retained index back, so later entries were read and numbered from the wrong place. The conformance suites check this, and that every log driver refuses to collect garbage up to a smaller size.
+- 0c00692: `verifyGrowth` and `verifyGrowthFromTiles` (core) check that one tree head grew from another, including that an empty tree has the empty root. The client, the appender, the witness and `checkLogInvariants` all use them. The client, the appender and `checkLogInvariants` used to accept an empty checkpoint with any root.
+- 8842a34: The appender refuses a stored entry bundle that holds more or fewer entries than its width, when it extends a partial bundle, follows entries for antispam, migrates a log or pushes to a mirror. A partial bundle that had lost its last entries used to be extended without them, so the log signed a checkpoint its bundles didn't match.
+- Updated dependencies [6d0f4c2]
+- Updated dependencies [4524a57]
+- Updated dependencies [0f24c6a]
+- Updated dependencies [061cb7b]
+- Updated dependencies [5e7106f]
+- Updated dependencies [238769f]
+- Updated dependencies [02e625e]
+- Updated dependencies [0c00692]
+- Updated dependencies [0d6de06]
+  - @tessellog/core@0.13.0
+  - @tessellog/witness@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

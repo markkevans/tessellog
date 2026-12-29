@@ -1,5 +1,21 @@
 # @tessellog/core
 
+## 0.13.0
+
+### Minor Changes
+
+- 6d0f4c2: Core exports `bundleWidth(index, size)`, the width of entry bundle `index` in a tree of `size` entries. The appender's follower, migration and mirroring, the client's streaming and core's own tile reading all use it instead of their own copies of the rule. `LeaseLostError` no longer takes a message, since its message never varied.
+- 4524a57: `openCheckpoint` also returns `signedNote`, the signed checkpoint exactly as it was given. The client's trust store saves that, so the stored checkpoint matches what the log served byte for byte, even when an unknown witness's signature line comes before the log's. The file trust store takes over a crashed process's lock through a claim file and re-checks the lock before deleting it, so two processes can no longer both take it over and both save. A store whose folder doesn't exist now fails with `cannot lock the trust store PATH: ENOENT …` at once, instead of blaming another process after a second.
+- 0f24c6a: Core exports `witnessPolicyProblem({ signatures, policy, logKey })`, which says why a checkpoint's cosignatures don't satisfy a witness policy, or returns `undefined` when they do. `verifyTlogProof` and the client's checkpoint check both use it, so their messages can't drift apart.
+- 238769f: Core exports `success(value)` and `failure(error)`, which build a `Result`. The other packages use them instead of writing result objects by hand.
+- 02e625e: `partialBundlesPrefix`, `partialPathsOf` and `partialPrefixesOf` now require the entries path, so a driver with its own layout can't fall back to tlog-tiles paths by leaving it out. Pass `entriesPath` for the standard layout.
+- 0c00692: `verifyGrowth` and `verifyGrowthFromTiles` (core) check that one tree head grew from another, including that an empty tree has the empty root. The client, the appender, the witness and `checkLogInvariants` all use them. The client, the appender and `checkLogInvariants` used to accept an empty checkpoint with any root.
+
+### Patch Changes
+
+- 061cb7b: `inclusionProofFromTiles` refuses a negative leaf index instead of returning leaf 0's proof. `rfc6962VerifierKey` refuses a public key that isn't a P-256 SubjectPublicKeyInfo, such as the bare 65-byte point, so it can no longer format a verifier key that every reader rejects. `formatTlogProof` refuses more than 63 hashes, which `parseTlogProof` would refuse. An ML-DSA-44 cosigner whose name is over 255 bytes now fails with `the cosigner name NAME is over 255 bytes` from both `sign` and `signSubtree`, instead of blaming the log's name or the checkpoint.
+- 5e7106f: Inclusion and consistency proofs, from leaves and from tiles, are now built by the subtree consistency proof code, of which they are special cases. The proofs are unchanged.
+
 ## 0.12.0
 
 ### Minor Changes
