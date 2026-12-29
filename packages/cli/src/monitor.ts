@@ -42,7 +42,17 @@ it prints "ALARM: ..." and exits 1.
       },
     });
     return keepPolling(
-      { poll: () => watched.poll(), onPolled: () => undefined },
+      {
+        poll: () => watched.poll(),
+        onPolled: (polled) => {
+          if (polled.stale) {
+            context.err(
+              `warning: the log served a checkpoint of size ${polled.served.size}, older than the size ${polled.checkpoint.size} already checked: it may be frozen or rolled back`,
+            );
+          }
+          return undefined;
+        },
+      },
       context,
       { once: values.once, interval },
     );

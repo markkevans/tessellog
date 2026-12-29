@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/index.js";
@@ -40,6 +40,23 @@ describe("monitoring a log", () => {
       await appendTexts(cwd, "my-log", ["b"]);
       const ran = succeeded(await monitorOnce(cwd, "my-log", ["--state", "monitor.state"]));
       expect(ran.out).toEqual([`1\t${sha256("b")}`]);
+    }));
+
+  it("warns, and still exits 0, when the log serves a checkpoint older than one it already checked", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      await appendTexts(cwd, "my-log", ["a"]);
+      const first = await readFile(join(cwd, "my-log", "checkpoint"));
+      await appendTexts(cwd, "my-log", ["b", "c"]);
+      await cp(join(cwd, "my-log"), join(cwd, "frozen-copy"), { recursive: true });
+      await writeFile(join(cwd, "frozen-copy", "checkpoint"), first);
+      succeeded(await monitorOnce(cwd, "my-log", ["--state", "monitor.state"]));
+      const ran = await monitorOnce(cwd, "frozen-copy", ["--state", "monitor.state"]);
+      expect([ran.code, ran.out, ran.err]).toEqual([
+        0,
+        [],
+        ["warning: the log served a checkpoint of size 1, older than the size 3 already checked: it may be frozen or rolled back"],
+      ]);
     }));
 
   it("raises the alarm, and exits 1, when the log rewrites the history it saw", () =>

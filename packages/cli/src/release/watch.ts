@@ -1,5 +1,5 @@
-import { createMonitor, type CheckpointStore, type LogClient, type StreamedEntry } from "@tessellog/client";
-import { openNote, type Checkpoint, type NoteVerifier, type Result } from "@tessellog/core";
+import { createMonitor, type CheckpointStore, type LogClient, type Poll, type StreamedEntry } from "@tessellog/client";
+import { openNote, type NoteVerifier, type Result } from "@tessellog/core";
 import { parseManifest } from "./manifest.js";
 
 export type ReleaseAlert = {
@@ -8,11 +8,7 @@ export type ReleaseAlert = {
   readonly message: string;
 };
 
-export type WatchedPoll = {
-  readonly checkpoint: Checkpoint;
-  readonly newEntries: bigint;
-  readonly alerts: readonly ReleaseAlert[];
-};
+export type WatchedPoll = Poll & { readonly alerts: readonly ReleaseAlert[] };
 
 export type ReleaseWatcher = {
   readonly poll: () => Promise<Result<WatchedPoll>>;

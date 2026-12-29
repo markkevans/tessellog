@@ -113,6 +113,7 @@ describe("monitoring a log", () => {
       const polled = unwrap(await monitor.poll());
       expect(polled.checkpoint.size).toBe(3n);
       expect(polled.newEntries).toBe(3n);
+      expect(polled.stale).toBe(false);
       expect(texts(seen)).toEqual([
         [0n, "a"],
         [1n, "b"],
@@ -179,7 +180,7 @@ describe("monitoring a log", () => {
       await withLogs(keys, [["a"]], async ([older]) => {
         const { fetcher } = switchableFetcher({ ...reader, readCheckpoint: () => required(older).reader.readCheckpoint() });
         const stale = monitorOf(fetcher, keys, good);
-        expect(unwrap(await stale.monitor.poll())).toEqual({ checkpoint: good, newEntries: 0n });
+        expect(unwrap(await stale.monitor.poll())).toEqual({ checkpoint: good, newEntries: 0n, stale: true, served: expect.objectContaining({ size: 1n }) });
         expect(await stale.trusted()).toEqual(good);
       });
       expect(await trusted()).toEqual(good);

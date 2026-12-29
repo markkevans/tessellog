@@ -32,7 +32,7 @@ describe("watching the log for releases you did not make", () => {
     withReleaseLog(async (log) => {
       const published = new Set([await publish(log, "1.2.0"), await publish(log, "1.3.0")]);
       const polled = await watcherFor(log, published).poll();
-      expect(polled.ok && polled.value).toEqual({ checkpoint: expect.objectContaining({ size: 2n }), newEntries: 2n, alerts: [] });
+      expect(polled.ok && polled.value).toEqual({ checkpoint: expect.objectContaining({ size: 2n }), newEntries: 2n, stale: false, alerts: [] });
     }));
 
   it("raises an alert for a release signed with your key that you did not publish", () =>
