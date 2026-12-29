@@ -14,3 +14,4 @@ overrides:
   "@vitejs/plugin-vue>vite": ^6.4.6
   "mermaid>katex": ^0.18.11
   "@stryker-mutator/core>minimatch": ^11.0.8
+  "cmake-js>tar": ^8.2.2
