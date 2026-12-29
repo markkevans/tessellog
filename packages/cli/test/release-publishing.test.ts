@@ -1,5 +1,5 @@
-import { parsePolicy, parseTlogProof, signNote, type Policy, type Result } from "@tessellog/core";
-import { describe, expect, it } from "vitest";
+import { parsePolicy, parseTlogProof, signNote, type OpenedCheckpoint, type Policy, type Result } from "@tessellog/core";
+import { describe, expect, it, vi } from "vitest";
 import { publishRelease, verifyDownload, type PublishedRelease } from "../src/index.js";
 import { UNMET_POLICY } from "./run.js";
 import {
@@ -22,8 +22,8 @@ const published = async (log: ReleaseLog, version = "1.2.0"): Promise<PublishedR
     client: log.client,
     fetch: log.fetch,
   });
-  if (!release.ok) throw new Error(release.error);
-  return release.value;
+  if (release.kind !== "published") throw new Error(release.error);
+  return release.release;
 };
 
 const verify = (release: PublishedRelease, overrides: Partial<Parameters<typeof verifyDownload>[0]> = {}) =>
@@ -67,7 +67,7 @@ describe("publishing a release", () => {
       const refusing: typeof fetch = async () => new Response("pushback\n", { status: 503 });
       expect(
         await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: refusing }),
-      ).toEqual({ ok: false, error: "the log refused the release: 503 pushback" });
+      ).toEqual({ kind: "failed", error: "the log refused the release: 503 pushback" });
     }));
 
   it("reports a log that answers without an index", () =>
@@ -75,28 +75,37 @@ describe("publishing a release", () => {
       const confused: typeof fetch = async () => new Response("ok\n");
       expect(
         await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: confused }),
-      ).toEqual({ ok: false, error: "the log did not return an index: ok" });
+      ).toEqual({ kind: "failed", error: "the log did not return an index: ok" });
     }));
 
-  it("reports a release the log has sequenced but not yet published", () =>
+  it("is incomplete when the log times out before publishing the release", () =>
     withReleaseLog(async (log) => {
+      await vi.waitFor(async () => expect((await log.client.latestCheckpoint()).ok).toBe(true));
       const slow: typeof fetch = async () => new Response("7\n", { status: 202 });
       expect(
         await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: slow }),
-      ).toEqual({ ok: false, error: "the log has not yet published the release at index 7" });
+      ).toEqual({ kind: "incomplete", error: "the log has not yet published the release at index 7" });
     }));
 
-  it("refuses an index where the log holds another entry", () =>
+  it("fails when the log times out with an index whose leaf is another entry", () =>
     withReleaseLog(async (log) => {
       const other = await log.appender.add(new TextEncoder().encode("someone else's entry"));
       await log.appender.awaitPublication(other.index);
       const misdirecting: typeof fetch = async (input, init) => {
         await log.fetch(input, init);
-        return new Response("0\n");
+        return new Response("0\n", { status: 202 });
       };
       expect(
         await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: misdirecting }),
-      ).toEqual({ ok: false, error: "the log's entry at index 0 is not the release: calculated root does not match expected root" });
+      ).toEqual({ kind: "failed", error: "the log's entry at index 0 is not the release: calculated root does not match expected root" });
+    }));
+
+  it("fails when the log's checkpoint can't be trusted", () =>
+    withReleaseLog(async (log) => {
+      const client = { ...log.client, latestCheckpoint: async (): Promise<Result<OpenedCheckpoint>> => ({ ok: false, error: "note has no verifiable signatures" }) };
+      expect(
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client, fetch: log.fetch }),
+      ).toEqual({ kind: "failed", error: "note has no verifiable signatures" });
     }));
 
   it("reports a proof the log cannot give", () =>
@@ -104,7 +113,7 @@ describe("publishing a release", () => {
       const client = { ...log.client, tlogProof: async (): Promise<Result<Uint8Array>> => ({ ok: false, error: "missing tile tile/0/000" }) };
       expect(
         await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client, fetch: log.fetch }),
-      ).toEqual({ ok: false, error: "missing tile tile/0/000" });
+      ).toEqual({ kind: "failed", error: "missing tile tile/0/000" });
     }));
 });
 

@@ -6,8 +6,8 @@ import { LOG_URL, maintainer, releaseOf, thief, withReleaseLog, type ReleaseLog 
 
 const publish = async (log: ReleaseLog, version: string, publisher: NoteSigner = maintainer.signer): Promise<string> => {
   const release = await publishRelease({ manifest: releaseOf(version), publisher, logUrl: LOG_URL, client: log.client, fetch: log.fetch });
-  if (!release.ok) throw new Error(release.error);
-  return release.value.manifest;
+  if (release.kind !== "published") throw new Error(release.error);
+  return release.release.manifest;
 };
 
 const addRaw = async (log: ReleaseLog, text: string): Promise<bigint> =>

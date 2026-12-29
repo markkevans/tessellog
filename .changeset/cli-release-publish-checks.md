@@ -1,5 +1,5 @@
 ---
-"@tessellog/cli": patch
+"@tessellog/cli": minor
 ---
 
-`publishRelease` and `tessellog release publish` now check that the log's entry at the returned index is the signed manifest, and report a release the log has sequenced but not yet published (a 202 reply). A log that returned another entry's index used to produce a proof for that entry, and a 202 was reported as a missing checkpoint or an index outside it.
+`publishRelease` returns a `PublishOutcome`: `published` (with the release), `failed` or `incomplete`. It succeeds only when the log proves that the entry at the returned index is the manifest it just signed. A release beyond the log's latest checkpoint, as after a 202 reply, is incomplete, and `tessellog release publish` then exits 2. A log that returned another entry's index used to produce a proof for that entry.

@@ -51,16 +51,20 @@ const publish = async (values: Values, files: readonly string[], context: Contex
     files.map(async (file) => describeArtifact(basename(file), await readBytes(file, context))),
   );
   const released = await publishRelease({ manifest: { project, version, artifacts }, publisher, logUrl: url, client });
-  if (!released.ok) {
+  if (released.kind === "incomplete") {
+    context.err(`cannot publish yet: ${released.error}`);
+    return EXIT_CODES.incomplete;
+  }
+  if (released.kind === "failed") {
     context.err(`cannot publish: ${released.error}`);
     return EXIT_CODES.failed;
   }
   const stem = join(values.out ?? "", `${basename(project)}-${version}`);
   const manifest = `${stem}.manifest`;
   const proof = `${stem}.tlog-proof`;
-  await writeFile(context.path(manifest), released.value.manifest);
-  await writeFile(context.path(proof), released.value.proof);
-  context.out(`logged at index ${released.value.index}: ${manifest} and ${proof}`);
+  await writeFile(context.path(manifest), released.release.manifest);
+  await writeFile(context.path(proof), released.release.proof);
+  context.out(`logged at index ${released.release.index}: ${manifest} and ${proof}`);
   return EXIT_CODES.ok;
 };
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/index.js";
@@ -88,10 +88,11 @@ const publishStolen = async (cwd: string, url: string, version: string): Promise
   succeeded(await publish(cwd, url, ["--out", "stolen"], version, `stolen/widget-${version}.tar.gz`));
 };
 
-const withRefusingLog = async (test: (url: string) => Promise<void>): Promise<void> => {
-  const server = createServer((_, response) => {
-    response.writeHead(503).end("pushback\n");
-  });
+const withServer = async (
+  answer: (request: IncomingMessage, response: ServerResponse) => void,
+  test: (url: string) => Promise<void>,
+): Promise<void> => {
+  const server = createServer(answer);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   const port = typeof address === "object" && address !== null ? address.port : 0;
@@ -101,6 +102,20 @@ const withRefusingLog = async (test: (url: string) => Promise<void>): Promise<vo
     await new Promise((resolve) => server.close(resolve));
   }
 };
+
+const withRefusingLog = (test: (url: string) => Promise<void>): Promise<void> =>
+  withServer((_, response) => response.writeHead(503).end("pushback\n"), test);
+
+const withLogTimingOut = (logUrl: string, test: (url: string) => Promise<void>): Promise<void> =>
+  withServer((request, response) => {
+    if (request.method === "POST") {
+      response.writeHead(202).end("7\n");
+      return;
+    }
+    fetch(new URL(request.url ?? "/", logUrl))
+      .then(async (upstream) => response.writeHead(upstream.status).end(Buffer.from(await upstream.arrayBuffer())))
+      .catch(() => response.writeHead(502).end());
+  }, test);
 
 describe("publishing a release from the command line", () => {
   it("logs a signed manifest of the files, and writes it and its proof beside them", () =>
@@ -129,6 +144,16 @@ describe("publishing a release from the command line", () => {
         const ran = await publish(cwd, url);
         expect(ran.code).toBe(1);
         expect(ran.err).toEqual(["cannot publish: the log refused the release: 503 pushback"]);
+      });
+    }));
+
+  it("exits 2 when the log times out before publishing the release", () =>
+    withReleaseLog(async (cwd, log) => {
+      await vi.waitFor(async () => expect((await fetch(new URL("checkpoint", log.url))).status).toBe(200));
+      await withLogTimingOut(log.url, async (url) => {
+        const ran = await publish(cwd, url);
+        expect(ran.code).toBe(2);
+        expect(ran.err).toEqual(["cannot publish yet: the log has not yet published the release at index 7"]);
       });
     }));
 
