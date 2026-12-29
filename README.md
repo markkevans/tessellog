@@ -103,18 +103,16 @@ You don't need to write code for the everyday jobs. The [`tessellog` command](./
 
 ## Status
 
-tessellog is at version 0.x, so a minor release may still contain breaking changes. It hasn't had an independent security audit yet. To report a security problem, see [SECURITY.md](./SECURITY.md). Offline proofs, which let you check a record without a network connection, are experimental. See [Status](./docs/guides/concepts.md#status) for details.
+tessellog is at version 0.x, so a minor release may still contain breaking changes. It hasn't had an independent security audit yet. To report a security problem, see [SECURITY.md](./SECURITY.md). Three features are experimental, because the standards behind them are drafts: offline proofs, which let you check a record without a network connection, mirrors, and subtree consistency proofs. See [Status](./docs/guides/concepts.md#status) for details.
 
 ## Specifications
 
-[tlog-tiles](https://c2sp.org/tlog-tiles), [tlog-checkpoint](https://c2sp.org/tlog-checkpoint), [signed-note](https://c2sp.org/signed-note), [tlog-cosignature](https://c2sp.org/tlog-cosignature), [tlog-witness](https://c2sp.org/tlog-witness), [tlog-policy](https://c2sp.org/tlog-policy), [static-ct-api](https://c2sp.org/static-ct-api) (data layer) and [tlog-proof](https://c2sp.org/tlog-proof) (experimental, since the spec is a draft).
+[tlog-tiles](https://c2sp.org/tlog-tiles), [tlog-checkpoint](https://c2sp.org/tlog-checkpoint), [signed-note](https://c2sp.org/signed-note), [tlog-cosignature](https://c2sp.org/tlog-cosignature), [tlog-witness](https://c2sp.org/tlog-witness), [tlog-policy](https://c2sp.org/tlog-policy), [static-ct-api](https://c2sp.org/static-ct-api) (data layer), and, as experimental features because their specs are drafts, [tlog-proof](https://c2sp.org/tlog-proof), [tlog-mirror](https://c2sp.org/tlog-mirror) and subtree consistency proofs from [draft-ietf-plants-merkle-tree-certs](https://datatracker.ietf.org/doc/draft-ietf-plants-merkle-tree-certs/).
 
 ## Not yet supported
 
 These are recorded in the [architecture decisions](./docs/adr):
-- **Witnessing:** the optional `sign-subtree` endpoint, which lets a witness countersign part of a log.
 - **Storage:** drivers for Google Cloud and MySQL.
-- **Mirroring:** tools for keeping a copy of someone else's log.
 - **Static CT:** RSA keys for Certificate Transparency signatures (ECDSA P-256 keys are supported).
 
 ## For contributors

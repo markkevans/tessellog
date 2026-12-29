@@ -140,7 +140,7 @@ curl -X POST --data-binary 'my fourth entry' http://127.0.0.1:2024/add
 curl http://127.0.0.1:2024/checkpoint
 ```
 
-`POST /add` adds an entry. Once the entry is published, which takes about a second with this server's settings, the server replies with its index.
+`POST /add` adds an entry. Once the entry is published, which takes about a second with this server's settings, the server replies with its index. Note it: you'll need it in step 5.
 
 `GET /checkpoint` returns the latest checkpoint. It has the log's name, its size and a hash that covers every entry, followed by the log's signature. Your three entries from step 3 are there too, so the size is 4 or more.
 
@@ -156,7 +156,7 @@ npx tessellog monitor --url http://127.0.0.1:2024/ --log-key my-log.pub --state 
 
 It proves each entry, then prints its index and a hash of its contents. Add more entries with `curl` and watch them appear. With `--state`, it remembers what it has checked and carries on from there next time. If the log ever rewrote its history, the monitor would print `ALARM: …` and exit with status 1.
 
-To check a single entry, save it to a file and use `verify`:
+To check a single entry, save it to a file and use `verify` with the index that `POST /add` replied with. If you ran step 3 once, that is 3:
 
 ```sh
 printf 'my fourth entry' > fourth.txt

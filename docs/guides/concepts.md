@@ -54,7 +54,11 @@ tessellog is at version 0.x. You can use it now, but until 1.0 a minor release (
 
 The formats follow the published [C2SP specifications](https://c2sp.org), and tessellog's logs, proofs and witnesses work with [Tessera](./tessera.md) and other Go tools in both directions.
 
-tessellog hasn't had an independent security audit yet. Offline proofs (tlog proofs) are experimental, because their standard is still a draft.
+tessellog hasn't had an independent security audit yet. Three features are experimental, because their standards are still drafts, and may change in a minor release:
+
+- offline proofs (tlog proofs), and what is built on them: `tessellog proof`, `tessellog release` and audit-trail evidence;
+- mirrors (tlog-mirror): `createMirror`, `createMirrorClient`, the appender's `mirroring` option and `tessellog mirror`;
+- subtree consistency proofs, which mirrors and witness subtree signing use.
 
 ## Is it right for you?
 
