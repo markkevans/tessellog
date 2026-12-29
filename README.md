@@ -8,6 +8,7 @@
 # tessellog
 
 [![CI](https://github.com/markkevans/tessellog/actions/workflows/ci.yml/badge.svg)](https://github.com/markkevans/tessellog/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/markkevans/tessellog/badge)](https://scorecard.dev/viewer/?uri=github.com/markkevans/tessellog)
 
 **A TypeScript library for transparency logs.**
 
