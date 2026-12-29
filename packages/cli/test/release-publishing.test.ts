@@ -1,4 +1,4 @@
-import { parsePolicy, parseTlogProof, signNote, type Policy } from "@tessellog/core";
+import { parsePolicy, parseTlogProof, signNote, type Policy, type Result } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { publishRelease, verifyDownload, type PublishedRelease } from "../src/index.js";
 import { UNMET_POLICY } from "./run.js";
@@ -78,12 +78,33 @@ describe("publishing a release", () => {
       ).toEqual({ ok: false, error: "the log did not return an index: ok" });
     }));
 
+  it("reports a release the log has sequenced but not yet published", () =>
+    withReleaseLog(async (log) => {
+      const slow: typeof fetch = async () => new Response("7\n", { status: 202 });
+      expect(
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: slow }),
+      ).toEqual({ ok: false, error: "the log has not yet published the release at index 7" });
+    }));
+
+  it("refuses an index where the log holds another entry", () =>
+    withReleaseLog(async (log) => {
+      const other = await log.appender.add(new TextEncoder().encode("someone else's entry"));
+      await log.appender.awaitPublication(other.index);
+      const misdirecting: typeof fetch = async (input, init) => {
+        await log.fetch(input, init);
+        return new Response("0\n");
+      };
+      expect(
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: misdirecting }),
+      ).toEqual({ ok: false, error: "the log's entry at index 0 is not the release: calculated root does not match expected root" });
+    }));
+
   it("reports a proof the log cannot give", () =>
     withReleaseLog(async (log) => {
-      const elsewhere: typeof fetch = async () => new Response("41\n");
+      const client = { ...log.client, tlogProof: async (): Promise<Result<Uint8Array>> => ({ ok: false, error: "missing tile tile/0/000" }) };
       expect(
-        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client: log.client, fetch: elsewhere }),
-      ).toEqual({ ok: false, error: "log has no published checkpoint" });
+        await publishRelease({ manifest: releaseOf("1.2.0"), publisher: maintainer.signer, logUrl: LOG_URL, client, fetch: log.fetch }),
+      ).toEqual({ ok: false, error: "missing tile tile/0/000" });
     }));
 });
 

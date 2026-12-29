@@ -122,7 +122,7 @@ npx tessellog release watch --url https://log.example.com/ --log-key log.pub --p
   --published dist --state watch.state --once
 ```
 
-`publish` signs a *manifest* and adds it to the log. A manifest lists the release's files with the SHA-256 hash of each. `publish` then writes the manifest and an offline proof of it next to the files.
+`publish` signs a *manifest* and adds it to the log. A manifest lists the release's files with the SHA-256 hash of each. `publish` then writes the manifest and an offline proof of it next to the files. It first checks that the entry at the index the log returned is the manifest it signed. It fails if the log hasn't yet published the manifest.
 
 `verify` checks a download before it's installed, without a network connection. It exits 0, 1, 2 or 3, as in the table above.
 
