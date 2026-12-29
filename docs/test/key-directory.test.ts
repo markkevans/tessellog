@@ -15,14 +15,16 @@ const watchScript = join(docs, "snippets", "key-directory", "watch.ts");
 
 type Run = { readonly code: number; readonly stdout: string; readonly stderr: string };
 
-const run = (cwd: string, args: readonly string[]): Promise<Run> =>
+const run = (cwd: string, directory: string, args: readonly string[]): Promise<Run> =>
   new Promise((resolve) => {
-    execFile(tsx, [watchScript, ...args], { cwd }, (error, stdout, stderr) => {
+    execFile(tsx, [watchScript, ...args], { cwd, env: { ...process.env, DIRECTORY_URL: directory } }, (error, stdout, stderr) => {
       resolve({ code: typeof error?.code === "number" ? error.code : 0, stdout, stderr });
     });
   });
 
-const withDirectory = async (test: (folder: string, add: (entry: string) => Promise<void>) => Promise<void>): Promise<void> => {
+type Directory = { readonly folder: string; readonly url: string; readonly add: (entry: string) => Promise<void> };
+
+const withDirectory = async (test: (directory: Directory) => Promise<void>): Promise<void> => {
   const keys = generateNoteKey({ name: "keys.acme.example" });
   if (!keys.ok) throw new Error(keys.error);
   const folder = await mkdtemp(join(tmpdir(), "key-directory-"));
@@ -33,13 +35,13 @@ const withDirectory = async (test: (folder: string, add: (entry: string) => Prom
     batching: { maxSize: 1 },
     checkpointInterval: 10,
   });
-  const server = await serveNode({ handler: createLogHandler({ appender }), port: 2024, host: "127.0.0.1", onError: console.error });
+  const server = await serveNode({ handler: createLogHandler({ appender }), port: 0, host: "127.0.0.1", onError: console.error });
   const add = async (entry: string): Promise<void> => {
     const { index } = await appender.add(new TextEncoder().encode(entry));
     await appender.awaitPublication(index);
   };
   try {
-    await test(folder, add);
+    await test({ folder, url: server.url, add });
   } finally {
     await server.close();
     await appender.shutdown();
@@ -49,11 +51,11 @@ const withDirectory = async (test: (folder: string, add: (entry: string) => Prom
 
 describe("the key directory guide's watcher", () => {
   it("skips an entry that isn't JSON and still raises the alert for a key that isn't Alice's", () =>
-    withDirectory(async (folder, add) => {
+    withDirectory(async ({ folder, url, add }) => {
       await writeFile(join(folder, "alice.pub"), "alice+00000001+alices-key\n");
       await add("hello");
       await add(JSON.stringify({ key: "alice+00000002+mallorys-key", published: "2026-12-28T00:00:00.000Z", user: "alice" }));
-      const watched = await run(folder, ["alice", "alice.pub"]);
+      const watched = await run(folder, url, ["alice", "alice.pub"]);
       expect(watched).toEqual({
         code: 1,
         stdout: "checked 2 new entries, up to size 2\n",

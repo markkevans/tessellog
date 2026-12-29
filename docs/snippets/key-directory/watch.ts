@@ -22,13 +22,14 @@ const bindingIn = (entry: Uint8Array): Binding | undefined => {
   return typeof user === "string" && typeof key === "string" ? { user, key } : undefined;
 };
 
+const directory = process.env["DIRECTORY_URL"] ?? "http://127.0.0.1:2024/";
 const [user = "", ...myKeyFiles] = process.argv.slice(2);
 const myKeys = new Set(await Promise.all(myKeyFiles.map(async (file) => (await readFile(file, "utf8")).trim())));
 
 let alerts: readonly string[] = [];
 const monitor = createMonitor({
   client: createLogClient({
-    fetcher: createHttpFetcher({ baseUrl: "http://127.0.0.1:2024/" }),
+    fetcher: createHttpFetcher({ baseUrl: directory }),
     logVerifier: verifierFromKey(await readFile("directory.pub", "utf8")),
   }),
   trustStore: createFileCheckpointStore({ path: `${user}.state` }),

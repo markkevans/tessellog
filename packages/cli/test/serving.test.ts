@@ -1,4 +1,4 @@
-import { access, chmod, readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
@@ -107,14 +107,13 @@ describe("running a witness", () => {
       await logKeys(cwd);
       const key = await witnessKey(cwd);
       const witness = await startWitness(cwd);
-      await chmod(join(cwd, "witness-state"), 0o500);
+      await writeFile(join(cwd, "witness-state", "checkpoints"), "a file where the witness keeps a folder\n");
       try {
         await writePolicy(cwd, key, witness.url);
         await writeFile(join(cwd, "a.txt"), "first\n");
         await tessellog(["append", "--storage-dir", "my-log", "--private-key", "log.key", "--witness-policy", "witnesses.policy", "a.txt"], { cwd });
-        expect(witness.err[0]).toMatch(/^error: .*EACCES/);
+        expect(witness.err[0]).toMatch(/^error: .*ENOTDIR/);
       } finally {
-        await chmod(join(cwd, "witness-state"), 0o700);
         await witness.stop();
       }
     }));
