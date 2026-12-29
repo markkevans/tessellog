@@ -26,8 +26,9 @@ export const createMemoryDriver = ({
       return firstIndex;
     },
     readSequenced: async (fromIndex) => {
-      const entries = sequenced.slice(Number(fromIndex - retainedFrom));
-      return entries.length === 0 ? [] : [{ firstIndex: fromIndex, entries }];
+      const firstIndex = fromIndex > retainedFrom ? fromIndex : retainedFrom;
+      const entries = sequenced.slice(Number(firstIndex - retainedFrom));
+      return entries.length === 0 ? [] : [{ firstIndex, entries }];
     },
     readTreeState: async () => treeState,
     readTile: async (address) => objects.get(tilePath(address)),
