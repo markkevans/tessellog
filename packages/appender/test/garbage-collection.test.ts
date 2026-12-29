@@ -91,6 +91,17 @@ describe("collecting garbage in the background", () => {
   });
 });
 
+describe("reading sequenced entries from the memory driver after collecting garbage", () => {
+  it("refuses a read from below the collected size", async () => {
+    const driver = createMemoryDriver();
+    await driver.sequence([entry(0), entry(1)]);
+    await driver.sequence([entry(2)]);
+    await driver.writeIntegration({ fromSize: 0n, size: 2n, rootHash: rootHash([]), tiles: [], bundles: [] });
+    await driver.collectGarbage(2n);
+    await expect(driver.readSequenced(0n)).rejects.toEqual(new RangeError("cannot read sequenced entries from 0: entries before 2 have been collected"));
+  });
+});
+
 describe("collecting partial bundles in the memory driver", () => {
   it("deletes them at the driver's own entries path once their bundle is full", async () => {
     const entriesPath = (address: BundleAddress): string => `tile/data/${tlogEntriesPath(address).slice("tile/entries/".length)}`;

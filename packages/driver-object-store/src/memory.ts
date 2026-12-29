@@ -1,5 +1,4 @@
-import { sameContent, type Coordinator, type ObjectStore, type TreeState } from "@tessellog/appender";
-import { rootHash } from "@tessellog/core";
+import { sameContent, type ObjectStore } from "@tessellog/appender";
 
 export const createMemoryObjectStore = (): ObjectStore => {
   const objects = new Map<string, Uint8Array>();
@@ -29,35 +28,5 @@ export const createMemoryObjectStore = (): ObjectStore => {
       keys.forEach((key) => objects.delete(key));
     },
     list: async (prefix) => [...objects.keys()].filter((key) => key.startsWith(prefix)).sort(),
-  };
-};
-
-export const createMemoryCoordinator = (): Coordinator => {
-  let sequenced: readonly Uint8Array[] = [];
-  let retainedFrom = 0n;
-  let treeState: TreeState = { size: 0n, rootHash: rootHash([]) };
-  return {
-    sequence: async (entries) => {
-      const firstIndex = retainedFrom + BigInt(sequenced.length);
-      sequenced = [...sequenced, ...entries];
-      return firstIndex;
-    },
-    readSequenced: async (fromIndex) => {
-      const firstIndex = fromIndex > retainedFrom ? fromIndex : retainedFrom;
-      const entries = sequenced.slice(Number(firstIndex - retainedFrom));
-      return entries.length === 0 ? [] : [{ firstIndex, entries }];
-    },
-    readTreeState: async () => treeState,
-    advanceTreeState: async (expectedSize, next) => {
-      if (treeState.size !== expectedSize) {
-        return false;
-      }
-      treeState = next;
-      return true;
-    },
-    forgetSequencedBefore: async (size) => {
-      sequenced = sequenced.slice(Number(size - retainedFrom));
-      retainedFrom = size;
-    },
   };
 };

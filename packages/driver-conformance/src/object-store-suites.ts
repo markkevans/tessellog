@@ -194,14 +194,6 @@ export const describeCoordinator = (name: string, setup: Setup<Coordinator>): vo
         expect(await coordinator.sequence([bytes("e")])).toBe(4n);
       }));
 
-    it("labels entries read from below the forgotten size with their own indices", () =>
-      using(setup, async ({ subject: coordinator }) => {
-        await coordinator.sequence([bytes("a"), bytes("b")]);
-        await coordinator.sequence([bytes("c")]);
-        await coordinator.forgetSequencedBefore(2n);
-        expect(indexedFrom(await coordinator.readSequenced(0n), 0n)).toEqual(indexedEntries(2n, [bytes("c")]));
-      }));
-
     it("keeps later entries across repeated forgetting", () =>
       using(setup, async ({ subject: coordinator }) => {
         await coordinator.sequence([bytes("a")]);

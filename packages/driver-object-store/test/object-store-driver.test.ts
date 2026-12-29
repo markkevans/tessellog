@@ -10,6 +10,9 @@ import {
 
 const noCleanup = async (): Promise<void> => undefined;
 
+const forgottenBefore = (size: bigint): RangeError =>
+  new RangeError(`cannot read sequenced entries from 0: entries before ${size} have been collected`);
+
 describeObjectStore("the memory object store", async () => ({
   subject: createMemoryObjectStore(),
   cleanup: noCleanup,
@@ -19,6 +22,16 @@ describeCoordinator("the memory coordinator", async () => ({
   subject: createMemoryCoordinator(),
   cleanup: noCleanup,
 }));
+
+describe("reading sequenced entries from the memory coordinator after forgetting them", () => {
+  it("refuses a read from below the forgotten size", async () => {
+    const coordinator = createMemoryCoordinator();
+    await coordinator.sequence([new TextEncoder().encode("a"), new TextEncoder().encode("b")]);
+    await coordinator.sequence([new TextEncoder().encode("c")]);
+    await coordinator.forgetSequencedBefore(2n);
+    await expect(coordinator.readSequenced(0n)).rejects.toEqual(forgottenBefore(2n));
+  });
+});
 
 describeLogDriver("the object-store driver on memory stores", async () => ({
   driver: createObjectStoreDriver({
@@ -130,17 +143,17 @@ describe("keeping partial tiles, for storage that locks them", () => {
     await objects.put("tile/0/000.p/1", new Uint8Array(32));
     await coordinator.sequence(Array.from({ length: 256 }, (_, i) => new TextEncoder().encode(`e${i}`)));
     await driver.collectGarbage(256n);
-    return { partial: await objects.get("tile/0/000.p/1"), sequenced: await coordinator.readSequenced(0n) };
+    return { partial: await objects.get("tile/0/000.p/1"), sequenced: await coordinator.readSequenced(0n).catch((error: unknown) => error) };
   };
 
   it("still clears integrated entries from the sequencing state", async () => {
     const { partial, sequenced } = await collectedAfterFillingATile(true);
-    expect([partial, sequenced]).toEqual([new Uint8Array(32), []]);
+    expect([partial, sequenced]).toEqual([new Uint8Array(32), forgottenBefore(256n)]);
   });
 
   it("deletes partial tiles of filled tiles by default", async () => {
     const { partial, sequenced } = await collectedAfterFillingATile(false);
-    expect([partial, sequenced]).toEqual([undefined, []]);
+    expect([partial, sequenced]).toEqual([undefined, forgottenBefore(256n)]);
   });
 });
 
@@ -175,20 +188,20 @@ describe("a damaged garbage collection mark", () => {
     await coordinator.sequence(["a", "b", "c"].map((text) => new TextEncoder().encode(text)));
     await objects.put(".state/gc", new TextEncoder().encode(stored));
     const error = await createObjectStoreDriver({ objects, coordinator }).collectGarbage(3n).then(() => undefined, (rejected: unknown) => rejected);
-    return { error, sequenced: await coordinator.readSequenced(0n) };
+    return { error, sequenced: await coordinator.readSequenced(0n).catch((refused: unknown) => refused) };
   };
 
   it.each(["", "-1\n", "12x\n", "007\n", "0x10\n", "3", "3\n\n"])("still clears integrated entries, then reports %j in .state/gc", async (stored) => {
     expect(await collectingAfter(stored)).toEqual({
       error: new Error("corrupt .state/gc: restore it, or delete it to collect partial tiles from the start"),
-      sequenced: [],
+      sequenced: forgottenBefore(3n),
     });
   });
 
   it("reports a mark beyond the size being collected, which would leave partial tiles uncollected", async () => {
     expect(await collectingAfter("1000000\n")).toEqual({
       error: new Error(".state/gc says 1000000 entries were collected, more than the 3 being collected now: restore it, or delete it to collect partial tiles from the start"),
-      sequenced: [],
+      sequenced: forgottenBefore(3n),
     });
   });
 

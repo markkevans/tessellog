@@ -60,7 +60,7 @@ export const freeze = async () => {
   - `reader`, which is also a client fetcher.
 - `createLogReader({ driver })` gives read-only access to a log that has stopped growing.
 - `createMigrationTarget({ driver, antispam?, layout? })` copies a log in from its entry bundles and checks the root.
-- `createMemoryDriver()` and `createMemoryAntispamStore()` are for tests.
+- `createMemoryDriver()`, `createMemoryCoordinator()` and `createMemoryAntispamStore()` are for tests.
 - `tlogTilesLayout`, the default `EntryLayout`.
 - Errors: `PushbackError`, `PushbackAntispamError` and `EntryTooLargeError`.
 - Types: `LogDriver`, `AntispamStore`, `AppenderOptions` and `EntryLayout`, for writing your own drivers and stores.

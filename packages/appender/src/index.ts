@@ -31,6 +31,7 @@ export type {
   SequencedBatch,
   TreeState,
 } from "./driver.js";
+export { createMemoryCoordinator } from "./memory-coordinator.js";
 export { createMemoryDriver } from "./memory-driver.js";
 export { sameContent } from "./same-content.js";
 export { decodeBatchPayload, encodeBatchPayload, type BatchPayload } from "./batch-payload.js";
