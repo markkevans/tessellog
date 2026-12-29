@@ -1,0 +1,23 @@
+{
+  "name": "@tessellog/fuzz",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "description": "Fuzz targets for tessellog's parsers of untrusted input, run with Jazzer.js.",
+  "type": "module",
+  "dependencies": {
+    "@tessellog/audit-trail": "workspace:*",
+    "@tessellog/core": "workspace:*",
+    "@tessellog/static-ct": "workspace:*",
+    "@tessellog/witness": "workspace:*"
+  },
+  "devDependencies": {
+    "@jazzer.js/core": "4.0.0",
+    "esbuild": "0.28.1",
+    "tsx": "^4.23.16"
+  },
+  "scripts": {
+    "fuzz": "bash run.sh"
+  }
+}

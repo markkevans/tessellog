@@ -20,6 +20,8 @@
     "docs/verifier",
     "docs/*.ts",
     "bench/*.ts",
+    "fuzz/*.ts",
+    "fuzz/targets",
     "scripts/*/src",
     "scripts/*/test",
     "scripts/*/bin"

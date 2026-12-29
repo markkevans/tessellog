@@ -4,6 +4,7 @@ packages:
   - "interop"
   - "docs"
   - "bench"
+  - "fuzz"
 allowBuilds:
   esbuild: true
   workerd: true
