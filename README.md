@@ -9,6 +9,8 @@
 
 [![CI](https://github.com/markkevans/tessellog/actions/workflows/ci.yml/badge.svg)](https://github.com/markkevans/tessellog/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/markkevans/tessellog/badge)](https://scorecard.dev/viewer/?uri=github.com/markkevans/tessellog)
+[![npm](https://img.shields.io/npm/v/@tessellog/core)](https://www.npmjs.com/package/@tessellog/core)
+[![Socket](https://socket.dev/api/badge/npm/package/@tessellog/core)](https://socket.dev/npm/package/@tessellog/core)
 
 **A TypeScript library for transparency logs.**
 
