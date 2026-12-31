@@ -2,14 +2,14 @@
 
 ## Reporting a problem
 
-Report security problems privately. On the repository's **Security** tab, choose **Report a vulnerability**. Please don't open a public issue or pull request for them.
+Report security problems privately, through GitHub's private vulnerability reporting: https://github.com/markkevans/tessellog/security/advisories/new (on the repository's **Security** tab, **Report a vulnerability**). Please don't open a public issue or pull request for them.
 
 Tell us:
 - which package and version is affected;
 - how to reproduce it, ideally as a failing test;
 - what someone could do with it.
 
-We'll reply on the report, agree a fix with you, and publish a GitHub security advisory once a release contains it. Tell us if you'd like to be credited.
+We'll reply on the report within 7 days and agree a fix and a disclosure date with you, which is at most 90 days after your report. Once a release contains the fix, we publish a GitHub security advisory, with a CVE where one applies. Tell us if you'd like to be credited.
 
 ## Supported versions
 
