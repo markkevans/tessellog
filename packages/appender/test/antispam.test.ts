@@ -191,6 +191,16 @@ describe("following the log into the antispam store", () => {
     expect(await store.lookup(sha256(entry("b")))).toBe(1n);
   });
 
+  it("follows entries still waiting in a batch when shutdown starts", async () => {
+    const store = createMemoryAntispamStore();
+    const appender = appenderWith({ batching: { writeAtSize: 100, writeAtAge: 60_000 }, antispam: { store } });
+    const adds = ["a", "b", "c"].map((text) => appender.add(entry(text)));
+    await new Promise((resolve) => setImmediate(resolve));
+    await appender.shutdown();
+    expect((await Promise.all(adds)).map(({ index }) => index)).toEqual([0n, 1n, 2n]);
+    expect(await store.followedSize()).toBe(3n);
+  });
+
   it("catches a duplicate from an earlier appender session", async () => {
     const driver = createMemoryDriver();
     const store = createMemoryAntispamStore();

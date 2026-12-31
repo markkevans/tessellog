@@ -113,6 +113,19 @@ describe("awaiting publication of an entry", () => {
     expect(await appender.awaitPublication(index)).toEqual(await appender.reader.readCheckpoint());
   });
 
+  it("keeps the other waits for the same entry when one of them aborts", async () => {
+    vi.useFakeTimers();
+    const appender = appenderWith();
+    const { index } = await appender.add(entry("a"));
+    const controller = new AbortController();
+    const abandoned = appender.awaitPublication(index, { signal: controller.signal }).catch(() => undefined);
+    const kept = tracked(appender.awaitPublication(index));
+    controller.abort(new Error("gave up waiting"));
+    await abandoned;
+    await vi.advanceTimersByTimeAsync(CHECKPOINT_INTERVAL_MS);
+    expect((await checkpointIn(await kept.outcome)).size).toBe(1n);
+  });
+
   it("stops at once for a signal that has already aborted", async () => {
     const appender = appenderWith();
     await expect(appender.awaitPublication(0n, { signal: AbortSignal.abort(new Error("too late")) })).rejects.toThrow(
