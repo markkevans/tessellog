@@ -30,6 +30,6 @@ Open a [feature request](https://github.com/markkevans/tessellog/issues/new?temp
 
 ## Contributing a change
 
-Changes come in as pull requests on GitHub. [CONTRIBUTING.md](../../CONTRIBUTING.md) explains how to set up, the rules every change follows (tests first, 100% coverage, strict TypeScript) and how to send a pull request. For anything larger than a small fix, open an issue first so we can agree the approach before you write it.
+Changes come in as pull requests on GitHub. [CONTRIBUTING.md](../../CONTRIBUTING.md) explains how to set up, the [requirements for contributions](../../CONTRIBUTING.md#requirements-for-contributions), including the coding standard, and how to send a pull request. For anything larger than a small fix, open an issue first so we can agree the approach before you write it.
 
 The documentation is part of the repository too. Every page on this site has an "Edit this page on GitHub" link at the bottom.
