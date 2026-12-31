@@ -15,6 +15,18 @@ We'll reply on the report within 7 days and agree a fix and a disclosure date wi
 
 tessellog is at version 0.x. Fixes go into the next release, and every `@tessellog/*` package shares one version number, so upgrade them all to the newest version to get a fix.
 
+## Verifying a release
+
+Every `@tessellog/*` package is published from this repository's `release.yml` through npm trusted publishing, with signed SLSA provenance that says which workflow, commit and repository built it. To check the packages you have installed:
+
+```sh
+npm audit signatures
+```
+
+It should report verified registry signatures and verified attestations for each `@tessellog/*` package.
+
+Each GitHub Release from 0.13.0 on also carries every package's tarball as npm serves it, with that provenance alongside: `<package>-<version>.tgz.sigstore.json` is the Sigstore bundle, and `<package>-<version>.tgz.intoto.jsonl` its signed in-toto statement. The bundle's certificate names `https://github.com/markkevans/tessellog/.github/workflows/release.yml@refs/heads/main`, and its statement's subject is the tarball's SHA-512.
+
 ## What counts
 
 A security problem is anything that lets someone get past the checks a transparency log relies on. For example:

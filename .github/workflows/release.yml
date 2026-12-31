@@ -68,3 +68,11 @@ jobs:
         run: |
           version="$(node -p "require('./packages/core/package.json').version")"
           gh release create "v${version}" --target "$(git rev-parse HEAD)" --title "v${version}" --notes-file "${RUNNER_TEMP}/release-notes.md"
+      - name: Attach each package's tarball and signed provenance to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ASSETS_ATTEMPTS: "30"
+        run: |
+          version="$(node -p "require('./packages/core/package.json').version")"
+          bash scripts/release-assets.sh "${version}" "${RUNNER_TEMP}/release-assets"
+          gh release upload "v${version}" "${RUNNER_TEMP}"/release-assets/*
