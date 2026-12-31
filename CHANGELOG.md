@@ -2,6 +2,18 @@
 
 Every tessellog package shares one version number. This file lists each release's changes once, with the packages they touched. Each package's own `CHANGELOG.md` lists only the changes to that package.
 
+## 0.13.2
+
+### Patch changes
+
+- The POSIX driver removes its temporary files when a write fails, instead of leaving `<file>.tmp-<id>` behind after every storage error: when writing or syncing the temporary file fails, when renaming it into place fails, and, for a sequenced batch, the other half of the pair too. A failed integration now waits for its other tile and bundle writes to finish before it reports the failure and releases the lock, rather than leaving them running.
+
+  Packages: `@tessellog/driver-posix`.
+
+- The mirror client stops when a mirror reports a next entry beyond the checkpoint it is pushing, with `mirror NAME reported next entry N, beyond the checkpoint's SIZE entries`. It used to count any larger next entry as progress, so a faulty or hostile mirror could keep it sending requests forever.
+
+  Packages: `@tessellog/witness`.
+
 ## 0.13.1
 
 ### Patch changes

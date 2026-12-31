@@ -1,5 +1,14 @@
 # @tessellog/driver-conformance
 
+## 0.13.2
+
+### Patch Changes
+
+- Updated dependencies [227fd79]
+  - @tessellog/witness@0.13.2
+  - @tessellog/appender@0.13.2
+  - @tessellog/core@0.13.2
+
 ## 0.13.1
 
 ### Patch Changes

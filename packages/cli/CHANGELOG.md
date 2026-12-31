@@ -1,5 +1,19 @@
 # @tessellog/cli
 
+## 0.13.2
+
+### Patch Changes
+
+- Updated dependencies [227fd79]
+- Updated dependencies [11648a2]
+  - @tessellog/witness@0.13.2
+  - @tessellog/driver-posix@0.13.2
+  - @tessellog/appender@0.13.2
+  - @tessellog/client@0.13.2
+  - @tessellog/http@0.13.2
+  - @tessellog/audit-trail@0.13.2
+  - @tessellog/core@0.13.2
+
 ## 0.13.1
 
 ### Patch Changes

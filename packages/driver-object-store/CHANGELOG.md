@@ -1,5 +1,12 @@
 # @tessellog/driver-object-store
 
+## 0.13.2
+
+### Patch Changes
+
+- @tessellog/appender@0.13.2
+  - @tessellog/core@0.13.2
+
 ## 0.13.1
 
 ### Patch Changes

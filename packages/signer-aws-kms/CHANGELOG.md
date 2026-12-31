@@ -1,5 +1,11 @@
 # @tessellog/signer-aws-kms
 
+## 0.13.2
+
+### Patch Changes
+
+- @tessellog/core@0.13.2
+
 ## 0.13.1
 
 ### Patch Changes
