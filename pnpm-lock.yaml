@@ -11,6 +11,7 @@ overrides:
   mermaid>katex: ^0.18.11
   minimatch: ^11.0.25
   cmake-js>tar: ^8.2.2
+  miniflare>ws: ^8.23.4
 
 patchedDependencies:
   typedoc@0.28.20: 69ef0cc7ee5fb46af4addcb50c9e354a68fc189dc5ef709109fffc162d1fb72d
@@ -4422,8 +4423,8 @@ packages:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -7801,7 +7802,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.19.5)
       undici: 8.13.1
       workerd: 1.20261216.1
-      ws: 8.23.1
+      ws: 8.23.4
       youch: 4.1.0-beta.10
       zod: 4.6.6
     transitivePeerDependencies:
@@ -8462,7 +8463,7 @@ snapshots:
       string-width: 4.2.3
       strip-ansi: 6.0.1
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   y18n@5.0.8: {}
 
