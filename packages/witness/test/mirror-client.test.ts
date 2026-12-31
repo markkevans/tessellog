@@ -263,6 +263,27 @@ describe("failing to push a log to a mirror", () => {
     });
   });
 
+  it("stops at a mirror that reports a next entry beyond the checkpoint", async () => {
+    const seen: { path: string; init: RequestInit | undefined }[] = [];
+    const beyond = Array.from({ length: 20 }, (_, i) => info(`300\n${301 + i}\n\n`));
+    const fetch = scripted({ "add-checkpoint": [accepted], "add-entries": [...beyond, () => new Response("gave up", { status: 422 })] }, seen);
+    expect(await clientWith(fetch).mirror(await mirrorSubmission(300))).toEqual({
+      ok: false,
+      error: "mirror mirror.example/m1 reported next entry 301, beyond the checkpoint's 300 entries",
+    });
+    expect(seen.filter(({ path }) => path === "add-entries")).toHaveLength(1);
+  });
+
+  it("carries on when the mirror reports a next entry equal to the checkpoint's size", async () => {
+    const seen: { path: string; init: RequestInit | undefined }[] = [];
+    const fetch = scripted({ "add-checkpoint": [accepted], "add-entries": [info("300\n300\n\n"), () => new Response("done", { status: 422 })] }, seen);
+    expect(await clientWith(fetch).mirror(await mirrorSubmission(300))).toEqual({
+      ok: false,
+      error: "mirror mirror.example/m1 refused the entries with status 422: done",
+    });
+    expect(seen.filter(({ path }) => path === "add-entries")).toHaveLength(2);
+  });
+
   it("counts a next entry that moves back as no progress", async () => {
     const seen: { path: string; init: RequestInit | undefined }[] = [];
     const fetch = scripted({ "add-checkpoint": [accepted], "add-entries": [info("300\n0\n\n"), info("300\n5\n\n"), info("300\n0\n\n")] }, seen);

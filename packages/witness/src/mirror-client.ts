@@ -137,6 +137,9 @@ export const createMirrorClient = (options: PeerOptions): MirrorClient => {
       if (mirrorInfo === undefined) {
         return failure(`mirror ${name} sent a malformed reply to add-entries: ${reply.body}`);
       }
+      if (mirrorInfo.next > submission.size) {
+        return failure(`mirror ${name} reported next entry ${mirrorInfo.next}, beyond the checkpoint's ${submission.size} entries`);
+      }
       const stalledNow = mirrorInfo.next > start ? 0 : stalled + 1;
       if (stalledNow === MAX_ATTEMPTS_WITHOUT_PROGRESS) {
         return failure(`mirror ${name} kept answering 409 without taking entries (pending ${mirrorInfo.pending}, next entry ${mirrorInfo.next})`);
