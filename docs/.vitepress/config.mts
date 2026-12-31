@@ -31,6 +31,7 @@ const guides: DefaultTheme.SidebarItem[] = [
       { text: "Overview", link: "/guides/concepts" },
       { text: "Getting started", link: "/guides/getting-started" },
       { text: "The tessellog command", link: "/guides/cli" },
+      { text: "Getting help and contributing", link: "/guides/help-and-contributing" },
     ],
   },
   {
@@ -151,7 +152,7 @@ export default withMermaid(defineConfig({
     outline: { level: [2, 3] },
     editLink: { pattern: `${REPOSITORY}/edit/main/docs/:path`, text: "Edit this page on GitHub" },
     footer: {
-      message: "Apache-2.0. A TypeScript port of Tessera; not affiliated with the transparency-dev project.",
+      message: `<a href="${REPOSITORY}/issues/new/choose">Report a bug or suggest a feature</a> · <a href="${REPOSITORY}/blob/main/CONTRIBUTING.md">Contribute</a><br>Apache-2.0. A TypeScript port of Tessera; not affiliated with the transparency-dev project.`,
       copyright: "Copyright 2026 Mark Evans",
     },
   },

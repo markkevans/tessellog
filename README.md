@@ -134,6 +134,14 @@ These are recorded in the [architecture decisions](./docs/adr):
 - **Storage:** drivers for Google Cloud and MySQL.
 - **Static CT:** RSA keys for Certificate Transparency signatures (ECDSA P-256 keys are supported).
 
+## Feedback and support
+
+- **Bugs:** open a [bug report](https://github.com/markkevans/tessellog/issues/new?template=bug_report.yml). [When things go wrong](./docs/guides/troubleshooting.md) explains each error message.
+- **Features:** open a [feature request](https://github.com/markkevans/tessellog/issues/new?template=feature_request.yml).
+- **Security problems:** report them privately, as [SECURITY.md](./SECURITY.md) explains, not in a public issue.
+
+[Getting help and contributing](./docs/guides/help-and-contributing.md) has the details.
+
 ## For contributors
 
 ```sh
@@ -146,7 +154,7 @@ bash scripts/pack-smoke/run.sh   # installs the packed tarballs into a fresh pro
 bash interop/run.sh    # checks against Tessera; needs Go
 ```
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how the project is developed.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how the project is developed and how to send a pull request.
 
 ## Origin and licence
 

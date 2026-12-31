@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/markkevans/tessellog/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue. SECURITY.md says what to include.
+  - name: Documentation
+    url: https://markkevans.github.io/tessellog/
+    about: Guides, the API reference and "When things go wrong", which explains each error message.

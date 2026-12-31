@@ -2,6 +2,16 @@
 
 Thanks for helping. tessellog aims to be a faithful, well-tested TypeScript port of Tessera, so changes are held to a few firm rules.
 
+## Reporting bugs and suggesting features
+
+Use GitHub Issues:
+- **[Bug report](https://github.com/markkevans/tessellog/issues/new?template=bug_report.yml):** give the `@tessellog/*` and Node.js versions, the driver, what you did, what you expected and what happened, the exact error message and, if you can, the smallest code that shows it.
+- **[Feature request](https://github.com/markkevans/tessellog/issues/new?template=feature_request.yml):** say what you're trying to do, not only the change you'd like.
+
+Report security problems privately, as [SECURITY.md](./SECURITY.md) explains, never in a public issue.
+
+For anything larger than a small fix, open an issue before writing the change, so we can agree the approach first.
+
 ## Setting up
 
 ```sh
@@ -23,6 +33,15 @@ The interop suite (`bash interop/run.sh`) needs Go. It checks logs, witnessing, 
 - **Drivers and stores** must pass the suites in `@tessellog/driver-conformance`. A new rule for one driver usually belongs in the shared suite.
 
 [CLAUDE.md](./CLAUDE.md) records the project's gotchas and patterns. Read it before a large change.
+
+## Sending a pull request
+
+1. Fork the repository, and branch from `main`.
+2. Make the change test first, as above, and add a changeset if users will notice it (see [Releasing](#releasing)).
+3. Run `pnpm lint`, `pnpm typecheck` and `pnpm test:coverage`. Run `bash scripts/pack-smoke/run.sh` too if you changed a `package.json`, and `bash interop/run.sh` if you changed how logs, witnesses or mirrors behave.
+4. Open a pull request against `main` that says what changed and why, and links the issue it closes.
+
+Nothing is pushed to `main` directly, including by maintainers. A pull request can merge once CI's Lint, Node 24, Node 26, Interop with Tessera (Go), Docs site builds, and Pack and install checks pass and every review thread is resolved. Pull requests are squash-merged, so its title becomes the commit's subject: write it as a [Conventional Commit](https://www.conventionalcommits.org/), such as `fix(client): …`.
 
 ## Documentation
 
