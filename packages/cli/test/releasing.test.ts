@@ -112,7 +112,7 @@ const withLogTimingOut = (logUrl: string, test: (url: string) => Promise<void>):
       response.writeHead(202).end("7\n");
       return;
     }
-    fetch(new URL(request.url ?? "/", logUrl))
+    fetch(`${new URL(logUrl).origin}/${(request.url ?? "/").slice(1)}`)
       .then(async (upstream) => response.writeHead(upstream.status).end(Buffer.from(await upstream.arrayBuffer())))
       .catch(() => response.writeHead(502).end());
   }, test);
