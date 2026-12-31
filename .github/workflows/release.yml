@@ -39,6 +39,7 @@ jobs:
         run: pnpm audit --prod --audit-level high
       - name: Wait for Floci
         run: for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4566 && exit 0; sleep 1; done; exit 1
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage
       - name: Version packages from the pending changesets
