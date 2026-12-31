@@ -19,6 +19,22 @@ const syncDirectory = async (directory: string): Promise<void> => {
   }
 };
 
+const removingOnFailure = async <T>(temporary: string, task: () => Promise<T>): Promise<T> => {
+  try {
+    return await task();
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+};
+
+export const settled = async (tasks: readonly Promise<unknown>[]): Promise<void> => {
+  const failed = (await Promise.allSettled(tasks)).find((result) => result.status === "rejected");
+  if (failed !== undefined) {
+    throw failed.reason;
+  }
+};
+
 const directoriesUpTo = (directory: string, last: string): readonly string[] =>
   directory === last ? [directory] : [directory, ...directoriesUpTo(dirname(directory), last)];
 
@@ -54,19 +70,36 @@ const placeTemporary = async (root: string, relativePath: string, data: Uint8Arr
   const directory = dirname(target);
   const created = await mkdir(directory, { recursive: true });
   const temporary = `${target}.tmp-${randomUUID()}`;
-  const handle = await open(temporary, "w");
-  try {
-    await handle.writeFile(data);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
+  await removingOnFailure(temporary, async () => {
+    const handle = await open(temporary, "w");
+    try {
+      await handle.writeFile(data);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+  });
   return { target, temporary, directories: directoriesUpTo(directory, created === undefined ? directory : dirname(created)) };
 };
 
 const commit = async ({ target, temporary, directories }: Placed): Promise<void> => {
-  await rename(temporary, target);
+  await removingOnFailure(temporary, () => rename(temporary, target));
   await Promise.all(directories.map(syncDirectory));
+};
+
+const removeTemporaries = (placed: readonly Placed[]): Promise<unknown> =>
+  Promise.all(placed.map(({ temporary }) => rm(temporary, { force: true })));
+
+const commitInOrder = async (placed: readonly Placed[]): Promise<void> => {
+  const [first, ...rest] = placed;
+  if (first === undefined) {
+    return;
+  }
+  await commit(first).catch(async (error: unknown) => {
+    await removeTemporaries(rest);
+    throw error;
+  });
+  await commitInOrder(rest);
 };
 
 export const logFiles = (root: string): LogFiles => ({
@@ -83,8 +116,14 @@ export const logFiles = (root: string): LogFiles => ({
   readExisting: async (relativePath) => new Uint8Array(await readFile(join(root, relativePath))),
   write: async (relativePath, data) => commit(await placeTemporary(root, relativePath, data)),
   writeInOrder: async (writes) => {
-    const placed = await Promise.all(writes.map(({ path, data }) => placeTemporary(root, path, data)));
-    await placed.reduce<Promise<void>>((committed, next) => committed.then(() => commit(next)), Promise.resolve());
+    const placements = await Promise.allSettled(writes.map(({ path, data }) => placeTemporary(root, path, data)));
+    const placed = placements.flatMap((placement) => (placement.status === "fulfilled" ? [placement.value] : []));
+    const failed = placements.find((placement) => placement.status === "rejected");
+    if (failed !== undefined) {
+      await removeTemporaries(placed);
+      throw failed.reason;
+    }
+    await commitInOrder(placed);
   },
   writeOnce: async (relativePath, data) => {
     const { target, temporary, directories } = await placeTemporary(root, relativePath, data);
