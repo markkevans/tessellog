@@ -54,7 +54,7 @@ A pull request is accepted when it meets every rule below and CI passes.
 3. Run `pnpm lint`, `pnpm typecheck` and `pnpm test:coverage`. Run `bash scripts/pack-smoke/run.sh` too if you changed a `package.json`, and `bash interop/run.sh` if you changed how logs, witnesses or mirrors behave.
 4. Open a pull request against `main` that says what changed and why, and links the issue it closes.
 
-Nothing is pushed to `main` directly, including by maintainers. A pull request can merge once CI's Lint, Node 24, Node 26, Interop with Tessera (Go), Docs site builds, and Pack and install checks pass and every review thread is resolved. Pull requests are squash-merged, so its title becomes the commit's subject: write it as a [Conventional Commit](https://www.conventionalcommits.org/), such as `fix(client): …`.
+Nothing is pushed to `main` directly, including by maintainers. A pull request can merge once CI's Lint, Node 24, Node 26, Interop with Tessera (Go), Docs site builds, and Pack and install checks pass, CodeQL reports no high or critical alert, and every review thread is resolved. Pull requests are squash-merged, so its title becomes the commit's subject: write it as a [Conventional Commit](https://www.conventionalcommits.org/), such as `fix(client): …`.
 
 ## Documentation
 
