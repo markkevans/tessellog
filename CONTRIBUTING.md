@@ -23,7 +23,20 @@ pnpm typecheck           # the workspace, plus browser-safety for the portable p
 
 The interop suite (`bash interop/run.sh`) needs Go. It checks logs, witnessing, migration and static CT against Tessera in both directions. CI runs it on every push.
 
-## How changes are made
+## Requirements for contributions
+
+A pull request is accepted when it meets every rule below and CI passes.
+
+### Coding standard
+
+- **ESLint** with typescript-eslint's type-checked recommended rules, configured in [`eslint.config.js`](./eslint.config.js). `pnpm lint` must pass with no errors.
+- **TypeScript compiler settings** in [`tsconfig.base.json`](./tsconfig.base.json): `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. `pnpm typecheck` must pass, including the browser check of the packages that must run outside Node.
+- **Style:** small, pure functions and immutable data; no comments, so names carry the meaning; early returns rather than nested `if`/`else`; an options object rather than a long list of positional parameters. Follow the code around your change.
+- **Commits and pull request titles** follow [Conventional Commits](https://www.conventionalcommits.org/), such as `fix(client): …`.
+- **Documentation** is plain, direct UK English, and code in it lives in `docs/snippets` (see [Documentation](#documentation)).
+- **Licence:** contributions are under the Apache License 2.0 (see [Licence](#licence)).
+
+### How changes are made
 
 - **Test first.** Every change starts with a failing test that describes the behaviour. Commits follow suit: `test:` (red), then `feat:` or `fix:` (green), then `refactor:` when it adds value.
 - **Test behaviour, not implementation.** Test through each package's public API, building test data with factories rather than shared mutable setup.
@@ -37,7 +50,7 @@ The interop suite (`bash interop/run.sh`) needs Go. It checks logs, witnessing, 
 ## Sending a pull request
 
 1. Fork the repository, and branch from `main`.
-2. Make the change test first, as above, and add a changeset if users will notice it (see [Releasing](#releasing)).
+2. Make the change so it meets the [requirements](#requirements-for-contributions), and add a changeset if users will notice it (see [Releasing](#releasing)).
 3. Run `pnpm lint`, `pnpm typecheck` and `pnpm test:coverage`. Run `bash scripts/pack-smoke/run.sh` too if you changed a `package.json`, and `bash interop/run.sh` if you changed how logs, witnesses or mirrors behave.
 4. Open a pull request against `main` that says what changed and why, and links the issue it closes.
 
