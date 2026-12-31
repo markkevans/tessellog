@@ -7,7 +7,7 @@ import {
   tilesFilledBetween,
   type BundleAddress,
 } from "@tessellog/core";
-import { logFiles } from "./files.js";
+import { logFiles, settled } from "./files.js";
 import { lockDirectory } from "./lock.js";
 import {
   batchEnd,
@@ -83,7 +83,7 @@ export const openPosixDriver = async ({
       if (treeState.size !== fromSize) {
         throw new TreeStateChangedError();
       }
-      await Promise.all([
+      await settled([
         ...tiles.map((tile) => files.writeOnce(tilePath(tile), tile.hashes)),
         ...bundles.map((bundle) => files.writeOnce(entriesPath(bundle), bundle.data)),
       ]);
