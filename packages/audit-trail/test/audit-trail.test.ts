@@ -1,12 +1,8 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryEvidenceStore,
-  EvidenceBundleSchema,
-  exportSession,
-  type EvidenceBundle,
-} from "../src/index.js";
+import { createMemoryEvidenceStore } from "../src/index.js";
+import { EvidenceBundleSchema, exportSession, type EvidenceBundle } from "../src/experimental.js";
 import { audit, clientFor, exported, LOG, policyOf, published, recorderFor, recordRefund, UNUSED_WITNESS_VKEY, withTrail } from "./fixtures/trail.js";
 
 const parsedBundle = (evidence: string): EvidenceBundle => EvidenceBundleSchema.parse(JSON.parse(evidence));

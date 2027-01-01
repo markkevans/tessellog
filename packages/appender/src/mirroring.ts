@@ -1,8 +1,9 @@
-import { consistencyProofFromTiles, subtreeConsistencyProofFromTiles } from "@tessellog/core";
+import { consistencyProofFromTiles } from "@tessellog/core";
+import { subtreeConsistencyProofFromTiles } from "@tessellog/core/experimental";
 import { bundleWidth, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
-import { createMirrorClient, type MirrorClient, type MirrorSubmission } from "@tessellog/witness";
+import { createMirrorClient, type MirrorClient, type MirrorSubmission } from "@tessellog/witness/experimental";
 import { readBundleEntries } from "./bundling.js";
-import type { LogDriver } from "./driver.js";
+import type { LogDriver } from "./log-driver.js";
 import type { EntryLayout } from "./layout.js";
 import type { ResolvedAppenderOptions } from "./options.js";
 import { requireTile } from "./tile-reading.js";

@@ -11,11 +11,6 @@ export {
   type Setup,
 } from "./object-store-suites.js";
 export {
-  describeMirrorStore,
-  type MirrorStoreHarness,
-  type MirrorStoreSetup,
-} from "./mirror-store-suite.js";
-export {
   describeWitnessStore,
   type WitnessStoreHarness,
   type WitnessStoreSetup,

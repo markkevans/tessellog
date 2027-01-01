@@ -1,4 +1,4 @@
-import { formatTlogProof, parseTlogProof } from "@tessellog/core";
+import { formatTlogProof, parseTlogProof } from "@tessellog/core/experimental";
 import { fail, sameBytes } from "./fixtures.js";
 
 export const fuzz = (data: Buffer): void => {

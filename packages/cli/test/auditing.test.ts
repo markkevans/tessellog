@@ -1,7 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
-import { createAuditRecorder, createMemoryEvidenceStore, exportSession } from "@tessellog/audit-trail";
+import { createAuditRecorder, createMemoryEvidenceStore } from "@tessellog/audit-trail";
+import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createLogClient } from "@tessellog/client";
 import { signerFromKey, verifierFromKey } from "@tessellog/core";
 import { describe, expect, it } from "vitest";

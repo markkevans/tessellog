@@ -29,7 +29,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./internal": "./src/internal.ts"
+    "./internal": "./src/internal.ts",
+    "./experimental": "./src/experimental.ts"
   },
   "files": [
     "dist",
@@ -60,6 +61,10 @@
       "./internal": {
         "types": "./dist/internal.d.ts",
         "default": "./dist/internal.js"
+      },
+      "./experimental": {
+        "types": "./dist/experimental.d.ts",
+        "default": "./dist/experimental.js"
       }
     }
   }

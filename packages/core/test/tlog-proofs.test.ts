@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatTlogProof,
-  leafHash,
-  parsePolicy,
-  parseTlogProof,
-  verifyTlogProof,
-  type NoteVerifier,
-  type Policy,
-  type TlogProof,
-} from "../src/index.js";
+import { leafHash, parsePolicy, type NoteVerifier, type Policy } from "../src/index.js";
+import { formatTlogProof, parseTlogProof, verifyTlogProof, type TlogProof } from "../src/experimental.js";
 import { acceptedCases, marshalCases, rejectedCases, signedProof } from "./fixtures/tlog-proof-vectors.js";
 import { POLICY_WITNESSES as W } from "./fixtures/witnesses.js";
 import { PETER_VKEY, verifierFor } from "./fixtures/keys.js";

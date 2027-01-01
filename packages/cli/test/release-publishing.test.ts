@@ -1,6 +1,7 @@
-import { leafHash, parsePolicy, signNote, verifyTlogProof, type OpenedCheckpoint, type Policy, type Result } from "@tessellog/core";
+import { leafHash, parsePolicy, signNote, type OpenedCheckpoint, type Policy, type Result } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 import { describe, expect, it, vi } from "vitest";
-import { publishRelease, verifyDownload, type PublishedRelease } from "../src/index.js";
+import { publishRelease, verifyDownload, type PublishedRelease } from "../src/experimental.js";
 import { UNMET_POLICY } from "./run.js";
 import {
   artifactBytes,

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 import { verifierFromKey } from "@tessellog/core";
 
 const file = process.argv[2] ?? "";

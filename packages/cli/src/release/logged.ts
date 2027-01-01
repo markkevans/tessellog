@@ -1,4 +1,5 @@
-import { leafHash, verifyTlogProof, type NoteVerifier, type Policy, type TlogProofVerdict } from "@tessellog/core";
+import { leafHash, type NoteVerifier, type Policy } from "@tessellog/core";
+import { verifyTlogProof, type TlogProofVerdict } from "@tessellog/core/experimental";
 
 export const verifyManifestLogged = ({
   manifest,

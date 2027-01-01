@@ -1,7 +1,6 @@
 import {
   encodeBundle,
   formatCheckpoint,
-  formatTlogProof,
   generateCosignerKey,
   generateNoteKey,
   parseCosignerKey,
@@ -13,6 +12,7 @@ import {
   type NoteVerifier,
   type Result,
 } from "@tessellog/core";
+import { formatTlogProof } from "@tessellog/core/experimental";
 
 export const ORIGIN = "fuzz.example/log";
 

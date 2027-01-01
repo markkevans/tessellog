@@ -6,7 +6,7 @@ import {
   type Appender,
   type AppenderOptions,
 } from "../src/index.js";
-import type { AntispamStore } from "../src/driver-contract.js";
+import type { AntispamStore } from "../src/driver.js";
 import { logSigner } from "./fixtures/keys.js";
 import { checkpointIn, countingCheckpointWrites } from "./fixtures/logs.js";
 

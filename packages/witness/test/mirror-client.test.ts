@@ -1,6 +1,6 @@
 import { openNote } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { createMirrorClient, type Mirror } from "../src/index.js";
+import { createMirrorClient, type Mirror } from "../src/experimental.js";
 import { logVerifier } from "./fixtures/log.js";
 import { MIRROR_URL, mirrorFetch, type EntryRead, mirrorSubmission, mirrorVerifier, newMirror, read, addPending, mirrorWith } from "./fixtures/mirror.js";
 

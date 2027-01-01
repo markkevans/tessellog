@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createAppender, createMemoryDriver, EntryTooLargeError, type Appender } from "../src/index.js";
-import type { LogDriver } from "../src/driver-contract.js";
+import type { LogDriver } from "../src/driver.js";
 import { logSigner } from "./fixtures/keys.js";
 
 const TLOG_TILES_ENTRY_LIMIT = 65_535;

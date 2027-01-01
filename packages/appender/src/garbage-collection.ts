@@ -1,4 +1,4 @@
-import type { LogDriver } from "./driver.js";
+import type { LogDriver } from "./log-driver.js";
 import { serialTasks } from "./serial-tasks.js";
 
 export type GarbageCollection = {

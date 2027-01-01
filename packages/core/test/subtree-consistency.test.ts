@@ -1,14 +1,12 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { describe, expect, it } from "vitest";
+import { leafHash, rootHash, toHex } from "../src/index.js";
 import {
   isValidSubtree,
-  leafHash,
-  rootHash,
   subtreeConsistencyProof,
   subtreeConsistencyProofFromTiles,
-  toHex,
   verifySubtreeConsistency,
-} from "../src/index.js";
+} from "../src/experimental.js";
 import { tileReaderFor } from "./fixtures/tiles.js";
 
 const TORCHWOOD_LEAVES = 130;

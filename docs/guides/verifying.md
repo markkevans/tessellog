@@ -154,7 +154,8 @@ The proof doesn't contain the entry. Whoever checks it brings the entry, or its 
 
 <!-- snippet: client/verify-tlog-proof.ts -->
 ```ts
-import { leafHash, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
+import { leafHash, type NoteVerifier, type Policy } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 
 export const checkProof = async (
   proof: Uint8Array,

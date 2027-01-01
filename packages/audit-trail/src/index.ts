@@ -1,7 +1,4 @@
-export { auditEvidence, type AuditOptions, type AuditReport, type AuditVerdict } from "./audit.js";
 export type { JsonValue } from "./canonical-json.js";
-export type { AuditEvent } from "./event.js";
-export { EvidenceBundleSchema, exportSession, type EvidenceBundle, type ProofMaker } from "./evidence.js";
 export {
   createAuditRecorder,
   type AuditRecorder,

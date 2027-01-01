@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { describeArtifact, formatManifest, parseManifest, type ReleaseManifest } from "../src/index.js";
+import { describeArtifact, formatManifest, parseManifest, type ReleaseManifest } from "../src/experimental.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const sha256Hex = (text: string): string => createHash("sha256").update(text).digest("hex");

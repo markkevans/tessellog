@@ -4,13 +4,15 @@ import {
   openNote,
   parseCosignerKey,
   parseCosignerVerifierKey,
-  parseSubtreeCosignerKey,
-  parseSubtreeVerifierKey,
   signNote,
   type CosignedSubtree,
+} from "../src/index.js";
+import {
+  parseSubtreeCosignerKey,
+  parseSubtreeVerifierKey,
   type SubtreeCosigner,
   type SubtreeVerifier,
-} from "../src/index.js";
+} from "../src/experimental.js";
 import { mldsaSubtreeVectors, mldsaVectors } from "./fixtures/mldsa-vectors.js";
 import { unwrap } from "./fixtures/unwrap.js";
 

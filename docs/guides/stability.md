@@ -14,24 +14,28 @@ What you can rely on depends on the path you import from. [ADR 18](../adr/0018-t
 | `/driver`, in `@tessellog/appender/driver` | what a storage driver or antispam store implements: `LogDriver`, `AntispamStore` and the errors a driver throws | the same as the package name |
 | `/node`, such as `@tessellog/client/node` | the parts that need Node.js, kept out of the main entry point so it runs in browsers and Workers | the same as the package name |
 | `/strands` | the adapter for an optional framework, AWS Strands | the same as the package name |
+| `/experimental` | features that follow a standard that is still a draft | may change in any minor release |
 | `/internal` | helpers that tessellog's own packages share | nothing: it may change in any release |
 
 `/internal` is for tessellog's packages, which depend on each other at exact versions, so each one always runs with the `/internal` it was built against. You can import it, but nothing stops it changing under you in a patch release. If you need something from it, copy it, or [ask for it](./help-and-contributing.md) to be made public.
 
-Experimental features follow standards that are still drafts, and may change in any minor release. They are listed under [Status](./concepts.md#status). Before 1.0 they move to `/experimental` import paths, so that the path says what is promised.
+Experimental features follow standards that are still drafts: offline proofs (tlog-proof), mirrors (tlog-mirror) and subtree proofs. [Status](./concepts.md#status) lists what each covers. When a standard is finalised, its features move to the package name in a minor release, and `/experimental` keeps exporting them until the minor release after that.
+
+A few experimental methods and options are still part of stable objects: `LogClient`'s `tlogProof` and `tlogProofs`, the appender's `mirroring` option, the witness's `sign-subtree` endpoint and `WitnessClient.signSubtree`, and the optional `signSubtree` and `verifySubtree` on note keys. They move to `/experimental` before 1.0.
 
 ## Each package's import paths
 
 | Package | Import paths |
 |---|---|
-| `@tessellog/core` | the package name, `/internal` |
+| `@tessellog/core` | the package name, `/experimental`, `/internal` |
 | `@tessellog/appender` | the package name, `/driver`, `/internal` |
 | `@tessellog/client` | the package name, `/node` |
 | `@tessellog/http` | the package name, `/node` |
-| `@tessellog/audit-trail` | the package name, `/node`, `/strands` |
-| `@tessellog/witness`, `@tessellog/static-ct`, `@tessellog/cli` | the package name |
-| `@tessellog/driver-posix`, `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store` | the package name |
-| `@tessellog/signer-aws-kms`, `@tessellog/driver-conformance` | the package name |
+| `@tessellog/audit-trail` | the package name, `/node`, `/strands`, `/experimental` |
+| `@tessellog/witness`, `@tessellog/cli`, `@tessellog/driver-posix`, `@tessellog/driver-conformance` | the package name, `/experimental` |
+| `@tessellog/static-ct` | the package name |
+| `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store` | the package name |
+| `@tessellog/signer-aws-kms` | the package name |
 
 The [`tessellog` command](./cli.md) makes the same promise for its commands, options and exit codes, apart from the experimental ones: `proof`, `audit`, `mirror`, `release`, and `serve --mirror`.
 

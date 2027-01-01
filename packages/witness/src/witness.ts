@@ -1,16 +1,15 @@
 import {
   encodeBase64,
-  isValidSubtree,
   noteText,
   openNote,
   parseCheckpoint,
   signNote,
-  verifySubtreeConsistency,
   type Checkpoint,
   type CosignedSubtree,
   type NoteSigner,
   type NoteVerifier,
 } from "@tessellog/core";
+import { isValidSubtree, verifySubtreeConsistency } from "@tessellog/core/experimental";
 import { checkSubmission, conflict, type WitnessedLog } from "./checkpoint-submission.js";
 import { guarded, readCappedBody, respond } from "./responses.js";
 import type { WitnessStore } from "./store.js";

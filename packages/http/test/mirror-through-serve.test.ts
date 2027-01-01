@@ -10,10 +10,15 @@ import {
   rootHash,
   signerFromKey,
   signNote,
-  subtreeConsistencyProof,
   verifierFromKey,
 } from "@tessellog/core";
-import { createMemoryMirrorStore, createMirror, createMirrorClient, type MirrorSubmission } from "@tessellog/witness";
+import { subtreeConsistencyProof } from "@tessellog/core/experimental";
+import {
+  createMemoryMirrorStore,
+  createMirror,
+  createMirrorClient,
+  type MirrorSubmission,
+} from "@tessellog/witness/experimental";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { serveNode } from "../src/node.js";

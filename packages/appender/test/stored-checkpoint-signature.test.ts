@@ -2,7 +2,7 @@ import { formatCheckpoint, rootHash, signNote } from "@tessellog/core";
 import { messageOf } from "@tessellog/core/internal";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver } from "../src/index.js";
-import type { LogDriver } from "../src/driver-contract.js";
+import type { LogDriver } from "../src/driver.js";
 import { LOG_KEY_NAME, logSigner, logVerifier, SECOND_LOG_SKEY, SECOND_LOG_VKEY, signerFor, verifierFor } from "./fixtures/keys.js";
 import { entry, publishedLog } from "./fixtures/logs.js";
 

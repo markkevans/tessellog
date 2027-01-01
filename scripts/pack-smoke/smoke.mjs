@@ -13,22 +13,23 @@ import {
   parseCosignerKey,
   parseCosignerVerifierKey,
   parseSignerKey,
-  parseTlogProof,
   parseVerifierKey,
   signNote,
-  verifyTlogProof,
 } from "@tessellog/core";
+import { parseTlogProof, verifyTlogProof } from "@tessellog/core/experimental";
 import { openPosixDriver } from "@tessellog/driver-posix";
 
 const entryPoints = {
   "@tessellog/core": "leafHash",
   "@tessellog/core/internal": "readCapped",
+  "@tessellog/core/experimental": "verifyTlogProof",
   "@tessellog/appender": "createAppender",
   "@tessellog/appender/internal": "sameContent",
   "@tessellog/appender/driver": "TreeStateChangedError",
   "@tessellog/client": "createLogClient",
   "@tessellog/client/node": "createFileFetcher",
   "@tessellog/witness": "createWitness",
+  "@tessellog/witness/experimental": "createMirror",
   "@tessellog/http": "createLogHandler",
   "@tessellog/http/node": "serveNode",
   "@tessellog/static-ct": "encodeTileLeaf",
@@ -40,7 +41,8 @@ const entryPoints = {
   "@tessellog/audit-trail": "createAuditRecorder",
   "@tessellog/audit-trail/node": "createFileEvidenceStore",
   "@tessellog/audit-trail/strands": "recordAgent",
-  "@tessellog/cli": "publishRelease",
+  "@tessellog/audit-trail/experimental": "auditEvidence",
+  "@tessellog/cli/experimental": "publishRelease",
 };
 
 for (const [specifier, name] of Object.entries(entryPoints)) {
@@ -93,7 +95,8 @@ try {
 }
 
 {
-  const { auditEvidence, createAuditRecorder, createMemoryEvidenceStore, exportSession } = await import("@tessellog/audit-trail");
+  const { createAuditRecorder, createMemoryEvidenceStore } = await import("@tessellog/audit-trail");
+  const { auditEvidence, exportSession } = await import("@tessellog/audit-trail/experimental");
   const { createMemoryDriver } = await import("@tessellog/appender");
   const logKeys = unwrap(generateNoteKey({ name: "example.com/audit-smoke" }));
   const actorKeys = unwrap(generateNoteKey({ name: "smoke-actor" }));

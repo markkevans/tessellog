@@ -1,5 +1,6 @@
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
-import { createAuditRecorder, createMemoryEvidenceStore, exportSession } from "@tessellog/audit-trail";
+import { createAuditRecorder, createMemoryEvidenceStore } from "@tessellog/audit-trail";
+import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createLogClient } from "@tessellog/client";
 import { generateNoteKey, signerFromKey, verifierFromKey, type NoteKeyPair } from "@tessellog/core";
 

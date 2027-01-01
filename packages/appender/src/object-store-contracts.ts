@@ -1,4 +1,4 @@
-import type { SequencedBatch, TreeState } from "./driver.js";
+import type { SequencedBatch, TreeState } from "./log-driver.js";
 
 export interface ObjectStore {
   get(key: string): Promise<Uint8Array | undefined>;

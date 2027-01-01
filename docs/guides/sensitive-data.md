@@ -23,7 +23,8 @@ This example logs a commitment and makes an offline proof for it. This kind of p
 ```ts
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
 import { createLogClient } from "@tessellog/client";
-import { generateNoteKey, leafHash, parseSignerKey, parseVerifierKey, verifyTlogProof } from "@tessellog/core";
+import { generateNoteKey, leafHash, parseSignerKey, parseVerifierKey } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 
 const DOMAIN = new TextEncoder().encode("example.com/approvals/v1\0");
 const SALT_BYTES = 16;

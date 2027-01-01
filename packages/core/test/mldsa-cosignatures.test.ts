@@ -7,12 +7,12 @@ import {
   openNote,
   parseCosignerKey,
   parseCosignerVerifierKey,
-  parseSubtreeCosignerKey,
   parsePolicy,
   policySatisfied,
   signNote,
   type NoteVerifier,
 } from "../src/index.js";
+import { parseSubtreeCosignerKey } from "../src/experimental.js";
 import { mldsaVectors } from "./fixtures/mldsa-vectors.js";
 import { unwrap } from "./fixtures/unwrap.js";
 

@@ -1,4 +1,4 @@
-import type { TlogProofVerdict } from "@tessellog/core";
+import type { TlogProofVerdict } from "@tessellog/core/experimental";
 import type { Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 

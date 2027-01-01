@@ -13,6 +13,13 @@ This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/
 - **Your own driver or antispam store.** Import `LogDriver`, `TreeState`, `SequencedBatch`, `IntegrationUpdate`, `EntryBundle`, `AntispamStore`, `FollowedEntry`, `TreeStateChangedError` and `CheckpointChangedError` from `@tessellog/appender/driver`, not `@tessellog/appender`.
 - **audit-trail's sealing steps** are no longer exported: `sealEvent`, `openSealedEvent`, `commitmentTo`, `DOMAIN`, `canonicalJson`, `JsonValueSchema`, `AuditEventSchema`, `SessionIdSchema`, `EVIDENCE_FORMAT` and `SESSION_CLOSED`. Record events with `createAuditRecorder` and check them with `auditEvidence`.
 - **`runCli`** is no longer exported from `@tessellog/cli`. Run the `tessellog` command instead.
+- **Experimental features** are imported from `/experimental` paths. Add `/experimental` to the import of:
+  - `formatTlogProof`, `parseTlogProof`, `verifyTlogProof`, `isValidSubtree`, `subtreeConsistencyProof`, `subtreeConsistencyProofFromTiles`, `verifySubtreeConsistency`, `parseSubtreeCosignerKey` and `parseSubtreeVerifierKey` (`@tessellog/core/experimental`);
+  - `createMirror`, `createMirrorClient`, `createMemoryMirrorStore` and `MirrorStore` (`@tessellog/witness/experimental`);
+  - `openPosixMirrorStore` (`@tessellog/driver-posix/experimental`) and `describeMirrorStore` (`@tessellog/driver-conformance/experimental`);
+  - `exportSession`, `auditEvidence`, `EvidenceBundle` and `EvidenceBundleSchema` (`@tessellog/audit-trail/experimental`);
+  - `publishRelease`, `verifyDownload`, `createReleaseWatcher`, `formatManifest`, `parseManifest`, `describeArtifact` and `MANIFEST_FORMAT` (`@tessellog/cli/experimental`).
+- **`AuditEvent`** is no longer exported from `@tessellog/audit-trail`.
 
 ## 0.13.0
 

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { sameContent } from "@tessellog/appender/internal";
 import { entriesPath, tilePath } from "@tessellog/core";
-import type { MirrorStore } from "@tessellog/witness";
+import type { MirrorStore } from "@tessellog/witness/experimental";
 import { logFiles, originDirectory, serialQueue } from "./files.js";
 import { lockDirectory } from "./lock.js";
 

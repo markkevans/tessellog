@@ -1,5 +1,5 @@
 import { rootHash } from "@tessellog/core";
-import type { TreeState } from "./driver.js";
+import type { TreeState } from "./log-driver.js";
 import type { Coordinator } from "./object-store-contracts.js";
 
 export const createMemoryCoordinator = (): Coordinator => {

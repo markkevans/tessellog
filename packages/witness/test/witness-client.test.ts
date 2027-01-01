@@ -2,11 +2,11 @@ import {
   decodeBase64,
   encodeBase64,
   generateCosignerKey,
-  subtreeConsistencyProof,
   parseCosignerKey,
   parseCosignerVerifierKey,
   type NoteVerifier,
 } from "@tessellog/core";
+import { subtreeConsistencyProof } from "@tessellog/core/experimental";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createMemoryWitnessStore,

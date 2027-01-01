@@ -112,7 +112,8 @@ Save this as `server.ts`. It's a small web service with two routes:
 ```ts
 import { readFile } from "node:fs/promises";
 import { createAppender } from "@tessellog/appender";
-import { createAuditRecorder, createObjectEvidenceStore, exportSession, type SessionRecorder } from "@tessellog/audit-trail";
+import { createAuditRecorder, createObjectEvidenceStore, type SessionRecorder } from "@tessellog/audit-trail";
+import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createLogClient } from "@tessellog/client";
 import { signerFromKey, verifierFromKey } from "@tessellog/core";
 import { createS3ObjectStore, openAwsDriver } from "@tessellog/driver-aws";
@@ -223,7 +224,7 @@ The auditor needs only the evidence and the two public keys. Save this as `audit
 <!-- snippet: web-app-audit/audit.ts -->
 ```ts
 import { readFile } from "node:fs/promises";
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 import { verifierFromKey } from "@tessellog/core";
 
 const file = process.argv[2] ?? "";

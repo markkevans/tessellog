@@ -163,6 +163,6 @@ That catches a log that rewrites history after the visitor's first check. It won
 
 ## Going further
 
-- Hand the visitor a single proof file with the record, instead of having the page fetch from the log. The page checks it with `verifyTlogProof` from `@tessellog/core`, with no network at all. See [Offline proofs](./verifying.md#offline-proofs-experimental). This feature is experimental.
-- Check evidence from an audit trail. `auditEvidence` from `@tessellog/audit-trail` also runs in the browser, so an auditor can check an evidence file in a web page. See [An audit trail for an AI agent](./agent-audit.md).
+- Hand the visitor a single proof file with the record, instead of having the page fetch from the log. The page checks it with `verifyTlogProof` from `@tessellog/core/experimental`, with no network at all. See [Offline proofs](./verifying.md#offline-proofs-experimental). This feature is experimental.
+- Check evidence from an audit trail. `auditEvidence` from `@tessellog/audit-trail/experimental` also runs in the browser, so an auditor can check an evidence file in a web page. See [An audit trail for an AI agent](./agent-audit.md).
 - Serve the log from storage. Put the log's public files in S3 or R2 behind a CDN, and allow reads from any website in its CORS settings. The page works the same. See [Serving reads at scale](./personalities.md#serving-reads-at-scale).

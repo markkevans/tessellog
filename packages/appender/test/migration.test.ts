@@ -9,7 +9,7 @@ import {
 } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createAppender, createMemoryAntispamStore, createMemoryDriver, createMigrationTarget } from "../src/index.js";
-import type { LogDriver } from "../src/driver-contract.js";
+import type { LogDriver } from "../src/driver.js";
 import { logSigner } from "./fixtures/keys.js";
 import { checkpointIn } from "./fixtures/logs.js";
 

@@ -1,6 +1,6 @@
-import { openPosixMirrorStore } from "@tessellog/driver-posix";
+import { openPosixMirrorStore } from "@tessellog/driver-posix/experimental";
 import { serveNode } from "@tessellog/http/node";
-import { createMirror } from "@tessellog/witness";
+import { createMirror } from "@tessellog/witness/experimental";
 import { parse, releasing, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readCosigner, readVerifier } from "./files.js";

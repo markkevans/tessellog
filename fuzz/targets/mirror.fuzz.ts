@@ -1,4 +1,4 @@
-import { createMemoryMirrorStore, createMirror } from "@tessellog/witness";
+import { createMemoryMirrorStore, createMirror } from "@tessellog/witness/experimental";
 import { fail, logVerifier, ORIGIN, witnessCosigner } from "./fixtures.js";
 
 export const fuzz = async (data: Buffer): Promise<void> => {

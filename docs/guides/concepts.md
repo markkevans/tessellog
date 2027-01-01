@@ -60,6 +60,8 @@ tessellog hasn't had an independent security audit yet. Three features are exper
 - mirrors (tlog-mirror): `createMirror`, `createMirrorClient`, the appender's `mirroring` option and `tessellog mirror`;
 - subtree consistency proofs, which mirrors and witness subtree signing use.
 
+Their functions are imported from `/experimental` paths, such as `@tessellog/core/experimental`, so the import itself says they may change ([API stability](./stability.md)).
+
 ## Is it right for you?
 
 A transparency log fits when people need to check that you published something, and that you didn't publish anything else in secret. It isn't a good fit when:

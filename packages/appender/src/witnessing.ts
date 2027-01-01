@@ -8,7 +8,7 @@ import {
 } from "@tessellog/core";
 import { messageOf } from "@tessellog/core/internal";
 import { createWitnessClient, type WitnessClient } from "@tessellog/witness";
-import type { LogDriver } from "./driver.js";
+import type { LogDriver } from "./log-driver.js";
 import type { ResolvedAppenderOptions } from "./options.js";
 import { requireTile } from "./tile-reading.js";
 

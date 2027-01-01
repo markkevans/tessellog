@@ -3,12 +3,18 @@ import {
   generateCosignerKey,
   parseCosignerKey,
   parseCosignerVerifierKey,
-  subtreeConsistencyProof,
   type NoteSigner,
   type NoteVerifier,
 } from "@tessellog/core";
+import { subtreeConsistencyProof } from "@tessellog/core/experimental";
 import { createHash } from "node:crypto";
-import { createMemoryMirrorStore, createMirror, type Mirror, type MirrorStore, type MirrorSubmission } from "../../src/index.js";
+import {
+  createMemoryMirrorStore,
+  createMirror,
+  type Mirror,
+  type MirrorStore,
+  type MirrorSubmission,
+} from "../../src/experimental.js";
 import { addCheckpointBody, leafHashes, logVerifier, ORIGIN, required, signedCheckpoint, WITNESS_TIME } from "./log.js";
 
 export const MIRROR_URL = "https://mirror.example";

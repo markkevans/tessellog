@@ -1,5 +1,5 @@
 import type { BundleAddress, TileAddress } from "@tessellog/core";
-import type { MirrorStore } from "@tessellog/witness";
+import type { MirrorStore } from "@tessellog/witness/experimental";
 import { describe, expect, it } from "vitest";
 import { using } from "./harness.js";
 

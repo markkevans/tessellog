@@ -122,7 +122,7 @@ When an auditor asks about a session, you export it. Save this as `export.ts` an
 <!-- snippet: agent-audit/export.ts -->
 ```ts
 import { readFile, writeFile } from "node:fs/promises";
-import { exportSession } from "@tessellog/audit-trail";
+import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 import { createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
@@ -154,7 +154,7 @@ The auditor needs only the evidence file and three public things: the log's key,
 <!-- snippet: agent-audit/audit.ts -->
 ```ts
 import { readFile } from "node:fs/promises";
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 import { parsePolicy, verifierFromKey } from "@tessellog/core";
 
 const policy = parsePolicy(await readFile("witnesses.policy", "utf8"));

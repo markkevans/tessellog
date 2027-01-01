@@ -1,4 +1,4 @@
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 import { logVerifier, witnessVerifier } from "./fixtures.js";
 
 export const fuzz = async (data: Buffer): Promise<void> => {

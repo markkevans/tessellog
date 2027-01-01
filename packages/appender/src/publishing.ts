@@ -1,5 +1,5 @@
 import { formatCheckpoint, signNote, type NoteSigner, type NoteVerifier } from "@tessellog/core";
-import type { LogDriver, TreeState } from "./driver.js";
+import type { LogDriver, TreeState } from "./log-driver.js";
 import { openStoredCheckpoint, requireConsistent } from "./published.js";
 import { sameContent } from "./same-content.js";
 import { requireTilesReproduce } from "./tile-reading.js";

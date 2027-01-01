@@ -1,4 +1,5 @@
-import { leafHash, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
+import { leafHash, type NoteVerifier, type Policy } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 
 export const checkProof = async (
   proof: Uint8Array,

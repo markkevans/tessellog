@@ -6,7 +6,6 @@ import {
   encodeBase64,
   encodeBundle,
   formatCheckpoint,
-  formatTlogProof,
   leafHash,
   openCheckpoint,
   openNote,
@@ -15,11 +14,10 @@ import {
   parsePolicy,
   parseRFC6962VerifierKey,
   parseSignerKey,
-  parseTlogProof,
   parseVerifierKey,
   signNote,
-  verifyTlogProof,
 } from "../src/index.js";
+import { formatTlogProof, parseTlogProof, verifyTlogProof } from "../src/experimental.js";
 import { splitLengthPrefixed } from "../src/internal.js";
 import { PETER_SKEY, PETER_VKEY, signerFor, verifierFor, WITNESS_VKEY } from "./fixtures/keys.js";
 import { unwrap } from "./fixtures/unwrap.js";
