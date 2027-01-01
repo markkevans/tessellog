@@ -21,8 +21,6 @@ What you can rely on depends on the path you import from. [ADR 18](../adr/0018-t
 
 Experimental features follow standards that are still drafts: offline proofs (tlog-proof), mirrors (tlog-mirror) and subtree proofs. [Status](./concepts.md#status) lists what each covers. When a standard is finalised, its features move to the package name in a minor release, and `/experimental` keeps exporting them until the minor release after that.
 
-One experimental option is still part of a stable object: the appender's `mirroring` option. It moves to `/experimental` before 1.0.
-
 ## Each package's import paths
 
 | Package | Import paths |

@@ -57,7 +57,7 @@ The formats follow the published [C2SP specifications](https://c2sp.org), and te
 tessellog hasn't had an independent security audit yet. Three features are experimental, because their standards are still drafts, and may change in a minor release:
 
 - offline proofs (tlog proofs), and what is built on them: `tessellog proof`, `tessellog release` and audit-trail evidence;
-- mirrors (tlog-mirror): `createMirror`, `createMirrorClient`, the appender's `mirroring` option and `tessellog mirror`;
+- mirrors (tlog-mirror): `createMirror`, `createMirrorClient`, `startMirroring`, `tessellog mirror` and `tessellog serve --mirror`;
 - subtree consistency proofs, which mirrors and witness subtree signing use.
 
 Their functions are imported from `/experimental` paths, such as `@tessellog/core/experimental`, so the import itself says they may change ([API stability](./stability.md)).

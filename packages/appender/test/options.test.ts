@@ -65,6 +65,11 @@ describe("validating appender options", () => {
     ).toThrow(refusal("additionalSigners: additional signer WitnessOne must be named PeterNeumann"));
   });
 
+  it("refuses an option it doesn't know, such as the old mirroring, rather than ignoring it", () => {
+    const options = { ...validOptions(), mirroring: { mirrors: [] } };
+    expect(() => createAppender(options)).toThrow(refusal('Unrecognized key: "mirroring"'));
+  });
+
   it("lists every problem, separated by semicolons", () => {
     expect(() => createAppender(validOptions({ checkpointInterval: 0, batching: { writeAtSize: 0 } }))).toThrow(
       refusal("checkpointInterval: Too small: expected number to be >0; batching.writeAtSize: Too small: expected number to be >0"),
@@ -120,6 +125,7 @@ describe("rejecting options of the wrong shape from an untyped caller", () => {
     ["a fetch that is not a function", { witnessing: { policy: policy(), fetch: "fetch" } }, "witnessing.fetch: fetch must be a function"],
     ["the old batching.maxSize name", { batching: { maxSize: 1 } }, 'batching: Unrecognized key: "maxSize"'],
     ["the old batching.maxAge name", { batching: { maxAge: 0 } }, 'batching: Unrecognized key: "maxAge"'],
+    ["a publication listener that is not a function", { onPublished: "push" }, "onPublished: onPublished must be a function"],
   ])("rejects %s", (_, overrides, issue) => {
     expect(issuesFromUntypedCaller({ ...validOptions(), ...overrides })).toEqual([issue]);
   });

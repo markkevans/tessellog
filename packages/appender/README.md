@@ -80,10 +80,12 @@ export const freeze = async () => {
 | `pushback` | `{ maxOutstanding: 4096 }` |
 | `antispam` | off; `{ inMemoryEntries: 262144, store?, pushbackThreshold: 2048 }` |
 | `witnessing` | off; `{ policy, timeout: 1000, failOpen: false, fetch? }` |
-| `mirroring` (experimental) | off; `{ mirrors: [{ url, verifier }], fetch? }`. After each publication the appender pushes the checkpoint and the entries each mirror lacks, one push per mirror at a time; a mirror that falls behind gets only the newest checkpoint. Failures go to `onError`, shutdown abandons a push in progress, and mirror cosignatures are not added to the published checkpoint. Needs the tlog-tiles layout. |
+| `onPublished` | none; `(publication) => void`, called with each published checkpoint's bytes and size once they are stored. A listener that throws is reported to `onError`. `startMirroring` from `@tessellog/witness/experimental` uses it to push to tlog-mirrors. |
 | `garbageCollection` | `{ interval: 60_000 }` |
 | `layout` | `tlogTilesLayout` |
 | `onError` | logs to the console |
+
+The appender refuses options it doesn't know, rather than ignoring them.
 | `errorRepeatInterval` | `300_000` (ms). A background failure that keeps happening is passed to `onError` once, then again only when its message changes, when it returns after a publication, or after this long. |
 
 Guides: [concepts](https://github.com/markkevans/tessellog/blob/main/docs/guides/concepts.md), [operations](https://github.com/markkevans/tessellog/blob/main/docs/guides/operations.md), [antispam](https://github.com/markkevans/tessellog/blob/main/docs/guides/antispam.md) and [witnessing](https://github.com/markkevans/tessellog/blob/main/docs/guides/witnessing.md).
