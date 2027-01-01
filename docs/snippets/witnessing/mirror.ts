@@ -1,7 +1,7 @@
 import { parseCosignerKey, parseVerifierKey } from "@tessellog/core";
-import { openPosixMirrorStore } from "@tessellog/driver-posix";
+import { openPosixMirrorStore } from "@tessellog/driver-posix/experimental";
 import { serveNode } from "@tessellog/http/node";
-import { createMirror } from "@tessellog/witness";
+import { createMirror } from "@tessellog/witness/experimental";
 
 const cosigner = parseCosignerKey(process.env["MIRROR_PRIVATE_KEY"] ?? "");
 const log = parseVerifierKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB");

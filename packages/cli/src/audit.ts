@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 import { parse, usageError, type Command } from "./context.js";
 import { readOptionalPolicy, readVerifier } from "./files.js";
 import { reportVerdict } from "./verdicts.js";

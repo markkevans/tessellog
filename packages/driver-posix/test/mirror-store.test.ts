@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describeMirrorStore } from "@tessellog/driver-conformance";
+import { describeMirrorStore } from "@tessellog/driver-conformance/experimental";
 import { describe, expect, it } from "vitest";
-import { openPosixMirrorStore } from "../src/index.js";
+import { openPosixMirrorStore } from "../src/experimental.js";
 import { makeTempDir, removeDir, withTempDir } from "./fixtures/temp-dir.js";
 
 const ORIGIN = "example.com/log";

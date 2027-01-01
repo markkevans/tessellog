@@ -11,11 +11,11 @@ import {
   rootHash,
   signNote,
   toHex,
-  verifySubtreeConsistency,
   type Checkpoint,
   type NoteSigner,
   type TileAddress,
 } from "@tessellog/core";
+import { verifySubtreeConsistency } from "@tessellog/core/experimental";
 import { equalBytes, parseTilePath, rootFromTiles, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import { byteReader, type ByteReader } from "./byte-reader.js";
 import { checkSubmission, type WitnessedLog } from "./checkpoint-submission.js";

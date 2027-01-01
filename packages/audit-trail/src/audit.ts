@@ -1,4 +1,5 @@
-import { leafHash, toHex, verifyTlogProof, type NoteVerifier, type Policy } from "@tessellog/core";
+import { leafHash, toHex, type NoteVerifier, type Policy } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 import { EvidenceBundleSchema, type EvidenceBundle } from "./evidence.js";
 import type { JsonValue } from "./canonical-json.js";
 import { SESSION_CLOSED } from "./recorder.js";

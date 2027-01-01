@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
-import { failure, fromHex, HASH_BYTES, leafHash, type Result, success, verifyTlogProof } from "@tessellog/core";
+import { failure, fromHex, HASH_BYTES, leafHash, type Result, success } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 import { parse, position, usageError, type Command, type Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readVerifier } from "./files.js";

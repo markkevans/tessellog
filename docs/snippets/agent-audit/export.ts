@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { exportSession } from "@tessellog/audit-trail";
+import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 import { createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";

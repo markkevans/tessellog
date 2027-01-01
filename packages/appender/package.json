@@ -28,7 +28,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./internal": "./src/internal.ts",
-    "./driver": "./src/driver-contract.ts"
+    "./driver": "./src/driver.ts"
   },
   "files": [
     "dist",
@@ -59,8 +59,8 @@
         "default": "./dist/internal.js"
       },
       "./driver": {
-        "types": "./dist/driver-contract.d.ts",
-        "default": "./dist/driver-contract.js"
+        "types": "./dist/driver.d.ts",
+        "default": "./dist/driver.js"
       }
     }
   }

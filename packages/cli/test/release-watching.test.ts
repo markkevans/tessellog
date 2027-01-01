@@ -1,7 +1,7 @@
 import { createMemoryCheckpointStore, type CheckpointStore } from "@tessellog/client";
 import { signNote, type NoteSigner } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { createReleaseWatcher, formatManifest, publishRelease, type ReleaseWatcher } from "../src/index.js";
+import { createReleaseWatcher, formatManifest, publishRelease, type ReleaseWatcher } from "../src/experimental.js";
 import { LOG_URL, logKeys, maintainer, releaseOf, thief, withReleaseLog, type ReleaseLog } from "./release-log.js";
 
 const publish = async (log: ReleaseLog, version: string, publisher: NoteSigner = maintainer.signer): Promise<string> => {

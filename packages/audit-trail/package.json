@@ -29,7 +29,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
-    "./strands": "./src/strands.ts"
+    "./strands": "./src/strands.ts",
+    "./experimental": "./src/experimental.ts"
   },
   "files": [
     "dist",
@@ -75,6 +76,10 @@
       "./strands": {
         "types": "./dist/strands.d.ts",
         "default": "./dist/strands.js"
+      },
+      "./experimental": {
+        "types": "./dist/experimental.d.ts",
+        "default": "./dist/experimental.js"
       }
     }
   }

@@ -7,14 +7,13 @@ import { createLogClient, type LogClient } from "@tessellog/client";
 import {
   generateNoteKey,
   leafHash,
-  parseTlogProof,
   signerFromKey,
   verifierFromKey,
-  verifyTlogProof,
   type Checkpoint,
   type NoteSigner,
   type NoteVerifier,
 } from "@tessellog/core";
+import { parseTlogProof, verifyTlogProof } from "@tessellog/core/experimental";
 import { openPosixDriver } from "@tessellog/driver-posix";
 import { createLogHandler } from "@tessellog/http";
 import { serveNode } from "@tessellog/http/node";

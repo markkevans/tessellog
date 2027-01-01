@@ -17,14 +17,14 @@ import { openPosixDriver } from "@tessellog/driver-posix";
 import { createLogHandler } from "@tessellog/http";
 import { serveNode } from "@tessellog/http/node";
 import { createMemoryWitnessStore, createWitness } from "@tessellog/witness";
+import { createAuditRecorder } from "@tessellog/audit-trail";
 import {
   auditEvidence,
-  createAuditRecorder,
   EvidenceBundleSchema,
   exportSession,
   type AuditVerdict,
   type EvidenceBundle,
-} from "@tessellog/audit-trail";
+} from "@tessellog/audit-trail/experimental";
 import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 import { createSupportAgent, type Order, type Refund } from "./strands-agent.js";
 

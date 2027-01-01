@@ -1,4 +1,5 @@
-import { leafHash, verifyTlogProof } from "@tessellog/core";
+import { leafHash } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 import { logVerifier, ORIGIN } from "./fixtures.js";
 
 const LEAF = leafHash(new TextEncoder().encode("entry 3"));

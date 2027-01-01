@@ -4,13 +4,6 @@ export { consistencyProofFromTiles, inclusionProofFromTiles } from "./tile-proof
 export { verifyConsistency, verifyInclusion } from "./proofs.js";
 export { verifyGrowth, type TreeHead } from "./growth.js";
 export {
-  isValidSubtree,
-  subtreeConsistencyProof,
-  subtreeConsistencyProofFromTiles,
-  verifySubtreeConsistency,
-  type SubtreeBounds,
-} from "./subtrees.js";
-export {
   entriesPath,
   TILE_WIDTH,
   partialPathsOf,
@@ -44,11 +37,8 @@ export {
   type CosignatureAlgorithm,
   parseCosignerKey,
   parseCosignerVerifierKey,
-  parseSubtreeCosignerKey,
-  parseSubtreeVerifierKey,
   type Clock,
 } from "./cosignatures.js";
-export type { SubtreeCosigner, SubtreeVerifier } from "./mldsa-cosignatures.js";
 export {
   describeCosigners,
   parsePolicy,
@@ -83,13 +73,6 @@ export {
   openCheckpoint,
   type OpenedCheckpoint,
 } from "./signed-checkpoint.js";
-export {
-  formatTlogProof,
-  parseTlogProof,
-  verifyTlogProof,
-  type TlogProof,
-  type TlogProofVerdict,
-} from "./tlog-proof.js";
 export { failure, success, type Result } from "./result.js";
 export { decodeBase64, encodeBase64 } from "./base64.js";
 export { fromHex, toHex } from "./hex.js";

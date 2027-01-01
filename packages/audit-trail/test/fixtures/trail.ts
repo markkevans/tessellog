@@ -12,16 +12,8 @@ import {
   type NoteVerifier,
   type Policy,
 } from "@tessellog/core";
-import {
-  auditEvidence,
-  createAuditRecorder,
-  exportSession,
-  type AuditOptions,
-  type AuditReport,
-  type EntryAdder,
-  type EvidenceStore,
-  type JsonValue,
-} from "../../src/index.js";
+import { createAuditRecorder, type EntryAdder, type EvidenceStore, type JsonValue } from "../../src/index.js";
+import { auditEvidence, exportSession, type AuditOptions, type AuditReport } from "../../src/experimental.js";
 import { sealEvent } from "../../src/seal.js";
 import { createFileEvidenceStore } from "../../src/node.js";
 

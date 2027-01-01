@@ -9,8 +9,9 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@tessellog\/([a-z-]+)\/node$/, replacement: `${packages}$1/src/node.ts` },
-      { find: /^@tessellog\/appender\/driver$/, replacement: `${packages}appender/src/driver-contract.ts` },
+      { find: /^@tessellog\/appender\/driver$/, replacement: `${packages}appender/src/driver.ts` },
       { find: /^@tessellog\/([a-z-]+)\/internal$/, replacement: `${packages}$1/src/internal.ts` },
+      { find: /^@tessellog\/([a-z-]+)\/experimental$/, replacement: `${packages}$1/src/experimental.ts` },
       { find: /^@tessellog\/([a-z-]+)$/, replacement: `${packages}$1/src/index.ts` },
     ],
   },

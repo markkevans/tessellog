@@ -1,6 +1,7 @@
 import { createMemoryObjectStore } from "@tessellog/driver-object-store";
 import { describe, expect, it } from "vitest";
-import { createObjectEvidenceStore, exportSession } from "../src/index.js";
+import { createObjectEvidenceStore } from "../src/index.js";
+import { exportSession } from "../src/experimental.js";
 import { anEvent } from "./fixtures/stores.js";
 import { audit, clientFor, published, recorderFor, withTrail } from "./fixtures/trail.js";
 

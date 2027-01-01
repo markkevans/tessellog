@@ -1,6 +1,6 @@
 import { openCheckpoint, parseCheckpoint, type NoteVerifier } from "@tessellog/core";
 import { verifyGrowthFromTiles } from "@tessellog/core/internal";
-import type { LogDriver, TreeState } from "./driver.js";
+import type { LogDriver, TreeState } from "./log-driver.js";
 import { requireTile } from "./tile-reading.js";
 
 const treeOfCheckpoint = (stored: Uint8Array, origin: string): TreeState => {

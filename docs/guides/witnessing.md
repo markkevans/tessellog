@@ -193,9 +193,9 @@ A mirror serves each log's copy under `/<SHA-256 of the log's name, in hex>/`, i
 <!-- snippet: witnessing/mirror.ts -->
 ```ts
 import { parseCosignerKey, parseVerifierKey } from "@tessellog/core";
-import { openPosixMirrorStore } from "@tessellog/driver-posix";
+import { openPosixMirrorStore } from "@tessellog/driver-posix/experimental";
 import { serveNode } from "@tessellog/http/node";
-import { createMirror } from "@tessellog/witness";
+import { createMirror } from "@tessellog/witness/experimental";
 
 const cosigner = parseCosignerKey(process.env["MIRROR_PRIVATE_KEY"] ?? "");
 const log = parseVerifierKey("example.com/my-log+afda4ace+AcOem5yfbPSq9fNpNGwfDJ+fU8XvGDaJweXRm65tp4RB");
@@ -224,7 +224,7 @@ await serveNode({ handler: mirror.handle, port: 2026, host: "0.0.0.0", onError: 
 - `415`: the body isn't `application/octet-stream`, or is compressed with something other than gzip.
 - `422`: the log hasn't sent a checkpoint yet, or a group of entries fails its proof.
 
-`openPosixMirrorStore` keeps each copy on disk, laid out as the mirror serves it, and locks its directory so a second process can't use it. `createMemoryMirrorStore` is for tests only. You can write your own store by implementing `MirrorStore`. It should pass `describeMirrorStore` from `@tessellog/driver-conformance`.
+`openPosixMirrorStore`, from `@tessellog/driver-posix/experimental`, keeps each copy on disk, laid out as the mirror serves it, and locks its directory so a second process can't use it. `createMemoryMirrorStore` is for tests only. You can write your own store by implementing `MirrorStore`. It should pass `describeMirrorStore` from `@tessellog/driver-conformance`.
 
 To run a complete mirror from the command line, use `tessellog mirror` ([The tessellog command](./cli.md#running-a-mirror-experimental)). A mirror can't yet answer `sign-subtree`, or share its key with a witness.
 

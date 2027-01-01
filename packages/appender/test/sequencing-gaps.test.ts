@@ -1,7 +1,7 @@
 import { messageOf } from "@tessellog/core/internal";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver } from "../src/index.js";
-import type { LogDriver, SequencedBatch } from "../src/driver-contract.js";
+import type { LogDriver, SequencedBatch } from "../src/driver.js";
 import { logSigner } from "./fixtures/keys.js";
 
 const entry = (text: string): Uint8Array => new TextEncoder().encode(text);

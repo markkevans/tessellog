@@ -1,4 +1,5 @@
-import { openNote, type NoteVerifier, type Policy, type TlogProofVerdict } from "@tessellog/core";
+import { openNote, type NoteVerifier, type Policy } from "@tessellog/core";
+import type { TlogProofVerdict } from "@tessellog/core/experimental";
 import { verifyManifestLogged } from "./logged.js";
 import { describeArtifact, parseManifest } from "./manifest.js";
 

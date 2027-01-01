@@ -6,7 +6,7 @@ import {
   tilesFilledBetween,
   type BundleAddress,
 } from "@tessellog/core";
-import type { LogDriver, TreeState } from "./driver.js";
+import type { LogDriver, TreeState } from "./log-driver.js";
 import { CheckpointChangedError, TreeStateChangedError } from "./errors.js";
 import { createMemoryCoordinator } from "./memory-coordinator.js";
 import { sameContent } from "./same-content.js";

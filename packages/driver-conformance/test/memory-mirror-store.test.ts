@@ -1,5 +1,5 @@
-import { createMemoryMirrorStore } from "@tessellog/witness";
-import { describeMirrorStore } from "../src/index.js";
+import { createMemoryMirrorStore } from "@tessellog/witness/experimental";
+import { describeMirrorStore } from "../src/experimental.js";
 
 describeMirrorStore("the memory mirror store", async () => ({
   store: createMemoryMirrorStore(),

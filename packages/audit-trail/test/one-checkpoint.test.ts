@@ -1,6 +1,7 @@
-import { parseTlogProof } from "@tessellog/core";
+import { parseTlogProof } from "@tessellog/core/experimental";
 import { describe, expect, it } from "vitest";
-import { createMemoryEvidenceStore, EvidenceBundleSchema } from "../src/index.js";
+import { createMemoryEvidenceStore } from "../src/index.js";
+import { EvidenceBundleSchema } from "../src/experimental.js";
 import { audit, exported, recorderFor, type Trail, withTrail } from "./fixtures/trail.js";
 
 const checkpointsIn = (evidence: string): readonly string[] =>

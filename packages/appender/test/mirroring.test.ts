@@ -1,5 +1,5 @@
 import { encodeBundle, generateCosignerKey, openNote, parseCosignerKey, parseCosignerVerifierKey, type NoteVerifier } from "@tessellog/core";
-import { createMemoryMirrorStore, createMirror, type Mirror } from "@tessellog/witness";
+import { createMemoryMirrorStore, createMirror, type Mirror } from "@tessellog/witness/experimental";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -9,7 +9,7 @@ import {
   type Appender,
   type AppenderOptions,
 } from "../src/index.js";
-import type { LogDriver } from "../src/driver-contract.js";
+import type { LogDriver } from "../src/driver.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";
 import { required } from "./fixtures/logs.js";
 

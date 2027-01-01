@@ -7,14 +7,13 @@ import {
   parseCosignerKey,
   parseCosignerVerifierKey,
   parseSignerKey,
-  parseSubtreeVerifierKey,
   parseVerifierKey,
   rootHash,
   signNote,
-  subtreeConsistencyProof,
   type NoteSigner,
   type NoteVerifier,
 } from "@tessellog/core";
+import { parseSubtreeVerifierKey, subtreeConsistencyProof } from "@tessellog/core/experimental";
 
 export const ORIGIN = "PeterNeumann";
 export const WITNESS_TIME = 1_794_177_863;

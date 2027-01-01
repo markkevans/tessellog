@@ -1,7 +1,7 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import { HASH_BYTES, TILE_WIDTH, type TileReader } from "@tessellog/core";
 import { equalBytes, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
-import type { BundleAddress, EntryBundle } from "./driver.js";
+import type { BundleAddress, EntryBundle } from "./log-driver.js";
 import type { EntryLayout } from "./layout.js";
 
 export type BundleReader = (address: BundleAddress) => Promise<Uint8Array | undefined>;

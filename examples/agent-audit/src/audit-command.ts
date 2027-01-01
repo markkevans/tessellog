@@ -1,5 +1,5 @@
 import { parsePolicy, parseVerifierKey, type NoteVerifier, type Policy } from "@tessellog/core";
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 
 export const EXIT_CODES = { verified: 0, failed: 1, incomplete: 2, couldNotRun: 3 } as const;
 

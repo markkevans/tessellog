@@ -148,7 +148,7 @@ Run the watcher on a schedule, with cron or your build system. Or leave out `--o
 
 ## Going further
 
-- The commands are thin wrappers around functions you can import from `@tessellog/cli`. These are `publishRelease`, `verifyDownload` and `createReleaseWatcher`, plus `formatManifest` and `parseManifest` for the manifest format. An installer written in TypeScript can call `verifyDownload` directly.
+- The commands are thin wrappers around functions you can import from `@tessellog/cli/experimental`. These are `publishRelease`, `verifyDownload` and `createReleaseWatcher`, plus `formatManifest` and `parseManifest` for the manifest format. An installer written in TypeScript can call `verifyDownload` directly.
 - For production, serve the log from S3 or R2 rather than a directory. See [Choosing a storage driver](./drivers.md).
 - Ask several independent witnesses, and require, say, two of three. See [Witnessing](./witnessing.md).
 - Anyone can run a general [monitor](./verifying.md#monitoring) against your log, not just you.

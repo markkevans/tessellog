@@ -1,7 +1,6 @@
 import {
   type Checkpoint,
   failure,
-  formatTlogProof,
   type NoteVerifier,
   openCheckpoint,
   type OpenedCheckpoint,
@@ -9,6 +8,7 @@ import {
   type Result,
   success,
 } from "@tessellog/core";
+import { formatTlogProof } from "@tessellog/core/experimental";
 import { witnessPolicyProblem } from "@tessellog/core/internal";
 import { checkConsistencyWith } from "./consistency.js";
 import type { LogFetcher } from "./fetcher.js";

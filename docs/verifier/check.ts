@@ -1,4 +1,4 @@
-import { auditEvidence } from "@tessellog/audit-trail";
+import { auditEvidence } from "@tessellog/audit-trail/experimental";
 import {
   failure,
   fromHex,
@@ -10,8 +10,8 @@ import {
   type Policy,
   type Result,
   success,
-  verifyTlogProof,
 } from "@tessellog/core";
+import { verifyTlogProof } from "@tessellog/core/experimental";
 
 export type Verdict = "verified" | "failed" | "incomplete" | "cannot-check";
 

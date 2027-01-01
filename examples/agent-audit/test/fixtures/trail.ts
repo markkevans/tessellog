@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
 import { createLogClient } from "@tessellog/client";
 import { generateNoteKey, parseSignerKey, parseVerifierKey, type NoteSigner, type NoteVerifier } from "@tessellog/core";
-import { createAuditRecorder, exportSession, type EvidenceStore } from "@tessellog/audit-trail";
+import { createAuditRecorder, type EvidenceStore } from "@tessellog/audit-trail";
+import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
 
 const LOG = "audit.example/agents";

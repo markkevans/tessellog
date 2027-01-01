@@ -1,4 +1,5 @@
-import { leafHash, parseTlogProof, verifyTlogProof } from "@tessellog/core";
+import { leafHash } from "@tessellog/core";
+import { parseTlogProof, verifyTlogProof } from "@tessellog/core/experimental";
 import { describe, expect, it } from "vitest";
 import { clientFor } from "./fixtures/client.js";
 import { LOG_KEY_NAME, logVerifier, WITNESS_COSIGNER_VKEY } from "./fixtures/keys.js";

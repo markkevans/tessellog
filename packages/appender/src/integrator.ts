@@ -1,6 +1,6 @@
 import { integrate } from "@tessellog/core";
 import { bundleEntries } from "./bundling.js";
-import type { LogDriver, SequencedBatch } from "./driver.js";
+import type { LogDriver, SequencedBatch } from "./log-driver.js";
 import type { EntryLayout } from "./layout.js";
 import { serialTasks } from "./serial-tasks.js";
 import { requireTile, requireTilesReproduce } from "./tile-reading.js";

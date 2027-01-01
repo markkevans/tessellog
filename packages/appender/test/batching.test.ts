@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type AddResult, type AppenderOptions } from "../src/index.js";
-import type { LogDriver } from "../src/driver-contract.js";
+import type { LogDriver } from "../src/driver.js";
 import { logSigner } from "./fixtures/keys.js";
 
 const DEFAULT_MAX_AGE_MS = 250;

@@ -2,7 +2,7 @@ import { type BundleAddress, failure, type Result, success, TILE_WIDTH } from "@
 import { bundleWidth, equalBytes, messageOf, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { AntispamStore } from "./antispam-store.js";
 import { bundlesBetween, decodeStoredBundle, type BundleReader } from "./bundling.js";
-import type { LogDriver } from "./driver.js";
+import type { LogDriver } from "./log-driver.js";
 import { followOutstanding } from "./follower.js";
 import { integrateOutstanding } from "./integrator.js";
 import { tlogTilesLayout, type EntryLayout } from "./layout.js";

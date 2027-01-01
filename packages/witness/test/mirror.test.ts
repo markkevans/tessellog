@@ -1,7 +1,7 @@
 import { encodeBundle, formatCheckpoint, integrate, leafHash, openNote, parseCheckpoint, signNote, tilePath, type NoteSigner } from "@tessellog/core";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
-import { createMemoryMirrorStore, createMirror, type MirrorStore } from "../src/index.js";
+import { createMemoryMirrorStore, createMirror, type MirrorStore } from "../src/experimental.js";
 import { addCheckpointBody, logSigner, logVerifier, ORIGIN, otherSigner, signedCheckpoint } from "./fixtures/log.js";
 import {
   addEntries,

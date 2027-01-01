@@ -30,7 +30,8 @@
     "tessellog": "./dist/bin/tessellog.js"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./experimental": "./src/experimental.ts"
   },
   "files": [
     "dist",
@@ -63,6 +64,10 @@
       ".": {
         "types": "./dist/src/index.d.ts",
         "default": "./dist/src/index.js"
+      },
+      "./experimental": {
+        "types": "./dist/src/experimental.d.ts",
+        "default": "./dist/src/experimental.js"
       }
     }
   }

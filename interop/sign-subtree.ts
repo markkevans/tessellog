@@ -1,15 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import {
-  consistencyProof,
-  formatCheckpoint,
-  leafHash,
-  parseSignerKey,
-  parseSubtreeVerifierKey,
-  rootHash,
-  signNote,
-  subtreeConsistencyProof,
-} from "@tessellog/core";
+import { consistencyProof, formatCheckpoint, leafHash, parseSignerKey, rootHash, signNote } from "@tessellog/core";
+import { parseSubtreeVerifierKey, subtreeConsistencyProof } from "@tessellog/core/experimental";
 import { createWitnessClient } from "@tessellog/witness";
 
 const fail = (message: string): never => {

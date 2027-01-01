@@ -1,7 +1,7 @@
 import { readdir, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { EvidenceBundleSchema } from "../src/index.js";
+import { EvidenceBundleSchema } from "../src/experimental.js";
 import { createFileEvidenceStore } from "../src/node.js";
 import { anEvent, withRoot } from "./fixtures/stores.js";
 import { agentKeys, audit, exported, keysFor, published, recorderFor, withTrail } from "./fixtures/trail.js";
