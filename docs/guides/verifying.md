@@ -60,6 +60,7 @@ Methods don't throw. Each one returns a **result**, which is either `{ ok: true,
 | `proveInclusion({ entry, index, checkpoint })` | The entry's leaf hash is at `index` in the tree that `checkpoint` commits to. |
 | `checkConsistency(older, newer)` | `newer` extends `older` without changing it, and is not smaller. |
 | `entries({ checkpoint, from?, to? })` | Streams entries and proves each one against the checkpoint. It checks whole bundles. Every entry in a bundle that overlaps the range must hash to the checkpoint root, so it also catches tampering just outside the range. It refuses a bundle with too many or too few entries. |
+| `checkLog()` | Everything `latestCheckpoint` checks, then the whole log: it reads every entry bundle, rebuilds the tree from the entries, and requires every tile the log serves to match the rebuilt one byte for byte and the rebuilt root to be the checkpoint's. Returns the checkpoint, or the first file that doesn't match. It reads the whole log once, keeping only the right-hand edge of the tree in memory. |
 
 ### Mistakes to avoid in a client
 

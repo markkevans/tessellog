@@ -2,7 +2,7 @@ import { tilePath, type TileAddress } from "@tessellog/core";
 import type { LogFetcher } from "./fetcher.js";
 
 export const requireTile =
-  (fetcher: LogFetcher) =>
+  (fetcher: Pick<LogFetcher, "readTile">) =>
   async (address: TileAddress): Promise<Uint8Array> => {
     const tile = await fetcher.readTile(address);
     if (tile === undefined) {

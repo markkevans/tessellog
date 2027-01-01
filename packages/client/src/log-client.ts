@@ -17,6 +17,7 @@ import { tlogTilesClientLayout, type ClientLayout } from "./layouts.js";
 import { streamEntries, type EntryRange, type StreamedEntry } from "./streaming.js";
 import { resultOf } from "./result-of.js";
 import { checkAgainstTrust, type CheckpointStore } from "./trust.js";
+import { checkWholeLog } from "./whole-log.js";
 
 export type LogClientOptions = {
   readonly fetcher: LogFetcher;
@@ -36,6 +37,7 @@ export type LogClient = {
   readonly tlogProof: (request: TlogProofRequest) => Promise<Result<Uint8Array>>;
   readonly tlogProofs: (request: TlogProofsRequest) => Promise<Result<readonly Uint8Array[]>>;
   readonly verifyEntry: (claim: EntryClaim) => Promise<Result<Checkpoint>>;
+  readonly checkLog: () => Promise<Result<Checkpoint>>;
 };
 
 export type EntryClaim = {
@@ -143,6 +145,10 @@ export const createLogClient = ({
       const { checkpoint } = latest.value.opened;
       const proven = await proveEntry({ entry, index, checkpoint });
       return proven.ok ? success(checkpoint) : proven;
+    },
+    checkLog: async () => {
+      const latest = await readLatest();
+      return latest.ok ? checkWholeLog({ fetcher, layout, checkpoint: latest.value.opened.checkpoint }) : latest;
     },
   };
 };
