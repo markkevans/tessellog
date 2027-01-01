@@ -58,7 +58,7 @@ Both commands take `--witness-policy FILE`. With it, a checkpoint is published o
 npx tessellog witness --storage-dir witness-state --cosigner-key witness.key --log my-log.pub
 ```
 
-`witness` runs a witness on port 2025 until you stop it. It countersigns checkpoints from the logs you name with `--log`, and you can repeat the option for several logs. It signs a checkpoint only if the log proves it has grown without changing earlier entries. The `witness-state` folder remembers what the witness has signed. Back it up, but never restore an older copy, or the witness could sign a history that goes backwards ([Looking after a witness](./witnessing.md#looking-after-a-witness)).
+`witness` runs a witness on port 2025 until you stop it. It countersigns checkpoints from the logs you name with `--log`, and you can repeat the option for several logs. It signs a checkpoint only if the log proves it has grown without changing earlier entries. The `witness-state` folder remembers what the witness has signed. Back it up, but never restore an older copy, or the witness could sign a history that goes backwards ([Looking after a witness](./witnessing.md#looking-after-a-witness)). With an ML-DSA-44 key (`keygen --mldsa`) it also signs subtrees, which is experimental ([Signing subtrees](./witnessing.md#signing-subtrees)).
 
 ## Running a mirror (experimental)
 

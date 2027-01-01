@@ -1,9 +1,15 @@
 import { openPosixWitnessStore } from "@tessellog/driver-posix";
 import { serveNode } from "@tessellog/http/node";
 import { createWitness } from "@tessellog/witness";
+import { createSubtreeSigner } from "@tessellog/witness/experimental";
 import { parse, releasing, reportErrors, untilStopped, usageError, wholeNumber, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
-import { readCosigner, readVerifier } from "./files.js";
+import { readCosigner, readSubtreeCosigner, readVerifier } from "./files.js";
+
+type Handler = (request: Request) => Promise<Response>;
+
+const withSubtrees = (subtrees: Handler, witness: Handler): Handler => (request) =>
+  new URL(request.url).pathname.endsWith("/sign-subtree") ? subtrees(request) : witness(request);
 
 export const witness: Command = {
   name: "witness",
@@ -31,14 +37,19 @@ that keygen printed.`,
       return usageError(witness, context);
     }
     const cosigner = await readCosigner(cosignerKey, context);
+    const subtreeCosigner = await readSubtreeCosigner(cosignerKey, context);
     const verifiers = await Promise.all(values.log.map((key) => readVerifier(key, context)));
     const logs = verifiers.map((verifier) => ({ origin: verifier.name, verifiers: [verifier] }));
     const port = wholeNumber("--port", values.port);
     const store = await openPosixWitnessStore({ root: context.path(storageDir) });
     const onError = reportErrors(context);
     await releasing(store.close, async () => {
+      const witnessing = createWitness({ cosigners: [cosigner], logs, store, onError }).handle;
       const server = await serveNode({
-        handler: createWitness({ cosigners: [cosigner], logs, store, onError }).handle,
+        handler:
+          subtreeCosigner === undefined
+            ? witnessing
+            : withSubtrees(createSubtreeSigner({ cosigners: [subtreeCosigner], logs, onError }).handle, witnessing),
         port,
         host: values.host,
         onError,

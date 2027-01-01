@@ -1,7 +1,9 @@
-import { decodeBase64, signNote, type NoteSigner } from "@tessellog/core";
+import { decodeBase64, signNote } from "@tessellog/core";
+import type { SubtreeCosigner } from "@tessellog/core/experimental";
 import { equalBytes } from "@tessellog/core/internal";
 import { describe, expect, it } from "vitest";
-import { createMemoryWitnessStore, createWitness, type Witness } from "../src/index.js";
+import { createSubtreeSigner, type SubtreeSigner } from "../src/experimental.js";
+import { createMemoryWitnessStore, createWitness } from "../src/index.js";
 import {
   logSigner,
   logVerifier,
@@ -17,12 +19,8 @@ import {
 const URL_BASE = "https://witness.example/submit";
 const HASH_32_BYTES = Buffer.alloc(32).toString("base64");
 
-const newWitness = (cosigners = [witnessCosigner(), mldsaWitness()]): Witness =>
-  createWitness({
-    cosigners,
-    logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }],
-    store: createMemoryWitnessStore(),
-  });
+const newWitness = (cosigners: readonly SubtreeCosigner[] = [mldsaWitness()]): SubtreeSigner =>
+  createSubtreeSigner({ cosigners, logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }] });
 
 const ask = (body: string, witness = newWitness(), method = "POST") =>
   witness.handle(new Request(`${URL_BASE}/sign-subtree`, { method, body: method === "POST" ? body : null }));
@@ -117,8 +115,13 @@ describe("refusing to sign subtrees (tlog-witness sign-subtree)", () => {
   });
 
   it("rejects a note its key signed that is not a checkpoint as a bad request", async () => {
-    const verifier = { name: "witness.example/any", keyId: 1, verify: async (message: Uint8Array, signature: Uint8Array) => equalBytes(message, signature) };
-    const anything: NoteSigner = { ...verifier, sign: async (message) => message, verifier, signSubtree: async () => new Uint8Array(1) };
+    const verifier = {
+      name: "witness.example/any",
+      keyId: 1,
+      verify: async (message: Uint8Array, signature: Uint8Array) => equalBytes(message, signature),
+      verifySubtree: async () => false,
+    };
+    const anything: SubtreeCosigner = { ...verifier, sign: async (message) => message, verifier, signSubtree: async () => new Uint8Array(1) };
     const note = await signNote({ text: "not a checkpoint\n", signers: [anything] });
     if (!note.ok) {
       throw new Error(note.error);
@@ -137,7 +140,7 @@ describe("refusing to sign subtrees (tlog-witness sign-subtree)", () => {
     await expectRefusal(await askFor({ start: 8, end: 13, size: 14, signers: [logSigner()] }), 403, "note has no verifiable signatures");
   });
 
-  it("refuses a checkpoint cosigned by its Ed25519 key, which can't sign subtrees", async () => {
+  it("refuses a checkpoint cosigned only by another witness", async () => {
     await expectRefusal(await askFor({ start: 8, end: 13, size: 14, signers: [witnessCosigner()] }), 403, "note has no verifiable signatures");
   });
 
@@ -159,8 +162,24 @@ describe("refusing to sign subtrees (tlog-witness sign-subtree)", () => {
     expect(response.status).toBe(422);
   });
 
-  it("does not offer subtree signing without an ML-DSA-44 key", async () => {
-    await expectRefusal(await askFor({ start: 8, end: 13, size: 14 }, newWitness([witnessCosigner()])), 501, "this witness has no key that can sign subtrees");
+  it("refuses to start without a key", () => {
+    expect(() => newWitness([])).toThrow(new RangeError("a subtree signer needs at least one ML-DSA-44 key"));
+  });
+
+  it("is not part of the witness, which answers only add-checkpoint", async () => {
+    const witness = createWitness({ cosigners: [witnessCosigner(), mldsaWitness()], logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }], store: createMemoryWitnessStore() });
+    const response = await witness.handle(new Request(`${URL_BASE}/sign-subtree`, { method: "POST", body: await signSubtreeBody({ start: 8, end: 13, size: 14 }) }));
+    await expectRefusal(response, 404, "not found");
+  });
+
+  it("refuses a body larger than its limit with 413", async () => {
+    const small = createSubtreeSigner({ cosigners: [mldsaWitness()], logs: [{ origin: ORIGIN, verifiers: [logVerifier()] }], maxRequestBytes: 64 });
+    await expectRefusal(await askFor({ start: 8, end: 13, size: 14 }, small), 413, "request body is larger than 64 bytes");
+  });
+
+  it("answers 404 off the sign-subtree path", async () => {
+    const response = await newWitness().handle(new Request(`${URL_BASE}/add-checkpoint`, { method: "POST", body: "" }));
+    await expectRefusal(response, 404, "not found");
   });
 
   it("requires POST", async () => {

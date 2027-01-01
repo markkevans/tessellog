@@ -3,7 +3,10 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
-import { openNote, parseCosignerVerifierKey, parsePolicy, verifierFromKey, type Policy } from "@tessellog/core";
+import { formatCheckpoint, leafHash, openNote, parseCosignerVerifierKey, parsePolicy, rootHash, signerFromKey, signNote, verifierFromKey, type Policy } from "@tessellog/core";
+import { parseSubtreeVerifierKey, subtreeConsistencyProof } from "@tessellog/core/experimental";
+import { createWitnessClient } from "@tessellog/witness";
+import { createSubtreeSigningClient } from "@tessellog/witness/experimental";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { cosignerKey, logKeys, started, succeeded, tessellog, withFolder, type Running } from "./run.js";
@@ -76,7 +79,43 @@ describe("running a log over HTTP", () => {
     }));
 });
 
+const valueOf = <T>(result: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string }): T => {
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
+  return result.value;
+};
+
 describe("running a witness", () => {
+  it("signs subtrees of a checkpoint it cosigned when its key is ML-DSA-44", () =>
+    withFolder(async (cwd) => {
+      await logKeys(cwd);
+      const key = await cosignerKey(cwd, "witness.example/subtrees", "witness", ["--mldsa"]);
+      const witness = await startWitness(cwd);
+      try {
+        const leafHashes = Array.from({ length: 14 }, (_, i) => leafHash(new TextEncoder().encode(`leaf ${i}`)));
+        const text = formatCheckpoint({ origin: "example.com/log", size: 14n, rootHash: rootHash(leafHashes), extensions: [] });
+        const checkpoint = valueOf(await signNote({ text, signers: [signerFromKey(await readFile(join(cwd, "log.key"), "utf8"))] }));
+        const lines = valueOf(
+          await createWitnessClient({ url: witness.url, verifier: valueOf(parseCosignerVerifierKey(key)) }).addCheckpoint({
+            checkpoint,
+            size: 14n,
+            proof: async () => [],
+          }),
+        );
+        const signed = await createSubtreeSigningClient({ url: witness.url, verifier: valueOf(parseSubtreeVerifierKey(key)) }).signSubtree({
+          start: 8n,
+          end: 13n,
+          hash: rootHash(leafHashes.slice(8, 13)),
+          proof: subtreeConsistencyProof({ leafHashes, start: 8n, end: 13n }),
+          checkpoint: `${text}\n${lines}`,
+        });
+        expect(signed.ok).toBe(true);
+      } finally {
+        await witness.stop();
+      }
+    }));
+
   it("countersigns a log served with a witness policy, so clients requiring the witness accept it", () =>
     withFolder(async (cwd) => {
       await logKeys(cwd);

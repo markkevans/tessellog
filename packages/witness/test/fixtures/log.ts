@@ -13,7 +13,7 @@ import {
   type NoteSigner,
   type NoteVerifier,
 } from "@tessellog/core";
-import { parseSubtreeVerifierKey, subtreeConsistencyProof } from "@tessellog/core/experimental";
+import { parseSubtreeCosignerKey, parseSubtreeVerifierKey, subtreeConsistencyProof, type SubtreeCosigner } from "@tessellog/core/experimental";
 
 export const ORIGIN = "PeterNeumann";
 export const WITNESS_TIME = 1_794_177_863;
@@ -80,7 +80,7 @@ export const mldsaWitnessKeys = () =>
 
 export const mldsaWitnessVerifier = () => required(parseSubtreeVerifierKey(mldsaWitnessKeys().verifierKey));
 
-export const mldsaWitness = (): NoteSigner => required(parseCosignerKey(mldsaWitnessKeys().signerKey, { clock: () => WITNESS_TIME }));
+export const mldsaWitness = (): SubtreeCosigner => required(parseSubtreeCosignerKey(mldsaWitnessKeys().signerKey, { clock: () => WITNESS_TIME }));
 
 export type SubtreeRequest = {
   readonly start: number;

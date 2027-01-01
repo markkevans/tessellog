@@ -12,26 +12,17 @@ export const SIGNER_KEY_PREFIX = "PRIVATE+KEY+";
 const KEY_ID_HEX = /^[0-9a-fA-F]{8}$/;
 const WHITESPACE = /\p{White_Space}/u;
 
-export type CosignedSubtree = {
-  readonly origin: string;
-  readonly start: bigint;
-  readonly end: bigint;
-  readonly hash: Uint8Array;
-};
-
 export interface NoteSigner {
   readonly name: string;
   readonly keyId: number;
   sign(message: Uint8Array): Promise<Uint8Array>;
   readonly verifier?: NoteVerifier;
-  readonly signSubtree?: (subtree: CosignedSubtree) => Promise<Uint8Array>;
 }
 
 export interface NoteVerifier {
   readonly name: string;
   readonly keyId: number;
   verify(message: Uint8Array, signature: Uint8Array): Promise<boolean>;
-  readonly verifySubtree?: (subtree: CosignedSubtree, signature: Uint8Array) => Promise<boolean>;
 }
 
 export type KeyFields = {

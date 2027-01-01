@@ -1,5 +1,5 @@
 export { parseSubtreeCosignerKey, parseSubtreeVerifierKey } from "./cosignatures.js";
-export type { SubtreeCosigner, SubtreeVerifier } from "./mldsa-cosignatures.js";
+export type { CosignedSubtree, SubtreeCosigner, SubtreeVerifier } from "./mldsa-cosignatures.js";
 export {
   isValidSubtree,
   subtreeConsistencyProof,
