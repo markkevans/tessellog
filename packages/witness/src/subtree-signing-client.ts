@@ -35,10 +35,12 @@ export const createSubtreeSigningClient = (options: SubtreeSigningClientOptions)
       if (!reply.ok) {
         return failure(`witness ${name} refused the subtree with status ${reply.status}: ${reply.body}`);
       }
-      const signature = reply.body.endsWith("\n") ? decodeBase64(reply.body.slice(0, -1)) : undefined;
+      const signature: Result<Uint8Array> = reply.body.endsWith("\n") ? decodeBase64(reply.body.slice(0, -1)) : failure("the reply has no closing newline");
       const origin = checkpoint.slice(0, checkpoint.indexOf("\n"));
-      const valid = signature !== undefined && (await verifier.verifySubtree({ origin, start, end, hash }, signature));
-      return valid ? success(signature) : failure(`witness ${name} returned no valid subtree cosignature`);
+      if (!signature.ok || !(await verifier.verifySubtree({ origin, start, end, hash }, signature.value))) {
+        return failure(`witness ${name} returned no valid subtree cosignature`);
+      }
+      return success(signature.value);
     },
   };
 };

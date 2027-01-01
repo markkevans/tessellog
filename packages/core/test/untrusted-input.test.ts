@@ -66,8 +66,11 @@ describe("parsers of untrusted input never throw", () => {
     await fc.assert(fc.property(input(), (bytes) => isResult(parse(bytes))));
   });
 
-  it("decodeBase64 returns bytes or undefined for any text", async () => {
-    await fc.assert(fc.property(textLike("AAEC"), (text) => decodeBase64(text) === undefined || decodeBase64(text) instanceof Uint8Array));
+  it("decodeBase64 returns bytes or a failure for any text", async () => {
+    await fc.assert(fc.property(textLike("AAEC"), (text) => {
+      const decoded = decodeBase64(text);
+      return decoded.ok ? decoded.value instanceof Uint8Array : decoded.error === "not canonical base64";
+    }));
   });
 
   it("openNote returns a result for any bytes", async () => {
@@ -127,7 +130,7 @@ describe("formatted values parse back to themselves", () => {
   it("base64", async () => {
     await fc.assert(
       fc.property(fc.uint8Array({ maxLength: 200 }), (bytes) => {
-        expect(decodeBase64(encodeBase64(bytes))).toEqual(bytes);
+        expect(decodeBase64(encodeBase64(bytes))).toEqual({ ok: true, value: bytes });
       }),
     );
   });

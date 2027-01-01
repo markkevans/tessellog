@@ -3,8 +3,16 @@ import { decodeBase64, ed25519VerifierKey, generateNoteKey, openNote, signNote }
 import { ENOCH_VKEY, PETER_SKEY, PETER_VKEY, signerFor, verifierFor, WITNESS_VKEY } from "./fixtures/keys.js";
 import { unwrap } from "./fixtures/unwrap.js";
 
+const base64Bytes = (text: string): Uint8Array => {
+  const decoded = decodeBase64(text);
+  if (!decoded.ok) {
+    throw new Error(decoded.error);
+  }
+  return decoded.value;
+};
+
 const seedOf = (skey: string): Uint8Array => {
-  const material = decodeBase64(skey.split("+").slice(4).join("+"));
+  const material = base64Bytes(skey.split("+").slice(4).join("+"));
   if (material === undefined) {
     throw new Error("fixture key is not base64");
   }
@@ -51,7 +59,7 @@ describe("generating note keys", () => {
 
 describe("formatting a verifier key from an Ed25519 public key", () => {
   const rawPublicKey = (vkey: string): Uint8Array => {
-    const material = decodeBase64(vkey.split("+").slice(2).join("+"));
+    const material = base64Bytes(vkey.split("+").slice(2).join("+"));
     if (material === undefined) {
       throw new Error("fixture key is not base64");
     }

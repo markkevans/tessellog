@@ -62,11 +62,11 @@ export const parseCheckpoint = (text: string): Result<Checkpoint> => {
     return failure(`checkpoint size ${sizeText} is not a canonical uint64`);
   }
   const rootHash = decodeBase64(hashText);
-  if (rootHash === undefined || rootHash.length !== HASH_BYTES) {
+  if (!rootHash.ok || rootHash.value.length !== HASH_BYTES) {
     return failure("checkpoint root hash is not canonical base64 of 32 bytes");
   }
   if (extensions.includes("")) {
     return failure("checkpoint extension lines must not be empty");
   }
-  return success({ origin, size, rootHash, extensions });
+  return success({ origin, size, rootHash: rootHash.value, extensions });
 };

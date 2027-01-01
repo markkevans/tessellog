@@ -99,10 +99,10 @@ export const createAuditRecorder = ({
       return;
     }
     const salt = decodeBase64(pending.salt);
-    if (salt === undefined) {
+    if (!salt.ok) {
       throw new RangeError(`pending event ${pending.sequence} of session ${session} has an invalid salt`);
     }
-    await completePending(session, pending, (await appender.add(commitmentTo(pending.record, salt))).index);
+    await completePending(session, pending, (await appender.add(commitmentTo(pending.record, salt.value))).index);
   };
 
   return {

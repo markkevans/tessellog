@@ -12,7 +12,7 @@ C2SP `tlog-witness` defines how logs obtain cosignatures, `tlog-cosignature` def
 **Core**
 - Ed25519 `cosignature/v1` signing and verification, byte-identical with `transparency-dev/formats/note`.
 - Cosigner verifier keys must be `0x04`, with a validated key ID.
-- `cosignatureVerifierKeyFrom` converts a standard key, as Go's `VKeyToCosignatureV1` does.
+- `cosignatureVerifierKey` converts a standard key, as Go's `VKeyToCosignatureV1` does.
 
 **Policies**
 - `parsePolicy` follows the spec's rules, and `policySatisfied` evaluates the quorum tree.

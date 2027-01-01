@@ -54,7 +54,7 @@ const parseSignatureLine = (line: string): ParsedSignature | undefined => {
   const name = body.slice(0, space);
   const base64 = body.slice(space + 1);
   const raw = decodeBase64(base64);
-  const prefixed = raw === undefined ? undefined : splitKeyIdPrefix(raw);
+  const prefixed = raw.ok ? splitKeyIdPrefix(raw.value) : undefined;
   if (space < 0 || prefixed === undefined || !isValidKeyName(name)) {
     return undefined;
   }

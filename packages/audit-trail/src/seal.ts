@@ -85,7 +85,7 @@ export const openSealedEvent = async ({
     return event;
   }
   const salt = decodeBase64(sealed.salt);
-  if (salt === undefined || salt.length !== SALT_BYTES) {
+  if (!salt.ok || salt.value.length !== SALT_BYTES) {
     return failure(`salt must be ${SALT_BYTES} bytes of canonical base64`);
   }
   const { actor } = event.value;
@@ -97,7 +97,7 @@ export const openSealedEvent = async ({
   if (!opened.ok) {
     return failure(`attestation is not signed by ${actor}: ${opened.error}`);
   }
-  const commitment = commitmentTo(sealed.record, salt);
+  const commitment = commitmentTo(sealed.record, salt.value);
   return opened.value.text === attestationText(commitment)
     ? success({ event: event.value, commitment })
     : failure(`${actor} did not attest this record`);

@@ -52,10 +52,10 @@ const ED25519: KeyAlgorithm = {
 export const splitKeyParts = (key: string, malformed = `malformed key ${key}`): Result<KeyFields> => {
   const [name = "", keyIdHex = "", ...rest] = key.split("+");
   const keyMaterial = decodeBase64(rest.join("+"));
-  if (rest.length === 0 || !isValidKeyName(name) || !KEY_ID_HEX.test(keyIdHex) || keyMaterial === undefined) {
+  if (rest.length === 0 || !isValidKeyName(name) || !KEY_ID_HEX.test(keyIdHex) || !keyMaterial.ok) {
     return failure(malformed);
   }
-  return success({ name, keyId: parseInt(keyIdHex, 16), keyMaterial });
+  return success({ name, keyId: parseInt(keyIdHex, 16), keyMaterial: keyMaterial.value });
 };
 
 export const splitEd25519Key = (

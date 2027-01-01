@@ -1,5 +1,5 @@
 import { rm, writeFile } from "node:fs/promises";
-import { cosignatureVerifierKeyFrom, generateCosignerKey, generateNoteKey } from "@tessellog/core";
+import { cosignatureVerifierKey, generateCosignerKey, generateNoteKey } from "@tessellog/core";
 import { parse, usageError, type Command } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { valueOf } from "./results.js";
@@ -38,7 +38,7 @@ the log's name (its origin), such as example.com/my-log.
       await rm(`${out}.pub`);
       throw error;
     });
-    const asWitness = values.mldsa ? verifierKey : valueOf(cosignatureVerifierKeyFrom(verifierKey));
+    const asWitness = values.mldsa ? verifierKey : valueOf(cosignatureVerifierKey(verifierKey));
     context.out(`private key:   ${out}.key (keep it secret)`);
     context.out(`verifier key:  ${verifierKey}`);
     context.out(`as a witness:  ${asWitness}`);

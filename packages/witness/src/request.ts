@@ -21,7 +21,7 @@ export const decodeUtf8 = (bytes: Uint8Array | undefined): string | undefined =>
 
 export const decodeHash = (line: string): Uint8Array | undefined => {
   const hash = decodeBase64(line);
-  return hash?.length === HASH_BYTES ? hash : undefined;
+  return hash.ok && hash.value.length === HASH_BYTES ? hash.value : undefined;
 };
 
 export const parseAddCheckpoint = (body: Uint8Array): Result<AddCheckpointRequest> => {

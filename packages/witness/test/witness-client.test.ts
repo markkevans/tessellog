@@ -31,6 +31,14 @@ import {
   witnessVerifier,
 } from "./fixtures/log.js";
 
+const base64Bytes = (text: string): Uint8Array => {
+  const decoded = decodeBase64(text);
+  if (!decoded.ok) {
+    throw new Error(decoded.error);
+  }
+  return decoded.value;
+};
+
 const PREFIX = "https://witness.example/submit";
 
 afterEach(() => {
@@ -55,7 +63,7 @@ const proofTo =
   (size: number, requestedFrom: bigint[] = []) =>
   async (oldSize: bigint): Promise<readonly Uint8Array[]> => {
     requestedFrom.push(oldSize);
-    return proofLines(Number(oldSize), size).map((line) => decodeBase64(line) ?? new Uint8Array());
+    return proofLines(Number(oldSize), size).map((line) => base64Bytes(line));
   };
 
 const clientFor = (witness: Witness, verifier: NoteVerifier = witnessVerifier(), requested: string[] = []) =>
@@ -85,7 +93,7 @@ describe("submitting checkpoints to a witness", () => {
       store: createMemoryWitnessStore(),
     });
     const result = await submit(clientFor(witness, verifier.value), 5);
-    const signature = result.ok ? decodeBase64(result.value.trim().split(" ")[2] ?? "") : undefined;
+    const signature = result.ok ? base64Bytes(result.value.trim().split(" ")[2] ?? "") : undefined;
     expect(result.ok && result.value.startsWith("— pq.witness.example ")).toBe(true);
     expect(signature?.length).toBe(4 + 8 + 2420);
   });

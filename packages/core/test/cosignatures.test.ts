@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cosignatureVerifierKeyFrom,
+  cosignatureVerifierKey,
   openNote,
   parseCosignerKey,
   parseCosignerVerifierKey,
@@ -66,11 +66,11 @@ describe("verifying Ed25519 checkpoint cosignatures (tlog-cosignature)", () => {
 
 describe("parsing cosigner keys", () => {
   it("converts a standard Ed25519 verifier key exactly as Go does", () => {
-    expect(cosignatureVerifierKeyFrom(WITNESS_VKEY)).toEqual({ ok: true, value: WITNESS_COSIGNATURE_VKEY });
+    expect(cosignatureVerifierKey(WITNESS_VKEY)).toEqual({ ok: true, value: WITNESS_COSIGNATURE_VKEY });
   });
 
   it("refuses to convert a verifier key whose key ID does not match", () => {
-    expect(cosignatureVerifierKeyFrom("WitnessOne+00000000+AW/0vdadeZvB98cEdVaMBfkts+OT6iw8cVehe9i4nUTx")).toEqual({
+    expect(cosignatureVerifierKey("WitnessOne+00000000+AW/0vdadeZvB98cEdVaMBfkts+OT6iw8cVehe9i4nUTx")).toEqual({
       ok: false,
       error: "key ID does not match key for WitnessOne",
     });
@@ -103,7 +103,7 @@ describe("parsing cosigner keys", () => {
 
   it("refuses to convert a verifier key of small order into a cosignature key", () => {
     expect(
-      cosignatureVerifierKeyFrom(
+      cosignatureVerifierKey(
         vkeyFor({ name: "Speccheck", algorithm: ALGORITHM_ED25519, publicKey: SMALL_ORDER_KEY }),
       ),
     ).toEqual({

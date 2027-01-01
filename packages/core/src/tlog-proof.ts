@@ -76,11 +76,11 @@ const readExtraAndIndexLine = (bytes: Uint8Array, start: number): Result<ExtraAn
   }
   const encoded = line.text.slice(EXTRA_PREFIX.length);
   const extra = decodeBase64(encoded);
-  if (encoded === "" || extra === undefined) {
+  if (encoded === "" || !extra.ok) {
     return failure(EXTRA_ERROR);
   }
   const indexLine = lineAt(bytes, line.next);
-  return indexLine === undefined ? failure(INDEX_LINE_ERROR) : success({ extra, indexLine });
+  return indexLine === undefined ? failure(INDEX_LINE_ERROR) : success({ extra: extra.value, indexLine });
 };
 
 const readIndex = (line: string): Result<bigint> => {
@@ -106,7 +106,10 @@ const readProofLines = (bytes: Uint8Array, start: number): Result<ProofLines> =>
   if (lines.length > MAX_HASHES) {
     return failure(TOO_MANY_HASHES_ERROR);
   }
-  const hashes = lines.map(decodeBase64);
+  const hashes = lines.map((line) => {
+    const hash = decodeBase64(line);
+    return hash.ok ? hash.value : undefined;
+  });
   return hashes.every(isHash) ? success({ proof: hashes, checkpointStart: blank + 1 }) : failure(HASH_ERROR);
 };
 
