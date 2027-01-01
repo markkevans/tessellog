@@ -46,7 +46,7 @@ const bundleIndices = (from: bigint, to: bigint): readonly bigint[] =>
     ? []
     : Array.from({ length: Number((to - 1n) / TILE_WIDTH_BIGINT - from / TILE_WIDTH_BIGINT + 1n) }, (_, i) => from / TILE_WIDTH_BIGINT + BigInt(i));
 
-const readBundle = async (
+export const readBundle = async (
   fetcher: LogFetcher,
   layout: ClientLayout,
   address: BundleAddress,

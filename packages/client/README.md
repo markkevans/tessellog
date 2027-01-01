@@ -39,6 +39,7 @@ export const checkEntry = (entry: Uint8Array, index: bigint) => client.verifyEnt
   - `proveInclusion({ entry, index, checkpoint })`
   - `checkConsistency(older, newer)`
   - `entries({ checkpoint, from?, to? })`, an async iterable of proved entries
+  - `checkLog()`, the latest checkpoint, then every entry bundle and tile of the log rebuilt and compared with what the log serves
   - `tlogProof({ index, extra? })`, an offline [tlog proof](https://c2sp.org/tlog-proof) for an entry in the latest checkpoint, and `tlogProofs({ indices, extra? })` for several entries against one checkpoint (experimental: the spec is a draft, so this may change in a minor release)
 - `createHttpFetcher({ baseUrl, fetch?, layout? })` fetches over HTTP.
 - `createFileFetcher({ root, layout? })` from `@tessellog/client/node` reads a directory.
