@@ -1,4 +1,4 @@
-import { createHttpFetcher, createLogClient, type CheckpointStore, type LogClient, type LogFetcher } from "@tessellog/client";
+import { createHttpFetcher, createLogClient, type CheckpointStore, type LogClient, type LogClientOptions, type LogFetcher } from "@tessellog/client";
 import { createFileCheckpointStore, createFileFetcher } from "@tessellog/client/node";
 import type { Context } from "./context.js";
 import { readOptionalPolicy, readVerifier } from "./files.js";
@@ -30,29 +30,34 @@ export const fetcherFor = ({ url, dir }: LogChoice, context: Context): LogFetche
 export const trustStoreFor = (state: string | undefined, context: Context): CheckpointStore | undefined =>
   state === undefined ? undefined : createFileCheckpointStore({ path: context.path(state) });
 
-export const clientFor = async (
+type ClientSettings = {
+  readonly fetcher: LogFetcher;
+  readonly logKey: string;
+  readonly origin: string | undefined;
+  readonly policy: string | undefined;
+  readonly trustStore?: CheckpointStore | undefined;
+};
+
+export const clientOptionsFor = async (
   {
     fetcher,
     logKey,
     origin,
     policy,
     trustStore,
-  }: {
-    readonly fetcher: LogFetcher;
-    readonly logKey: string;
-    readonly origin: string | undefined;
-    readonly policy: string | undefined;
-    readonly trustStore?: CheckpointStore | undefined;
-  },
+  }: ClientSettings,
   context: Context,
-): Promise<LogClient> => {
+): Promise<LogClientOptions> => {
   const logVerifier = await readVerifier(logKey, context);
   const witnessPolicy = await readOptionalPolicy(policy, context);
-  return createLogClient({
+  return {
     fetcher,
     logVerifier,
     ...(origin === undefined ? {} : { origin }),
     ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
     ...(trustStore === undefined ? {} : { trustStore }),
-  });
+  };
 };
+
+export const clientFor = async (settings: ClientSettings, context: Context): Promise<LogClient> =>
+  createLogClient(await clientOptionsFor(settings, context));

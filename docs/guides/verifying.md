@@ -135,20 +135,21 @@ A client needs the log to prove anything, but an auditor often has only a file. 
 
 > **Experimental.** The tlog-proof spec is still a draft, so this API and the format may change in a minor release until the spec is tagged. See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md).
 
-A client makes a proof for an index in its latest checkpoint. It refuses if that checkpoint doesn't verify, or doesn't meet the client's witness policy:
+`createTlogProofMaker` from `@tessellog/client/experimental` takes the same options as `createLogClient`. It makes a proof for an index in the log's latest checkpoint, and refuses if that checkpoint doesn't verify, doesn't meet the witness policy, or rewrites history the trust store remembers:
 
 <!-- snippet: client/make-tlog-proof.ts -->
 ```ts
-import type { LogClient } from "@tessellog/client";
+import type { LogClientOptions } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 
-export const proofFor = async (client: LogClient, index: bigint): Promise<Uint8Array> => {
-  const proof = await client.tlogProof({ index });
+export const proofFor = async (options: LogClientOptions, index: bigint): Promise<Uint8Array> => {
+  const proof = await createTlogProofMaker(options).make({ index });
   if (!proof.ok) throw new Error(proof.error);
   return proof.value;
 };
 ```
 
-To prove several entries, `tlogProofs({ indices })` makes every proof against the same checkpoint, so they can be checked together.
+To prove several entries, `makeAll({ indices })` makes every proof against the same checkpoint, so they can be checked together.
 
 The proof doesn't contain the entry. Whoever checks it brings the entry, or its leaf hash, separately:
 

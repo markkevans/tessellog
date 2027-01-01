@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
-import { createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { generateNoteKey, parseSignerKey, parseVerifierKey, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import { createAuditRecorder, type EvidenceStore } from "@tessellog/audit-trail";
 import { exportSession } from "@tessellog/audit-trail/experimental";
@@ -67,8 +67,8 @@ export const recordRefund = async ({ appender, store }: Trail): Promise<bigint> 
 };
 
 export const exported = async ({ appender, store }: Trail): Promise<string> => {
-  const client = createLogClient({ fetcher: appender.reader, origin: LOG, logVerifier: logKeys.verifier });
-  const evidence = await exportSession({ store, client, session: SESSION });
+  const proofs = createTlogProofMaker({ fetcher: appender.reader, origin: LOG, logVerifier: logKeys.verifier });
+  const evidence = await exportSession({ store, proofs, session: SESSION });
   if (!evidence.ok) throw new Error(evidence.error);
   return evidence.value;
 };

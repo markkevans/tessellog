@@ -1,10 +1,11 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { createHttpFetcher } from "@tessellog/client";
+import { createHttpFetcher, createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { parse, usageError, wholeNumber, type Command, type Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readSigner, readVerifier } from "./files.js";
-import { clientFor, fetcherFor, LOG_OPTIONS, trustStoreFor } from "./logs.js";
+import { clientFor, clientOptionsFor, fetcherFor, LOG_OPTIONS, trustStoreFor } from "./logs.js";
 import { keepPolling } from "./polling.js";
 import { describeArtifact } from "./release/manifest.js";
 import { publishRelease } from "./release/publish.js";
@@ -43,7 +44,7 @@ const publish = async (values: Values, files: readonly string[], context: Contex
     return usageError(release, context);
   }
   const publisher = await readSigner(signerKey, context);
-  const client = await clientFor(
+  const clientOptions = await clientOptionsFor(
     { fetcher: createHttpFetcher({ baseUrl: url }), logKey, origin: values.origin, policy: values.policy },
     context,
   );
@@ -54,7 +55,8 @@ const publish = async (values: Values, files: readonly string[], context: Contex
     manifest: { project, version, artifacts },
     publisher,
     logUrl: url,
-    client,
+    client: createLogClient(clientOptions),
+    proofs: createTlogProofMaker(clientOptions),
     logVerifier: await readVerifier(logKey, context),
     origin: values.origin,
     witnessPolicy: await readOptionalPolicy(values.policy, context),

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
 import { createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { createFileFetcher } from "@tessellog/client/node";
 import {
   generateCosignerKey,
@@ -28,6 +29,7 @@ const entryPoints = {
   "@tessellog/appender/driver": "TreeStateChangedError",
   "@tessellog/client": "createLogClient",
   "@tessellog/client/node": "createFileFetcher",
+  "@tessellog/client/experimental": "createTlogProofMaker",
   "@tessellog/witness": "createWitness",
   "@tessellog/witness/experimental": "createMirror",
   "@tessellog/http": "createLogHandler",
@@ -84,7 +86,7 @@ try {
   const opened = unwrap(await client.latestCheckpoint());
   assert.equal(opened.checkpoint.size, 1n);
 
-  const proof = unwrap(await client.tlogProof({ index }));
+  const proof = unwrap(await createTlogProofMaker({ fetcher: createFileFetcher({ root: directory }), origin: "example.com/smoke", logVerifier }).make({ index }));
   assert.equal(unwrap(parseTlogProof(proof)).index, index);
   const verify = (logged) =>
     verifyTlogProof({ proof, leafHash: leafHash(logged), origin: "example.com/smoke", logVerifier });
@@ -111,8 +113,7 @@ try {
   const { index } = await session.record("note", { text: "packed and installed" });
   await appender.awaitPublication(index);
   const logVerifier = unwrap(parseVerifierKey(logKeys.verifierKey));
-  const client = createLogClient({ fetcher: appender.reader, logVerifier });
-  const evidence = unwrap(await exportSession({ store, client, session: "smoke" }));
+  const evidence = unwrap(await exportSession({ store, proofs: createTlogProofMaker({ fetcher: appender.reader, logVerifier }), session: "smoke" }));
   const report = await auditEvidence({ evidence, logVerifier, actorVerifiers: [unwrap(parseVerifierKey(actorKeys.verifierKey))] });
   assert.equal(report.verdict, "verified", report.message);
   await appender.shutdown();

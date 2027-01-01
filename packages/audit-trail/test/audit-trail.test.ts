@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createMemoryEvidenceStore } from "../src/index.js";
 import { EvidenceBundleSchema, exportSession, type EvidenceBundle } from "../src/experimental.js";
-import { audit, clientFor, exported, LOG, policyOf, published, recorderFor, recordRefund, UNUSED_WITNESS_VKEY, withTrail } from "./fixtures/trail.js";
+import { audit, clientFor, proofsFor, exported, LOG, policyOf, published, recorderFor, recordRefund, UNUSED_WITNESS_VKEY, withTrail } from "./fixtures/trail.js";
 
 const parsedBundle = (evidence: string): EvidenceBundle => EvidenceBundleSchema.parse(JSON.parse(evidence));
 
@@ -78,7 +78,7 @@ describe("exporting and auditing a session", () => {
       const recorder = recorderFor(trail);
       const session = await recorder.startSession("s-1");
       await session.record("prompt", { text: "hello" });
-      expect(await exportSession({ store: trail.store, client: clientFor(trail), session: "s-1" })).toEqual({
+      expect(await exportSession({ store: trail.store, proofs: proofsFor(trail), session: "s-1" })).toEqual({
         ok: false,
         error: "index 0 is outside a checkpoint of size 0",
       });
@@ -86,7 +86,7 @@ describe("exporting and auditing a session", () => {
 
   it("reports a session with no evidence", () =>
     withTrail(async (trail) => {
-      expect(await exportSession({ store: trail.store, client: clientFor(trail), session: "s-9" })).toEqual({
+      expect(await exportSession({ store: trail.store, proofs: proofsFor(trail), session: "s-9" })).toEqual({
         ok: false,
         error: "no evidence for session s-9",
       });
@@ -95,7 +95,7 @@ describe("exporting and auditing a session", () => {
   it("reports a store it cannot read rather than treating the session as empty", () =>
     withTrail(async (trail) => {
       await writeFile(join(trail.root, "s-1"), "not a directory");
-      await expect(exportSession({ store: trail.store, client: clientFor(trail), session: "s-1" })).rejects.toThrow(
+      await expect(exportSession({ store: trail.store, proofs: proofsFor(trail), session: "s-1" })).rejects.toThrow(
         /ENOTDIR/,
       );
     }));
@@ -200,7 +200,7 @@ describe("forgetting a session", () => {
       await published(trail, index);
       await trail.store.forget("s-1");
       expect(await readdir(trail.root)).toEqual([]);
-      expect(await exportSession({ store: trail.store, client: clientFor(trail), session: "s-1" })).toEqual({
+      expect(await exportSession({ store: trail.store, proofs: proofsFor(trail), session: "s-1" })).toEqual({
         ok: false,
         error: "no evidence for session s-1",
       });
@@ -217,7 +217,7 @@ describe("keeping evidence in memory", () => {
       await session.record("prompt", { text: "hello" });
       const { index } = await session.record("model_response", { text: "hi" });
       await published(trail, index);
-      const evidence = await exportSession({ store, client: clientFor(trail), session: "s-1" });
+      const evidence = await exportSession({ store, proofs: proofsFor(trail), session: "s-1" });
       if (!evidence.ok) throw new Error(evidence.error);
       expect((await audit(evidence.value)).verdict).toBe("verified");
       expect(await readdir(trail.root)).toEqual([]);

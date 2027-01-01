@@ -114,7 +114,7 @@ import { readFile } from "node:fs/promises";
 import { createAppender } from "@tessellog/appender";
 import { createAuditRecorder, createObjectEvidenceStore, type SessionRecorder } from "@tessellog/audit-trail";
 import { exportSession } from "@tessellog/audit-trail/experimental";
-import { createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { signerFromKey, verifierFromKey } from "@tessellog/core";
 import { createS3ObjectStore, openAwsDriver } from "@tessellog/driver-aws";
 import { serveNode } from "@tessellog/http/node";
@@ -127,7 +127,7 @@ const store = createObjectEvidenceStore({
   prefix: "sessions/",
 });
 const recorder = createAuditRecorder({ appender, store, signer: signerFromKey(await readFile("app.key", "utf8")) });
-const client = createLogClient({ fetcher: appender.reader, logVerifier: verifierFromKey(await readFile("log.pub", "utf8")) });
+const proofs = createTlogProofMaker({ fetcher: appender.reader, logVerifier: verifierFromKey(await readFile("log.pub", "utf8")) });
 
 let sessions: ReadonlyMap<string, Promise<SessionRecorder>> = new Map();
 const sessionFor = (day: string): Promise<SessionRecorder> => {
@@ -160,7 +160,7 @@ const changeEmail = async (customer: string, request: Request): Promise<Response
 };
 
 const exportDay = async (day: string): Promise<Response> => {
-  const evidence = await exportSession({ store, client, session: `day-${day}` });
+  const evidence = await exportSession({ store, proofs, session: `day-${day}` });
   return evidence.ok
     ? new Response(evidence.value, { headers: { "content-type": "application/json" } })
     : json(404, { error: evidence.error });

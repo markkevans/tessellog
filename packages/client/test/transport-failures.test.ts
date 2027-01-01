@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTlogProofMaker } from "../src/experimental.js";
 import { createHttpFetcher, createLogClient, type LogClient } from "../src/index.js";
 import { LOG_KEY_NAME, logVerifier } from "./fixtures/keys.js";
 import { BASE_URL, fakeServer, entriesFor, servedLog } from "./fixtures/served-log.js";
@@ -35,7 +36,8 @@ describe("reporting a log the client cannot reach", () => {
   });
 
   it("returns a failure when making a tlog proof from a log it cannot reach", async () => {
-    expect(await clientWith(unreachable).tlogProof({ index: 0n })).toEqual({
+    const maker = createTlogProofMaker({ fetcher: createHttpFetcher({ baseUrl: BASE_URL, fetch: unreachable }), origin: LOG_KEY_NAME, logVerifier: logVerifier() });
+    expect(await maker.make({ index: 0n })).toEqual({
       ok: false,
       error: "cannot read the checkpoint: fetch failed",
     });

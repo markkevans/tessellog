@@ -21,7 +21,7 @@ What you can rely on depends on the path you import from. [ADR 18](../adr/0018-t
 
 Experimental features follow standards that are still drafts: offline proofs (tlog-proof), mirrors (tlog-mirror) and subtree proofs. [Status](./concepts.md#status) lists what each covers. When a standard is finalised, its features move to the package name in a minor release, and `/experimental` keeps exporting them until the minor release after that.
 
-A few experimental methods and options are still part of stable objects: `LogClient`'s `tlogProof` and `tlogProofs`, the appender's `mirroring` option, the witness's `sign-subtree` endpoint and `WitnessClient.signSubtree`, and the optional `signSubtree` and `verifySubtree` on note keys. They move to `/experimental` before 1.0.
+A few experimental methods and options are still part of stable objects: the appender's `mirroring` option, the witness's `sign-subtree` endpoint and `WitnessClient.signSubtree`, and the optional `signSubtree` and `verifySubtree` on note keys. They move to `/experimental` before 1.0.
 
 ## Each package's import paths
 
@@ -29,7 +29,7 @@ A few experimental methods and options are still part of stable objects: `LogCli
 |---|---|
 | `@tessellog/core` | the package name, `/experimental`, `/internal` |
 | `@tessellog/appender` | the package name, `/driver`, `/internal` |
-| `@tessellog/client` | the package name, `/node` |
+| `@tessellog/client` | the package name, `/node`, `/experimental` |
 | `@tessellog/http` | the package name, `/node` |
 | `@tessellog/audit-trail` | the package name, `/node`, `/strands`, `/experimental` |
 | `@tessellog/witness`, `@tessellog/cli`, `@tessellog/driver-posix`, `@tessellog/driver-conformance` | the package name, `/experimental` |

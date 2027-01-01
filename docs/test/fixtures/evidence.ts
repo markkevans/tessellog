@@ -1,7 +1,7 @@
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
 import { createAuditRecorder, createMemoryEvidenceStore } from "@tessellog/audit-trail";
 import { exportSession } from "@tessellog/audit-trail/experimental";
-import { createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { generateNoteKey, signerFromKey, verifierFromKey, type NoteKeyPair } from "@tessellog/core";
 
 export const keyPair = (name: string): NoteKeyPair => {
@@ -34,8 +34,8 @@ export const sessionEvidence = async (): Promise<SessionEvidence> => {
   await session.record("decision", { action: "refund", amount: 49.99 });
   const last = await session.record("decision", { action: "notify" });
   await appender.awaitPublication(last.index);
-  const client = createLogClient({ fetcher: appender.reader, logVerifier: verifierFromKey(log.verifierKey) });
-  const evidence = await exportSession({ store, client, session: "refund-1042" });
+  const proofs = createTlogProofMaker({ fetcher: appender.reader, logVerifier: verifierFromKey(log.verifierKey) });
+  const evidence = await exportSession({ store, proofs, session: "refund-1042" });
   await appender.shutdown();
   if (!evidence.ok) {
     throw new Error(evidence.error);

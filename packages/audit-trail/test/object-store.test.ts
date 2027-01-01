@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createObjectEvidenceStore } from "../src/index.js";
 import { exportSession } from "../src/experimental.js";
 import { anEvent } from "./fixtures/stores.js";
-import { audit, clientFor, published, recorderFor, withTrail } from "./fixtures/trail.js";
+import { audit, proofsFor, published, recorderFor, withTrail } from "./fixtures/trail.js";
 
 const encoder = new TextEncoder();
 
@@ -15,7 +15,7 @@ describe("keeping evidence in object storage, such as S3 or R2", () => {
       await session.record("prompt", { text: "hello" });
       const { index } = await session.record("model_response", { text: "hi" });
       await published(trail, index);
-      const evidence = await exportSession({ store, client: clientFor(trail), session: "s-1" });
+      const evidence = await exportSession({ store, proofs: proofsFor(trail), session: "s-1" });
       if (!evidence.ok) throw new Error(evidence.error);
       const report = await audit(evidence.value);
       expect(report.verdict).toBe("verified");

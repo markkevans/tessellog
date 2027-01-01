@@ -5,7 +5,7 @@ import type { EvidenceStore } from "./store.js";
 export const EVIDENCE_FORMAT = "tessellog/audit-trail/evidence/v1";
 
 export type ProofMaker = {
-  readonly tlogProofs: (request: { readonly indices: readonly bigint[] }) => Promise<Result<readonly Uint8Array[]>>;
+  readonly makeAll: (request: { readonly indices: readonly bigint[] }) => Promise<Result<readonly Uint8Array[]>>;
 };
 
 export const EvidenceBundleSchema = z.strictObject({
@@ -27,18 +27,18 @@ type ExportedEvent = EvidenceBundle["events"][number];
 
 export const exportSession = async ({
   store,
-  client,
+  proofs: proofMaker,
   session,
 }: {
   readonly store: EvidenceStore;
-  readonly client: ProofMaker;
+  readonly proofs: ProofMaker;
   readonly session: string;
 }): Promise<Result<string>> => {
   const stored = await store.read(session);
   if (stored === undefined) {
     return failure(`no evidence for session ${session}`);
   }
-  const proofs = await client.tlogProofs({ indices: stored.map(({ index }) => index) });
+  const proofs = await proofMaker.makeAll({ indices: stored.map(({ index }) => index) });
   if (!proofs.ok) {
     return proofs;
   }

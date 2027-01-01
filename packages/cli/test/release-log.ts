@@ -1,5 +1,6 @@
 import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
-import { createHttpFetcher, createLogClient, type LogClient } from "@tessellog/client";
+import { createHttpFetcher, createLogClient, type LogClient, type LogClientOptions } from "@tessellog/client";
+import { createTlogProofMaker, type TlogProofMaker } from "@tessellog/client/experimental";
 import { generateNoteKey, parseSignerKey, parseVerifierKey, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import { createLogHandler } from "@tessellog/http";
 import { describeArtifact, type ReleaseManifest } from "../src/experimental.js";
@@ -34,6 +35,7 @@ export type ReleaseLog = {
   readonly appender: Appender;
   readonly fetch: typeof fetch;
   readonly client: LogClient;
+  readonly proofs: TlogProofMaker;
 };
 
 export const withReleaseLog = async (test: (log: ReleaseLog) => Promise<void>): Promise<void> => {
@@ -45,13 +47,13 @@ export const withReleaseLog = async (test: (log: ReleaseLog) => Promise<void>): 
   });
   const handler = createLogHandler({ appender });
   const serve: typeof fetch = async (input, init) => handler(new Request(input, init));
-  const client = createLogClient({
+  const clientOptions: LogClientOptions = {
     fetcher: createHttpFetcher({ baseUrl: LOG_URL, fetch: serve }),
     origin: LOG_ORIGIN,
     logVerifier: logKeys.verifier,
-  });
+  };
   try {
-    await test({ appender, fetch: serve, client });
+    await test({ appender, fetch: serve, client: createLogClient(clientOptions), proofs: createTlogProofMaker(clientOptions) });
   } finally {
     await appender.shutdown();
   }

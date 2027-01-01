@@ -20,6 +20,7 @@ This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/
   - `exportSession`, `auditEvidence`, `EvidenceBundle` and `EvidenceBundleSchema` (`@tessellog/audit-trail/experimental`);
   - `publishRelease`, `verifyDownload`, `createReleaseWatcher`, `formatManifest`, `parseManifest`, `describeArtifact` and `MANIFEST_FORMAT` (`@tessellog/cli/experimental`).
 - **`AuditEvent`** is no longer exported from `@tessellog/audit-trail`.
+- **Offline proofs from a client.** `LogClient.tlogProof` and `tlogProofs` are gone. Create a maker with `createTlogProofMaker(options)` from `@tessellog/client/experimental`, passing the options you give `createLogClient`, then call `make({ index, extra })` or `makeAll({ indices, extra })`. `exportSession` takes that maker as `proofs` instead of a client as `client`, and `publishRelease` takes it as `proofs` alongside `client`.
 
 ## 0.13.0
 

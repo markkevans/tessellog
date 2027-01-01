@@ -47,7 +47,7 @@ The spec leaves the meaning of "enough witnesses" to application policy, and def
 The inclusion proof is checked whatever the witnesses say, so a bad proof is always `failed`, never `incomplete`. Each verdict carries a message that names the failing check. This mirrors torchwood, which reports "policy not satisfied" and "inclusion did not verify" as different errors.
 
 **Client**
-- `LogClient.tlogProof({ index, extra? })` reads the latest checkpoint, checks it as `latestCheckpoint` does (signature, origin, witness policy), reads the tiles it needs, and returns a proof. A personality can hand that proof to whoever added the entry.
+- `LogClient.tlogProof({ index, extra? })` (now `createTlogProofMaker(options).make`, in `@tessellog/client/experimental`; see [ADR 18](./0018-the-public-api-and-its-subpaths.md)) reads the latest checkpoint, checks it as `latestCheckpoint` does (signature, origin, witness policy), reads the tiles it needs, and returns a proof. A personality can hand that proof to whoever added the entry.
 
 **CLI (`examples/tlog-proof`, now `tessellog proof` in `packages/cli`)**
 - `make` writes a `.tlog-proof` for an index of a log.
