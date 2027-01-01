@@ -92,6 +92,12 @@ npx tessellog monitor --url https://log.example.com/ --log-key my-log.pub --stat
 
 `monitor` watches the log until you stop it. It proves every entry and prints its index and SHA-256 hash. If the log rewrites its history or serves anything that doesn't check out, `monitor` prints `ALARM: …` and exits 1, so you can wire it into your alerts. If the log serves a checkpoint older than one it has already checked, with the same history, `monitor` prints a warning and carries on, because a frozen or rolled-back copy isn't proof of tampering. `--state FILE` lets it carry on where it left off. `--once` checks once and exits, for running from a scheduler such as cron ([Monitoring](./verifying.md#monitoring)).
 
+```sh
+npx tessellog fsck --url https://log.example.com/ --log-key my-log.pub
+```
+
+`fsck` checks the whole log. It reads every entry, rebuilds the hash tiles from them, and compares each one with the tile the log serves, then checks that the entries give the root the checkpoint is signed with. `monitor` with `--state` only reads entries it hasn't seen, so it can miss a tile that is damaged after it checked it, for example by a failing disk or a bad restore from backup. `fsck` checks everything again each time. `fsck` exits 0 if all is well, and 1 if not, naming the first tile or entry bundle that is wrong. It takes as long as downloading the log. `--state FILE` works as it does for `verify`.
+
 ## Offline proofs (experimental)
 
 ```sh

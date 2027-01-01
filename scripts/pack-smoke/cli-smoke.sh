@@ -8,6 +8,7 @@ printf 'second\n' > second.txt
 "$tessellog" append --storage-dir cli-log --private-key cli.key first.txt second.txt >/dev/null
 "$tessellog" verify --dir cli-log --log-key cli.pub --index 1 second.txt
 "$tessellog" monitor --dir cli-log --log-key cli.pub --once >/dev/null
+"$tessellog" fsck --dir cli-log --log-key cli.pub
 if "$tessellog" verify --dir cli-log --log-key cli.pub --index 0 second.txt 2>/dev/null; then
   echo "verify accepted the wrong entry" >&2
   exit 1
