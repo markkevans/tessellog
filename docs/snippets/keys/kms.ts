@@ -1,5 +1,6 @@
 import { KMSClient } from "@aws-sdk/client-kms";
-import { createAppender, type LogDriver } from "@tessellog/appender";
+import { createAppender } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { createKmsSigner } from "@tessellog/signer-aws-kms";
 
 export const appenderSigningWithKms = async (driver: LogDriver) => {

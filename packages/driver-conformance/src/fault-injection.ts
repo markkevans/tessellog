@@ -1,4 +1,4 @@
-import type { LogDriver } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import {
   inclusionProofFromTiles,
   leafHash,

@@ -3,10 +3,10 @@ import {
   createAppender,
   createMemoryAntispamStore,
   createMemoryDriver,
-  type AntispamStore,
   type Appender,
   type AppenderOptions,
 } from "../src/index.js";
+import type { AntispamStore } from "../src/driver-contract.js";
 import { logSigner } from "./fixtures/keys.js";
 import { checkpointIn, countingCheckpointWrites } from "./fixtures/logs.js";
 

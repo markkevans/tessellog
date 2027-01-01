@@ -1,4 +1,5 @@
-import { createAppender, createMemoryDriver, type LogDriver } from "@tessellog/appender";
+import { createAppender, createMemoryDriver } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { tilePath } from "@tessellog/core";
 import { checkLogInvariants, faultyDriver, type Acknowledged, type Fault } from "@tessellog/driver-conformance";
 import { describe, expect, it, vi } from "vitest";

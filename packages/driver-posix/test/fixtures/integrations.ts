@@ -1,4 +1,4 @@
-import type { IntegrationUpdate } from "@tessellog/appender";
+import type { IntegrationUpdate } from "@tessellog/appender/driver";
 import { encodeBundle } from "@tessellog/core";
 
 const ONE_ENTRY_BUNDLE = { index: 0n, width: 1, data: encodeBundle([Uint8Array.of(1)]) };

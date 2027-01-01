@@ -1,5 +1,6 @@
 import { openCheckpoint, type Checkpoint, type NoteSigner, type Result } from "@tessellog/core";
-import { createAppender, createMemoryDriver, type LogDriver } from "../../src/index.js";
+import { createAppender, createMemoryDriver } from "../../src/index.js";
+import type { LogDriver } from "../../src/driver-contract.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./keys.js";
 
 export const entry = (text: string): Uint8Array => new TextEncoder().encode(text);

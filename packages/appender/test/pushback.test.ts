@@ -5,8 +5,8 @@ import {
   PushbackError,
   type Appender,
   type AppenderOptions,
-  type LogDriver,
 } from "../src/index.js";
+import type { LogDriver } from "../src/driver-contract.js";
 import { logSigner } from "./fixtures/keys.js";
 
 const DEFAULT_MAX_OUTSTANDING = 4096;

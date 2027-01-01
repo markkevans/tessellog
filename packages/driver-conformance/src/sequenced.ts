@@ -1,4 +1,4 @@
-import type { SequencedBatch } from "@tessellog/appender";
+import type { SequencedBatch } from "@tessellog/appender/driver";
 
 export type IndexedEntry = { readonly index: bigint; readonly entry: Uint8Array };
 

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createAppender, type LogDriver } from "@tessellog/appender";
+import { createAppender } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { describe, expect, it } from "vitest";
 import { openPosixDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";

@@ -1,4 +1,5 @@
-import { createAppender, createMemoryDriver, type LogDriver } from "@tessellog/appender";
+import { createAppender, createMemoryDriver } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { signNote } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { checkLogInvariants, faultyDriver } from "../src/index.js";

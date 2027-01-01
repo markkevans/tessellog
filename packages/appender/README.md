@@ -63,7 +63,8 @@ export const freeze = async () => {
 - `createMemoryDriver()` and `createMemoryAntispamStore()` are for tests. The in-memory coordinator is in `@tessellog/driver-object-store`.
 - `tlogTilesLayout`, the default `EntryLayout`.
 - Errors: `PushbackError`, `PushbackAntispamError` and `EntryTooLargeError`.
-- Types: `LogDriver`, `AntispamStore`, `AppenderOptions` and `EntryLayout`, for writing your own drivers and stores.
+- Types: `AppenderOptions` and `EntryLayout`.
+- `@tessellog/appender/driver` holds what you implement to write your own driver or antispam store: `LogDriver` and its types, `AntispamStore` and `FollowedEntry`, and the errors a driver throws, `TreeStateChangedError` and `CheckpointChangedError`.
 
 ### Options
 

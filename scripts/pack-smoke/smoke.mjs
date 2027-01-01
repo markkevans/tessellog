@@ -25,6 +25,7 @@ const entryPoints = {
   "@tessellog/core/internal": "readCapped",
   "@tessellog/appender": "createAppender",
   "@tessellog/appender/internal": "sameContent",
+  "@tessellog/appender/driver": "TreeStateChangedError",
   "@tessellog/client": "createLogClient",
   "@tessellog/client/node": "createFileFetcher",
   "@tessellog/witness": "createWitness",

@@ -51,7 +51,7 @@ Experimental methods and options come off the stable objects too, so that nothin
 
 When a draft standard is tagged, its features move to the main entry point in a minor release, and `/experimental` keeps re-exporting them until the next minor release after that.
 
-**`@tessellog/appender/driver`** holds the contract a storage driver implements: `LogDriver` and the types it uses (`TreeState`, `SequencedBatch`, `IntegrationUpdate`, `EntryBundle` and `BundleReader`), `AntispamStore` and `FollowedEntry`, and the errors a driver throws (`TreeStateChangedError` and `CheckpointChangedError`). The rule is: a name you only pass to tessellog stays in `.`; a name you implement goes in `/driver`. So `createMemoryDriver` and `createMemoryAntispamStore` stay in `.`. A change to `/driver` is a breaking change for every third-party driver, and the import path makes that visible in a diff.
+**`@tessellog/appender/driver`** holds the contract a storage driver implements: `LogDriver` and the types it uses (`TreeState`, `SequencedBatch`, `IntegrationUpdate` and `EntryBundle`), `AntispamStore` and `FollowedEntry`, and the errors a driver throws (`TreeStateChangedError` and `CheckpointChangedError`). The rule is: a name you only pass to tessellog stays in `.`; a name you implement goes in `/driver`. So `createMemoryDriver` and `createMemoryAntispamStore` stay in `.`. A change to `/driver` is a breaking change for every third-party driver, and the import path makes that visible in a diff.
 
 **One home per name.** Each name is exported from one package:
 - `BundleAddress` from core;

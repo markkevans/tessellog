@@ -1,5 +1,5 @@
 import type { FileHandle } from "node:fs/promises";
-import type { LogDriver } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver } from "../src/index.js";
 import { oneTileIntegration } from "./fixtures/integrations.js";

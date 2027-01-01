@@ -9,7 +9,7 @@ import {
   type AttributeValue,
   type DynamoDBClient,
 } from "@aws-sdk/client-dynamodb";
-import type { TreeState } from "@tessellog/appender";
+import type { TreeState } from "@tessellog/appender/driver";
 import { rootHash } from "@tessellog/core";
 import {
   readStoredBatch,

@@ -17,6 +17,9 @@
       "@tessellog/appender/internal": [
         "./packages/appender/dist/internal.d.ts"
       ],
+      "@tessellog/appender/driver": [
+        "./packages/appender/dist/driver-contract.d.ts"
+      ],
       "@tessellog/*": [
         "./packages/*/dist/index.d.ts"
       ]
