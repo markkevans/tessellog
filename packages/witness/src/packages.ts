@@ -1,4 +1,4 @@
-import { TILE_WIDTH_BIGINT } from "@tessellog/core";
+import { TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 
 export type PackageBounds = { readonly tileStart: bigint; readonly start: bigint; readonly end: bigint };
 

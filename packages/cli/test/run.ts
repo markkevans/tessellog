@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { concatBytes } from "@noble/hashes/utils.js";
-import { runCli } from "../src/index.js";
+import { runCli } from "../src/run.js";
 
 export type Ran = {
   readonly code: number;

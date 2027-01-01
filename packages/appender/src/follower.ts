@@ -1,4 +1,4 @@
-import { bundleWidth, TILE_WIDTH_BIGINT } from "@tessellog/core";
+import { bundleWidth, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { AntispamStore } from "./antispam-store.js";
 import { bundlesBetween, readBundleEntries } from "./bundling.js";
 import type { LogDriver } from "./driver.js";

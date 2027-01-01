@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messageOf } from "../src/index.js";
+import { messageOf } from "../src/internal.js";
 
 describe("describing whatever was thrown", () => {
   it.each<[string, unknown, string]>([

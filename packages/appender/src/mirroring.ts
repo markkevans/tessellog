@@ -1,4 +1,5 @@
-import { bundleWidth, consistencyProofFromTiles, subtreeConsistencyProofFromTiles, TILE_WIDTH_BIGINT } from "@tessellog/core";
+import { consistencyProofFromTiles, subtreeConsistencyProofFromTiles } from "@tessellog/core";
+import { bundleWidth, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import { createMirrorClient, type MirrorClient, type MirrorSubmission } from "@tessellog/witness";
 import { readBundleEntries } from "./bundling.js";
 import type { LogDriver } from "./driver.js";

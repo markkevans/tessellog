@@ -1,6 +1,6 @@
 import { describeCoordinator, describeLogDriver, describeObjectStore } from "@tessellog/driver-conformance";
 import { encodeBundle, entriesPath as tlogEntriesPath, type BundleAddress } from "@tessellog/core";
-import type { ObjectStore } from "@tessellog/appender";
+import type { ObjectStore } from "@tessellog/appender/internal";
 import { describe, expect, it } from "vitest";
 import {
   createMemoryCoordinator,

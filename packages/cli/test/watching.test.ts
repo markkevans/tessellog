@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { runCli } from "../src/index.js";
+import { runCli } from "../src/run.js";
 import { logKeys, succeeded, tessellog, UNMET_POLICY, withFolder } from "./run.js";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");

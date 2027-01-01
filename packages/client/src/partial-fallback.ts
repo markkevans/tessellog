@@ -1,11 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import {
-  HASH_BYTES,
-  TILE_WIDTH,
-  TILE_WIDTH_BIGINT,
-  type BundleAddress,
-  type TileAddress,
-} from "@tessellog/core";
+import { HASH_BYTES, TILE_WIDTH, type BundleAddress, type TileAddress } from "@tessellog/core";
+import { TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { LogFetcher } from "./fetcher.js";
 import type { BundleLayout } from "./layouts.js";
 

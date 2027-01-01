@@ -1,5 +1,6 @@
 import { EntryTooLargeError, PushbackError, tlogTilesLayout, type Appender, type LogReader } from "@tessellog/appender";
-import { parseTilePath, readCapped, TILE_WIDTH } from "@tessellog/core";
+import { TILE_WIDTH } from "@tessellog/core";
+import { parseTilePath, readCapped } from "@tessellog/core/internal";
 
 export type LogHandler = (request: Request) => Promise<Response>;
 

@@ -1,4 +1,4 @@
-import { LeaseLostError, type Lease } from "@tessellog/appender";
+import { LeaseLostError, type Lease } from "@tessellog/appender/internal";
 
 export type LeaseKeeper = {
   readonly renew: () => Promise<void>;

@@ -1,4 +1,5 @@
-import { type Checkpoint, failure, type Result, verifyGrowthFromTiles } from "@tessellog/core";
+import { type Checkpoint, failure, type Result } from "@tessellog/core";
+import { verifyGrowthFromTiles } from "@tessellog/core/internal";
 import type { LogFetcher } from "./fetcher.js";
 import { resultOf } from "./result-of.js";
 import { requireTile } from "./tiles.js";

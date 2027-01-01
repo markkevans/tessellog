@@ -1,14 +1,12 @@
+import { CheckpointChangedError, TreeStateChangedError, type LogDriver } from "@tessellog/appender";
 import {
-  CheckpointChangedError,
   formatCollectedSize,
   parseCollectedSize,
   sameContent,
-  TreeStateChangedError,
   type Coordinator,
   type Lease,
-  type LogDriver,
   type ObjectStore,
-} from "@tessellog/appender";
+} from "@tessellog/appender/internal";
 import {
   entriesPath as tlogEntriesPath,
   partialPathsOf,

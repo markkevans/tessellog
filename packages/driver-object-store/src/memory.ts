@@ -1,4 +1,4 @@
-import { sameContent, type ObjectStore } from "@tessellog/appender";
+import { sameContent, type ObjectStore } from "@tessellog/appender/internal";
 
 export const createMemoryObjectStore = (): ObjectStore => {
   const objects = new Map<string, Uint8Array>();

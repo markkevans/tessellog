@@ -2,7 +2,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { decodeBase64 } from "@tessellog/core";
 import { describe, expect, it, vi } from "vitest";
-import { runCli } from "../src/index.js";
+import { runCli } from "../src/run.js";
 import { logKeys, started, succeeded, tessellog, withFolder } from "./run.js";
 
 const LOG = ["--storage-dir", "my-log"];

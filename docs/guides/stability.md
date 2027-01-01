@@ -1,0 +1,39 @@
+# API stability
+
+Every `@tessellog/*` package shares one version number, and all fourteen are released together. Upgrade them together.
+
+tessellog is at version 0.x, so a minor release may still contain breaking changes. Each one is listed in [Upgrading](../../UPGRADING.md), with what to change. From 1.0, tessellog follows [semantic versioning](https://semver.org): a breaking change to anything it promises needs a new major version.
+
+## What an import path promises
+
+What you can rely on depends on the path you import from. [ADR 18](../adr/0018-the-public-api-and-its-subpaths.md) explains why.
+
+| Import path | What it holds | What it promises |
+|---|---|---|
+| the package name, such as `@tessellog/core` | the API for the package's users | semantic versioning from 1.0 |
+| `/node`, such as `@tessellog/client/node` | the parts that need Node.js, kept out of the main entry point so it runs in browsers and Workers | the same as the package name |
+| `/strands` | the adapter for an optional framework, AWS Strands | the same as the package name |
+| `/internal` | helpers that tessellog's own packages share | nothing: it may change in any release |
+
+`/internal` is for tessellog's packages, which depend on each other at exact versions, so each one always runs with the `/internal` it was built against. You can import it, but nothing stops it changing under you in a patch release. If you need something from it, copy it, or [ask for it](./help-and-contributing.md) to be made public.
+
+Experimental features follow standards that are still drafts, and may change in any minor release. They are listed under [Status](./concepts.md#status). Before 1.0 they move to `/experimental` import paths, so that the path says what is promised.
+
+## Each package's import paths
+
+| Package | Import paths |
+|---|---|
+| `@tessellog/core` | the package name, `/internal` |
+| `@tessellog/appender` | the package name, `/internal` |
+| `@tessellog/client` | the package name, `/node` |
+| `@tessellog/http` | the package name, `/node` |
+| `@tessellog/audit-trail` | the package name, `/node`, `/strands` |
+| `@tessellog/witness`, `@tessellog/static-ct`, `@tessellog/cli` | the package name |
+| `@tessellog/driver-posix`, `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store` | the package name |
+| `@tessellog/signer-aws-kms`, `@tessellog/driver-conformance` | the package name |
+
+The [`tessellog` command](./cli.md) makes the same promise for its commands, options and exit codes, apart from the experimental ones: `proof`, `audit`, `mirror`, `release`, and `serve --mirror`.
+
+## What is promised about your data
+
+Upgrades never change the files a log publishes. They follow the C2SP tlog-tiles standard, so any tlog-tiles client reads them whatever version wrote them. If a release changes how private state is stored, such as the sequencing state in `.state/`, [Upgrading](../../UPGRADING.md) says so and explains what to do.

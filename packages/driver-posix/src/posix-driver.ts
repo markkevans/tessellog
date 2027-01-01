@@ -1,5 +1,12 @@
 import { mkdir } from "node:fs/promises";
-import { CheckpointChangedError, sameContent, TreeStateChangedError, type IntegrationUpdate, type LogDriver, type TreeState } from "@tessellog/appender";
+import {
+  CheckpointChangedError,
+  TreeStateChangedError,
+  type IntegrationUpdate,
+  type LogDriver,
+  type TreeState,
+} from "@tessellog/appender";
+import { sameContent } from "@tessellog/appender/internal";
 import {
   entriesPath as tlogEntriesPath,
   partialPrefixesOf,

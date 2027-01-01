@@ -1,4 +1,5 @@
-import { messageOf, type TileAddress } from "@tessellog/core";
+import type { TileAddress } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { createBatcher, type AddResult } from "./batching.js";
 import type { BundleAddress, LogDriver } from "./driver.js";
 import {

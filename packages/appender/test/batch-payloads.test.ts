@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { decodeBatchPayload, encodeBatchPayload } from "../src/index.js";
+import { decodeBatchPayload, encodeBatchPayload } from "../src/internal.js";
 
 const sha256 = (bytes: Uint8Array): Uint8Array => new Uint8Array(createHash("sha256").update(bytes).digest());
 

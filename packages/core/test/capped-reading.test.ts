@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCapped } from "../src/index.js";
+import { readCapped } from "../src/internal.js";
 
 const streamOf = (chunks: readonly Uint8Array[]): ReadableStream<Uint8Array> => {
   const position = { next: 0 };

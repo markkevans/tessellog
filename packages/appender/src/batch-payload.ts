@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes } from "@noble/hashes/utils.js";
-import { equalBytes, splitLengthPrefixed } from "@tessellog/core";
+import { equalBytes, splitLengthPrefixed } from "@tessellog/core/internal";
 
 const LENGTH_BYTES = 4;
 

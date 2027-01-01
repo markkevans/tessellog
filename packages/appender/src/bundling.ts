@@ -1,5 +1,6 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { equalBytes, HASH_BYTES, TILE_WIDTH, TILE_WIDTH_BIGINT, type TileReader } from "@tessellog/core";
+import { HASH_BYTES, TILE_WIDTH, type TileReader } from "@tessellog/core";
+import { equalBytes, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { BundleAddress, EntryBundle } from "./driver.js";
 import type { EntryLayout } from "./layout.js";
 

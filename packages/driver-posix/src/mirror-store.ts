@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { sameContent } from "@tessellog/appender";
+import { sameContent } from "@tessellog/appender/internal";
 import { entriesPath, tilePath } from "@tessellog/core";
 import type { MirrorStore } from "@tessellog/witness";
 import { logFiles, originDirectory, serialQueue } from "./files.js";

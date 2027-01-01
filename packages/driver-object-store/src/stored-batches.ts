@@ -1,4 +1,5 @@
-import { decodeBatchPayload, encodeBatchPayload, type ObjectStore, type SequencedBatch } from "@tessellog/appender";
+import type { SequencedBatch } from "@tessellog/appender";
+import { decodeBatchPayload, encodeBatchPayload, type ObjectStore } from "@tessellog/appender/internal";
 import { fromHex, toHex } from "@tessellog/core";
 
 export type StoredBatch = {

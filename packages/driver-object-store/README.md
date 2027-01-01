@@ -45,9 +45,9 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 ## API
 
 - `createObjectStoreDriver({ objects, coordinator, entriesPath?, keepPartialTiles? })` and `createLeasedDriver({ objects, coordinator, lease, leaseDuration, clock?, onError?, entriesPath?, keepPartialTiles? })`. The leased driver renews `lease` every third of `leaseDuration`. A lease that throws `LeaseLostError` from `renew` is lost, and every write then rejects with `lost the single-writer lease`; other renewal failures go to `onError` and are retried, and writes stop only once no renewal has succeeded for `leaseDuration`. `keepPartialTiles: true` stops garbage collection deleting partial tiles, for storage that locks them; it still clears integrated entries from the sequencing state and moves on. Turning it off later doesn't go back for the partial tiles it skipped.
-- The contracts: `ObjectStore`, `Coordinator` and `Lease`.
+- The contracts: `ObjectStore`, `Coordinator` and `Lease`, and `LeaseLostError`, which a lease throws when another writer holds it.
 - `createMemoryObjectStore` and `createMemoryCoordinator`, for tests.
-- `storeBatchPayload(payloads, entries)` and `readStoredBatch(payloads, { firstIndex, key, count, hash })`, for a coordinator that keeps batch payloads in an object store and its reservations in a table. The first writes the payload under `.state/sequenced/` and returns its key and SHA-256 as hex; the second reads it back and refuses a payload that has gone, a recorded hash that isn't hex, or a payload whose entry count or hash doesn't match the reservation. Both use the appender's `encodeBatchPayload` and `decodeBatchPayload`, which the POSIX driver shares.
+- `storeBatchPayload(payloads, entries)` and `readStoredBatch(payloads, { firstIndex, key, count, hash })`, for a coordinator that keeps batch payloads in an object store and its reservations in a table. The first writes the payload under `.state/sequenced/` and returns its key and SHA-256 as hex; the second reads it back and refuses a payload that has gone, a recorded hash that isn't hex, or a payload whose entry count or hash doesn't match the reservation.
 
 Check your parts with `describeObjectStore` and `describeCoordinator` from `@tessellog/driver-conformance`.
 

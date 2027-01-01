@@ -1,8 +1,8 @@
 export { HASH_BYTES, leafHash, nodeHash, rootHash } from "./merkle.js";
 export { consistencyProof, inclusionProof } from "./proof-building.js";
-export { consistencyProofFromTiles, inclusionProofFromTiles, rootFromTilesAndLeaves } from "./tile-proofs.js";
+export { consistencyProofFromTiles, inclusionProofFromTiles } from "./tile-proofs.js";
 export { verifyConsistency, verifyInclusion } from "./proofs.js";
-export { verifyGrowth, verifyGrowthFromTiles, type TreeHead } from "./growth.js";
+export { verifyGrowth, type TreeHead } from "./growth.js";
 export {
   isValidSubtree,
   subtreeConsistencyProof,
@@ -11,34 +11,25 @@ export {
   type SubtreeBounds,
 } from "./subtrees.js";
 export {
-  bundleWidth,
   entriesPath,
   TILE_WIDTH,
-  TILE_WIDTH_BIGINT,
-  partialBundlesPrefix,
   partialPathsOf,
   partialPrefixesOf,
-  partialTilesPrefix,
-  parseTilePath,
   tileLayout,
   tilePath,
   tilesFilledBetween,
   type BundleAddress,
-  type ParsedTilePath,
   type TileIndex,
   type TileAddress,
   type TileLevel,
 } from "./tiles.js";
 export {
   integrate,
-  rootFromTiles,
   type Integration,
   type Tile,
 } from "./integration.js";
 export type { TileReader } from "./tile-hashes.js";
 export { decodeBundle, encodeBundle } from "./bundles.js";
-export { splitLengthPrefixed } from "./framing.js";
-export { readCapped } from "./capped-reading.js";
 export {
   parseSignerKey,
   parseVerifierKey,
@@ -62,14 +53,12 @@ export {
   describeCosigners,
   parsePolicy,
   policySatisfied,
-  quorumWitnesses,
-  witnessPolicyProblem,
   type Policy,
   type PolicyLog,
   type PolicyWitness,
   type QuorumRule,
 } from "./policy.js";
-export { sameKey, type KeyReference } from "./note-format.js";
+export type { KeyReference } from "./note-format.js";
 export {
   createRFC6962Signer,
   createRFC6962SignerFrom,
@@ -103,5 +92,4 @@ export {
 } from "./tlog-proof.js";
 export { failure, success, type Result } from "./result.js";
 export { decodeBase64, encodeBase64 } from "./base64.js";
-export { equalBytes, fromHex, toHex } from "./hex.js";
-export { messageOf } from "./error-message.js";
+export { fromHex, toHex } from "./hex.js";

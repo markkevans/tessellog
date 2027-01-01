@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { messageOf } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { ref } from "vue";
 import { checkEvidence, checkProof, type Outcome } from "./check.js";
 

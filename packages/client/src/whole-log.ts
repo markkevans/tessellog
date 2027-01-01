@@ -1,7 +1,5 @@
 import {
-  bundleWidth,
   type Checkpoint,
-  equalBytes,
   failure,
   integrate,
   type Result,
@@ -10,10 +8,10 @@ import {
   type Tile,
   type TileAddress,
   TILE_WIDTH,
-  TILE_WIDTH_BIGINT,
   tilePath,
   toHex,
 } from "@tessellog/core";
+import { bundleWidth, equalBytes, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { LogFetcher } from "./fetcher.js";
 import type { ClientLayout } from "./layouts.js";
 import { resultOf } from "./result-of.js";

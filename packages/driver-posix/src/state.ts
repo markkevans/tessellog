@@ -1,5 +1,11 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import { decodeBatchPayload, encodeBatchPayload, formatCollectedSize, parseCollectedSize, type SequencedBatch, type TreeState } from "@tessellog/appender";
+import type { SequencedBatch, TreeState } from "@tessellog/appender";
+import {
+  decodeBatchPayload,
+  encodeBatchPayload,
+  formatCollectedSize,
+  parseCollectedSize,
+} from "@tessellog/appender/internal";
 import { formatCheckpoint, HASH_BYTES, parseCheckpoint, rootHash } from "@tessellog/core";
 import type { LogFiles } from "./files.js";
 

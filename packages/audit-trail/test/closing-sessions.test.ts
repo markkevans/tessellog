@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryEvidenceStore, SESSION_CLOSED, type EvidenceStore } from "../src/index.js";
+import { createMemoryEvidenceStore, type EvidenceStore } from "../src/index.js";
+import { SESSION_CLOSED } from "../src/recorder.js";
 import { recorderFor, withTrail } from "./fixtures/trail.js";
 
 const lastRecord = async (store: EvidenceStore): Promise<unknown> => {

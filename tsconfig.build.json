@@ -11,6 +11,12 @@
       "@tessellog/http/node": [
         "./packages/http/dist/node.d.ts"
       ],
+      "@tessellog/core/internal": [
+        "./packages/core/dist/internal.d.ts"
+      ],
+      "@tessellog/appender/internal": [
+        "./packages/appender/dist/internal.d.ts"
+      ],
       "@tessellog/*": [
         "./packages/*/dist/index.d.ts"
       ]

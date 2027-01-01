@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { concatBytes } from "@noble/hashes/utils.js";
-import { createIdentityIndex, type AntispamStore, type FollowedEntry } from "@tessellog/appender";
+import type { AntispamStore, FollowedEntry } from "@tessellog/appender";
+import { createIdentityIndex } from "@tessellog/appender/internal";
 import { HASH_BYTES } from "@tessellog/core";
 import { logFiles } from "./files.js";
 

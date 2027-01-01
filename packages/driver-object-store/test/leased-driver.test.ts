@@ -1,4 +1,4 @@
-import { LeaseLostError, type Lease } from "@tessellog/appender";
+import { LeaseLostError, type Lease } from "@tessellog/appender/internal";
 import { rootHash } from "@tessellog/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLeasedDriver, createMemoryCoordinator, createMemoryObjectStore } from "../src/index.js";
