@@ -21,7 +21,7 @@ What you can rely on depends on the path you import from. [ADR 18](../adr/0018-t
 
 Experimental features follow standards that are still drafts: offline proofs (tlog-proof), mirrors (tlog-mirror) and subtree proofs. [Status](./concepts.md#status) lists what each covers. When a standard is finalised, its features move to the package name in a minor release, and `/experimental` keeps exporting them until the minor release after that.
 
-A few experimental methods and options are still part of stable objects: the appender's `mirroring` option, the witness's `sign-subtree` endpoint and `WitnessClient.signSubtree`, and the optional `signSubtree` and `verifySubtree` on note keys. They move to `/experimental` before 1.0.
+One experimental option is still part of a stable object: the appender's `mirroring` option. It moves to `/experimental` before 1.0.
 
 ## Each package's import paths
 
@@ -37,7 +37,7 @@ A few experimental methods and options are still part of stable objects: the app
 | `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store` | the package name |
 | `@tessellog/signer-aws-kms` | the package name |
 
-The [`tessellog` command](./cli.md) makes the same promise for its commands, options and exit codes, apart from the experimental ones: `proof`, `audit`, `mirror`, `release`, and `serve --mirror`.
+The [`tessellog` command](./cli.md) makes the same promise for its commands, options and exit codes, apart from the experimental ones: `proof`, `audit`, `mirror`, `release`, `serve --mirror`, and the subtree signing `witness` does with an ML-DSA-44 key.
 
 ## What is promised about your data
 

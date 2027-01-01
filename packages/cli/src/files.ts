@@ -9,6 +9,7 @@ import {
   type NoteVerifier,
   type Policy,
 } from "@tessellog/core";
+import { parseSubtreeCosignerKey, type SubtreeCosigner } from "@tessellog/core/experimental";
 import type { Context } from "./context.js";
 import { valueOf } from "./results.js";
 
@@ -20,6 +21,11 @@ export const readSigner = async (file: string, context: Context): Promise<NoteSi
 export const readCosigner = async (file: string, context: Context): Promise<NoteSigner> => {
   const path = context.path(file);
   return valueOf(parseCosignerKey((await readFile(path, "utf8")).trim()), (error) => `invalid witness key in ${path}: ${error}`);
+};
+
+export const readSubtreeCosigner = async (file: string, context: Context): Promise<SubtreeCosigner | undefined> => {
+  const parsed = parseSubtreeCosignerKey((await readFile(context.path(file), "utf8")).trim());
+  return parsed.ok ? parsed.value : undefined;
 };
 
 export const readPolicy = async (file: string, context: Context): Promise<Policy> => {

@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { consistencyProof, formatCheckpoint, leafHash, parseSignerKey, rootHash, signNote } from "@tessellog/core";
 import { parseSubtreeVerifierKey, subtreeConsistencyProof } from "@tessellog/core/experimental";
 import { createWitnessClient } from "@tessellog/witness";
+import { createSubtreeSigningClient } from "@tessellog/witness/experimental";
 
 const fail = (message: string): never => {
   console.error(`sign-subtree: ${message}`);
@@ -37,7 +38,7 @@ const checkpoint = signed.ok ? signed.value : fail(signed.error);
 const client = createWitnessClient({ url, verifier: witnessVerifier });
 const cosigned = await client.addCheckpoint({ checkpoint, size: BigInt(size), proof: async (oldSize) => consistencyProof({ leafHashes, oldSize }) });
 const lines = cosigned.ok ? cosigned.value : fail(`add-checkpoint: ${cosigned.error}`);
-const subtree = await client.signSubtree({
+const subtree = await createSubtreeSigningClient({ url, verifier: witnessVerifier }).signSubtree({
   start,
   end,
   hash: rootHash(leafHashes.slice(Number(start), Number(end))),

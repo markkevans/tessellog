@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-26
+- Amended by: [ADR 18](./0018-the-public-api-and-its-subpaths.md). Subtree signing moved out of the stable types: `NoteSigner` and `NoteVerifier` lost `signSubtree` and `verifySubtree`, `createWitness` no longer answers `sign-subtree`, and `createSubtreeSigner` and `createSubtreeSigningClient` in `@tessellog/witness/experimental` replace it and `WitnessClient.signSubtree`. `tessellog witness` still serves `sign-subtree` with an ML-DSA-44 key.
 
 ## Context
 

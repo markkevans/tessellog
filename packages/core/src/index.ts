@@ -26,7 +26,6 @@ export { decodeBundle, encodeBundle } from "./bundles.js";
 export {
   parseSignerKey,
   parseVerifierKey,
-  type CosignedSubtree,
   type NoteSigner,
   type NoteVerifier,
 } from "./note-keys.js";

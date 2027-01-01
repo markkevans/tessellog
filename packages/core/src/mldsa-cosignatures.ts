@@ -4,7 +4,6 @@ import { parseCheckpoint, type Checkpoint } from "./checkpoint.js";
 import { encodeKeyPair, SEED_BYTES, type NoteKeyPair } from "./key-generation.js";
 import {
   checkKeyId,
-  type CosignedSubtree,
   type KeyFields,
   type NoteSigner,
   type NoteVerifier,
@@ -28,6 +27,13 @@ const shortField = (text: string): Uint8Array | undefined => {
 const checkpointOf = (message: Uint8Array): Checkpoint | undefined => {
   const parsed = parseCheckpoint(new TextDecoder().decode(message));
   return parsed.ok ? parsed.value : undefined;
+};
+
+export type CosignedSubtree = {
+  readonly origin: string;
+  readonly start: bigint;
+  readonly end: bigint;
+  readonly hash: Uint8Array;
 };
 
 export type SubtreeCosigner = NoteSigner & {

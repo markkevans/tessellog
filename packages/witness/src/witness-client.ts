@@ -1,4 +1,4 @@
-import { decodeBase64, encodeBase64, failure, type Result, success } from "@tessellog/core";
+import { failure, type Result, success } from "@tessellog/core";
 import { addCheckpointBody, CONFLICT, DECIMAL_SIZE, peerFor, postToPeer, type PeerOptions, type PeerReply } from "./peer-request.js";
 import { verifiedCosignatureLines } from "./signature-lines.js";
 
@@ -8,17 +8,8 @@ export type CheckpointSubmission = {
   readonly proof: (oldSize: bigint) => Promise<readonly Uint8Array[]>;
 };
 
-export type SubtreeSigningRequest = {
-  readonly start: bigint;
-  readonly end: bigint;
-  readonly hash: Uint8Array;
-  readonly proof: readonly Uint8Array[];
-  readonly checkpoint: string;
-};
-
 export type WitnessClient = {
   readonly addCheckpoint: (submission: CheckpointSubmission, options?: { readonly signal?: AbortSignal }) => Promise<Result<string>>;
-  readonly signSubtree: (request: SubtreeSigningRequest, options?: { readonly signal?: AbortSignal }) => Promise<Result<Uint8Array>>;
 };
 
 type Attempt =
@@ -78,24 +69,6 @@ export const createWitnessClient = (options: PeerOptions): WitnessClient => {
       }
       knownSize = first.size;
       return resolve(await attempt(first.size, submission, signal), submission);
-    },
-    signSubtree: async ({ start, end, hash, proof, checkpoint }, { signal } = {}) => {
-      const verifySubtree = verifier.verifySubtree;
-      if (verifySubtree === undefined) {
-        return failure(`witness ${name} has an Ed25519 key, which can't sign subtrees`);
-      }
-      const lines = [`subtree ${start} ${end}`, encodeBase64(hash), ...proof.map(encodeBase64)].map((line) => `${line}\n`).join("");
-      const reply = await post("sign-subtree", `${lines}\n${checkpoint}`, signal);
-      if (reply.kind === "failed") {
-        return failure(reply.error);
-      }
-      if (!reply.ok) {
-        return failure(`witness ${name} refused the subtree with status ${reply.status}: ${reply.body}`);
-      }
-      const signature = reply.body.endsWith("\n") ? decodeBase64(reply.body.slice(0, -1)) : undefined;
-      const origin = checkpoint.slice(0, checkpoint.indexOf("\n"));
-      const valid = signature !== undefined && (await verifySubtree({ origin, start, end, hash }, signature));
-      return valid ? success(signature) : failure(`witness ${name} returned no valid subtree cosignature`);
     },
   };
 };

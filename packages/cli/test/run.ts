@@ -94,8 +94,8 @@ export const UNMET_POLICY = "witness X1 x1.example/w+404eb6e7+BI7UVG0PQqXiEvOtLy
 
 const AS_A_WITNESS = "as a witness:";
 
-export const cosignerKey = async (cwd: string, name: string, out: string): Promise<string> => {
-  const ran = succeeded(await tessellog(["keygen", "--name", name, "--out", out], { cwd }));
+export const cosignerKey = async (cwd: string, name: string, out: string, extra: readonly string[] = []): Promise<string> => {
+  const ran = succeeded(await tessellog(["keygen", "--name", name, "--out", out, ...extra], { cwd }));
   const line = ran.out.find((text) => text.startsWith(AS_A_WITNESS));
   if (line === undefined) {
     throw new Error(`keygen printed no "${AS_A_WITNESS}" line: ${ran.out.join("\n")}`);
