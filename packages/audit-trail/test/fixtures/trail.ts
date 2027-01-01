@@ -2,7 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
-import { createLogClient } from "@tessellog/client";
+import { createLogClient, type LogClientOptions } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import {
   generateNoteKey,
   parsePolicy,
@@ -85,16 +86,19 @@ export const published = async ({ appender }: Trail, index: bigint): Promise<voi
   await appender.awaitPublication(index);
 };
 
-export const clientFor = ({ appender }: Trail, witnessPolicy?: Policy) =>
-  createLogClient({
-    fetcher: appender.reader,
-    origin: LOG,
-    logVerifier: logKeys.verifier,
-    ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
-  });
+const clientOptions = ({ appender }: Trail, witnessPolicy?: Policy): LogClientOptions => ({
+  fetcher: appender.reader,
+  origin: LOG,
+  logVerifier: logKeys.verifier,
+  ...(witnessPolicy === undefined ? {} : { witnessPolicy }),
+});
+
+export const clientFor = (trail: Trail, witnessPolicy?: Policy) => createLogClient(clientOptions(trail, witnessPolicy));
+
+export const proofsFor = (trail: Trail) => createTlogProofMaker(clientOptions(trail));
 
 export const exported = async (trail: Trail, session = "s-1"): Promise<string> => {
-  const evidence = await exportSession({ store: trail.store, client: clientFor(trail), session });
+  const evidence = await exportSession({ store: trail.store, proofs: proofsFor(trail), session });
   if (!evidence.ok) throw new Error(evidence.error);
   return evidence.value;
 };

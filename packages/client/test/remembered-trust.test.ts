@@ -1,7 +1,7 @@
 import { formatCheckpoint, noteText, parseCheckpoint, signNote, type Checkpoint } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { createHttpFetcher, createLogClient, createMemoryCheckpointStore, type CheckpointStore } from "../src/index.js";
-import { clientFor } from "./fixtures/client.js";
+import { clientFor, proofMakerFor } from "./fixtures/client.js";
 import { logSigner, logVerifier, signerFor, WITNESS_SKEY } from "./fixtures/keys.js";
 import { latestCheckpointOf } from "./fixtures/opened.js";
 import { BASE_URL, entriesFor, fakeServer, servedLog } from "./fixtures/served-log.js";
@@ -103,8 +103,10 @@ describe("remembering the checkpoint a client trusts", () => {
   it("refuses to make an offline proof from a log that rewrote the history it trusted", async () => {
     const store = createMemoryCheckpointStore(formatCheckpoint(await checkpointOf(entriesFor(5, "forked"))));
     const { files } = await servedLog(entriesFor(10));
-    const proof = await trustingClient(files, store).tlogProof({ index: 0n });
-    expect(proof.ok).toBe(false);
+    expect(await proofMakerFor(files, { trustStore: store }).make({ index: 0n })).toEqual({
+      ok: false,
+      error: expect.stringMatching(/^log is inconsistent with the trusted checkpoint of size 5: /),
+    });
   });
 
   it("keeps the signed checkpoint the log served, so a rewrite comes with evidence", async () => {

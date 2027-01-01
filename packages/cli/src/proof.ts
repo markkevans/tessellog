@@ -4,7 +4,8 @@ import { verifyTlogProof } from "@tessellog/core/experimental";
 import { parse, position, usageError, type Command, type Context } from "./context.js";
 import { EXIT_CODES } from "./exit-codes.js";
 import { readBytes, readOptionalPolicy, readVerifier } from "./files.js";
-import { clientFor, fetcherFor, LOG_OPTIONS } from "./logs.js";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
+import { clientOptionsFor, fetcherFor, LOG_OPTIONS } from "./logs.js";
 import { reportVerdict } from "./verdicts.js";
 
 const OPTIONS = {
@@ -45,10 +46,10 @@ const make = async (values: Values, context: Context): Promise<number> => {
     return usageError(proof, context);
   }
   const index = position("--index", values.index);
-  const client = await clientFor({ fetcher, logKey, origin: values.origin, policy: values.policy }, context);
+  const proofs = createTlogProofMaker(await clientOptionsFor({ fetcher, logKey, origin: values.origin, policy: values.policy }, context));
   const extraFile = values["extra-file"];
   const extra = extraFile === undefined ? undefined : await readBytes(extraFile, context);
-  const made = await client.tlogProof({ index, ...(extra === undefined ? {} : { extra }) });
+  const made = await proofs.make({ index, ...(extra === undefined ? {} : { extra }) });
   if (!made.ok) {
     context.err(`cannot make a proof: ${made.error}`);
     return EXIT_CODES.failed;

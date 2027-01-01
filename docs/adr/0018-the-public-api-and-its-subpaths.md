@@ -45,7 +45,7 @@ Some exports are used only by tessellog's packages today, but outsiders need the
 - from cli: the release library (`publishRelease`, `verifyDownload`, `createReleaseWatcher`, `formatManifest`, `parseManifest`, `describeArtifact` and `MANIFEST_FORMAT`).
 
 Experimental methods and options come off the stable objects too, so that nothing reachable without `/experimental` can change in a minor release:
-- `LogClient.tlogProof` and `tlogProofs` become one function in `@tessellog/client/experimental`, which makes proofs from a fetcher and the same keys and policy as a client;
+- `LogClient.tlogProof` and `tlogProofs` become `createTlogProofMaker` in `@tessellog/client/experimental`, which takes the same options as a client and makes one proof (`make`) or several against one checkpoint (`makeAll`);
 - the witness's `sign-subtree` becomes a separate handler, and `signSubtree` leaves `WitnessClient` for a client of its own;
 - the appender's `mirroring` option moves out, so that pushing to mirrors is set up from `@tessellog/witness/experimental`.
 

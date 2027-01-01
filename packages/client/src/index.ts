@@ -6,8 +6,6 @@ export {
   type EntryClaim,
   type LogClient,
   type LogClientOptions,
-  type TlogProofRequest,
-  type TlogProofsRequest,
 } from "./log-client.js";
 export { createMemoryCheckpointStore, type CheckpointStore } from "./trust.js";
 export type { EntryRange, StreamedEntry } from "./streaming.js";

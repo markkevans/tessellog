@@ -2,7 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createAppender } from "@tessellog/appender";
-import { createHttpFetcher, createLogClient } from "@tessellog/client";
+import { createHttpFetcher, createLogClient, type LogClientOptions } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import {
   cosignatureVerifierKeyFrom,
   generateNoteKey,
@@ -151,13 +152,15 @@ export const runDemo = async ({
 
     await appender.awaitPublication(closing.index);
 
-    const client = createLogClient({
+    const clientOptions: LogClientOptions = {
       fetcher: createHttpFetcher({ baseUrl: log.url }),
       origin,
       logVerifier,
       witnessPolicy,
-    });
-    const evidence = valueOf(await exportSession({ store, client, session: SESSION }));
+    };
+    const client = createLogClient(clientOptions);
+    const proofs = createTlogProofMaker(clientOptions);
+    const evidence = valueOf(await exportSession({ store, proofs, session: SESSION }));
     const evidenceFile = join(root, `${SESSION}.evidence.json`);
     await writeFile(evidenceFile, evidence);
     await writeFile(join(root, "log.pub"), `${logKeys.verifierKey}\n`);
@@ -195,7 +198,7 @@ export const runDemo = async ({
     ];
 
     await store.forget(SESSION);
-    const afterExport = await exportSession({ store, client, session: SESSION });
+    const afterExport = await exportSession({ store, proofs, session: SESSION });
     const latest = valueOf(await client.latestCheckpoint());
     print(`after forgetting ${SESSION}, the log still holds ${latest.checkpoint.size} commitments`);
     return {

@@ -1,5 +1,5 @@
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
-import { createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { generateNoteKey, leafHash, parseSignerKey, parseVerifierKey } from "@tessellog/core";
 import { verifyTlogProof } from "@tessellog/core/experimental";
 
@@ -24,8 +24,8 @@ const salt = newSalt();
 const { index } = await appender.add(await commitmentTo(record, salt));
 await appender.awaitPublication(index);
 
-const client = createLogClient({ fetcher: appender.reader, origin: "example.com/approvals", logVerifier: verifier.value });
-const proof = await client.tlogProof({ index });
+const proofs = createTlogProofMaker({ fetcher: appender.reader, origin: "example.com/approvals", logVerifier: verifier.value });
+const proof = await proofs.make({ index });
 if (!proof.ok) throw new Error(proof.error);
 
 const revealed = await verifyTlogProof({

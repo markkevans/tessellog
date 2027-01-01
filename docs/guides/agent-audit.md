@@ -124,17 +124,17 @@ When an auditor asks about a session, you export it. Save this as `export.ts` an
 import { readFile, writeFile } from "node:fs/promises";
 import { exportSession } from "@tessellog/audit-trail/experimental";
 import { createFileEvidenceStore } from "@tessellog/audit-trail/node";
-import { createLogClient } from "@tessellog/client";
+import { createTlogProofMaker } from "@tessellog/client/experimental";
 import { createFileFetcher } from "@tessellog/client/node";
 import { verifierFromKey } from "@tessellog/core";
 
-const client = createLogClient({
+const proofs = createTlogProofMaker({
   fetcher: createFileFetcher({ root: "agent-log" }),
   logVerifier: verifierFromKey(await readFile("log.pub", "utf8")),
 });
 const evidence = await exportSession({
   store: createFileEvidenceStore({ root: "evidence" }),
-  client,
+  proofs,
   session: "refund-1042",
 });
 if (!evidence.ok) throw new Error(evidence.error);

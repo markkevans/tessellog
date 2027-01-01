@@ -28,7 +28,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./node": "./src/node.ts"
+    "./node": "./src/node.ts",
+    "./experimental": "./src/experimental.ts"
   },
   "files": [
     "dist",
@@ -60,6 +61,10 @@
       "./node": {
         "types": "./dist/node.d.ts",
         "default": "./dist/node.js"
+      },
+      "./experimental": {
+        "types": "./dist/experimental.d.ts",
+        "default": "./dist/experimental.js"
       }
     }
   }

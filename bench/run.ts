@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
 import type { LogDriver } from "@tessellog/appender/driver";
 import { createLogClient, type LogClient } from "@tessellog/client";
+import { createTlogProofMaker, type TlogProofMaker } from "@tessellog/client/experimental";
 import {
   generateNoteKey,
   leafHash,
@@ -131,7 +132,7 @@ const latency = async (): Promise<void> => {
   });
 };
 
-type BuiltLog = { readonly client: LogClient; readonly half: Checkpoint; readonly full: Checkpoint; readonly seconds: number };
+type BuiltLog = { readonly client: LogClient; readonly proofs: TlogProofMaker; readonly half: Checkpoint; readonly full: Checkpoint; readonly seconds: number };
 
 const latest = async (client: LogClient): Promise<Checkpoint> => {
   const opened = await client.latestCheckpoint();
@@ -142,6 +143,7 @@ const latest = async (client: LogClient): Promise<Checkpoint> => {
 const buildLog = async (size: number, verifier: NoteVerifier): Promise<BuiltLog> => {
   const appender = appenderFor(createMemoryDriver(), keys.signer);
   const client = createLogClient({ fetcher: appender.reader, logVerifier: verifier });
+  const proofs = createTlogProofMaker({ fetcher: appender.reader, logVerifier: verifier });
   const started = performance.now();
   await addAll(appender, size / 2);
   const half = await latest(client);
@@ -149,7 +151,7 @@ const buildLog = async (size: number, verifier: NoteVerifier): Promise<BuiltLog>
   const full = await latest(client);
   const seconds = (performance.now() - started) / 1000;
   await appender.shutdown();
-  return { client, half, full, seconds };
+  return { client, proofs, half, full, seconds };
 };
 
 const SAMPLE = 200;
@@ -176,7 +178,7 @@ const proving = async (size: number): Promise<void> => {
     return performance.now() - started;
   });
   line(`consistency proof, ${fmt(size / 2)} to ${fmt(size)}`, `median ${fmt(median(consistency), 2)} ms (20 runs)`);
-  const made = await log.client.tlogProof({ index: indices[1] ?? 0n });
+  const made = await log.proofs.make({ index: indices[1] ?? 0n });
   if (!made.ok) throw new Error(made.error);
   const parsed = parseTlogProof(made.value);
   if (!parsed.ok) throw new Error(parsed.error);

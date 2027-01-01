@@ -1,4 +1,5 @@
 import type { LogClient } from "@tessellog/client";
+import type { TlogProofMaker } from "@tessellog/client/experimental";
 import { signNote, type NoteSigner, type NoteVerifier, type Policy } from "@tessellog/core";
 import { CANONICAL_DECIMAL } from "../numbers.js";
 import { verifyManifestLogged } from "./logged.js";
@@ -22,6 +23,7 @@ export const publishRelease = async ({
   publisher,
   logUrl,
   client,
+  proofs,
   logVerifier,
   origin = logVerifier.name,
   witnessPolicy,
@@ -30,7 +32,8 @@ export const publishRelease = async ({
   readonly manifest: ReleaseManifest;
   readonly publisher: NoteSigner;
   readonly logUrl: string;
-  readonly client: Pick<LogClient, "latestCheckpoint" | "tlogProof">;
+  readonly client: Pick<LogClient, "latestCheckpoint">;
+  readonly proofs: Pick<TlogProofMaker, "make">;
   readonly logVerifier: NoteVerifier;
   readonly origin?: string | undefined;
   readonly witnessPolicy?: Policy | undefined;
@@ -57,7 +60,7 @@ export const publishRelease = async ({
   if (index >= latest.value.checkpoint.size) {
     return { kind: "incomplete", error: `the log has not yet published the release at index ${index}` };
   }
-  const proof = await client.tlogProof({ index });
+  const proof = await proofs.make({ index });
   if (!proof.ok) {
     return failed(proof.error);
   }
