@@ -30,7 +30,7 @@ export const JsonValueSchema = z
   })
   .pipe(z.json());
 
-export type JsonValue = z.infer<typeof JsonValueSchema>;
+export type JsonValue = z.infer<ReturnType<typeof z.json>>;
 
 export const canonicalJson = (value: JsonValue): string => {
   if (Array.isArray(value)) {

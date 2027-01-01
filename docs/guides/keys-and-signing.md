@@ -54,7 +54,7 @@ For your own keys, read from a file or an environment variable, `signerFromKey` 
 The signer key is the log's identity. Anyone who holds it can sign a different history under your name, so protect it:
 - Load it from a secret store or an environment variable. Never keep it in source control. With Cloudflare, use `wrangler secret put`. With AWS, use Secrets Manager or Systems Manager (SSM) Parameter Store.
 - Only the writer process should be able to read it. Readers and witnesses never need it.
-- You can use a key management service (KMS) or a hardware security module (HSM), which signs without ever revealing the key. For AWS KMS, use `@tessellog/signer-aws-kms` ([below](#keeping-the-key-in-aws-kms)). For anything else, implement `NoteSigner`: a small interface with a `name`, a `keyId` and an async `sign(message)` that returns an Ed25519 signature.
+- You can use a key management service (KMS) or a hardware security module (HSM), which signs without ever revealing the key. For AWS KMS, use `@tessellog/signer-aws-kms` ([below](#keeping-the-key-in-aws-kms)). For anything else, implement `NoteSigner`: a small interface with a `name`, a `keyId` and an async `sign(message)` that returns an Ed25519 signature ([below](#keeping-the-key-in-another-kms-or-hsm)).
 
 If the key is ever stolen or leaked, follow the steps in [When things go wrong](./troubleshooting.md#the-log-s-private-key-has-been-stolen-or-leaked).
 
@@ -85,6 +85,40 @@ export const appenderSigningWithKms = async (driver: LogDriver) => {
 ```
 
 `createKmsSigner` reads the public key once, and refuses a key of any other type. `verifierKey` is the public half, in the same format as `tessellog keygen`'s `.pub` file: give it to clients, monitors and witnesses. The signer checks every signature KMS returns before using it. Each checkpoint costs one KMS request. With the default intervals, a busy log signs at most once every 10 seconds, about 263,000 requests a month, and an idle one every 10 minutes, about 4,400 a month.
+
+### Keeping the key in another KMS or HSM
+
+For any other service, build the `NoteSigner` yourself. You need the key's Ed25519 public key, as its raw 32 bytes, and a way to ask the service to sign. `ed25519VerifierKey({ name, publicKey })` formats the log's verifier key, the one you publish, and `verifierFromKey` turns it into a verifier, which gives the signer its key ID:
+
+<!-- snippet: keys/hsm-signer.ts -->
+```ts
+import { ed25519VerifierKey, verifierFromKey, type NoteSigner } from "@tessellog/core";
+
+type Hsm = {
+  readonly publicKey: () => Promise<Uint8Array>;
+  readonly signEd25519: (message: Uint8Array) => Promise<Uint8Array>;
+};
+
+export const hsmSigner = async (hsm: Hsm, name: string): Promise<NoteSigner> => {
+  const verifierKey = ed25519VerifierKey({ name, publicKey: await hsm.publicKey() });
+  if (!verifierKey.ok) throw new Error(verifierKey.error);
+  const verifier = verifierFromKey(verifierKey.value);
+  return {
+    name,
+    keyId: verifier.keyId,
+    verifier,
+    sign: async (message) => {
+      const signature = await hsm.signEd25519(message);
+      if (!(await verifier.verify(message, signature))) throw new Error("the HSM returned a signature that does not verify");
+      return signature;
+    },
+  };
+};
+```
+
+The signer checks each signature before returning it, as `@tessellog/signer-aws-kms` does, so a faulty device can't make the log publish a checkpoint that nobody can verify. Publish `verifierKey.value` as the log's verifier key.
+
+For a static-CT log, `createRFC6962SignerFrom({ name, publicKeyInfo, signTreeHead })` does the same for an ECDSA P-256 key. Give it the key's public key info in DER and a function that returns a DER ECDSA signature, with SHA-256, over the bytes it's given ([Static CT](./static-ct.md)).
 
 ## Several signers and key rotation
 
