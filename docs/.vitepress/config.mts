@@ -55,6 +55,7 @@ const guides: DefaultTheme.SidebarItem[] = [
       { text: "Writing a personality", link: "/guides/personalities" },
       { text: "Antispam and deduplication", link: "/guides/antispam" },
       { text: "Logging sensitive data", link: "/guides/sensitive-data" },
+      { text: "The audit-trail evidence format", link: "/guides/audit-evidence" },
       { text: "Static CT", link: "/guides/static-ct" },
     ],
   },

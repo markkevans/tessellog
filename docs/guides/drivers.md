@@ -152,6 +152,8 @@ The `Coordinator` is the hard part. It must:
 - Advance the tree state only from the size the integration was computed from (`fromSize` in the update), as a compare-and-swap, and refuse the update if the tree has moved on.
 - Forget batches that lie wholly below a size.
 
+The same package has the pieces around it. `createObjectStoreDriver({ objects, coordinator })` builds the driver without a lease, for when something else already makes sure only one writer runs. `createMemoryObjectStore()` and `createMemoryCoordinator()` stand in for real storage in tests. A coordinator that keeps each batch's entries in the object store and only its reservation in a table, as the DynamoDB and D1 coordinators do, can use `storeBatchPayload` and `readStoredBatch`: the second refuses a batch that has gone missing or doesn't match its reservation. The [README](../../packages/driver-object-store/README.md) gives their options.
+
 For anything else, implement `LogDriver` directly. It and everything else a driver implements or throws come from `@tessellog/appender/driver`. It has nine methods: `sequence`, `readSequenced`, `readTreeState`, `readTile`, `readEntryBundle`, `writeIntegration`, `readCheckpoint`, `writeCheckpoint` and `collectGarbage`. `writeCheckpoint(checkpoint, replaces)` must refuse if the stored checkpoint isn't `replaces`. Refuse with the appender's own errors: `TreeStateChangedError` when the tree has moved on from `fromSize`, and `CheckpointChangedError` when the checkpoint isn't `replaces`. The conformance tests check for both. [ADR 5](../adr/0005-log-driver-contract.md) explains the contract.
 
 ## Testing a driver
@@ -170,3 +172,7 @@ describeLogDriver("my driver", async () => {
 ```
 
 There are also `describeObjectStore`, `describeCoordinator`, `describeAntispamStore` and `describeWitnessStore`. Give each test a fresh, empty store, and release it in `cleanup`.
+
+A driver whose storage outlives the process has more to prove. `describeLogDriverRestarts` checks that reopening carries on where the last writer stopped, and that a second writer is refused while one is open. `describeExpiringLease` checks that a new writer takes over once a lease runs out, and that the stale writer then fails. `describeSharedCoordinator` and `describeSharedAntispamStore` check a coordinator or store through two instances over the same storage, and `describePayloadCoordinator` checks that a coordinator keeping its batches in an object store refuses one that has gone missing or been changed. These take your backend's own error messages, and a way to open a second instance. The [driver-conformance README](../../packages/driver-conformance/README.md) lists every suite.
+
+The suites check each call. To check what survives a failure, wrap your driver in `faultyDriver(driver, faults)`, which makes a chosen call fail once (`"fail"`) or fail from then on as if the process had died (`"crash"`). Then reopen the storage and pass what you saw to `checkLogInvariants`, which checks the three things a log must never get wrong: every acknowledged entry verifies at its index, each published checkpoint is consistent with the one before, and the published size never goes down. It returns the problems it finds, or none. The POSIX driver's model test runs seeded random sequences of crashes, restarts and tampering this way.

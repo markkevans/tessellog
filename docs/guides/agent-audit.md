@@ -145,7 +145,7 @@ console.log("wrote refund-1042.evidence.json");
 
 `refund-1042.evidence.json` holds each event with its salt and signature. For each event it also holds an offline proof that its commitment is in the log, countersigned by the witness. That's everything the auditor needs.
 
-> **Experimental.** The offline proofs follow a draft standard ([tlog-proof](https://c2sp.org/tlog-proof)), so the evidence format may change in a minor release. See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md).
+> **Experimental.** The offline proofs follow a draft standard ([tlog-proof](https://c2sp.org/tlog-proof)), so the evidence format may change in a minor release. See [ADR 13](../adr/0013-offline-proofs-with-tlog-proof.md). [The audit-trail evidence format](./audit-evidence.md) describes the bundle, for checking it without tessellog.
 
 ## 5. Audit it
 

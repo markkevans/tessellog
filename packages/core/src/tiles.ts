@@ -68,12 +68,12 @@ const encodeAddress = ({ index, width = TILE_WIDTH }: IndexAddress): string => {
 export const tilePath = ({
   level,
   ...address
-}: IndexAddress & { readonly level: number }): string => {
+}: { readonly level: number; readonly index: bigint; readonly width?: number }): string => {
   assertLevel(level);
   return `tile/${level}/${encodeAddress(address)}`;
 };
 
-export const entriesPath = (address: IndexAddress): string =>
+export const entriesPath = (address: { readonly index: bigint; readonly width?: number }): string =>
   `tile/entries/${encodeAddress(address)}`;
 
 export type TileLevel = {

@@ -1,4 +1,4 @@
-export type { D1DatabaseLike, D1PreparedStatementLike, R2BucketLike, R2ObjectBodyLike, R2ObjectsLike } from "./bindings.js";
+export type { D1DatabaseLike, D1PreparedStatementLike, R2BucketLike, R2ObjectBodyLike, R2ObjectsLike, R2PutOptionsLike } from "./bindings.js";
 export {
   openCloudflareDriver,
   type CloudflareDriver,

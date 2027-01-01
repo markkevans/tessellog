@@ -83,6 +83,10 @@ At each checkpoint interval, the appender sends the new checkpoint to every witn
 
 On the client side, `witnessPolicy` makes `latestCheckpoint()` fail unless the quorum's cosignatures verify.
 
+### Asking a witness yourself
+
+The appender talks to witnesses for you. To collect cosignatures some other way, for a log you don't run with the appender or for a personality that gathers them on demand, use `createWitnessClient({ url, verifier })` from `@tessellog/witness`, with the witness's cosignature verifier key. `addCheckpoint({ checkpoint, size, proof }, { signal })` sends a signed checkpoint with a consistency proof from the size the witness last saw, which `proof(oldSize)` builds (for a log on tiles, with `consistencyProofFromTiles` from `@tessellog/core`). The client starts by assuming the witness has seen nothing, remembers the size after each cosignature, and tries once more with the size the witness reports in a 409 reply. It returns the witness's cosignature lines only once they verify, ready to add to the end of the checkpoint, or an error saying why not.
+
 ## Running a witness
 
 <!-- snippet: witnessing/witness.ts -->

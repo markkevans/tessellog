@@ -25,7 +25,7 @@ You also need a storage driver for the log, such as `@tessellog/driver-posix` or
 - `createMemoryEvidenceStore()`, `createObjectEvidenceStore({ objects, prefix })` for S3 or R2 (it lists a session's objects, so it needs list permission), or `createFileEvidenceStore({ root })` from `@tessellog/audit-trail/node`. A store's `forget(session)` deletes a session's records, leaving only the log's commitments.
 - `recordAgent({ agent, session })` from `@tessellog/audit-trail/strands` records an [AWS Strands](https://strandsagents.com) agent as it works: each prompt (`prompt`), model reply (`model_response`), tool call (`tool_call`) and tool result (`tool_result`), in order. Install `@strands-agents/sdk` 1.29 or later alongside; the main entry doesn't need it. Record anything else, such as a person approving a step, with `session.record` from your own hooks.
 
-The main entry runs in browsers, so an auditor can check evidence in a web page. The evidence file carries offline proofs (tlog proofs), whose format is still a draft standard, so the evidence format is **experimental** and may change in a minor release.
+The main entry runs in browsers, so an auditor can check evidence in a web page. The evidence file carries offline proofs (tlog proofs), whose format is still a draft standard, so the evidence format is **experimental** and may change in a minor release. [The audit-trail evidence format](https://markkevans.github.io/tessellog/guides/audit-evidence) describes every byte, for checking evidence without tessellog.
 
 Two tutorials walk through it: [an audit trail for an AI agent](https://markkevans.github.io/tessellog/guides/agent-audit) and [an audit log for a web app on AWS](https://markkevans.github.io/tessellog/guides/web-app-audit).
 

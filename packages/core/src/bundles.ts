@@ -6,8 +6,6 @@ import { TILE_WIDTH } from "./tiles.js";
 const LENGTH_PREFIX_BYTES = 2;
 const MAX_ENTRY_BYTES = 0xffff;
 
-type Entries = readonly Uint8Array[];
-
 const lengthPrefixed = (entry: Uint8Array): Uint8Array => {
   if (entry.length > MAX_ENTRY_BYTES) {
     throw new RangeError(
@@ -24,7 +22,7 @@ export const encodeBundle = (entries: readonly Uint8Array[]): Uint8Array => {
   return concatBytes(...entries.map(lengthPrefixed));
 };
 
-export const decodeBundle = (bundle: Uint8Array): Result<Entries> => {
+export const decodeBundle = (bundle: Uint8Array): Result<readonly Uint8Array[]> => {
   const entries = splitLengthPrefixed(bundle, LENGTH_PREFIX_BYTES);
   if (entries.ok && entries.value.length > TILE_WIDTH) {
     return failure(`bundle holds more than ${TILE_WIDTH} entries`);

@@ -17,6 +17,8 @@ export type KmsSigner = NoteSigner & { readonly verifierKey: string };
 
 type KmsKey = { readonly client: KMSClient; readonly keyId: string };
 
+export type KmsSignerOptions = { readonly client: KMSClient; readonly keyId: string; readonly name: string };
+
 const required = <T>(result: Result<T>): T => {
   if (!result.ok) {
     throw new Error(result.error);
@@ -67,7 +69,7 @@ export const createKmsSigner = async ({
   client,
   keyId,
   name,
-}: KmsKey & { readonly name: string }): Promise<KmsSigner> => {
+}: KmsSignerOptions): Promise<KmsSigner> => {
   const publicKey = rawEd25519Key(await signingKey({ client, keyId }, "ECC_NIST_EDWARDS25519"));
   if (publicKey === undefined) {
     throw new Error(`KMS key ${keyId} did not return an Ed25519 public key`);
@@ -82,7 +84,7 @@ export const createKmsRFC6962Signer = async ({
   client,
   keyId,
   name,
-}: KmsKey & { readonly name: string }): Promise<KmsSigner> => {
+}: KmsSignerOptions): Promise<KmsSigner> => {
   const publicKeyInfo = (await signingKey({ client, keyId }, "ECC_NIST_P256")) ?? new Uint8Array(0);
   const signer = required(
     createRFC6962SignerFrom({ name, publicKeyInfo, signTreeHead: signedBy({ client, keyId }, "ECDSA_SHA_256") }),
