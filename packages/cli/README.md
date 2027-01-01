@@ -15,6 +15,7 @@ This package is the **`tessellog` command**. It does the everyday jobs without a
 | `mirror` | runs a tlog-mirror over HTTP, which keeps its own copy of a log (experimental) |
 | `monitor` | watches a log, and raises the alarm if it misbehaves |
 | `verify` | checks that a file is in a log |
+| `fsck` | checks every entry and tile of a log |
 | `proof` | makes or checks an offline proof (experimental) |
 | `audit` | checks an audit trail's evidence file offline (experimental) |
 | `release` | publishes software releases to a log, checks downloads before installing, and watches for releases you didn't make (experimental) |

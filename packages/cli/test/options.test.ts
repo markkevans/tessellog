@@ -25,6 +25,8 @@ describe("refusing a command that lacks one thing it needs", () => {
     ["verify without --log-key", ["verify", "--dir", "my-log", "--index", "0", "a.txt"]],
     ["verify without --index", ["verify", "--dir", "my-log", "--log-key", "log.pub", "a.txt"]],
     ["verify without a file", ["verify", "--dir", "my-log", "--log-key", "log.pub", "--index", "0"]],
+    ["fsck without a log", ["fsck", "--log-key", "log.pub"]],
+    ["fsck without --log-key", ["fsck", "--dir", "my-log"]],
     ["proof make without --log-key", ["proof", "make", "--dir", "my-log", "--index", "0"]],
     ["audit without an evidence file", ["audit", "--log-key", "log.pub", "--actor-key", "log.pub"]],
     ["audit without --log-key", ["audit", "e.json", "--actor-key", "log.pub"]],
