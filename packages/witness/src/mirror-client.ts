@@ -75,9 +75,9 @@ const MIRROR_INFO = /^([0-9]+)\n([0-9]+)\n([A-Za-z0-9+/=]*)\n$/;
 const parseMirrorInfo = (body: string): MirrorInfo | undefined => {
   const [, pending, next, ticket = ""] = MIRROR_INFO.exec(body) ?? [];
   const decoded = decodeBase64(ticket);
-  return pending === undefined || next === undefined || decoded === undefined
+  return pending === undefined || next === undefined || !decoded.ok
     ? undefined
-    : { pending: BigInt(pending), next: BigInt(next), ticket: decoded };
+    : { pending: BigInt(pending), next: BigInt(next), ticket: decoded.value };
 };
 
 const acceptsGzip = (headers: Headers): boolean =>

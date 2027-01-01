@@ -42,7 +42,7 @@ console.log(tilePath({ level: 0, index: 1234067n, width: 8 }));
 | Hashing | `leafHash`, `nodeHash`, `rootHash`, `HASH_BYTES` |
 | Proofs | `inclusionProof`, `consistencyProof` (from leaves), `inclusionProofFromTiles`, `consistencyProofFromTiles`, `verifyInclusion`, `verifyConsistency` |
 | Tiles | `tilePath`, `entriesPath`, `tileLayout`, `TILE_WIDTH`, `encodeBundle`, `decodeBundle`, `integrate`, plus the garbage-collection helpers `tilesFilledBetween`, `partialPathsOf` and `partialPrefixesOf` |
-| Keys | `generateNoteKey`, `generateCosignerKey` (Ed25519 or ML-DSA-44 witnesses), `parseSignerKey`, `parseVerifierKey`, `parseCosignerKey`, `parseCosignerVerifierKey`, `cosignatureVerifierKeyFrom`, `createRFC6962Signer`, `parseRFC6962VerifierKey`, `rfc6962VerifierKey`, `p256PublicKeyInfo` |
+| Keys | `generateNoteKey`, `generateCosignerKey` (Ed25519 or ML-DSA-44 witnesses), `parseSignerKey`, `parseVerifierKey`, `parseCosignerKey`, `parseCosignerVerifierKey`, `cosignatureVerifierKey`, `createRFC6962Signer`, `parseRFC6962VerifierKey`, `rfc6962VerifierKey`, `p256PublicKeyInfo` |
 | Notes and checkpoints | `signNote`, `openNote`, `formatCheckpoint`, `parseCheckpoint`, `openCheckpoint` |
 | Witness policies | `parsePolicy`, `policySatisfied`, `describeCosigners` |
 | Subtree cosignatures (experimental) | `parseSubtreeCosignerKey` and `parseSubtreeVerifierKey`, from `@tessellog/core/experimental`, give an ML-DSA-44 witness key's `signSubtree` and `verifySubtree`, for [c2sp.org/tlog-cosignature](https://c2sp.org/tlog-cosignature) subtree cosignatures (timestamp zero). Ed25519 keys can't sign subtrees and are refused. |

@@ -33,10 +33,10 @@ const expectRefusal = async (response: Response, status: number, error: string):
 
 const signedFor = async (response: Response, start: number, end: number): Promise<boolean> => {
   const body = await response.text();
-  const signature = body.endsWith("\n") ? decodeBase64(body.slice(0, -1)) : undefined;
+  const signature = decodeBase64(body.endsWith("\n") ? body.slice(0, -1) : "-");
   return (
-    signature !== undefined &&
-    mldsaWitnessVerifier().verifySubtree({ origin: ORIGIN, start: BigInt(start), end: BigInt(end), hash: subtreeHashOf(start, end) }, signature)
+    signature.ok &&
+    mldsaWitnessVerifier().verifySubtree({ origin: ORIGIN, start: BigInt(start), end: BigInt(end), hash: subtreeHashOf(start, end) }, signature.value)
   );
 };
 

@@ -71,7 +71,7 @@ export const parseCosignerVerifierKey = (vkey: string): Result<NoteVerifier> => 
   }));
 };
 
-export const cosignatureVerifierKeyFrom = (vkey: string): Result<string> => {
+export const cosignatureVerifierKey = (vkey: string): Result<string> => {
   const fields = ed25519VerifierFields(vkey);
   if (!fields.ok) {
     return fields;

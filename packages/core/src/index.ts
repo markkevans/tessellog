@@ -31,7 +31,7 @@ export {
 } from "./note-keys.js";
 export { signerFromKey, verifierFromKey } from "./key-loading.js";
 export {
-  cosignatureVerifierKeyFrom,
+  cosignatureVerifierKey,
   generateCosignerKey,
   type CosignatureAlgorithm,
   parseCosignerKey,

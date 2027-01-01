@@ -16,7 +16,7 @@ Each key has three parts:
 
 <!-- snippet: keys/generate.ts -->
 ```ts
-import { cosignatureVerifierKeyFrom, generateNoteKey } from "@tessellog/core";
+import { cosignatureVerifierKey, generateNoteKey } from "@tessellog/core";
 
 const keys = generateNoteKey({ name: "example.com/my-log" });
 if (!keys.ok) throw new Error(keys.error);
@@ -24,7 +24,7 @@ if (!keys.ok) throw new Error(keys.error);
 console.log(keys.value.signerKey);
 console.log(keys.value.verifierKey);
 
-const asWitness = cosignatureVerifierKeyFrom(keys.value.verifierKey);
+const asWitness = cosignatureVerifierKey(keys.value.verifierKey);
 if (asWitness.ok) console.log(asWitness.value);
 ```
 
@@ -40,6 +40,8 @@ To do this from the command line, use `tessellog keygen` ([The tessellog command
 | a log's verifier key | `verifierFromKey` or `parseVerifierKey` | a `NoteVerifier` for `createLogClient({ logVerifier })` |
 | a witness's signer key | `parseCosignerKey` | a `NoteSigner` that makes ML-DSA-44 or Ed25519 cosignatures, depending on the key |
 | a witness's cosignature verifier key | `parseCosignerVerifierKey` | a `NoteVerifier` that checks that witness's cosignatures |
+| an ML-DSA-44 witness's signer key, to sign subtrees (experimental) | `parseSubtreeCosignerKey` from `@tessellog/core/experimental` | a `SubtreeCosigner`, which also has `signSubtree` |
+| an ML-DSA-44 witness's verifier key, to check subtree cosignatures (experimental) | `parseSubtreeVerifierKey` from `@tessellog/core/experimental` | a `SubtreeVerifier`, which also has `verifySubtree` |
 | a static-CT P-256 private key | `createRFC6962Signer` | a `NoteSigner` making RFC 6962 tree-head signatures |
 | a static-CT verifier key | `parseRFC6962VerifierKey` | a `NoteVerifier` for RFC 6962 signatures |
 
@@ -117,7 +119,7 @@ A witness signs [cosignatures](./glossary.md) instead of ordinary note signature
 
 `generateCosignerKey({ name, algorithm })` makes either kind. `tessellog keygen --mldsa` writes an ML-DSA-44 pair to files. A witness parses its signer key with `parseCosignerKey`.
 
-Policies and clients name a witness by its **cosignature verifier key**. `parseCosignerVerifierKey` reads it. An Ed25519 witness can start from an ordinary note key. In that case, `cosignatureVerifierKeyFrom(verifierKey)` derives the cosignature verifier key, and `keygen` prints it as "as a witness".
+Policies and clients name a witness by its **cosignature verifier key**. `parseCosignerVerifierKey` reads it. An Ed25519 witness can start from an ordinary note key. In that case, `cosignatureVerifierKey(verifierKey)` derives the cosignature verifier key, and `keygen` prints it as "as a witness".
 
 <!-- snippet: keys/witness-keys.ts -->
 ```ts

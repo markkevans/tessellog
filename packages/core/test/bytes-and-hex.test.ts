@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { fromHex, toHex } from "../src/index.js";
+import { decodeBase64, fromHex, toHex } from "../src/index.js";
 import { equalBytes } from "../src/internal.js";
 
 describe("comparing bytes", () => {
@@ -39,5 +39,20 @@ describe("decoding hex", () => {
 
   it.each(["abc", "zz", "AB", "0x00", " 00", "00\n"])("refuses %j", (hex) => {
     expect(fromHex(hex)).toEqual({ ok: false, error: "not lowercase hex" });
+  });
+});
+
+describe("decoding base64", () => {
+  it("decodes canonical base64", () => {
+    expect(decodeBase64("AAEC")).toEqual({ ok: true, value: Uint8Array.of(0, 1, 2) });
+  });
+
+  it.each([
+    ["padding bits that aren't zero", "AAF="],
+    ["missing padding", "AAE"],
+    ["a trailing newline", "AAEC\n"],
+    ["a character outside the alphabet", "AA-C"],
+  ])("refuses %s", (_, text) => {
+    expect(decodeBase64(text)).toEqual({ ok: false, error: "not canonical base64" });
   });
 });

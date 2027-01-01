@@ -5,7 +5,7 @@ import { createAppender } from "@tessellog/appender";
 import { createHttpFetcher, createLogClient, type LogClientOptions } from "@tessellog/client";
 import { createTlogProofMaker } from "@tessellog/client/experimental";
 import {
-  cosignatureVerifierKeyFrom,
+  cosignatureVerifierKey,
   generateNoteKey,
   parseCosignerKey,
   parsePolicy,
@@ -101,7 +101,7 @@ export const runDemo = async ({
       }),
       (server) => server.close(),
     );
-    const witnessVkey = valueOf(cosignatureVerifierKeyFrom(witnessKeys.verifierKey));
+    const witnessVkey = valueOf(cosignatureVerifierKey(witnessKeys.verifierKey));
     const witnessPolicy = policyOf(`witness W1 ${witnessVkey} ${witness.url}\nquorum W1\n`);
     print(`witness listening at ${witness.url}`);
 
@@ -178,7 +178,7 @@ export const runDemo = async ({
       print(`audit of ${scenario}: ${report.message}`);
       return { scenario, verdict: report.verdict };
     };
-    const otherWitnessVkey = valueOf(cosignatureVerifierKeyFrom(otherWitnessKeys.verifierKey));
+    const otherWitnessVkey = valueOf(cosignatureVerifierKey(otherWitnessKeys.verifierKey));
     const audits = [
       await audit("the exported evidence", evidence),
       await audit("a record edited after the fact", evidence.replace("Order 1042 arrived broken", "Order 1043 arrived broken")),

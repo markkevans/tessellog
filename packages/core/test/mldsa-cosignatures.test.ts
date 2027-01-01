@@ -16,6 +16,14 @@ import { parseSubtreeCosignerKey } from "../src/experimental.js";
 import { mldsaVectors } from "./fixtures/mldsa-vectors.js";
 import { unwrap } from "./fixtures/unwrap.js";
 
+const base64Bytes = (text: string): Uint8Array => {
+  const decoded = decodeBase64(text);
+  if (!decoded.ok) {
+    throw new Error(decoded.error);
+  }
+  return decoded.value;
+};
+
 const [A, B] = mldsaVectors.cosigners;
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -47,14 +55,14 @@ describe("ML-DSA-44 cosigner keys (C2SP tlog-checkpoint)", () => {
     const seed = new Uint8Array(32).fill(5);
     const keys = unwrap(generateCosignerKey({ name: "w", algorithm: "ed25519", seed }));
     expect(keys.signerKey).toBe(unwrap(generateNoteKey({ name: "w", seed })).signerKey);
-    expect(decodeBase64(keys.verifierKey.split("+")[2] ?? "")?.[0]).toBe(0x04);
+    expect(base64Bytes(keys.verifierKey.split("+")[2] ?? "")[0]).toBe(0x04);
     const cosigner = parseCosignerKey(keys.signerKey);
     const note = await signNote({ text: mldsaVectors.checkpoint, signers: cosigner.ok ? [cosigner.value] : [] });
     expect((await opened(note.ok ? note.value : "", keys.verifierKey)).ok).toBe(true);
   });
 
   const withMaterial = (vkey: string, material: Uint8Array): string => `${vkey.split("+").slice(0, 2).join("+")}+${encodeBase64(material)}`;
-  const publicKeyOf = (vkey: string): Uint8Array => decodeBase64(vkey.split("+")[2] ?? "") ?? new Uint8Array();
+  const publicKeyOf = (vkey: string): Uint8Array => base64Bytes(vkey.split("+")[2] ?? "");
 
   it.each([
     [
@@ -120,7 +128,7 @@ describe("verifying ML-DSA-44 checkpoint cosignatures", () => {
   it("refuses Go's cosignature under the other cosigner's name", async () => {
     const renamed = `${mldsaVectors.checkpoint}\n${signatureLine(mldsaVectors.cosignedNote).replace("mldsa-a", "mldsa-b")}`;
     const forged = renamed.replace(/ (\S+)\n$/, (_, signature: string) => {
-      const bytes = decodeBase64(signature) ?? new Uint8Array();
+      const bytes = base64Bytes(signature);
       return ` ${encodeBase64(Uint8Array.of(0x42, 0xf3, 0xf6, 0xc2, ...bytes.slice(4)))}\n`;
     });
     expect(await opened(forged, B.verifierKey)).toEqual({
@@ -130,7 +138,7 @@ describe("verifying ML-DSA-44 checkpoint cosignatures", () => {
   });
 
   it.each([
-    ["a signature of the wrong length", (note: string) => note.replace(/ (\S+)\n$/, (_, signature: string) => ` ${encodeBase64((decodeBase64(signature) ?? new Uint8Array()).slice(0, 100))}\n`)],
+    ["a signature of the wrong length", (note: string) => note.replace(/ (\S+)\n$/, (_, signature: string) => ` ${encodeBase64((base64Bytes(signature)).slice(0, 100))}\n`)],
     ["a note that is not a checkpoint", (note: string) => `not a checkpoint\n\n${signatureLine(note)}`],
   ])("returns invalid, not an exception, for %s", async (_, change) => {
     expect(await opened(change(mldsaVectors.cosignedNote))).toEqual({
@@ -171,7 +179,7 @@ describe("names and origins longer than the 255 bytes CosignedSubtree allows", (
     const signature = signatureLine(mldsaVectors.cosignedNote).replace("witness.example/mldsa-a", LONG);
     const verifier = verifierOf(longKeys().verifierKey);
     const forged = signature.replace(/ (\S+)\n$/, (_, encoded: string) => {
-      const bytes = decodeBase64(encoded) ?? new Uint8Array();
+      const bytes = base64Bytes(encoded);
       const keyId = new Uint8Array(4);
       new DataView(keyId.buffer).setUint32(0, verifier.keyId);
       return ` ${encodeBase64(Uint8Array.of(...keyId, ...bytes.slice(4)))}\n`;
@@ -199,7 +207,7 @@ describe("signing with an ML-DSA-44 cosigner", () => {
     expect(note.ok).toBe(true);
     const text = note.ok ? note.value : "";
     expect((await opened(text)).ok).toBe(true);
-    const signature = decodeBase64(signatureLine(text).trim().split(" ")[2] ?? "") ?? new Uint8Array();
+    const signature = base64Bytes(signatureLine(text).trim().split(" ")[2] ?? "");
     expect(signature.length).toBe(4 + 8 + 2420);
     expect(new DataView(signature.buffer, signature.byteOffset + 4).getBigUint64(0)).toBe(1_700_000_000n);
   });

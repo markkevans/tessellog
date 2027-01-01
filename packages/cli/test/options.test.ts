@@ -5,6 +5,14 @@ import { describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/run.js";
 import { logKeys, started, succeeded, tessellog, withFolder } from "./run.js";
 
+const base64Bytes = (text: string): Uint8Array => {
+  const decoded = decodeBase64(text);
+  if (!decoded.ok) {
+    throw new Error(decoded.error);
+  }
+  return decoded.value;
+};
+
 const LOG = ["--storage-dir", "my-log"];
 const KEY = ["--private-key", "log.key"];
 
@@ -85,7 +93,7 @@ describe("details of what commands print and write", () => {
   it("keygen --mldsa makes an ML-DSA-44 key, not an Ed25519 one", () =>
     withFolder(async (cwd) => {
       succeeded(await tessellog(["keygen", "--name", "witness.example", "--out", "w", "--mldsa"], { cwd }));
-      const material = decodeBase64((await readFile(join(cwd, "w.pub"), "utf8")).trim().split("+").slice(2).join("+"));
+      const material = base64Bytes((await readFile(join(cwd, "w.pub"), "utf8")).trim().split("+").slice(2).join("+"));
       expect(material?.[0]).toBe(0x06);
     }));
 
