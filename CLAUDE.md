@@ -141,6 +141,8 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 
 ## Patterns
 
+- What an import path promises (ADR 18): a package's main entry point, `/driver`, `/node` and `/strands` follow semver; `/experimental` holds draft-standard features and may change in any minor release; `/internal` holds helpers shared between tessellog's own packages (safe because they pin each other at exact versions) and promises nothing. A new export starts in `/internal`, or unexported, unless a guide, README or example uses it. Each name has one public home.
+
 - The write path signs only what it has just verified (ADR 15). `readSequenced` returns `SequencedBatch` (`{ firstIndex, entries }`) and the integrator refuses gaps or overlaps; `IntegrationUpdate.fromSize` is the compare-and-swap value (never re-read the size at write time); the integrator checks `rootFromTiles` against the recorded root before extending, and refuses a tree behind the stored checkpoint before its first run; the publisher checks `rootFromTiles` against the tree state (`requireTilesReproduce`) and consistency with the last published checkpoint before every signature, and trusts a stored checkpoint only once `logVerifier` opens it; `writeCheckpoint(checkpoint, replaces)` and `ObjectStore.replace` are conditional. A refusal goes to `onError` and repeats until fixed; `docs/guides/troubleshooting.md` explains each message.
 
 - An upstream test's accumulated digest is a compact vector: reproducing torchwood's SHA-256 over every proof it builds checks 42,893 subtree proofs against Go with no vector file. Build each case's hashes once.
