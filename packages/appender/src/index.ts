@@ -9,6 +9,7 @@ export {
 export {
   AppenderOptionsSchema,
   type AppenderOptions,
+  type Publication,
   type ResolvedAppenderOptions,
 } from "./options.js";
 export { EntryTooLargeError, PushbackAntispamError, PushbackError } from "./errors.js";

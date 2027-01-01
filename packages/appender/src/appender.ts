@@ -23,7 +23,6 @@ import {
 import { startPublishing, type AwaitOptions } from "./publishing.js";
 import { createPushback } from "./pushback.js";
 import { witnessedPublication } from "./witnessing.js";
-import { startMirroring } from "./mirroring.js";
 
 export type LogReader = {
   readonly integratedSize: () => Promise<bigint>;
@@ -93,7 +92,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
     pushback,
     antispam,
     witnessing,
-    mirroring: mirroringSettings,
+    onPublished,
     garbageCollection,
     layout,
     firstPublication,
@@ -121,8 +120,13 @@ export const createAppender = (options: AppenderOptions): Appender => {
     antispam?.store === undefined
       ? noFollower
       : createFollower({ driver, layout, store: antispam.store, onError });
-  const mirroring =
-    mirroringSettings === undefined ? undefined : startMirroring({ settings: mirroringSettings, driver, layout, onError });
+  const published = (checkpoint: Uint8Array, size: bigint): void => {
+    try {
+      onPublished?.({ checkpoint, size });
+    } catch (error) {
+      onError(error);
+    }
+  };
   const publishing = startPublishing({
     driver,
     signers: [signer, ...additionalSigners],
@@ -135,7 +139,7 @@ export const createAppender = (options: AppenderOptions): Appender => {
       witnessing === undefined
         ? async (checkpoint) => checkpoint
         : witnessedPublication(witnessing, driver),
-    onPublished: (checkpoint, size) => mirroring?.published(new TextDecoder().decode(checkpoint), size),
+    onPublished: published,
     onError,
   });
   const integrator = createIntegrator({
@@ -209,7 +213,6 @@ export const createAppender = (options: AppenderOptions): Appender => {
       follower.schedule();
       await follower.idle();
       await publishing.stop();
-      await mirroring?.stop();
       await collector.stop();
     },
     reader: createLogReader({ driver }),

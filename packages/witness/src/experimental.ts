@@ -8,3 +8,4 @@ export {
   type SubtreeSigningClientOptions,
   type SubtreeSigningRequest,
 } from "./subtree-signing-client.js";
+export { startMirroring, type MirroredFiles, type Mirroring, type MirroringOptions, type Publication } from "./mirroring.js";

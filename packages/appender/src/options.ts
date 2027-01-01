@@ -47,6 +47,16 @@ const errorHandlerSchema = z.custom<(error: unknown) => void>(
   { message: "onError must be a function" },
 );
 
+export type Publication = {
+  readonly checkpoint: Uint8Array;
+  readonly size: bigint;
+};
+
+const publicationListenerSchema = z.custom<(publication: Publication) => void>(
+  (value) => typeof value === "function",
+  { message: "onPublished must be a function" },
+);
+
 const antispamStoreSchema = z.custom<AntispamStore>(
   (value) =>
     isRecord(value) &&
@@ -103,16 +113,6 @@ const witnessingSchema = z
     };
   });
 
-const mirroringSchema = z.object({
-  mirrors: z.array(z.object({ url: z.string().min(1), verifier: verifierSchema })).min(1),
-  fetch: fetchSchema.optional(),
-});
-
-const usesTlogTilesEntries = (layout: EntryLayout): boolean =>
-  layout.entriesPath === tlogTilesLayout.entriesPath &&
-  layout.leafHash === tlogTilesLayout.leafHash &&
-  layout.decodeBundle === tlogTilesLayout.decodeBundle;
-
 const DEFAULT_ANTISPAM_IN_MEMORY_ENTRIES = 256 << 10;
 const DEFAULT_ANTISPAM_PUSHBACK_THRESHOLD = 2048;
 
@@ -121,7 +121,7 @@ const logToConsole = (error: unknown): void => {
 };
 
 export const AppenderOptionsSchema = z
-  .object({
+  .strictObject({
     driver: driverSchema,
     signer: signerSchema,
     logVerifier: verifierSchema.optional(),
@@ -138,7 +138,6 @@ export const AppenderOptionsSchema = z
       .prefault({}),
     pushback: z.object({ maxOutstanding: positiveInteger.default(4096) }).prefault({}),
     witnessing: witnessingSchema.optional(),
-    mirroring: mirroringSchema.optional(),
     layout: layoutSchema.default(() => tlogTilesLayout),
     garbageCollection: z
       .object({ interval: z.number().int().nonnegative().default(DEFAULT_GARBAGE_COLLECTION_INTERVAL_MS) })
@@ -151,17 +150,11 @@ export const AppenderOptionsSchema = z
       })
       .optional(),
     onError: errorHandlerSchema.default(() => logToConsole),
+    onPublished: publicationListenerSchema.optional(),
     errorRepeatInterval: positiveInteger.default(300_000),
     firstPublication: z.boolean().default(false),
   })
   .superRefine((options, context) => {
-    if (options.mirroring !== undefined && !usesTlogTilesEntries(options.layout)) {
-      context.addIssue({
-        code: "custom",
-        path: ["mirroring"],
-        message: "mirroring needs the tlog-tiles entry layout: a tlog-mirror stores tlog-tiles entries",
-      });
-    }
     if (options.checkpointRepublishInterval < options.checkpointInterval) {
       context.addIssue({
         code: "custom",
@@ -200,7 +193,7 @@ export const resolveAppenderOptions = (options: AppenderOptions): ResolvedAppend
   const parsed = AppenderOptionsSchema.safeParse(options);
   if (!parsed.success) {
     const issues = parsed.error.issues.map(
-      ({ path, message }) => `${path.join(".")}: ${message}`,
+      ({ path, message }) => (path.length === 0 ? message : `${path.join(".")}: ${message}`),
     );
     throw new Error(`invalid appender options: ${issues.join("; ")}`);
   }

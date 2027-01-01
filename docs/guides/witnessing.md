@@ -151,18 +151,23 @@ A [tlog-mirror](https://c2sp.org/tlog-mirror) is a cosigner that keeps its own c
 import { createAppender, createMemoryDriver } from "@tessellog/appender";
 import { createHttpFetcher, createLogClient } from "@tessellog/client";
 import { parseCosignerVerifierKey, parsePolicy, type NoteSigner, type NoteVerifier } from "@tessellog/core";
+import { startMirroring } from "@tessellog/witness/experimental";
 import { createHash } from "node:crypto";
 
 const mirrorKey = "mirror.example.com+cc6a7036+BJSWyHXUlowI5yd34V1olTNDTWGks3uRj9uDhaOFRtIm";
 const mirror = parseCosignerVerifierKey(mirrorKey);
 if (!mirror.ok) throw new Error(mirror.error);
 
-export const mirroredAppender = (signer: NoteSigner) =>
-  createAppender({
-    driver: createMemoryDriver(),
-    signer,
-    mirroring: { mirrors: [{ url: "https://mirror.example.com/", verifier: mirror.value }] },
-  });
+export const mirroredAppender = (signer: NoteSigner) => {
+  const driver = createMemoryDriver();
+  const mirroring = startMirroring({ mirrors: [{ url: "https://mirror.example.com/", verifier: mirror.value }], files: driver });
+  const appender = createAppender({ driver, signer, onPublished: mirroring.published });
+  const shutdown = async () => {
+    await appender.shutdown();
+    await mirroring.stop();
+  };
+  return { appender, shutdown };
+};
 
 const policy = parsePolicy(`witness mirror ${mirrorKey}\nquorum mirror\n`);
 if (!policy.ok) throw new Error(policy.error);
@@ -178,9 +183,9 @@ export const mirrorCopyClient = (logVerifier: NoteVerifier) =>
   });
 ```
 
-With `mirroring`, the appender pushes every checkpoint it publishes to each mirror, along with the entries the mirror doesn't hold yet. This happens in the background: publishing never waits for a mirror, and the mirror's cosignature isn't added to the published checkpoint. Each mirror gets one push at a time. If the log publishes again while a push is running, only the newest checkpoint waits for it, so a slow mirror never builds up a queue. A failed push goes to `onError`, and the next publication tries again. The appender republishes its checkpoint every ten minutes even without new entries (`checkpointRepublishInterval`), so a mirror that was down catches up without help.
+`startMirroring`, from `@tessellog/witness/experimental`, pushes every checkpoint the appender publishes to each mirror, along with the entries the mirror doesn't hold yet. It reads tiles and entry bundles from `files`, here the driver itself, and hears of each publication through the appender's `onPublished`. Stop it after the appender shuts down. Stopping abandons any push still in progress. This happens in the background: publishing never waits for a mirror, and the mirror's cosignature isn't added to the published checkpoint. Each mirror gets one push at a time. If the log publishes again while a push is running, only the newest checkpoint waits for it, so a slow mirror never builds up a queue. A failed push goes to its `onError` (by default `console.error`), and the next publication tries again. The appender republishes its checkpoint every ten minutes even without new entries (`checkpointRepublishInterval`), so a mirror that was down catches up without help.
 
-Mirroring needs the tlog-tiles entry layout, because that is what a mirror stores. The appender refuses `mirroring` with any other layout, such as static-ct's.
+Mirroring needs the tlog-tiles entry layout, because that is what a mirror stores. The mirror proves every entry package against the checkpoint, so with any other layout, such as static-ct's, it refuses the entries, and the failure goes to `onError`.
 
 From the command line, give `tessellog serve` the `--mirror` option ([The tessellog command](./cli.md#running-a-mirror-experimental)).
 
