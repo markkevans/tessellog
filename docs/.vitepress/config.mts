@@ -103,6 +103,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
       ["0015-the-write-path-refuses-what-it-cannot-verify", "15. The write path refuses what it can't verify"],
       ["0016-subtree-cosignatures-and-sign-subtree", "16. Subtree cosignatures and sign-subtree"],
       ["0017-tlog-mirror", "17. A tlog-mirror in the witness package"],
+      ["0018-the-public-api-and-its-subpaths", "18. The public API and its subpaths"],
     ].map(([file, text]) => ({ text, link: `/adr/${file}` })),
   },
 ];
