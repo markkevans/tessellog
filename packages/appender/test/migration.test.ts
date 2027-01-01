@@ -8,13 +8,8 @@ import {
   type BundleAddress,
 } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import {
-  createAppender,
-  createMemoryAntispamStore,
-  createMemoryDriver,
-  createMigrationTarget,
-  type LogDriver,
-} from "../src/index.js";
+import { createAppender, createMemoryAntispamStore, createMemoryDriver, createMigrationTarget } from "../src/index.js";
+import type { LogDriver } from "../src/driver-contract.js";
 import { logSigner } from "./fixtures/keys.js";
 import { checkpointIn } from "./fixtures/logs.js";
 

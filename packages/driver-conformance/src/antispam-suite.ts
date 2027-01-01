@@ -1,4 +1,5 @@
-import { createAppender, createMemoryDriver, type AntispamStore } from "@tessellog/appender";
+import { createAppender, createMemoryDriver } from "@tessellog/appender";
+import type { AntispamStore } from "@tessellog/appender/driver";
 import { describe, expect, it } from "vitest";
 import { identity, using } from "./harness.js";
 import { testSigner } from "./keys.js";

@@ -1,4 +1,4 @@
-import type { AntispamStore } from "@tessellog/appender";
+import type { AntispamStore } from "@tessellog/appender/driver";
 import { z } from "zod";
 import type { D1DatabaseLike } from "./bindings.js";
 import { Count } from "./rows.js";

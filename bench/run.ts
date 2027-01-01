@@ -1,7 +1,8 @@
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { cpus, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
-import { createAppender, createMemoryDriver, type Appender, type LogDriver } from "@tessellog/appender";
+import { createAppender, createMemoryDriver, type Appender } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { createLogClient, type LogClient } from "@tessellog/client";
 import {
   generateNoteKey,

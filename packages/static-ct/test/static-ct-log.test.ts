@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createAppender, createMemoryDriver, EntryTooLargeError, type LogDriver } from "@tessellog/appender";
+import { createAppender, createMemoryDriver, EntryTooLargeError } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import {
   openNote,
   p256PublicKeyInfo,

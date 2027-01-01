@@ -1,4 +1,5 @@
-import { createAppender, type LogDriver } from "@tessellog/appender";
+import { createAppender } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import {
   encodeBundle,
   leafHash,

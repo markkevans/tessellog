@@ -1,4 +1,4 @@
-import { CheckpointChangedError, TreeStateChangedError, type LogDriver } from "@tessellog/appender";
+import { CheckpointChangedError, TreeStateChangedError, type LogDriver } from "@tessellog/appender/driver";
 import {
   formatCollectedSize,
   parseCollectedSize,

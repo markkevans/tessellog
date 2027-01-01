@@ -1,4 +1,4 @@
-import type { TreeState } from "@tessellog/appender";
+import type { TreeState } from "@tessellog/appender/driver";
 import { rootHash } from "@tessellog/core";
 import {
   readStoredBatch,

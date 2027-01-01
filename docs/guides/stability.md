@@ -11,6 +11,7 @@ What you can rely on depends on the path you import from. [ADR 18](../adr/0018-t
 | Import path | What it holds | What it promises |
 |---|---|---|
 | the package name, such as `@tessellog/core` | the API for the package's users | semantic versioning from 1.0 |
+| `/driver`, in `@tessellog/appender/driver` | what a storage driver or antispam store implements: `LogDriver`, `AntispamStore` and the errors a driver throws | the same as the package name |
 | `/node`, such as `@tessellog/client/node` | the parts that need Node.js, kept out of the main entry point so it runs in browsers and Workers | the same as the package name |
 | `/strands` | the adapter for an optional framework, AWS Strands | the same as the package name |
 | `/internal` | helpers that tessellog's own packages share | nothing: it may change in any release |
@@ -24,7 +25,7 @@ Experimental features follow standards that are still drafts, and may change in 
 | Package | Import paths |
 |---|---|
 | `@tessellog/core` | the package name, `/internal` |
-| `@tessellog/appender` | the package name, `/internal` |
+| `@tessellog/appender` | the package name, `/driver`, `/internal` |
 | `@tessellog/client` | the package name, `/node` |
 | `@tessellog/http` | the package name, `/node` |
 | `@tessellog/audit-trail` | the package name, `/node`, `/strands` |

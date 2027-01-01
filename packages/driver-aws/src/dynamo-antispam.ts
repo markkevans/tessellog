@@ -1,5 +1,5 @@
 import { GetItemCommand, PutItemCommand, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import type { AntispamStore } from "@tessellog/appender";
+import type { AntispamStore } from "@tessellog/appender/driver";
 import { toHex } from "@tessellog/core";
 import { z } from "zod";
 import { ignoring } from "./aws-errors.js";

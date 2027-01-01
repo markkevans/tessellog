@@ -1,5 +1,5 @@
 import { concatBytes } from "@noble/hashes/utils.js";
-import type { SequencedBatch, TreeState } from "@tessellog/appender";
+import type { SequencedBatch, TreeState } from "@tessellog/appender/driver";
 import {
   decodeBatchPayload,
   encodeBatchPayload,

@@ -1,7 +1,8 @@
 import { signNote } from "@tessellog/core";
 import { messageOf } from "@tessellog/core/internal";
 import { describe, expect, it, vi } from "vitest";
-import { createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
+import { createAppender, createMemoryDriver } from "../src/index.js";
+import type { LogDriver } from "../src/driver-contract.js";
 import { logSigner, signerFor, WITNESS_ONE_COSIGNER_SKEY } from "./fixtures/keys.js";
 import { entry, publishedLog } from "./fixtures/logs.js";
 

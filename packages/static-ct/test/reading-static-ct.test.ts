@@ -1,4 +1,5 @@
-import { createAppender, createLogReader, createMemoryDriver, createMigrationTarget, type LogDriver } from "@tessellog/appender";
+import { createAppender, createLogReader, createMemoryDriver, createMigrationTarget } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { createHttpFetcher, createLogClient, type LogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
 import {

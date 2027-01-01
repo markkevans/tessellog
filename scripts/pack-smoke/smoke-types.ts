@@ -1,4 +1,5 @@
 import { createAppender, type Appender } from "@tessellog/appender";
+import type { LogDriver } from "@tessellog/appender/driver";
 import { createLogClient, type LogClient } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
 import { generateCosignerKey, generateNoteKey, verifyTlogProof, type Checkpoint, type Result, type TlogProofVerdict } from "@tessellog/core";
@@ -18,5 +19,5 @@ export type Smoke = {
   readonly witness: typeof createWitness;
   readonly tlogProof: typeof verifyTlogProof;
   readonly cosignerKeys: typeof generateCosignerKey;
-  readonly types: [Appender, LogClient, Checkpoint, Result<string>, PosixDriver, WitnessStore, TlogProofVerdict];
+  readonly types: [Appender, LogClient, Checkpoint, Result<string>, PosixDriver, LogDriver, WitnessStore, TlogProofVerdict];
 };

@@ -5,7 +5,7 @@ import {
   type IntegrationUpdate,
   type LogDriver,
   type TreeState,
-} from "@tessellog/appender";
+} from "@tessellog/appender/driver";
 import { sameContent } from "@tessellog/appender/internal";
 import {
   entriesPath as tlogEntriesPath,

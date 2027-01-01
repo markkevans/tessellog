@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createAppender, createLogReader, createMemoryDriver, type LogDriver } from "../src/index.js";
+import { createAppender, createLogReader, createMemoryDriver } from "../src/index.js";
+import type { LogDriver } from "../src/driver-contract.js";
 import { logSigner } from "./fixtures/keys.js";
 
 const entry = (i: number): Uint8Array => new TextEncoder().encode(`entry ${i}`);
