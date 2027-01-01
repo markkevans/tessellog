@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { canonicalJson, JsonValueSchema } from "../src/index.js";
+import { canonicalJson, JsonValueSchema } from "../src/canonical-json.js";
 
 const vectors = new URL("./vectors/jcs/", import.meta.url);
 const read = (folder: string, name: string): string => readFileSync(new URL(`${folder}/${name}`, vectors), "utf8");

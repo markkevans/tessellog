@@ -4,12 +4,12 @@ import {
   leafHash,
   openCheckpoint,
   tilePath,
-  verifyGrowthFromTiles,
   verifyInclusion,
   type Checkpoint,
   type NoteVerifier,
   type TileAddress,
 } from "@tessellog/core";
+import { verifyGrowthFromTiles } from "@tessellog/core/internal";
 
 export type Fault = {
   readonly method: keyof LogDriver;

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
-import { messageOf } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { hasCode, isNotFound } from "./not-found.js";
 import type { CheckpointStore } from "./trust.js";
 

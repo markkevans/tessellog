@@ -1,5 +1,5 @@
 import { DeleteTableCommand, GetItemCommand, PutItemCommand, type DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import type { ObjectStore } from "@tessellog/appender";
+import type { ObjectStore } from "@tessellog/driver-object-store";
 import {
   describeCoordinator,
   describePayloadCoordinator,

@@ -1,4 +1,5 @@
-import { decodeBase64, equalBytes, signNote, type NoteSigner } from "@tessellog/core";
+import { decodeBase64, signNote, type NoteSigner } from "@tessellog/core";
+import { equalBytes } from "@tessellog/core/internal";
 import { describe, expect, it } from "vitest";
 import { createMemoryWitnessStore, createWitness, type Witness } from "../src/index.js";
 import {

@@ -3,23 +3,20 @@ import {
   encodeBase64,
   encodeBundle,
   entriesPath,
-  equalBytes,
   HASH_BYTES,
   integrate,
   leafHash,
   openNote,
   parseCheckpoint,
-  parseTilePath,
-  rootFromTiles,
   rootHash,
   signNote,
-  TILE_WIDTH_BIGINT,
   toHex,
   verifySubtreeConsistency,
   type Checkpoint,
   type NoteSigner,
   type TileAddress,
 } from "@tessellog/core";
+import { equalBytes, parseTilePath, rootFromTiles, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import { byteReader, type ByteReader } from "./byte-reader.js";
 import { checkSubmission, type WitnessedLog } from "./checkpoint-submission.js";
 import type { MirrorStore } from "./mirror-store.js";

@@ -1,6 +1,7 @@
 import { toHex, type NoteSigner, type NoteVerifier } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
-import { openSealedEvent, sealEvent, type AuditEvent, type JsonValue, type SealedEvent } from "../src/index.js";
+import type { AuditEvent, JsonValue } from "../src/index.js";
+import { openSealedEvent, sealEvent, type SealedEvent } from "../src/seal.js";
 import { keysFor } from "./fixtures/trail.js";
 
 const PYTHON_COMMITMENT = "87c7d603eb1db467ce69edceac424a51354d28f359f2ca69333951b776b5db09";

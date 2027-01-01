@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryEvidenceStore, SESSION_CLOSED, type EvidenceStore, type JsonValue } from "../src/index.js";
+import { createMemoryEvidenceStore, type EvidenceStore, type JsonValue } from "../src/index.js";
+import { SESSION_CLOSED } from "../src/recorder.js";
 import { audit, exported, forged, recorderFor, type Trail, withTrail } from "./fixtures/trail.js";
 
 const auditOf = async (trail: Trail, store: EvidenceStore, last: bigint, requireClosed?: boolean) => {

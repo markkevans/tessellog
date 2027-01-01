@@ -1,4 +1,5 @@
-import { openCheckpoint, parseCheckpoint, verifyGrowthFromTiles, type NoteVerifier } from "@tessellog/core";
+import { openCheckpoint, parseCheckpoint, type NoteVerifier } from "@tessellog/core";
+import { verifyGrowthFromTiles } from "@tessellog/core/internal";
 import type { LogDriver, TreeState } from "./driver.js";
 import { requireTile } from "./tile-reading.js";
 

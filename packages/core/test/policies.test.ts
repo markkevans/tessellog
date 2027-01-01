@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { describeCosigners, generateCosignerKey, parsePolicy, policySatisfied, quorumWitnesses, type Policy } from "../src/index.js";
+import { describeCosigners, generateCosignerKey, parsePolicy, policySatisfied, type Policy } from "../src/index.js";
+import { quorumWitnesses } from "../src/internal.js";
 import { ALGORITHM_COSIGNATURE_V1, vkeyFor } from "./fixtures/ed25519-speccheck.js";
 import { ENOCH_VKEY, PETER_VKEY } from "./fixtures/keys.js";
 import { keyOf, POLICY_WITNESSES as W, type PolicyWitnessId } from "./fixtures/witnesses.js";

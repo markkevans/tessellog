@@ -1,4 +1,5 @@
-import { equalBytes, rootFromTiles, tilePath, type TileAddress } from "@tessellog/core";
+import { tilePath, type TileAddress } from "@tessellog/core";
+import { equalBytes, rootFromTiles } from "@tessellog/core/internal";
 import type { LogDriver, TreeState } from "./driver.js";
 
 export const requireTile =

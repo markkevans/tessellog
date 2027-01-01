@@ -22,7 +22,9 @@ import { openPosixDriver } from "@tessellog/driver-posix";
 
 const entryPoints = {
   "@tessellog/core": "leafHash",
+  "@tessellog/core/internal": "readCapped",
   "@tessellog/appender": "createAppender",
+  "@tessellog/appender/internal": "sameContent",
   "@tessellog/client": "createLogClient",
   "@tessellog/client/node": "createFileFetcher",
   "@tessellog/witness": "createWitness",
@@ -37,7 +39,7 @@ const entryPoints = {
   "@tessellog/audit-trail": "createAuditRecorder",
   "@tessellog/audit-trail/node": "createFileEvidenceStore",
   "@tessellog/audit-trail/strands": "recordAgent",
-  "@tessellog/cli": "runCli",
+  "@tessellog/cli": "publishRelease",
 };
 
 for (const [specifier, name] of Object.entries(entryPoints)) {

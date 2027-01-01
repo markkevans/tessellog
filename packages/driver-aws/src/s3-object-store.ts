@@ -6,7 +6,8 @@ import {
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import { sameContent, type ObjectStore } from "@tessellog/driver-object-store";
+import type { ObjectStore } from "@tessellog/driver-object-store";
+import { sameContent } from "@tessellog/appender/internal";
 import { z } from "zod";
 import { ignoring, losing } from "./aws-errors.js";
 

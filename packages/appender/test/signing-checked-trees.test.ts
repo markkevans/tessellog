@@ -1,4 +1,5 @@
-import { encodeBundle, messageOf } from "@tessellog/core";
+import { encodeBundle } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { describe, expect, it, vi } from "vitest";
 import { CheckpointChangedError, createAppender, createMemoryDriver, type LogDriver } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";

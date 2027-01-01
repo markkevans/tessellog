@@ -1,4 +1,5 @@
-import { readCapped, tilePath, TILE_WIDTH, HASH_BYTES } from "@tessellog/core";
+import { tilePath, TILE_WIDTH, HASH_BYTES } from "@tessellog/core";
+import { readCapped } from "@tessellog/core/internal";
 import type { LogFetcher } from "./fetcher.js";
 import { tlogTilesClientLayout, type BundleLayout } from "./layouts.js";
 import { withFullTileFallback } from "./partial-fallback.js";

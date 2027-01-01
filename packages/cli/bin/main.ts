@@ -1,4 +1,4 @@
-import { runCli } from "../src/index.js";
+import { runCli } from "../src/run.js";
 
 export const main = async (cwd: string): Promise<void> => {
   process.on("uncaughtException", (error) => {

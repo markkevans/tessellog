@@ -1,14 +1,5 @@
-import {
-  type BundleAddress,
-  bundleWidth,
-  equalBytes,
-  failure,
-  messageOf,
-  type Result,
-  success,
-  TILE_WIDTH,
-  TILE_WIDTH_BIGINT,
-} from "@tessellog/core";
+import { type BundleAddress, failure, type Result, success, TILE_WIDTH } from "@tessellog/core";
+import { bundleWidth, equalBytes, messageOf, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { AntispamStore } from "./antispam-store.js";
 import { bundlesBetween, decodeStoredBundle, type BundleReader } from "./bundling.js";
 import type { LogDriver } from "./driver.js";

@@ -8,8 +8,8 @@ import {
   type Policy,
   type Result,
   success,
-  witnessPolicyProblem,
 } from "@tessellog/core";
+import { witnessPolicyProblem } from "@tessellog/core/internal";
 import { checkConsistencyWith } from "./consistency.js";
 import type { LogFetcher } from "./fetcher.js";
 import { proofFromFetcher, proveInclusionWith, type InclusionClaim } from "./inclusion.js";

@@ -1,4 +1,5 @@
-import type { AntispamStore, Coordinator, LogDriver, ObjectStore } from "@tessellog/appender";
+import type { AntispamStore, LogDriver } from "@tessellog/appender";
+import type { Coordinator, ObjectStore } from "@tessellog/appender/internal";
 import { rootHash } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { bytes, identity, using } from "./harness.js";

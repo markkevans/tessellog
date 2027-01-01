@@ -5,7 +5,6 @@ import { createAppender } from "@tessellog/appender";
 import {
   consistencyProofFromTiles,
   entriesPath as tlogEntriesPath,
-  messageOf,
   openCheckpoint,
   rootHash,
   tilePath,
@@ -14,6 +13,7 @@ import {
   type Checkpoint,
   type TileAddress,
 } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { describe, expect, it, vi } from "vitest";
 import { openPosixDriver, type PosixDriver } from "../src/index.js";
 import { LOG_KEY_NAME, logSigner, logVerifier } from "./fixtures/keys.js";

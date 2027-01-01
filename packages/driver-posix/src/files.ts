@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { link, mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { sameContent } from "@tessellog/appender";
+import { sameContent } from "@tessellog/appender/internal";
 import { dirname, join } from "node:path";
 
 export const hasCode = (error: unknown, code: string): boolean =>

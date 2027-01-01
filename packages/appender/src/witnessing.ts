@@ -2,11 +2,11 @@ import {
   consistencyProofFromTiles,
   describeCosigners,
   failure,
-  messageOf,
   type NoteVerifier,
   policySatisfied,
   type Result,
 } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { createWitnessClient, type WitnessClient } from "@tessellog/witness";
 import type { LogDriver } from "./driver.js";
 import type { ResolvedAppenderOptions } from "./options.js";

@@ -5,10 +5,9 @@ import {
   inclusionProof,
   inclusionProofFromTiles,
   leafHash,
-  rootFromTiles,
-  rootFromTilesAndLeaves,
   tilePath,
 } from "../src/index.js";
+import { rootFromTiles, rootFromTilesAndLeaves } from "../src/internal.js";
 import { syntheticRoot } from "./fixtures/rfc6962-roots.js";
 import { leafHashesFor, tileReaderFor } from "./fixtures/tiles.js";
 

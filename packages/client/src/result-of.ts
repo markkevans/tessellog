@@ -1,4 +1,5 @@
-import { failure, messageOf, type Result } from "@tessellog/core";
+import { failure, type Result } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 
 export const resultOf = <T>(promise: Promise<T>, context?: string): Promise<Result<T>> =>
   promise.then(

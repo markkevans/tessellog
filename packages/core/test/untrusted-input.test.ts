@@ -18,9 +18,9 @@ import {
   parseTlogProof,
   parseVerifierKey,
   signNote,
-  splitLengthPrefixed,
   verifyTlogProof,
 } from "../src/index.js";
+import { splitLengthPrefixed } from "../src/internal.js";
 import { PETER_SKEY, PETER_VKEY, signerFor, verifierFor, WITNESS_VKEY } from "./fixtures/keys.js";
 import { unwrap } from "./fixtures/unwrap.js";
 

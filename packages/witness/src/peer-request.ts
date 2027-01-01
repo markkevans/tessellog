@@ -1,4 +1,5 @@
-import { encodeBase64, messageOf, readCapped, type NoteVerifier } from "@tessellog/core";
+import { encodeBase64, type NoteVerifier } from "@tessellog/core";
+import { messageOf, readCapped } from "@tessellog/core/internal";
 
 export const CONFLICT = 409;
 export const DECIMAL_SIZE = /^[0-9]+$/;

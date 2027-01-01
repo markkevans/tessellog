@@ -16,13 +16,13 @@ import {
   auditEvidence,
   createAuditRecorder,
   exportSession,
-  sealEvent,
   type AuditOptions,
   type AuditReport,
   type EntryAdder,
   type EvidenceStore,
   type JsonValue,
 } from "../../src/index.js";
+import { sealEvent } from "../../src/seal.js";
 import { createFileEvidenceStore } from "../../src/node.js";
 
 export const LOG = "audit.example/agents";

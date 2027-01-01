@@ -1,4 +1,4 @@
-import { readCapped } from "@tessellog/core";
+import { readCapped } from "@tessellog/core/internal";
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 

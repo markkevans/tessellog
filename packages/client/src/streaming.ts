@@ -1,17 +1,14 @@
 import { concatBytes } from "@noble/hashes/utils.js";
 import {
   type BundleAddress,
-  bundleWidth,
   type Checkpoint,
-  equalBytes,
   failure,
   type Result,
-  rootFromTilesAndLeaves,
   success,
   TILE_WIDTH,
-  TILE_WIDTH_BIGINT,
   tilePath,
 } from "@tessellog/core";
+import { bundleWidth, equalBytes, rootFromTilesAndLeaves, TILE_WIDTH_BIGINT } from "@tessellog/core/internal";
 import type { LogFetcher } from "./fetcher.js";
 import { proveInclusionWith } from "./inclusion.js";
 import type { ClientLayout } from "./layouts.js";

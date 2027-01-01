@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { equalBytes, fromHex, toHex } from "../src/index.js";
+import { fromHex, toHex } from "../src/index.js";
+import { equalBytes } from "../src/internal.js";
 
 describe("comparing bytes", () => {
   it("finds equal bytes equal", () => {

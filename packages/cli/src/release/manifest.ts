@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { failure, messageOf, type Result, success } from "@tessellog/core";
+import { failure, type Result, success } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 
 export const MANIFEST_FORMAT = "tessellog/release/v1";
 

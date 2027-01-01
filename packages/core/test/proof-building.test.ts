@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   consistencyProof,
-  equalBytes,
   inclusionProof,
   leafHash,
   rootHash,
   verifyConsistency,
   verifyInclusion,
 } from "../src/index.js";
+import { equalBytes } from "../src/internal.js";
 import { consistencyProbes, inclusionProbes } from "./fixtures/merkle-vectors.js";
 import { rfc6962LeafHashes } from "./fixtures/rfc6962.js";
 import { exampleSubtreeHash } from "./fixtures/rfc6962-roots.js";

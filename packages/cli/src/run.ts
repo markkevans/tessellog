@@ -1,4 +1,4 @@
-import { messageOf } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { append } from "./append.js";
 import { audit } from "./audit.js";
 import { contextFor, type Command } from "./context.js";

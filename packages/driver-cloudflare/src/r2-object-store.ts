@@ -1,4 +1,5 @@
-import { sameContent, type ObjectStore } from "@tessellog/driver-object-store";
+import type { ObjectStore } from "@tessellog/driver-object-store";
+import { sameContent } from "@tessellog/appender/internal";
 import type { R2BucketLike } from "./bindings.js";
 
 const DELETE_BATCH = 1000;

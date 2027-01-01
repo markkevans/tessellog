@@ -1,4 +1,4 @@
-import { messageOf } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { resolve } from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { EXIT_CODES } from "./exit-codes.js";

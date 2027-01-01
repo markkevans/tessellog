@@ -2,11 +2,11 @@ import {
   type Checkpoint,
   failure,
   inclusionProofFromTiles,
-  messageOf,
   type Result,
   success,
   verifyInclusion,
 } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import type { LogFetcher } from "./fetcher.js";
 import type { ClientLayout } from "./layouts.js";
 import { resultOf } from "./result-of.js";

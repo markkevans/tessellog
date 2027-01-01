@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   entriesPath,
-  partialBundlesPrefix,
   partialPathsOf,
   partialPrefixesOf,
-  partialTilesPrefix,
   tilesFilledBetween,
 } from "../src/index.js";
 
@@ -33,16 +31,6 @@ describe("finding tiles that became full as a tree grew", () => {
   });
 });
 
-describe("addressing the partial versions of a tile", () => {
-  it("names the directory holding a tile's partial widths", () => {
-    expect(partialTilesPrefix({ level: 0, index: 1_234_067n })).toBe("tile/0/x001/x234/067.p/");
-  });
-
-  it("names the directory holding a bundle's partial widths", () => {
-    expect(partialBundlesPrefix({ index: 0n }, entriesPath)).toBe("tile/entries/000.p/");
-  });
-});
-
 describe("listing the partial versions to remove", () => {
   it("lists every partial width of a filled level-0 tile and its bundle", () => {
     const paths = partialPathsOf([{ level: 0, index: 0n }], entriesPath);
@@ -65,5 +53,12 @@ describe("listing the partial versions to remove", () => {
         { level: 1, index: 0n },
       ], entriesPath),
     ).toEqual(["tile/0/000.p/", "tile/entries/000.p/", "tile/1/000.p/"]);
+  });
+
+  it("names the partial directories of a tile far into the log by its full path", () => {
+    expect(partialPrefixesOf([{ level: 0, index: 1_234_067n }], entriesPath)).toEqual([
+      "tile/0/x001/x234/067.p/",
+      "tile/entries/x001/x234/067.p/",
+    ]);
   });
 });

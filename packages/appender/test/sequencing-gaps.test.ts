@@ -1,4 +1,4 @@
-import { messageOf } from "@tessellog/core";
+import { messageOf } from "@tessellog/core/internal";
 import { describe, expect, it, vi } from "vitest";
 import { createAppender, createMemoryDriver, type LogDriver, type SequencedBatch } from "../src/index.js";
 import { logSigner } from "./fixtures/keys.js";

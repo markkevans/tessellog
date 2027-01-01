@@ -2,6 +2,17 @@
 
 What to change when you upgrade, one section per release that needs it. Each section also heads that release's notes. The [changelog](./CHANGELOG.md) lists every change.
 
+## 0.14.0
+
+This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/0018-the-public-api-and-its-subpaths.md), [API stability](./docs/guides/stability.md)). Nothing stored needs migrating. Shut down cleanly, upgrade every `@tessellog/*` package together, then check your imports:
+
+- **Helpers that tessellog's packages share with each other** have left the main entry points, for `/internal`, which makes no promise between releases. If you used one, copy it into your code. From `@tessellog/core`: `readCapped`, `splitLengthPrefixed`, `messageOf`, `equalBytes`, `TILE_WIDTH_BIGINT`, `bundleWidth`, `parseTilePath`, `rootFromTiles`, `rootFromTilesAndLeaves`, `verifyGrowthFromTiles`, `witnessPolicyProblem` and `quorumWitnesses`. From `@tessellog/appender`: `sameContent`, `createIdentityIndex`, `formatCollectedSize`, `parseCollectedSize`, `encodeBatchPayload` and `decodeBatchPayload`.
+- **`partialBundlesPrefix`, `partialTilesPrefix` and `sameKey`** are gone from `@tessellog/core`. Use `partialPrefixesOf` for the partial directories of filled tiles.
+- **Object-store parts.** Import `ObjectStore`, `Coordinator`, `Lease`, `LeaseLostError` and `createMemoryCoordinator` from `@tessellog/driver-object-store`, not `@tessellog/appender`. `driver-object-store` no longer exports `sameContent`.
+- **`BundleAddress`** comes from `@tessellog/core` only.
+- **audit-trail's sealing steps** are no longer exported: `sealEvent`, `openSealedEvent`, `commitmentTo`, `DOMAIN`, `canonicalJson`, `JsonValueSchema`, `AuditEventSchema`, `SessionIdSchema`, `EVIDENCE_FORMAT` and `SESSION_CLOSED`. Record events with `createAuditRecorder` and check them with `auditEvidence`.
+- **`runCli`** is no longer exported from `@tessellog/cli`. Run the `tessellog` command instead.
+
 ## 0.13.0
 
 Nothing stored needs migrating. Shut down cleanly, upgrade every `@tessellog/*` package together, then check these:

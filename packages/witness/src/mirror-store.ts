@@ -1,4 +1,5 @@
-import { entriesPath, equalBytes, tilePath, type BundleAddress, type TileAddress } from "@tessellog/core";
+import { entriesPath, tilePath, type BundleAddress, type TileAddress } from "@tessellog/core";
+import { equalBytes } from "@tessellog/core/internal";
 
 export interface MirrorStore {
   readPending(origin: string): Promise<Uint8Array | undefined>;

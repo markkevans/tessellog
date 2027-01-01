@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { entriesPath, parseTilePath, tilePath } from "../src/index.js";
+import { entriesPath, tilePath } from "../src/index.js";
+import { parseTilePath } from "../src/internal.js";
 
 describe("addressing hash tiles (tlog-tiles)", () => {
   it("writes the level and a zero-padded three-digit index", () => {

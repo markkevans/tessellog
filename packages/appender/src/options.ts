@@ -1,4 +1,5 @@
-import { quorumWitnesses, type NoteSigner, type NoteVerifier, type Policy, type PolicyWitness } from "@tessellog/core";
+import type { NoteSigner, NoteVerifier, Policy, PolicyWitness } from "@tessellog/core";
+import { quorumWitnesses } from "@tessellog/core/internal";
 import { z } from "zod";
 import type { AntispamStore } from "./antispam-store.js";
 import type { LogDriver } from "./driver.js";
