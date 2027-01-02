@@ -22,7 +22,7 @@ After 1.0, an upgrade must keep reading all of it. Nothing records which format 
 | object-store log (S3, R2, or your own) | `.state/format` in the bucket, which also covers the coordinator's rows in DynamoDB or D1 |
 | POSIX antispam, witness and mirror stores | `format` at the store's root |
 | DynamoDB antispam store | an item with the key `format#antispam` |
-| D1 antispam store | a row of a `tessellog_format` table |
+| D1 antispam store | the `antispam` row of a `tessellog_format` table |
 | file and object evidence stores | `format` at the store's root or prefix |
 
 The marker is one line of text: `tessellog <kind> format <n>`, such as `tessellog log format 1`.

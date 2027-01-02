@@ -1,22 +1,51 @@
-import { access } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { dumpAws, withFreshAws, writeAwsStores } from "./writers/aws.js";
+import { dumpCloudflare, withFreshCloudflare, writeCloudflareStores } from "./writers/cloudflare.js";
 import { writePosixStores } from "./writers/posix.js";
 
 const fixtures = fileURLToPath(new URL("format-1", import.meta.url));
 
-const writers = [{ name: "posix", write: writePosixStores }];
+const asJson = (path: string, dump: () => Promise<unknown>) => async (): Promise<void> => {
+  await mkdir(fixtures, { recursive: true });
+  await writeFile(path, `${JSON.stringify(await dump(), null, 2)}\n`);
+};
 
-for (const { name, write } of writers) {
-  const directory = join(fixtures, name);
-  const exists = await access(directory).then(
+const writers = [
+  { path: join(fixtures, "posix"), write: () => writePosixStores(join(fixtures, "posix")) },
+  {
+    path: join(fixtures, "aws.json"),
+    write: asJson(join(fixtures, "aws.json"), () =>
+      withFreshAws(async (aws) => {
+        await writeAwsStores(aws);
+        return dumpAws(aws);
+      }),
+    ),
+  },
+  {
+    path: join(fixtures, "cloudflare.json"),
+    write: asJson(join(fixtures, "cloudflare.json"), () =>
+      withFreshCloudflare(async (cloudflare) => {
+        await writeCloudflareStores(cloudflare);
+        return dumpCloudflare(cloudflare);
+      }),
+    ),
+  },
+];
+
+const exists = (path: string): Promise<boolean> =>
+  access(path).then(
     () => true,
     () => false,
   );
-  if (exists) {
-    console.log(`${directory} already exists: fixtures are never rewritten (ADR 19)`);
-  } else {
-    await write(directory);
-    console.log(`wrote ${directory}`);
+
+await writers.reduce(async (previous, { path, write }) => {
+  await previous;
+  if (await exists(path)) {
+    console.log(`${path} already exists: fixtures are never rewritten (ADR 19)`);
+    return;
   }
-}
+  await write();
+  console.log(`wrote ${path}`);
+}, Promise.resolve());

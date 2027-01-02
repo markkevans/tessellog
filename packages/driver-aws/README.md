@@ -40,7 +40,7 @@ export const openLogOnAws = async (signer: NoteSigner) => {
 
 - `openAwsDriver({ s3, bucket, dynamo, table, leaseDuration?, entriesPath?, keepPartialTiles? })` returns a `LogDriver` with `close()`. It works unchanged on a bucket with S3 Object Lock; see [Locking the stored files](https://markkevans.github.io/tessellog/guides/operations#locking-the-stored-files).
 - `createTessellogTable({ client, table })` creates the single on-demand table.
-- `createDynamoAntispamStore({ client, table })` returns an `AntispamStore`.
+- `createDynamoAntispamStore({ client, table })` returns a promise of an `AntispamStore`.
 - `createS3ObjectStore` and `createDynamoCoordinator` are the parts, for use with `@tessellog/driver-object-store`.
 
 Batches are recorded with one conditional transaction, so a crash can leave an unused S3 object but never a gap in the indices. Serve reads from the bucket or CloudFront, and keep `.state/` private.

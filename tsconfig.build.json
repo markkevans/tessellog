@@ -17,6 +17,9 @@
       "@tessellog/appender/internal": [
         "./packages/appender/dist/internal.d.ts"
       ],
+      "@tessellog/driver-object-store/internal": [
+        "./packages/driver-object-store/dist/internal.d.ts"
+      ],
       "@tessellog/appender/driver": [
         "./packages/appender/dist/driver.d.ts"
       ],

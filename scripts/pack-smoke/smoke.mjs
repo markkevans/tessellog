@@ -26,6 +26,7 @@ const entryPoints = {
   "@tessellog/core/experimental": "verifyTlogProof",
   "@tessellog/appender": "createAppender",
   "@tessellog/appender/internal": "sameContent",
+  "@tessellog/driver-object-store/internal": "requireLogFormat",
   "@tessellog/appender/driver": "TreeStateChangedError",
   "@tessellog/client": "createLogClient",
   "@tessellog/client/node": "createFileFetcher",

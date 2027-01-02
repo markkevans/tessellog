@@ -21,7 +21,7 @@ const GC_STATE_KEY = ".state/gc";
 
 export type EntriesPath = (address: BundleAddress) => string;
 
-const writeOnce = async (objects: ObjectStore, key: string, data: Uint8Array): Promise<void> => {
+export const writeOnce = async (objects: ObjectStore, key: string, data: Uint8Array): Promise<void> => {
   const created = await objects.create(key, data).catch(async (error: unknown) => {
     if (sameContent(await objects.get(key), data)) {
       return true;
