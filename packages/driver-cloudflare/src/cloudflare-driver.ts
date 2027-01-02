@@ -1,5 +1,6 @@
 import type { BundleAddress } from "@tessellog/core";
 import { createLeasedDriver, DEFAULT_LEASE_DURATION_MS, type LeasedDriver } from "@tessellog/driver-object-store";
+import { requireLogFormat } from "@tessellog/driver-object-store/internal";
 import type { D1DatabaseLike, R2BucketLike } from "./bindings.js";
 import { createD1Coordinator } from "./d1-coordinator.js";
 import { acquireD1Lease } from "./d1-lease.js";
@@ -29,5 +30,9 @@ export const openCloudflareDriver = async ({
   const objects = createR2ObjectStore({ bucket });
   const coordinator = await createD1Coordinator({ db, payloads: objects });
   const lease = await acquireD1Lease({ db, duration: leaseDuration, clock });
+  await requireLogFormat(objects, "the R2 bucket").catch(async (error: unknown) => {
+    await lease.release();
+    throw error;
+  });
   return createLeasedDriver({ objects, coordinator, lease, leaseDuration, clock, onError, entriesPath, keepPartialTiles });
 };

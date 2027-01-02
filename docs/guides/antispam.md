@@ -51,6 +51,8 @@ The layout decides an entry's **identity**. For tlog-tiles it is the SHA-256 of 
 | `createDynamoAntispamStore({ client, table })` | `@tessellog/driver-aws` |
 | `createD1AntispamStore({ db })` | `@tessellog/driver-cloudflare` |
 
+Every store but the in-memory one opens asynchronously, so `await` it before giving it to the appender.
+
 Your own store implements three methods:
 - `lookup(identity)` returns the first index recorded for the identity.
 - `record(entries, followedSize)` records new identities, keeps the first index for each, and moves progress forward.

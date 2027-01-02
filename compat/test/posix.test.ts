@@ -1,17 +1,15 @@
-import { createHash } from "node:crypto";
 import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createAppender } from "@tessellog/appender";
-import { createLogClient, createMemoryCheckpointStore } from "@tessellog/client";
 import { createFileFetcher } from "@tessellog/client/node";
-import { consistencyProofFromTiles, generateCosignerKey, parseCosignerKey, parseCosignerVerifierKey, signerFromKey, verifierFromKey, type TileAddress } from "@tessellog/core";
+import { consistencyProofFromTiles, generateCosignerKey, parseCosignerKey, parseCosignerVerifierKey, verifierFromKey, type TileAddress } from "@tessellog/core";
 import { openPosixAntispamStore, openPosixDriver, openPosixWitnessStore } from "@tessellog/driver-posix";
 import { openPosixMirrorStore } from "@tessellog/driver-posix/experimental";
 import { createWitness, createWitnessClient } from "@tessellog/witness";
-import { describe, expect, it, vi } from "vitest";
-import { entry, INTEGRATED, ORIGIN, SEQUENCED, SIGNER_KEY, VERIFIER_KEY, writePosixStores } from "../writers/posix.js";
+import { describe, expect, it } from "vitest";
+import { INTEGRATED, ORIGIN, SEQUENCED, VERIFIER_KEY, writePosixStores } from "../writers/posix.js";
+import { continueLog, expectedEntries, recognisesAndFollows, streamedEntries } from "./continuing.js";
 
 const FIXTURES = fileURLToPath(new URL("../format-1/posix", import.meta.url));
 
@@ -36,41 +34,16 @@ const filesIn = async (root: string): Promise<ReadonlyMap<string, string>> => {
   return new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
 };
 
-const sha256 = (data: Uint8Array): Uint8Array => new Uint8Array(createHash("sha256").update(data).digest());
-
-const continueLog = async (root: string, added: number): Promise<void> => {
+const continuePosixLog = async (root: string, added: number): Promise<void> => {
   const driver = await openPosixDriver({ root });
-  const appender = createAppender({ driver, signer: signerFromKey(SIGNER_KEY), batching: { writeAtSize: 1 }, checkpointInterval: 10 });
   try {
-    await appender.awaitPublication(BigInt(SEQUENCED - 1));
-    await Promise.all(Array.from({ length: added }, (_, i) => appender.add(entry(SEQUENCED + i))));
-    await appender.awaitPublication(BigInt(SEQUENCED + added - 1));
+    await continueLog(driver, added);
   } finally {
-    await appender.shutdown();
     await driver.close();
   }
 };
 
-const streamedEntries = async (root: string): Promise<readonly string[]> => {
-  const trusted = await readFile(join(FIXTURES, "log", "checkpoint"), "utf8");
-  const client = createLogClient({
-    fetcher: createFileFetcher({ root }),
-    logVerifier: verifierFromKey(VERIFIER_KEY),
-    trustStore: createMemoryCheckpointStore(trusted),
-  });
-  const latest = await client.latestCheckpoint();
-  if (!latest.ok) throw new Error(latest.error);
-  const checked = await client.checkLog();
-  if (!checked.ok) throw new Error(checked.error);
-  const streamed: string[] = [];
-  for await (const item of client.entries({ checkpoint: latest.value.checkpoint })) {
-    if (!item.ok) throw new Error(item.error);
-    streamed.push(new TextDecoder().decode(item.value.entry));
-  }
-  return streamed;
-};
-
-const expectedEntries = (size: number): readonly string[] => Array.from({ length: size }, (_, i) => new TextDecoder().decode(entry(i)));
+const streamedPosixEntries = (root: string): Promise<readonly string[]> => streamedEntries(createFileFetcher({ root }));
 
 describe("format 1 of the POSIX stores", () => {
   it("is what this release writes, byte for byte", async () => {
@@ -85,35 +58,31 @@ describe("format 1 of the POSIX stores", () => {
 
   it("opens a format 1 log, integrates what it had sequenced, and grows it consistently with its last checkpoint", () =>
     withCopy(async (root) => {
-      await continueLog(join(root, "log"), 5);
-      expect(await streamedEntries(join(root, "log"))).toEqual(expectedEntries(SEQUENCED + 5));
+      await continuePosixLog(join(root, "log"), 5);
+      expect(await streamedPosixEntries(join(root, "log"))).toEqual(expectedEntries(SEQUENCED + 5));
     }), 30_000);
 
   it("opens a log written before format markers as format 1, and marks it", () =>
     withCopy(async (root) => {
       await rm(join(root, "log", ".state", "format"));
-      await continueLog(join(root, "log"), 0);
+      await continuePosixLog(join(root, "log"), 0);
       expect(await readFile(join(root, "log", ".state", "format"), "utf8")).toBe("tessellog log format 1\n");
-      expect(await streamedEntries(join(root, "log"))).toEqual(expectedEntries(SEQUENCED));
+      expect(await streamedPosixEntries(join(root, "log"))).toEqual(expectedEntries(SEQUENCED));
     }), 30_000);
 
   it("recognises entries its format 1 antispam store recorded, and follows on from them", () =>
     withCopy(async (root) => {
       const driver = await openPosixDriver({ root: join(root, "log") });
-      const store = await openPosixAntispamStore({ root: join(root, "antispam") });
-      const appender = createAppender({ driver, signer: signerFromKey(SIGNER_KEY), batching: { writeAtSize: 1 }, checkpointInterval: 10, antispam: { store } });
       try {
-        expect(await appender.add(entry(5))).toEqual({ index: 5n, isDup: true });
-        await vi.waitFor(async () => expect(await store.lookup(sha256(entry(SEQUENCED - 1)))).toBe(BigInt(SEQUENCED - 1)), { timeout: 10_000 });
+        await recognisesAndFollows(driver, await openPosixAntispamStore({ root: join(root, "antispam") }));
       } finally {
-        await appender.shutdown();
         await driver.close();
       }
     }), 30_000);
 
   it("cosigns growth from the checkpoint its format 1 witness store recorded", () =>
     withCopy(async (root) => {
-      await continueLog(join(root, "log"), 0);
+      await continuePosixLog(join(root, "log"), 0);
       const witnessKeys = generateCosignerKey({ name: "witness.example.com", algorithm: "ed25519" });
       if (!witnessKeys.ok) throw new Error(witnessKeys.error);
       const cosigner = parseCosignerKey(witnessKeys.value.signerKey);

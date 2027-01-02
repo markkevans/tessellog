@@ -9,14 +9,14 @@ const identity = (text: string): Uint8Array => sha256(new TextEncoder().encode(t
 
 describeAntispamStore("the DynamoDB antispam store on Floci", async () => {
   const { dynamo: client, table, cleanup } = await freshAws();
-  return { store: createDynamoAntispamStore({ client, table }), cleanup };
+  return { store: await createDynamoAntispamStore({ client, table }), cleanup };
 });
 
 describeSharedAntispamStore("the DynamoDB antispam store on Floci", async () => {
   const { dynamo: client, table, cleanup } = await freshAws();
   return {
-    subject: createDynamoAntispamStore({ client, table }),
-    another: async () => createDynamoAntispamStore({ client, table }),
+    subject: await createDynamoAntispamStore({ client, table }),
+    another: () => createDynamoAntispamStore({ client, table }),
     cleanup,
   };
 });
@@ -25,7 +25,7 @@ describe("surfacing DynamoDB antispam failures", () => {
   it("passes on DynamoDB errors", async () => {
     const { dynamo: client, table, cleanup } = await freshAws();
     try {
-      const store = createDynamoAntispamStore({ client, table });
+      const store = await createDynamoAntispamStore({ client, table });
       await client.send(new DeleteTableCommand({ TableName: table }));
       await expect(store.record([{ identity: identity("a"), index: 0n }], 1n)).rejects.toMatchObject({
         name: "ResourceNotFoundException",
