@@ -1,0 +1,23 @@
+{
+  "name": "@tessellog/compat",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Mark Evans",
+  "description": "Stores written in each of tessellog's stored formats, and the tests that every release still reads them (ADR 19).",
+  "type": "module",
+  "scripts": {
+    "write-fixtures": "tsx write-fixtures.ts"
+  },
+  "dependencies": {
+    "@tessellog/appender": "workspace:*",
+    "@tessellog/client": "workspace:*",
+    "@tessellog/core": "workspace:*",
+    "@tessellog/driver-posix": "workspace:*",
+    "@tessellog/witness": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}

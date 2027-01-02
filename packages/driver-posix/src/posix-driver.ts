@@ -16,6 +16,7 @@ import {
 } from "@tessellog/core";
 import { logFiles, settled } from "./files.js";
 import { lockDirectory } from "./lock.js";
+import { requirePosixFormat } from "./format.js";
 import {
   batchEnd,
   readBatches,
@@ -49,6 +50,7 @@ export const openPosixDriver = async ({
   await mkdir(root, { recursive: true });
   const lock = await lockDirectory(root, { directory: "log directory", holder: "POSIX driver" });
   const files = logFiles(root);
+  await requirePosixFormat(files, { root, kind: "log", path: ".state/format", lock });
   const [storedBatches, storedTreeState, storedNext] = await Promise.all([
     readBatches(files),
     readTreeState(files),

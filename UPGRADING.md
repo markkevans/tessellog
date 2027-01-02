@@ -25,6 +25,7 @@ This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/
 - **`decodeBase64`** returns a `Result`, like every other decoder, instead of `undefined` for text that isn't canonical base64. Check `ok` and read `value`.
 - **`cosignatureVerifierKeyFrom`** is renamed `cosignatureVerifierKey`, to match `ed25519VerifierKey` and `rfc6962VerifierKey`.
 - **Mirroring.** The appender's `mirroring` option is gone, and the appender now refuses options it doesn't know. Start `startMirroring({ mirrors, files: driver, fetch, onError })` from `@tessellog/witness/experimental`, pass its `published` to the appender as `onPublished`, and call its `stop()` after `appender.shutdown()`.
+- **Stored formats.** Each store now records its format ([ADR 19](./docs/adr/0019-versioned-stored-formats.md)). The first time this release opens a POSIX log, antispam, witness or mirror store, it writes a one-line marker, `.state/format` or `format`, saying the store is in format 1. There is nothing to do, and earlier releases ignore the marker.
 
 ## 0.13.0
 

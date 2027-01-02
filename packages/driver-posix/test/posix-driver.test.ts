@@ -112,6 +112,6 @@ describe("refusing writes once closed", () => {
         driver.collectGarbage(0n),
       ]);
       expect(refusals).toEqual(Array.from({ length: 4 }, () => ({ status: "rejected", reason: closed })));
-      expect(await allFiles(root)).toEqual([]);
+      expect(await allFiles(root)).toEqual([".state/format"]);
     }));
 });

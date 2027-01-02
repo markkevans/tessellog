@@ -5,6 +5,7 @@ packages:
   - "docs"
   - "bench"
   - "fuzz"
+  - "compat"
 allowBuilds:
   esbuild: true
   workerd: true

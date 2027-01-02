@@ -1,5 +1,6 @@
 export { messageOf } from "./error-message.js";
 export { readCapped } from "./capped-reading.js";
+export { requireFormat, type FormatMarker } from "./format-marker.js";
 export { splitLengthPrefixed } from "./framing.js";
 export { verifyGrowthFromTiles } from "./growth.js";
 export { equalBytes } from "./hex.js";

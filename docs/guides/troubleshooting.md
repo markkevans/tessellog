@@ -30,6 +30,12 @@ The appender refuses to sign anything it can't verify, and stops rather than car
 
 The file recording how far partial tiles have been deleted is damaged, or is ahead of the log. Integrated sequencing state is still cleared, so nothing builds up, but no partial tiles are deleted until it's fixed. Restore `.state/gc` from a backup, or delete it: the next collection then goes through every filled tile from the start, which takes longer once but deletes nothing that is still needed.
 
+## *"… is in tessellog log format 2, written by a newer tessellog"*, or *"… has a format marker that isn't a tessellog log store's"*
+
+Every store records the format it is stored in ([ADR 19](../adr/0019-versioned-stored-formats.md)), in `.state/format` for a log and in `format` for the antispam, witness and mirror stores. The first message means a newer release has opened the store and upgraded it, and this release can't read the result. Upgrade to that release again, or restore a backup taken before the upgrade. Never edit the marker to make an older release open the store, because it would misread the newer format.
+
+The second message means the marker is damaged, or the folder belongs to a different kind of store, such as a witness store given to a log. Check the path. A marker holds one line, such as `tessellog log format 1`. If you are certain which kind of store the folder holds and that no newer release has used it, you can write that line back.
+
 ## A mirror refuses pushes
 
 Mirroring failures go to `onError`, and the log carries on publishing. Each message names the mirror:

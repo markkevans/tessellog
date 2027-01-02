@@ -3,6 +3,7 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import { HASH_BYTES } from "@tessellog/core";
 import type { WitnessedCheckpoint, WitnessStore } from "@tessellog/witness";
 import { logFiles, originDirectory, serialQueue } from "./files.js";
+import { requirePosixFormat } from "./format.js";
 import { lockDirectory } from "./lock.js";
 
 const CHECKPOINTS_DIRECTORY = "checkpoints";
@@ -35,6 +36,7 @@ export const openPosixWitnessStore = async ({ root }: { readonly root: string })
   await mkdir(root, { recursive: true });
   const lock = await lockDirectory(root, { directory: "witness directory", holder: "POSIX witness store" });
   const files = logFiles(root);
+  await requirePosixFormat(files, { root, kind: "witness", path: "format", lock });
   const serially = serialQueue();
   const latest = async (origin: string): Promise<WitnessedCheckpoint | undefined> => {
     const stored = await files.read(recordPath(origin));
