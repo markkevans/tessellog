@@ -5,36 +5,20 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DeleteTableCommand, DynamoDBClient, ResourceNotFoundException } from "@aws-sdk/client-dynamodb";
-import { CreateBucketCommand, DeleteBucketCommand, DeleteObjectsCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+import { CreateBucketCommand } from "@aws-sdk/client-s3";
 import { createTessellogTable } from "@tessellog/driver-aws";
 import { generateNoteKey } from "@tessellog/core";
 import { describe, expect, it } from "vitest";
 import { EVIDENCE_BUCKET, LOG_BUCKET, TABLE } from "../snippets/web-app-audit/aws.js";
+import { ENDPOINT, flociDynamo, flociS3, removeBucket, removeTable } from "./fixtures/floci.js";
+import { runSnippet } from "./fixtures/scripts.js";
 
 const docs = fileURLToPath(new URL("..", import.meta.url));
 const tsx = join(docs, "node_modules", ".bin", "tsx");
 const serverScript = join(docs, "snippets", "web-app-audit", "server.ts");
 const prepareScript = join(docs, "snippets", "web-app-audit", "prepare.ts");
-const ENDPOINT = process.env["FLOCI_ENDPOINT"] ?? "http://127.0.0.1:4566";
-const awsConfig = { endpoint: ENDPOINT, region: "us-east-1", credentials: { accessKeyId: "test", secretAccessKey: "test" } };
-const s3 = new S3Client({ ...awsConfig, forcePathStyle: true });
-const dynamo = new DynamoDBClient(awsConfig);
-
-const removeBucket = async (bucket: string): Promise<void> => {
-  const listed = await s3.send(new ListObjectsV2Command({ Bucket: bucket })).catch(() => undefined);
-  if (listed === undefined) {
-    return;
-  }
-  const keys = (listed.Contents ?? []).flatMap(({ Key }) => (Key === undefined ? [] : [{ Key }]));
-  await (keys.length === 0 ? Promise.resolve() : s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } })));
-  await (listed.IsTruncated === true ? removeBucket(bucket) : s3.send(new DeleteBucketCommand({ Bucket: bucket })));
-};
-
-const removeTable = (): Promise<unknown> =>
-  dynamo.send(new DeleteTableCommand({ TableName: TABLE })).catch((error: unknown) => {
-    if (!(error instanceof ResourceNotFoundException)) throw error;
-  });
+const s3 = flociS3("us-east-1");
+const dynamo = flociDynamo("us-east-1");
 
 const emulatedAws = (endpoint: string): NodeJS.ProcessEnv => {
   const { AWS_PROFILE: _, ...inherited } = process.env;
@@ -54,16 +38,35 @@ const startServer = async (cwd: string): Promise<ChildProcess> => {
   return server;
 };
 
-const changeEmail = (): Promise<Response> =>
-  fetch("http://127.0.0.1:3000/customers/c-1/email", {
+const changeEmail = (customer = "c-1", staff = "sam", email = "new@example.com"): Promise<Response> =>
+  fetch(`http://127.0.0.1:3000/customers/${customer}/email`, {
     method: "POST",
-    headers: { "x-staff": "sam" },
-    body: JSON.stringify({ email: "new@example.com" }),
+    headers: { "x-staff": staff },
+    body: JSON.stringify({ email }),
   });
+
+const today = (): string => new Date().toISOString().slice(0, 10);
+
+const tutorialKeys = async (folder: string, names: { readonly log: string; readonly app: string }): Promise<void> => {
+  const logKeys = generateNoteKey({ name: names.log });
+  const appKeys = generateNoteKey({ name: names.app });
+  if (!logKeys.ok || !appKeys.ok) throw new Error("could not generate keys");
+  await Promise.all([
+    writeFile(join(folder, "log.key"), logKeys.value.signerKey),
+    writeFile(join(folder, "log.pub"), logKeys.value.verifierKey),
+    writeFile(join(folder, "app.key"), appKeys.value.signerKey),
+    writeFile(join(folder, "app.pub"), appKeys.value.verifierKey),
+  ]);
+};
+
+const freshStorage = async (): Promise<void> => {
+  await Promise.all([removeBucket(s3, LOG_BUCKET), removeBucket(s3, EVIDENCE_BUCKET), removeTable(dynamo, TABLE)]);
+  await Promise.all([s3.send(new CreateBucketCommand({ Bucket: LOG_BUCKET })), createTessellogTable({ client: dynamo, table: TABLE })]);
+};
 
 describe("the web app audit guide's preparation", () => {
   it("creates the buckets and the table, and is safe to run again", async () => {
-    await Promise.all([removeBucket(LOG_BUCKET), removeBucket(EVIDENCE_BUCKET), removeTable()]);
+    await Promise.all([removeBucket(s3, LOG_BUCKET), removeBucket(s3, EVIDENCE_BUCKET), removeTable(dynamo, TABLE)]);
     expect([await prepare(ENDPOINT), await prepare(ENDPOINT)]).toEqual([0, 0]);
   }, 60_000);
 
@@ -89,19 +92,7 @@ describe("the web app audit guide's preparation", () => {
 describe("the web app audit guide's service", () => {
   it("records again once a failed start to the day's session clears", async () => {
     const folder = await mkdtemp(join(tmpdir(), "web-app-audit-"));
-    const logKeys = generateNoteKey({ name: "audit.acme.example" });
-    const appKeys = generateNoteKey({ name: "admin.acme.example" });
-    if (!logKeys.ok || !appKeys.ok) throw new Error("could not generate keys");
-    await Promise.all([
-      writeFile(join(folder, "log.key"), logKeys.value.signerKey),
-      writeFile(join(folder, "log.pub"), logKeys.value.verifierKey),
-      writeFile(join(folder, "app.key"), appKeys.value.signerKey),
-      removeBucket(LOG_BUCKET),
-      removeBucket(EVIDENCE_BUCKET),
-      removeTable(),
-    ]);
-    await s3.send(new CreateBucketCommand({ Bucket: LOG_BUCKET }));
-    await createTessellogTable({ client: dynamo, table: TABLE });
+    await Promise.all([tutorialKeys(folder, { log: "audit.acme.example", app: "admin.acme.example" }), freshStorage()]);
     const server = await startServer(folder);
     try {
       expect((await changeEmail()).status).toBe(500);
@@ -109,7 +100,31 @@ describe("the web app audit guide's service", () => {
       const retried = await changeEmail();
       expect({ status: retried.status, body: await retried.text() }).toEqual({
         status: 200,
-        body: `${JSON.stringify({ session: `day-${new Date().toISOString().slice(0, 10)}`, sequence: 0 })}\n`,
+        body: `${JSON.stringify({ session: `day-${today()}`, sequence: 0 })}\n`,
+      });
+    } finally {
+      server.kill("SIGTERM");
+      await once(server, "exit");
+      await rm(folder, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe("the web app audit guide's audit", () => {
+  it("verifies a day's exported evidence, warning that the open session may still grow", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "web-app-audit-"));
+    await Promise.all([tutorialKeys(folder, { log: "audit.acme.example/admin", app: "acme-admin" }), freshStorage()]);
+    await s3.send(new CreateBucketCommand({ Bucket: EVIDENCE_BUCKET }));
+    const server = await startServer(folder);
+    try {
+      expect((await changeEmail("c-1042", "alice", "new@example.com")).status).toBe(200);
+      expect((await changeEmail("c-2001", "bob", "other@example.com")).status).toBe(200);
+      const exported = await fetch(`http://127.0.0.1:3000/audit/${today()}`);
+      await writeFile(join(folder, "day.evidence.json"), await exported.text());
+      expect(await runSnippet("web-app-audit/audit.ts", { cwd: folder, args: ["day.evidence.json"] })).toEqual({
+        code: 0,
+        stdout: `verified: 2 events of session day-${today()} by acme-admin are in audit.acme.example/admin and match their records, but the session has no closing event, so later events may have been left out\n`,
+        stderr: "",
       });
     } finally {
       server.kill("SIGTERM");

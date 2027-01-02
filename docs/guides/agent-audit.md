@@ -177,7 +177,7 @@ process.exitCode = { verified: 0, failed: 1, incomplete: 2 }[report.verdict];
 verified: 6 events of session refund-1042 by support-agent are in audit.example.com/agents and match their records
 ```
 
-That one line tells the auditor four things:
+That one line tells the auditor five things:
 - every event matches the record it claims to be;
 - the agent signed every event;
 - every event's commitment is in the log, in a checkpoint the witness countersigned;
@@ -230,9 +230,10 @@ npx tsx audit.ts
 
 ```text
 failed: session refund-1042 is missing event 3
+  also: session refund-1042's closing event says it has 6 events, but it has 5
 ```
 
-Every remaining event still checks out, but the numbering shows that one was taken away. Put the original back with `cp original.json refund-1042.evidence.json`.
+Every remaining event still checks out, but the numbering shows that one was taken away, and the closing event's count no longer matches. Put the original back with `cp original.json refund-1042.evidence.json`.
 
 ## 7. Forget a session
 

@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "mermaid": "^11.17.2",
+    "miniflare": "^5.20261216.0",
     "tsx": "^4.23.16",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.1",

@@ -146,6 +146,8 @@ export const openDriver = (bucket: Bucket, coordinator: Coordinator, lease: Leas
 
 The object store's `replace(key, data, expected)` must write only if the object still holds `expected` (or doesn't exist, when `expected` is `undefined`), and return whether it did. On S3 that's a put with `If-Match` or `If-None-Match: *`; on R2, `onlyIf`. The checkpoint is written this way, so a slow writer can never put an older checkpoint back over a newer one. `create(key, data)` must write only if nothing is stored under `key`, and return whether it did: `If-None-Match: *` on S3, `onlyIf: { etagDoesNotMatch: "*" }` on R2. Tiles and entry bundles are written this way. If one is already there with the same content, as after a crash, the driver carries on. If its content differs, the driver refuses to write.
 
+`list(prefix)` must return every key that starts with `prefix`, in order, as S3's and R2's listings do.
+
 The `Coordinator` is the hard part. It must:
 - Give each `sequence(entries)` a contiguous range of indices, atomically and durably. An empty batch reserves nothing and returns the next index.
 - Return the stored batches that hold entries at or after a given index, in order, each with the index of its first entry. Report what is stored: the appender refuses to integrate if the batches don't run on from the tree without a gap.
