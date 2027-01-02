@@ -68,8 +68,7 @@ describe("the operations guide's health check", () => {
   it("reports a failing integration, whose entries never reach the tree", () =>
     withAppender(failingIntegration(), async (appender) => {
       await appender.add(new TextEncoder().encode("entry"));
-      await vi.waitFor(() => expect(appender.status().lastFailure).toBeDefined());
-      expect(healthProblems(appender, 10)).toEqual(["background work is failing: disk full"]);
+      await vi.waitFor(() => expect(healthProblems(appender, 10)).toEqual(["background work is failing: disk full"]));
     }));
 });
 

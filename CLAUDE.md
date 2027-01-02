@@ -127,7 +127,7 @@ TypeScript port of [Tessera](https://github.com/transparency-dev/tessera): tile-
 - **noble's strict Ed25519 mode is still cofactored.** `zip215: false` accepts a signature whose R carries a torsion point, which Go and OpenSSL refuse. Keys and R with a torsion component are refused instead (ADR 12 amendment).
 - **V8 coverage can't parse `.vue` files.** Keep a component's decisions in a `.ts` file inside the coverage gate (`docs/verifier/check.ts`) and let the component only read the form.
 - **A recursion over resolved promises starves the event loop.** The first mirror client retried `add-checkpoint` conflicts forever; every step was a microtask, so Vitest's timeout never fired and the run hung. Bound every retry loop, and expect a hang rather than a timeout when a bound is missing.
-- **The appender publishes a size-0 checkpoint on start-up**, so the first push to a mirror is size 0. Tests that count pushes must expect it.
+- **The appender publishes a size-0 checkpoint on start-up**, so the first push to a mirror is size 0. Tests that count pushes must expect it. It also counts towards `status().healthy`, which compares millisecond timestamps (`lastPublishedAt >= lastFailure.at`): a failure in the same millisecond as that publication reads as healthy until the next one. Wait for the health report itself, not just for `lastFailure`.
 - **Building subtree proofs from leaves is O(n) per package.** A 70,000-entry mirror test spent 54s in its fixture. Mirror tests stay at tile-boundary sizes.
 - **`Promise.withResolvers` is outside our TypeScript lib.** Capture `resolve` from `new Promise` instead.
 - **`fetch` with a streamed body needs `duplex: "half"`, which `RequestInit` doesn't declare.** Pass the options as a variable, not a literal.
