@@ -4,7 +4,7 @@ What to change when you upgrade, one section per release that needs it. Each sec
 
 ## 0.14.0
 
-This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/0018-the-public-api-and-its-subpaths.md), [API stability](./docs/guides/stability.md)). Nothing stored needs migrating. Shut down cleanly, upgrade every `@tessellog/*` package together, then check your imports:
+This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/0018-the-public-api-and-its-subpaths.md), [Versioning and stability](./docs/guides/stability.md)). Nothing stored needs migrating. Shut down cleanly, upgrade every `@tessellog/*` package together, then check your imports:
 
 - **Helpers that tessellog's packages share with each other** have left the main entry points, for `/internal`, which makes no promise between releases. If you used one, copy it into your code. From `@tessellog/core`: `readCapped`, `splitLengthPrefixed`, `messageOf`, `equalBytes`, `TILE_WIDTH_BIGINT`, `bundleWidth`, `parseTilePath`, `rootFromTiles`, `rootFromTilesAndLeaves`, `verifyGrowthFromTiles`, `witnessPolicyProblem` and `quorumWitnesses`. From `@tessellog/appender`: `sameContent`, `createIdentityIndex`, `formatCollectedSize`, `parseCollectedSize`, `encodeBatchPayload` and `decodeBatchPayload`.
 - **`partialBundlesPrefix`, `partialTilesPrefix` and `sameKey`** are gone from `@tessellog/core`. Use `partialPrefixesOf` for the partial directories of filled tiles.

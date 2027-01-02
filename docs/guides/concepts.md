@@ -50,7 +50,7 @@ If you configure them, **witnesses** countersign each checkpoint before it is pu
 
 ## Status
 
-tessellog is at version 0.x. You can use it now, but until 1.0 a minor release (0.5 to 0.6, say) may include breaking changes. The [changelog](https://github.com/markkevans/tessellog/blob/main/CHANGELOG.md) lists each one. All fourteen packages share one version number, so upgrade them together. [API stability](./stability.md) says what each import path promises.
+tessellog is at version 0.x. You can use it now, but until 1.0 a minor release (0.5 to 0.6, say) may include breaking changes. The [changelog](https://github.com/markkevans/tessellog/blob/main/CHANGELOG.md) lists each one. All fourteen packages share one version number, so upgrade them together. [Versioning and stability](./stability.md) says what each release promises, and which versions get fixes.
 
 The formats follow the published [C2SP specifications](https://c2sp.org), and tessellog's logs, proofs and witnesses work with [Tessera](./tessera.md) and other Go tools in both directions.
 
@@ -60,7 +60,7 @@ tessellog hasn't had an independent security audit yet. Three features are exper
 - mirrors (tlog-mirror): `createMirror`, `createMirrorClient`, `startMirroring`, `tessellog mirror` and `tessellog serve --mirror`;
 - subtree consistency proofs, which mirrors and witness subtree signing use.
 
-Their functions are imported from `/experimental` paths, such as `@tessellog/core/experimental`, so the import itself says they may change ([API stability](./stability.md)).
+Their functions are imported from `/experimental` paths, such as `@tessellog/core/experimental`, so the import itself says they may change ([Versioning and stability](./stability.md)).
 
 ## Is it right for you?
 

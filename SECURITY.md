@@ -15,6 +15,8 @@ We'll reply on the report within 7 days and agree a fix and a disclosure date wi
 
 tessellog is at version 0.x. Fixes go into the next release, and every `@tessellog/*` package shares one version number, so upgrade them all to the newest version to get a fix.
 
+From 1.0, security fixes go into the latest minor release. When a new major version comes out, the previous major version gets security fixes for 6 months more. [Versioning and stability](./docs/guides/stability.md#which-versions-get-fixes) has the details.
+
 ## Verifying a release
 
 Every `@tessellog/*` package is published from this repository's `release.yml` through npm trusted publishing, with signed SLSA provenance that says which workflow, commit and repository built it. To check the packages you have installed:

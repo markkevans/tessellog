@@ -76,7 +76,7 @@ const guides: DefaultTheme.SidebarItem[] = [
       { text: "Verify a proof in your browser", link: "/verify" },
       { text: "Witnessing", link: "/guides/witnessing" },
       { text: "Operating a log", link: "/guides/operations" },
-      { text: "API stability", link: "/guides/stability" },
+      { text: "Versioning and stability", link: "/guides/stability" },
       { text: "When things go wrong", link: "/guides/troubleshooting" },
       { text: "Performance", link: "/guides/performance" },
       { text: "Tessera and Go", link: "/guides/tessera" },

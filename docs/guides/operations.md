@@ -212,7 +212,7 @@ What each error means and what to do about it is on its own page: [When things g
 
 ## Upgrading
 
-- Upgrade all the packages together. All fourteen `@tessellog/*` packages share one version number, and are tested and released together at that version. [API stability](./stability.md) says what each import path promises.
+- Upgrade all the packages together. All fourteen `@tessellog/*` packages share one version number, and are tested and released together at that version. [Versioning and stability](./stability.md) says what each release promises, and which versions get fixes.
 - Read [UPGRADING.md](../../UPGRADING.md) first. It says what to change for each release that needs it, and the same note heads that release's notes. The [changelog](https://github.com/markkevans/tessellog/blob/main/CHANGELOG.md) and the [GitHub Releases](https://github.com/markkevans/tessellog/releases) list every change in each version once, with the packages it touched. Each package's own `CHANGELOG.md`, in its folder and in the installed package, lists the changes to that package. While tessellog is below version 1.0, a minor release (such as 0.5 to 0.6) may change the API in ways that need code changes. The changelog says what to change.
 - Upgrades don't touch your published log. The public files follow the C2SP tlog-tiles standard, so they don't change between versions. If a release ever changes how private state is stored, its changelog will say so and explain what to do.
 - Shut down cleanly with `appender.shutdown()` before upgrading, then start the new version on the same storage.

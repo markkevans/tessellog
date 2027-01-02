@@ -1,8 +1,42 @@
-# API stability
+# Versioning and stability
 
 Every `@tessellog/*` package shares one version number, and all fourteen are released together. Upgrade them together.
 
-tessellog is at version 0.x, so a minor release may still contain breaking changes. Each one is listed in [Upgrading](../../UPGRADING.md), with what to change. From 1.0, tessellog follows [semantic versioning](https://semver.org): a breaking change to anything it promises needs a new major version.
+tessellog is at version 0.x, so a minor release may still contain breaking changes. Each one is listed in [Upgrading](../../UPGRADING.md), with what to change. From 1.0, tessellog follows [semantic versioning](https://semver.org): a breaking change to anything it promises needs a new major version. This page says what that covers.
+
+## What counts as a breaking change
+
+From 1.0, each of these waits for a new major version:
+- removing or renaming anything exported from a path that follows semantic versioning ([below](#what-an-import-path-promises)), or changing what it does in a way that working code would notice;
+- a change to a TypeScript type that makes code which compiled before stop compiling, such as a new required option or a narrower return type;
+- removing or renaming a command, option or exit code of the [`tessellog` command](./cli.md), or changing what its output means;
+- a release that can't read a store an earlier release of the same major version wrote ([below](#what-is-promised-about-your-data));
+- dropping a version of Node.js ([below](#node-js-versions)), or requiring a new major version of a peer dependency, such as `@strands-agents/sdk`.
+
+These can come in a minor release:
+- new exports, options, commands and store formats, as long as older stores are still read;
+- anything under `/experimental` or `/internal`;
+- support for a new version of Node.js.
+
+A patch release only fixes bugs. A fix may refuse input that tessellog wrongly accepted before, such as a proof that shouldn't have verified. That is a fix, not a breaking change, even if your code relied on it, and the changelog says so.
+
+## Deprecations
+
+Before something is removed in a major version, a minor release marks it deprecated. It gets a `@deprecated` tag, which editors show where you use it, and the changelog says what to use instead. It keeps working until the next major version, and [Upgrading](../../UPGRADING.md) lists everything that major version removes.
+
+## Which versions get fixes
+
+From 1.0:
+- Bug fixes and security fixes go into the latest minor release only. To get a fix, upgrade to the newest release of your major version, which never needs changes to your code.
+- When a new major version comes out, the previous major version gets security fixes for 6 months more, as patch releases. It gets no other fixes.
+
+[Security](../../SECURITY.md) says how to report a problem.
+
+## Node.js versions
+
+tessellog runs on Node.js 24 and later, and the tests run on Node.js 24 and 26. A new Node.js version is supported from a minor release. Dropping one is a breaking change, so it only happens in a major version, even after that Node.js version has reached its end of life.
+
+Parts of some packages also run in browsers and Cloudflare Workers, as their guides say. Those parts need nothing from Node.js.
 
 ## What an import path promises
 
