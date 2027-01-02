@@ -1,5 +1,25 @@
 # @tessellog/driver-conformance
 
+## 0.14.0
+
+### Minor Changes
+
+- 1997bf6: Experimental features, which follow standards that are still drafts, are now imported from `/experimental` paths (ADR 18): offline proofs and subtree proofs and keys from `@tessellog/core/experimental`, mirrors from `@tessellog/witness/experimental`, `@tessellog/driver-posix/experimental` and `@tessellog/driver-conformance/experimental`, audit evidence from `@tessellog/audit-trail/experimental`, and the release library from `@tessellog/cli/experimental`. `AuditEvent` is no longer exported. The API reference now documents audit-trail's `/node` and `/strands` as well. See UPGRADING.md for each name.
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [9500534]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [0c8ce5f]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+  - @tessellog/appender@0.14.0
+  - @tessellog/witness@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

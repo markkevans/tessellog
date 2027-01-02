@@ -1,5 +1,25 @@
 # @tessellog/appender
 
+## 0.14.0
+
+### Minor Changes
+
+- 9500534: What a storage driver or antispam store implements has moved to `@tessellog/appender/driver` (ADR 18): `LogDriver`, `TreeState`, `SequencedBatch`, `IntegrationUpdate`, `EntryBundle`, `AntispamStore`, `FollowedEntry`, and the errors a driver throws, `TreeStateChangedError` and `CheckpointChangedError`.
+- 496c88a: Helpers that tessellog's packages share with each other have moved out of the main entry points into `@tessellog/core/internal` and `@tessellog/appender/internal`, which make no promise between releases (ADR 18). `partialBundlesPrefix`, `partialTilesPrefix` and `sameKey` are removed. The object-store contracts, `LeaseLostError` and `createMemoryCoordinator` are exported only from `@tessellog/driver-object-store`, and `BundleAddress` only from `@tessellog/core`. audit-trail's sealing steps and the CLI's `runCli` are no longer exported. See UPGRADING.md for each name.
+- 0c8ce5f: Mirroring leaves the appender (ADR 18). The appender gains a stable `onPublished(publication)` option, called with each published checkpoint's bytes and size once they are stored, and loses its `mirroring` option. `startMirroring({ mirrors, files, fetch?, onError? })` in `@tessellog/witness/experimental` pushes to tlog-mirrors, fed by `onPublished` and reading from the driver. The appender now refuses options it doesn't know instead of ignoring them. `tessellog serve --mirror` behaves as before.
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [0c8ce5f]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+  - @tessellog/witness@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

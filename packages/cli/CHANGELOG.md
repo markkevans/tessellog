@@ -1,5 +1,37 @@
 # @tessellog/cli
 
+## 0.14.0
+
+### Minor Changes
+
+- 1997bf6: Experimental features, which follow standards that are still drafts, are now imported from `/experimental` paths (ADR 18): offline proofs and subtree proofs and keys from `@tessellog/core/experimental`, mirrors from `@tessellog/witness/experimental`, `@tessellog/driver-posix/experimental` and `@tessellog/driver-conformance/experimental`, audit evidence from `@tessellog/audit-trail/experimental`, and the release library from `@tessellog/cli/experimental`. `AuditEvent` is no longer exported. The API reference now documents audit-trail's `/node` and `/strands` as well. See UPGRADING.md for each name.
+- c2c904e: `tessellog fsck (--url URL | --dir DIR) --log-key KEY` checks a whole log: it rebuilds every hash tile from the entries, compares each with the tile the log serves, and checks the entries give the checkpoint's root. It takes `--policy`, `--state` and `--origin` as `verify` does, and exits 0 if all is well and 1 if not, naming the first tile or entry bundle that is wrong.
+- 496c88a: Helpers that tessellog's packages share with each other have moved out of the main entry points into `@tessellog/core/internal` and `@tessellog/appender/internal`, which make no promise between releases (ADR 18). `partialBundlesPrefix`, `partialTilesPrefix` and `sameKey` are removed. The object-store contracts, `LeaseLostError` and `createMemoryCoordinator` are exported only from `@tessellog/driver-object-store`, and `BundleAddress` only from `@tessellog/core`. audit-trail's sealing steps and the CLI's `runCli` are no longer exported. See UPGRADING.md for each name.
+- 0c8ce5f: Mirroring leaves the appender (ADR 18). The appender gains a stable `onPublished(publication)` option, called with each published checkpoint's bytes and size once they are stored, and loses its `mirroring` option. `startMirroring({ mirrors, files, fetch?, onError? })` in `@tessellog/witness/experimental` pushes to tlog-mirrors, fed by `onPublished` and reading from the driver. The appender now refuses options it doesn't know instead of ignoring them. `tessellog serve --mirror` behaves as before.
+- a4a09eb: Subtree signing leaves the stable types (ADR 18). `NoteSigner` and `NoteVerifier` no longer have the optional `signSubtree` and `verifySubtree`, and `CosignedSubtree` moves to `@tessellog/core/experimental`; subtree keys come from `parseSubtreeCosignerKey` and `parseSubtreeVerifierKey`. `createWitness` answers only `add-checkpoint`: `createSubtreeSigner` in `@tessellog/witness/experimental` serves `sign-subtree`, and `createSubtreeSigningClient` replaces `WitnessClient.signSubtree`. `tessellog witness` still signs subtrees with an ML-DSA-44 key.
+- ace05af: `LogClient.tlogProof` and `tlogProofs` move to `createTlogProofMaker(options)` in `@tessellog/client/experimental`, which takes the same options as `createLogClient` and makes one proof (`make`) or several against one checkpoint (`makeAll`), so nothing experimental is left on `LogClient` (ADR 18). `exportSession` takes the maker as `proofs`, and `publishRelease` takes it as `proofs` alongside `client`.
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [9500534]
+- Updated dependencies [6978996]
+- Updated dependencies [3ee144c]
+- Updated dependencies [3652e20]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [0c8ce5f]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+- Updated dependencies [ace05af]
+  - @tessellog/core@0.14.0
+  - @tessellog/appender@0.14.0
+  - @tessellog/client@0.14.0
+  - @tessellog/witness@0.14.0
+  - @tessellog/audit-trail@0.14.0
+  - @tessellog/driver-posix@0.14.0
+  - @tessellog/http@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@tessellog/cli",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "description": "The tessellog command: make keys, run a transparency log or a witness, verify and monitor logs, and publish and check software releases.",
   "keywords": [
     "transparency-log",

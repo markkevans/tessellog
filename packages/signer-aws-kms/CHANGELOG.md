@@ -1,5 +1,18 @@
 # @tessellog/signer-aws-kms
 
+## 0.14.0
+
+### Patch Changes
+
+- 3ee144c: Types that public functions take or return are now exported, so the API reference can show them: `Hashes` from core, `PeerOptions` (the options of `createWitnessClient` and `createMirrorClient`) from witness, `KmsSignerOptions` from signer-aws-kms, and `R2PutOptionsLike` from driver-cloudflare.
+- Updated dependencies [695138c]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

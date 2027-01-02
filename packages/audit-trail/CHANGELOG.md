@@ -1,5 +1,24 @@
 # @tessellog/audit-trail
 
+## 0.14.0
+
+### Minor Changes
+
+- 3652e20: The file and object evidence stores record their format (ADR 19): `tessellog evidence format 1` in `.format` at the store's root or prefix, a name no session can take. `createFileEvidenceStore` and `createObjectEvidenceStore` now return a promise. A stored event's fields are now always written in the same order, with `index` last as the recorder writes them, so an event saved again from a read is stored in the same bytes.
+- 1997bf6: Experimental features, which follow standards that are still drafts, are now imported from `/experimental` paths (ADR 18): offline proofs and subtree proofs and keys from `@tessellog/core/experimental`, mirrors from `@tessellog/witness/experimental`, `@tessellog/driver-posix/experimental` and `@tessellog/driver-conformance/experimental`, audit evidence from `@tessellog/audit-trail/experimental`, and the release library from `@tessellog/cli/experimental`. `AuditEvent` is no longer exported. The API reference now documents audit-trail's `/node` and `/strands` as well. See UPGRADING.md for each name.
+- 496c88a: Helpers that tessellog's packages share with each other have moved out of the main entry points into `@tessellog/core/internal` and `@tessellog/appender/internal`, which make no promise between releases (ADR 18). `partialBundlesPrefix`, `partialTilesPrefix` and `sameKey` are removed. The object-store contracts, `LeaseLostError` and `createMemoryCoordinator` are exported only from `@tessellog/driver-object-store`, and `BundleAddress` only from `@tessellog/core`. audit-trail's sealing steps and the CLI's `runCli` are no longer exported. See UPGRADING.md for each name.
+- ace05af: `LogClient.tlogProof` and `tlogProofs` move to `createTlogProofMaker(options)` in `@tessellog/client/experimental`, which takes the same options as `createLogClient` and makes one proof (`make`) or several against one checkpoint (`makeAll`), so nothing experimental is left on `LogClient` (ADR 18). `exportSession` takes the maker as `proofs`, and `publishRelease` takes it as `proofs` alongside `client`.
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

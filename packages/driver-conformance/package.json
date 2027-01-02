@@ -1,6 +1,6 @@
 {
   "name": "@tessellog/driver-conformance",
-  "version": "0.13.2",
+  "version": "0.14.0",
   "description": "Shared Vitest suite that every tessellog storage driver must pass.",
   "keywords": [
     "transparency-log",

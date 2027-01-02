@@ -1,5 +1,20 @@
 # @tessellog/static-ct
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [9500534]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [0c8ce5f]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+  - @tessellog/appender@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

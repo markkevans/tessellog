@@ -1,5 +1,25 @@
 # @tessellog/driver-object-store
 
+## 0.14.0
+
+### Minor Changes
+
+- af5269f: The AWS and Cloudflare drivers and their antispam stores record their format (ADR 19). A log keeps `tessellog log format 1` at `.state/format` in its bucket, checked after the lease is taken and released again if the check fails. The DynamoDB antispam store keeps its marker in the item `format#antispam`, and the D1 one in a `tessellog_format` table. `createDynamoAntispamStore` now returns a promise.
+- 496c88a: Helpers that tessellog's packages share with each other have moved out of the main entry points into `@tessellog/core/internal` and `@tessellog/appender/internal`, which make no promise between releases (ADR 18). `partialBundlesPrefix`, `partialTilesPrefix` and `sameKey` are removed. The object-store contracts, `LeaseLostError` and `createMemoryCoordinator` are exported only from `@tessellog/driver-object-store`, and `BundleAddress` only from `@tessellog/core`. audit-trail's sealing steps and the CLI's `runCli` are no longer exported. See UPGRADING.md for each name.
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [9500534]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [0c8ce5f]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+  - @tessellog/appender@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

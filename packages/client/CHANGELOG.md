@@ -1,5 +1,22 @@
 # @tessellog/client
 
+## 0.14.0
+
+### Minor Changes
+
+- 6978996: `LogClient.checkLog()` checks a whole log, like Tessera's `fsck`. After the checks `latestCheckpoint` makes, it reads every entry bundle in order, rebuilds the tree from the entries, and requires every tile the log serves to match the rebuilt one byte for byte, and the rebuilt root to be the checkpoint's. It returns the checkpoint, or names the first file that doesn't match: `tile tile/0/001 does not match entry bundle tile/entries/001`, `tile tile/1/000.p/2 does not match the tiles below it`, a missing tile or bundle, or a bundle with the wrong number of entries. It keeps only the right-hand edge of the tree in memory.
+- ace05af: `LogClient.tlogProof` and `tlogProofs` move to `createTlogProofMaker(options)` in `@tessellog/client/experimental`, which takes the same options as `createLogClient` and makes one proof (`make`) or several against one checkpoint (`makeAll`), so nothing experimental is left on `LogClient` (ADR 18). `exportSession` takes the maker as `proofs`, and `publishRelease` takes it as `proofs` alongside `client`.
+
+### Patch Changes
+
+- Updated dependencies [695138c]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes

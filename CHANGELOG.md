@@ -2,6 +2,90 @@
 
 Every tessellog package shares one version number. This file lists each release's changes once, with the packages they touched. Each package's own `CHANGELOG.md` lists only the changes to that package.
 
+## 0.14.0
+
+### Upgrading from 0.13.2
+
+This release settles what each package promises before 1.0 ([ADR 18](./docs/adr/0018-the-public-api-and-its-subpaths.md), [Versioning and stability](./docs/guides/stability.md)). Nothing stored needs migrating. Shut down cleanly, upgrade every `@tessellog/*` package together, then check your imports:
+
+- **Helpers that tessellog's packages share with each other** have left the main entry points, for `/internal`, which makes no promise between releases. If you used one, copy it into your code. From `@tessellog/core`: `readCapped`, `splitLengthPrefixed`, `messageOf`, `equalBytes`, `TILE_WIDTH_BIGINT`, `bundleWidth`, `parseTilePath`, `rootFromTiles`, `rootFromTilesAndLeaves`, `verifyGrowthFromTiles`, `witnessPolicyProblem` and `quorumWitnesses`. From `@tessellog/appender`: `sameContent`, `createIdentityIndex`, `formatCollectedSize`, `parseCollectedSize`, `encodeBatchPayload` and `decodeBatchPayload`.
+- **`partialBundlesPrefix`, `partialTilesPrefix` and `sameKey`** are gone from `@tessellog/core`. Use `partialPrefixesOf` for the partial directories of filled tiles.
+- **Object-store parts.** Import `ObjectStore`, `Coordinator`, `Lease`, `LeaseLostError` and `createMemoryCoordinator` from `@tessellog/driver-object-store`, not `@tessellog/appender`. `driver-object-store` no longer exports `sameContent`.
+- **`BundleAddress`** comes from `@tessellog/core` only.
+- **Your own driver or antispam store.** Import `LogDriver`, `TreeState`, `SequencedBatch`, `IntegrationUpdate`, `EntryBundle`, `AntispamStore`, `FollowedEntry`, `TreeStateChangedError` and `CheckpointChangedError` from `@tessellog/appender/driver`, not `@tessellog/appender`.
+- **audit-trail's sealing steps** are no longer exported: `sealEvent`, `openSealedEvent`, `commitmentTo`, `DOMAIN`, `canonicalJson`, `JsonValueSchema`, `AuditEventSchema`, `SessionIdSchema`, `EVIDENCE_FORMAT` and `SESSION_CLOSED`. Record events with `createAuditRecorder` and check them with `auditEvidence`.
+- **`runCli`** is no longer exported from `@tessellog/cli`. Run the `tessellog` command instead.
+- **Experimental features** are imported from `/experimental` paths. Add `/experimental` to the import of:
+  - `formatTlogProof`, `parseTlogProof`, `verifyTlogProof`, `isValidSubtree`, `subtreeConsistencyProof`, `subtreeConsistencyProofFromTiles`, `verifySubtreeConsistency`, `parseSubtreeCosignerKey` and `parseSubtreeVerifierKey` (`@tessellog/core/experimental`);
+  - `createMirror`, `createMirrorClient`, `createMemoryMirrorStore` and `MirrorStore` (`@tessellog/witness/experimental`);
+  - `openPosixMirrorStore` (`@tessellog/driver-posix/experimental`) and `describeMirrorStore` (`@tessellog/driver-conformance/experimental`);
+  - `exportSession`, `auditEvidence`, `EvidenceBundle` and `EvidenceBundleSchema` (`@tessellog/audit-trail/experimental`);
+  - `publishRelease`, `verifyDownload`, `createReleaseWatcher`, `formatManifest`, `parseManifest`, `describeArtifact` and `MANIFEST_FORMAT` (`@tessellog/cli/experimental`).
+- **`AuditEvent`** is no longer exported from `@tessellog/audit-trail`.
+- **Offline proofs from a client.** `LogClient.tlogProof` and `tlogProofs` are gone. Create a maker with `createTlogProofMaker(options)` from `@tessellog/client/experimental`, passing the options you give `createLogClient`, then call `make({ index, extra })` or `makeAll({ indices, extra })`. `exportSession` takes that maker as `proofs` instead of a client as `client`, and `publishRelease` takes it as `proofs` alongside `client`.
+- **Subtree signing.** `NoteSigner` and `NoteVerifier` no longer have `signSubtree` and `verifySubtree`, and `CosignedSubtree` comes from `@tessellog/core/experimental`. Parse ML-DSA-44 keys with `parseSubtreeCosignerKey` or `parseSubtreeVerifierKey` to sign or check subtrees. `createWitness` no longer answers `sign-subtree`: mount `createSubtreeSigner({ cosigners, logs })` from `@tessellog/witness/experimental` beside it. `WitnessClient.signSubtree` is now `createSubtreeSigningClient({ url, verifier }).signSubtree`, and `SubtreeSigningRequest` comes from `@tessellog/witness/experimental`. `tessellog witness` still signs subtrees with an ML-DSA-44 key; with an Ed25519 key it now answers `sign-subtree` with 404 instead of 501.
+- **`decodeBase64`** returns a `Result`, like every other decoder, instead of `undefined` for text that isn't canonical base64. Check `ok` and read `value`.
+- **`cosignatureVerifierKeyFrom`** is renamed `cosignatureVerifierKey`, to match `ed25519VerifierKey` and `rfc6962VerifierKey`.
+- **Mirroring.** The appender's `mirroring` option is gone, and the appender now refuses options it doesn't know. Start `startMirroring({ mirrors, files: driver, fetch, onError })` from `@tessellog/witness/experimental`, pass its `published` to the appender as `onPublished`, and call its `stop()` after `appender.shutdown()`.
+- **Stored formats.** Each store now records its format ([ADR 19](./docs/adr/0019-versioned-stored-formats.md)). The first time this release opens a log, antispam, witness, mirror or evidence store, it writes a one-line marker saying the store is in format 1. POSIX stores keep it in `.state/format` or `format`. There is nothing to do, and earlier releases ignore the marker. The AWS and Cloudflare drivers keep it in the bucket, at `.state/format`; the DynamoDB antispam store in the item `format#antispam`; the D1 antispam store in a `tessellog_format` table; and the file and object evidence stores in `.format` at their root or prefix.
+- **`createDynamoAntispamStore`, `createFileEvidenceStore` and `createObjectEvidenceStore`** now return a promise, since they check the store's format marker: `await` them.
+
+### Minor changes
+
+- What a storage driver or antispam store implements has moved to `@tessellog/appender/driver` (ADR 18): `LogDriver`, `TreeState`, `SequencedBatch`, `IntegrationUpdate`, `EntryBundle`, `AntispamStore`, `FollowedEntry`, and the errors a driver throws, `TreeStateChangedError` and `CheckpointChangedError`.
+
+  Packages: `@tessellog/appender`.
+
+- Helpers that tessellog's packages share with each other have moved out of the main entry points into `@tessellog/core/internal` and `@tessellog/appender/internal`, which make no promise between releases (ADR 18). `partialBundlesPrefix`, `partialTilesPrefix` and `sameKey` are removed. The object-store contracts, `LeaseLostError` and `createMemoryCoordinator` are exported only from `@tessellog/driver-object-store`, and `BundleAddress` only from `@tessellog/core`. audit-trail's sealing steps and the CLI's `runCli` are no longer exported. See UPGRADING.md for each name.
+
+  Packages: `@tessellog/appender`, `@tessellog/audit-trail`, `@tessellog/cli`, `@tessellog/core`, `@tessellog/driver-object-store`.
+
+- Mirroring leaves the appender (ADR 18). The appender gains a stable `onPublished(publication)` option, called with each published checkpoint's bytes and size once they are stored, and loses its `mirroring` option. `startMirroring({ mirrors, files, fetch?, onError? })` in `@tessellog/witness/experimental` pushes to tlog-mirrors, fed by `onPublished` and reading from the driver. The appender now refuses options it doesn't know instead of ignoring them. `tessellog serve --mirror` behaves as before.
+
+  Packages: `@tessellog/appender`, `@tessellog/cli`, `@tessellog/witness`.
+
+- The file and object evidence stores record their format (ADR 19): `tessellog evidence format 1` in `.format` at the store's root or prefix, a name no session can take. `createFileEvidenceStore` and `createObjectEvidenceStore` now return a promise. A stored event's fields are now always written in the same order, with `index` last as the recorder writes them, so an event saved again from a read is stored in the same bytes.
+
+  Packages: `@tessellog/audit-trail`.
+
+- Experimental features, which follow standards that are still drafts, are now imported from `/experimental` paths (ADR 18): offline proofs and subtree proofs and keys from `@tessellog/core/experimental`, mirrors from `@tessellog/witness/experimental`, `@tessellog/driver-posix/experimental` and `@tessellog/driver-conformance/experimental`, audit evidence from `@tessellog/audit-trail/experimental`, and the release library from `@tessellog/cli/experimental`. `AuditEvent` is no longer exported. The API reference now documents audit-trail's `/node` and `/strands` as well. See UPGRADING.md for each name.
+
+  Packages: `@tessellog/audit-trail`, `@tessellog/cli`, `@tessellog/core`, `@tessellog/driver-conformance`, `@tessellog/driver-posix`, `@tessellog/witness`.
+
+- `LogClient.tlogProof` and `tlogProofs` move to `createTlogProofMaker(options)` in `@tessellog/client/experimental`, which takes the same options as `createLogClient` and makes one proof (`make`) or several against one checkpoint (`makeAll`), so nothing experimental is left on `LogClient` (ADR 18). `exportSession` takes the maker as `proofs`, and `publishRelease` takes it as `proofs` alongside `client`.
+
+  Packages: `@tessellog/audit-trail`, `@tessellog/cli`, `@tessellog/client`.
+
+- `tessellog fsck (--url URL | --dir DIR) --log-key KEY` checks a whole log: it rebuilds every hash tile from the entries, compares each with the tile the log serves, and checks the entries give the checkpoint's root. It takes `--policy`, `--state` and `--origin` as `verify` does, and exits 0 if all is well and 1 if not, naming the first tile or entry bundle that is wrong.
+
+  Packages: `@tessellog/cli`.
+
+- Subtree signing leaves the stable types (ADR 18). `NoteSigner` and `NoteVerifier` no longer have the optional `signSubtree` and `verifySubtree`, and `CosignedSubtree` moves to `@tessellog/core/experimental`; subtree keys come from `parseSubtreeCosignerKey` and `parseSubtreeVerifierKey`. `createWitness` answers only `add-checkpoint`: `createSubtreeSigner` in `@tessellog/witness/experimental` serves `sign-subtree`, and `createSubtreeSigningClient` replaces `WitnessClient.signSubtree`. `tessellog witness` still signs subtrees with an ML-DSA-44 key.
+
+  Packages: `@tessellog/cli`, `@tessellog/core`, `@tessellog/witness`.
+
+- `LogClient.checkLog()` checks a whole log, like Tessera's `fsck`. After the checks `latestCheckpoint` makes, it reads every entry bundle in order, rebuilds the tree from the entries, and requires every tile the log serves to match the rebuilt one byte for byte, and the rebuilt root to be the checkpoint's. It returns the checkpoint, or names the first file that doesn't match: `tile tile/0/001 does not match entry bundle tile/entries/001`, `tile tile/1/000.p/2 does not match the tiles below it`, a missing tile or bundle, or a bundle with the wrong number of entries. It keeps only the right-hand edge of the tree in memory.
+
+  Packages: `@tessellog/client`.
+
+- `decodeBase64` returns a `Result`, like every other decoder, instead of `undefined` for text that isn't canonical base64. `cosignatureVerifierKeyFrom` is renamed `cosignatureVerifierKey`, to match `ed25519VerifierKey` and `rfc6962VerifierKey`.
+
+  Packages: `@tessellog/core`.
+
+- The POSIX log, antispam, witness and mirror stores record their format (ADR 19). Opening a store writes `tessellog <kind> format 1` to `.state/format`, or to `format` for the other stores, the first time, and refuses a store marked with a format newer than this release reads, or with a marker it can't read.
+
+  Packages: `@tessellog/core`, `@tessellog/driver-posix`.
+
+- The AWS and Cloudflare drivers and their antispam stores record their format (ADR 19). A log keeps `tessellog log format 1` at `.state/format` in its bucket, checked after the lease is taken and released again if the check fails. The DynamoDB antispam store keeps its marker in the item `format#antispam`, and the D1 one in a `tessellog_format` table. `createDynamoAntispamStore` now returns a promise.
+
+  Packages: `@tessellog/driver-aws`, `@tessellog/driver-cloudflare`, `@tessellog/driver-object-store`.
+
+### Patch changes
+
+- Types that public functions take or return are now exported, so the API reference can show them: `Hashes` from core, `PeerOptions` (the options of `createWitnessClient` and `createMirrorClient`) from witness, `KmsSignerOptions` from signer-aws-kms, and `R2PutOptionsLike` from driver-cloudflare.
+
+  Packages: `@tessellog/core`, `@tessellog/driver-cloudflare`, `@tessellog/signer-aws-kms`, `@tessellog/witness`.
+
 ## 0.13.2
 
 ### Patch changes

@@ -1,5 +1,27 @@
 # @tessellog/driver-cloudflare
 
+## 0.14.0
+
+### Minor Changes
+
+- af5269f: The AWS and Cloudflare drivers and their antispam stores record their format (ADR 19). A log keeps `tessellog log format 1` at `.state/format` in its bucket, checked after the lease is taken and released again if the check fails. The DynamoDB antispam store keeps its marker in the item `format#antispam`, and the D1 one in a `tessellog_format` table. `createDynamoAntispamStore` now returns a promise.
+
+### Patch Changes
+
+- 3ee144c: Types that public functions take or return are now exported, so the API reference can show them: `Hashes` from core, `PeerOptions` (the options of `createWitnessClient` and `createMirrorClient`) from witness, `KmsSignerOptions` from signer-aws-kms, and `R2PutOptionsLike` from driver-cloudflare.
+- Updated dependencies [695138c]
+- Updated dependencies [9500534]
+- Updated dependencies [af5269f]
+- Updated dependencies [3ee144c]
+- Updated dependencies [1997bf6]
+- Updated dependencies [496c88a]
+- Updated dependencies [0c8ce5f]
+- Updated dependencies [45a771b]
+- Updated dependencies [a4a09eb]
+  - @tessellog/core@0.14.0
+  - @tessellog/appender@0.14.0
+  - @tessellog/driver-object-store@0.14.0
+
 ## 0.13.2
 
 ### Patch Changes
