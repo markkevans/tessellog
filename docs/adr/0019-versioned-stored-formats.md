@@ -23,7 +23,7 @@ After 1.0, an upgrade must keep reading all of it. Nothing records which format 
 | POSIX antispam, witness and mirror stores | `format` at the store's root |
 | DynamoDB antispam store | an item with the key `format#antispam` |
 | D1 antispam store | the `antispam` row of a `tessellog_format` table |
-| file and object evidence stores | `format` at the store's root or prefix |
+| file and object evidence stores | `.format` at the store's root or prefix, since a session may be called `format` and session names can't start with a dot |
 
 The marker is one line of text: `tessellog <kind> format <n>`, such as `tessellog log format 1`.
 

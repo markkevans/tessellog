@@ -199,7 +199,7 @@ describe("forgetting a session", () => {
       const index = await recordRefund(trail);
       await published(trail, index);
       await trail.store.forget("s-1");
-      expect(await readdir(trail.root)).toEqual([]);
+      expect(await readdir(trail.root)).toEqual([".format"]);
       expect(await exportSession({ store: trail.store, proofs: proofsFor(trail), session: "s-1" })).toEqual({
         ok: false,
         error: "no evidence for session s-1",
@@ -220,6 +220,6 @@ describe("keeping evidence in memory", () => {
       const evidence = await exportSession({ store, proofs: proofsFor(trail), session: "s-1" });
       if (!evidence.ok) throw new Error(evidence.error);
       expect((await audit(evidence.value)).verdict).toBe("verified");
-      expect(await readdir(trail.root)).toEqual([]);
+      expect(await readdir(trail.root)).toEqual([".format"]);
     }));
 });

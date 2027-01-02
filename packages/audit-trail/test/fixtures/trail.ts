@@ -60,7 +60,7 @@ export const withTrail = async (
     checkpointInterval,
   });
   try {
-    await test({ appender, store: createFileEvidenceStore({ root }), root });
+    await test({ appender, store: await createFileEvidenceStore({ root }), root });
   } finally {
     await appender.shutdown();
     await rm(root, { recursive: true, force: true });

@@ -1,0 +1,6 @@
+{
+  "sequence": 2,
+  "record": "{\"actor\":\"format-1-agent\",\"content\":{\"output\":{\"status\":\"in transit\"},\"tool\":\"lookup_order\"},\"kind\":\"tool_result\",\"sequence\":2,\"session\":\"open-session\",\"time\":\"2027-01-02T09:00:07.000Z\"}",
+  "salt": "XtjRRzfrpV0nZ6xyGh+2Gw==",
+  "attestation": "tessellog/audit-trail/v1\nU78Bcydn28zSXUQk72IoC46s7zIQBqddtQyYTbkRlPc=\n\n— format-1-agent SQv8eRrljKnrs+TNsfwa60nsR741ox2s9W+4Lmog6hihg4XKYHcuZShaPihZ40mpUKdJd21C+snvwg0DobjYTKj6NAQ=\n"
+}

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { link, mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { requireFormat } from "@tessellog/core/internal";
+import { FORMAT_KIND, FORMAT_NAME, FORMAT_READS } from "./format.js";
 import type { EvidenceStore } from "./store.js";
 import {
   checkedSession,
@@ -56,7 +58,16 @@ const writeDurably = async (path: string, text: string, place: (temporary: strin
   await Promise.all(directoriesUpTo(directory, created === undefined ? directory : dirname(created)).map(syncDirectory));
 };
 
-export const createFileEvidenceStore = ({ root }: { readonly root: string }): EvidenceStore => {
+export const createFileEvidenceStore = async ({ root }: { readonly root: string }): Promise<EvidenceStore> => {
+  const marker = join(root, FORMAT_NAME);
+  await requireFormat({
+    kind: FORMAT_KIND,
+    reads: FORMAT_READS,
+    where: root,
+    path: marker,
+    read: () => orMissing(readFile(marker, "utf8")),
+    write: (text) => writeDurably(marker, text, rename),
+  });
   const directoryOf = (session: string): string => join(root, checkedSession(session));
   return {
     save: async (session, event) => {

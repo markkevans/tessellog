@@ -44,7 +44,7 @@ export const withTrail = async (test: (trail: Trail) => Promise<void>): Promise<
     checkpointInterval: 10,
   });
   try {
-    await test({ appender, store: createFileEvidenceStore({ root }) });
+    await test({ appender, store: await createFileEvidenceStore({ root }) });
   } finally {
     await appender.shutdown();
     await rm(root, { recursive: true, force: true });

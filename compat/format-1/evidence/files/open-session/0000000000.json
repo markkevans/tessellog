@@ -1,0 +1,7 @@
+{
+  "sequence": 0,
+  "record": "{\"actor\":\"format-1-agent\",\"content\":{\"text\":\"Where is order 2048?\"},\"kind\":\"prompt\",\"sequence\":0,\"session\":\"open-session\",\"time\":\"2027-01-02T09:00:03.000Z\"}",
+  "salt": "QhWY94iegF+b1NobSvpRhg==",
+  "attestation": "tessellog/audit-trail/v1\n0LiWNhZcfsttmWseX3mKkQ95eFOe5wD1vqLw5jMRg58=\n\n— format-1-agent SQv8eS93TcCaKRc7qAhhnG+4uyu3RDQ2feH5XK2phdl9HZKkHNRckqhhQ0CrP5ClT4Dcrop/bZnrYXqJ7+RH/0Q8mAI=\n",
+  "index": "3"
+}

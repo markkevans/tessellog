@@ -1,0 +1,7 @@
+{
+  "sequence": 1,
+  "record": "{\"actor\":\"format-1-agent\",\"content\":{\"action\":\"refund\",\"amount\":49.99},\"kind\":\"decision\",\"sequence\":1,\"session\":\"closed-session\",\"time\":\"2027-01-02T09:00:01.000Z\"}",
+  "salt": "+h8TuAcxruu+147vMZ4Igw==",
+  "attestation": "tessellog/audit-trail/v1\nfahj82M2LLtv7TqOvyA2l0BozTNArzAMf5n2rkL7QFQ=\n\n— format-1-agent SQv8ecIMv+/W1/kZLupDARWSs9rZsEg7llhSi0vNJ2bGymR4KZ+wq8d1mkJGkKy+efg1LQz3A8BfUGfFVccC2KEe0Ak=\n",
+  "index": "1"
+}

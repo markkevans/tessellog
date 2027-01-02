@@ -87,6 +87,9 @@ importers:
       '@tessellog/appender':
         specifier: workspace:*
         version: link:../packages/appender
+      '@tessellog/audit-trail':
+        specifier: workspace:*
+        version: link:../packages/audit-trail
       '@tessellog/client':
         specifier: workspace:*
         version: link:../packages/client

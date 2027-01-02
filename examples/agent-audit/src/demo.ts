@@ -121,7 +121,7 @@ export const runDemo = async ({
     );
     print(`log ${origin} served at ${log.url}`);
 
-    const store = createFileEvidenceStore({ root: join(root, "evidence") });
+    const store = await createFileEvidenceStore({ root: join(root, "evidence") });
     const recorder = createAuditRecorder({
       appender,
       store,

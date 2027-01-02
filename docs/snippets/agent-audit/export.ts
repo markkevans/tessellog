@@ -10,7 +10,7 @@ const proofs = createTlogProofMaker({
   logVerifier: verifierFromKey(await readFile("log.pub", "utf8")),
 });
 const evidence = await exportSession({
-  store: createFileEvidenceStore({ root: "evidence" }),
+  store: await createFileEvidenceStore({ root: "evidence" }),
   proofs,
   session: "refund-1042",
 });

@@ -9,13 +9,13 @@ import { agentKeys, audit, exported, keysFor, published, recorderFor, withTrail 
 describe("the file evidence store at its edges", () => {
   it("refuses a session id that only starts out looking safe", () =>
     withRoot(async (root) => {
-      const store = createFileEvidenceStore({ root });
+      const store = await createFileEvidenceStore({ root });
       await expect(store.save("ok/../../escape", anEvent(0))).rejects.toThrow(new RangeError("invalid session id ok/../../escape"));
     }));
 
   it("ignores the temporary files a write leaves when the process stops part-way through it", () =>
     withRoot(async (root) => {
-      const store = createFileEvidenceStore({ root });
+      const store = await createFileEvidenceStore({ root });
       await store.save("s-1", anEvent(0));
       await writeFile(join(root, "s-1", "0000000001.json.tmp-crashed"), "{\"seq");
       await writeFile(join(root, "s-1", "pending.json.tmp-crashed"), "{\"seq");
@@ -24,7 +24,7 @@ describe("the file evidence store at its edges", () => {
 
   it("leaves no temporary files behind after writing", () =>
     withRoot(async (root) => {
-      const store = createFileEvidenceStore({ root });
+      const store = await createFileEvidenceStore({ root });
       await store.savePending("s-1", { sequence: 0, record: "{}", salt: "", attestation: "" });
       await store.save("s-1", anEvent(0));
       await store.savePending("s-1", { sequence: 1, record: "{}", salt: "", attestation: "" });
@@ -33,7 +33,7 @@ describe("the file evidence store at its edges", () => {
 
   it("forgets a session it never held without complaint", () =>
     withRoot(async (root) => {
-      await expect(createFileEvidenceStore({ root }).forget("s-9")).resolves.toBeUndefined();
+      await expect((await createFileEvidenceStore({ root })).forget("s-9")).resolves.toBeUndefined();
     }));
 
   it("refuses a stored event whose position isn't a whole number", () =>
@@ -43,7 +43,7 @@ describe("the file evidence store at its edges", () => {
         join(root, "s-1", "0000000000.json"),
         JSON.stringify({ sequence: 0, index: "1a", record: "{}", salt: "", attestation: "" }),
       );
-      await expect(createFileEvidenceStore({ root }).read("s-1")).rejects.toThrow(/index/);
+      await expect((await createFileEvidenceStore({ root })).read("s-1")).rejects.toThrow(/index/);
     }));
 });
 
@@ -51,7 +51,7 @@ describe("the file evidence store's pending event at its edges", () => {
   it("passes on a failure to read the pending event other than its absence", () =>
     withRoot(async (root) => {
       await mkdir(join(root, "s-1", "pending.json"), { recursive: true });
-      await expect(createFileEvidenceStore({ root }).readPending("s-1")).rejects.toMatchObject({ code: "EISDIR" });
+      await expect((await createFileEvidenceStore({ root })).readPending("s-1")).rejects.toMatchObject({ code: "EISDIR" });
     }));
 });
 

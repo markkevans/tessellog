@@ -14,12 +14,14 @@ const PendingEventSchema = StoredEventSchema.omit({ index: true });
 
 export const PENDING_NAME = "pending.json";
 
-export const encodePendingEvent = (event: PendingEvent): string => `${JSON.stringify(event, null, 2)}\n`;
+const pendingFields = ({ sequence, record, salt, attestation }: PendingEvent): PendingEvent => ({ sequence, record, salt, attestation });
+
+export const encodePendingEvent = (event: PendingEvent): string => `${JSON.stringify(pendingFields(event), null, 2)}\n`;
 
 export const decodePendingEvent = (text: string): PendingEvent => PendingEventSchema.parse(JSON.parse(text));
 
 export const encodeStoredEvent = (event: StoredEvent): string =>
-  `${JSON.stringify({ ...event, index: event.index.toString() }, null, 2)}\n`;
+  `${JSON.stringify({ ...pendingFields(event), index: event.index.toString() }, null, 2)}\n`;
 
 export const decodeStoredEvent = (text: string): StoredEvent => {
   const stored = StoredEventSchema.parse(JSON.parse(text));
