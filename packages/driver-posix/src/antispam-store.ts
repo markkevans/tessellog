@@ -3,6 +3,7 @@ import { concatBytes } from "@noble/hashes/utils.js";
 import type { AntispamStore, FollowedEntry } from "@tessellog/appender/driver";
 import { createIdentityIndex } from "@tessellog/appender/internal";
 import { HASH_BYTES } from "@tessellog/core";
+import { requirePosixFormat } from "./format.js";
 import { logFiles } from "./files.js";
 
 const SEGMENTS_DIRECTORY = "segments";
@@ -38,6 +39,7 @@ export const openPosixAntispamStore = async ({
 }): Promise<AntispamStore> => {
   await mkdir(root, { recursive: true });
   const files = logFiles(root);
+  await requirePosixFormat(files, { root, kind: "antispam", path: "format" });
   const names = (await files.list(SEGMENTS_DIRECTORY)).filter((name) => !name.startsWith("."));
   const stray = names.find((name) => !SEGMENT_NAME.test(name));
   if (stray !== undefined) {

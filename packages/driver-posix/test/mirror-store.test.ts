@@ -90,6 +90,6 @@ describe("refusing writes once closed", () => {
       expect(refusals).toEqual(
         Array.from({ length: 4 }, () => ({ status: "rejected", reason: new Error("the POSIX mirror store is closed") })),
       );
-      expect(await readdir(root)).toEqual([".state"]);
+      expect((await readdir(root)).sort()).toEqual([".state", "format"]);
     }));
 });

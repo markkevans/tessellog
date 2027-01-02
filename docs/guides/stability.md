@@ -39,4 +39,9 @@ The [`tessellog` command](./cli.md) makes the same promise for its commands, opt
 
 ## What is promised about your data
 
-Upgrades never change the files a log publishes. They follow the C2SP tlog-tiles standard, so any tlog-tiles client reads them whatever version wrote them. If a release changes how private state is stored, such as the sequencing state in `.state/`, [Upgrading](../../UPGRADING.md) says so and explains what to do.
+Upgrades never change the files a log publishes. They follow the C2SP tlog-tiles standard, so any tlog-tiles client reads them whatever version wrote them.
+
+Private state, such as the sequencing state in `.state/` and the antispam, witness and mirror stores, is in formats of tessellog's own. Each store records which format it is in ([ADR 19](../adr/0019-versioned-stored-formats.md)):
+- From 1.0, every release reads every format that an earlier release of the same major version wrote. The repository keeps a store in each format, and the tests check that the current code opens each one and carries on from it.
+- A release that changes a format upgrades each store the first time it opens it, and [Upgrading](../../UPGRADING.md) says so. After that, older releases refuse the store rather than misread it, so take a backup before upgrading if you might want to go back.
+- A new major version may stop reading old formats, but only once [Upgrading](../../UPGRADING.md) has said which release to upgrade through first.

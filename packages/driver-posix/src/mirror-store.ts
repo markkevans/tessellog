@@ -4,6 +4,7 @@ import { entriesPath, tilePath } from "@tessellog/core";
 import type { MirrorStore } from "@tessellog/witness/experimental";
 import { logFiles, originDirectory, serialQueue } from "./files.js";
 import { lockDirectory } from "./lock.js";
+import { requirePosixFormat } from "./format.js";
 
 export type PosixMirrorStore = MirrorStore & {
   readonly close: () => Promise<void>;
@@ -15,6 +16,7 @@ export const openPosixMirrorStore = async ({ root }: { readonly root: string }):
   await mkdir(root, { recursive: true });
   const lock = await lockDirectory(root, { directory: "mirror directory", holder: "POSIX mirror store" });
   const files = logFiles(root);
+  await requirePosixFormat(files, { root, kind: "mirror", path: "format", lock });
   const serially = serialQueue();
   const read = (origin: string, path: string): Promise<Uint8Array | undefined> => files.read(originPath(origin, path));
   const write = lock.whileHeld((origin: string, path: string, bytes: Uint8Array): Promise<void> =>

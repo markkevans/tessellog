@@ -99,6 +99,6 @@ describe("refusing writes once closed", () => {
       const store = await openPosixWitnessStore({ root });
       await store.close();
       await expect(store.advance(ORIGIN, 0n, checkpoint(1n))).rejects.toEqual(new Error("the POSIX witness store is closed"));
-      expect(await readdir(root)).toEqual([".state"]);
+      expect((await readdir(root)).sort()).toEqual([".state", "format"]);
     }));
 });
