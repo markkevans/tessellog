@@ -154,7 +154,7 @@ bash scripts/pack-smoke/run.sh   # installs the packed tarballs into a fresh pro
 bash interop/run.sh    # checks against Tessera; needs Go
 ```
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how the project is developed and how to send a pull request.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how the project is developed and how to send a pull request. Everyone taking part follows the [code of conduct](./CODE_OF_CONDUCT.md), and [GOVERNANCE.md](./GOVERNANCE.md) says who maintains tessellog and how decisions are made.
 
 ## Origin and licence
 

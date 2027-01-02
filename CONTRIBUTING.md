@@ -10,6 +10,8 @@ Use GitHub Issues:
 
 Report security problems privately, as [SECURITY.md](./SECURITY.md) explains, never in a public issue.
 
+Everyone taking part is expected to follow the [code of conduct](./CODE_OF_CONDUCT.md). [GOVERNANCE.md](./GOVERNANCE.md) says who maintains tessellog and how decisions are made.
+
 For anything larger than a small fix, open an issue before writing the change, so we can agree the approach first.
 
 ## Setting up
