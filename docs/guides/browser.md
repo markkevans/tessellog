@@ -121,7 +121,7 @@ form?.addEventListener("submit", (event) => {
   const check = { logUrl: field("logUrl"), logKey: field("logKey"), index: field("index"), entry: field("entry") };
   checkRecord(check).then(
     (message) => result?.replaceChildren(message),
-    (error: Error) => result?.replaceChildren(`could not check: ${error.message}`),
+    (error: unknown) => result?.replaceChildren(`could not check: ${error instanceof Error ? error.message : String(error)}`),
   );
 });
 ```
