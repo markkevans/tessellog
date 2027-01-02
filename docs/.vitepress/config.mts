@@ -106,6 +106,7 @@ const decisions: DefaultTheme.SidebarItem[] = [
       ["0016-subtree-cosignatures-and-sign-subtree", "16. Subtree cosignatures and sign-subtree"],
       ["0017-tlog-mirror", "17. A tlog-mirror in the witness package"],
       ["0018-the-public-api-and-its-subpaths", "18. The public API and its subpaths"],
+      ["0019-versioned-stored-formats", "19. Versioned stored formats"],
     ].map(([file, text]) => ({ text, link: `/adr/${file}` })),
   },
 ];
