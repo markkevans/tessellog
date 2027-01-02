@@ -93,8 +93,10 @@ describe("the web app audit guide's service", () => {
   it("records again once a failed start to the day's session clears", async () => {
     const folder = await mkdtemp(join(tmpdir(), "web-app-audit-"));
     await Promise.all([tutorialKeys(folder, { log: "audit.acme.example", app: "admin.acme.example" }), freshStorage()]);
+    await s3.send(new CreateBucketCommand({ Bucket: EVIDENCE_BUCKET }));
     const server = await startServer(folder);
     try {
+      await removeBucket(s3, EVIDENCE_BUCKET);
       expect((await changeEmail()).status).toBe(500);
       await s3.send(new CreateBucketCommand({ Bucket: EVIDENCE_BUCKET }));
       const retried = await changeEmail();

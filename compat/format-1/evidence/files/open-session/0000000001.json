@@ -1,0 +1,7 @@
+{
+  "sequence": 1,
+  "record": "{\"actor\":\"format-1-agent\",\"content\":{\"input\":{\"orderId\":\"2048\"},\"tool\":\"lookup_order\"},\"kind\":\"tool_call\",\"sequence\":1,\"session\":\"open-session\",\"time\":\"2027-01-02T09:00:04.000Z\"}",
+  "salt": "1rTNMsapp1LcKTbuGUQP4A==",
+  "attestation": "tessellog/audit-trail/v1\nrmHR0s5+cT71gcbo9iwv4qB1p05UluF3xXBeYNloL3M=\n\n— format-1-agent SQv8eVj2pORJDO+ZGqBiIBnMVG9ojd1Glefp1QH/fkIp4bX+KGCvHEp83dzZg0dmrbolxGFwnES53QzWJrNC7Q5/xgQ=\n",
+  "index": "4"
+}

@@ -122,7 +122,7 @@ import { dynamo, EVIDENCE_BUCKET, LOG_BUCKET, s3, TABLE } from "./aws.js";
 
 const driver = await openAwsDriver({ s3, bucket: LOG_BUCKET, dynamo, table: TABLE });
 const appender = createAppender({ driver, signer: signerFromKey(await readFile("log.key", "utf8")), checkpointInterval: 1000 });
-const store = createObjectEvidenceStore({
+const store = await createObjectEvidenceStore({
   objects: createS3ObjectStore({ client: s3, bucket: EVIDENCE_BUCKET }),
   prefix: "sessions/",
 });

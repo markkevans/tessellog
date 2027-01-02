@@ -1,3 +1,5 @@
+import { requireFormat } from "@tessellog/core/internal";
+import { FORMAT_KIND, FORMAT_NAME, FORMAT_READS } from "./format.js";
 import type { EvidenceStore, StoredEvent } from "./store.js";
 import {
   checkedSession,
@@ -17,13 +19,27 @@ export type EvidenceObjects = {
   readonly list: (prefix: string) => Promise<readonly string[]>;
 };
 
-export const createObjectEvidenceStore = ({
+export const createObjectEvidenceStore = async ({
   objects,
   prefix,
 }: {
   readonly objects: EvidenceObjects;
   readonly prefix: string;
-}): EvidenceStore => {
+}): Promise<EvidenceStore> => {
+  const marker = `${prefix}${FORMAT_NAME}`;
+  await requireFormat({
+    kind: FORMAT_KIND,
+    reads: FORMAT_READS,
+    where: `the evidence objects under "${prefix}"`,
+    path: marker,
+    read: async () => {
+      const data = await objects.get(marker);
+      return data === undefined ? undefined : new TextDecoder().decode(data);
+    },
+    write: async (text) => {
+      await objects.create(marker, new TextEncoder().encode(text));
+    },
+  });
   const sessionPrefix = (session: string): string => `${prefix}${checkedSession(session)}/`;
   const keyOf = (session: string, sequence: number): string => `${sessionPrefix(session)}${eventName(sequence)}`;
   const pendingKeyOf = (session: string): string => `${sessionPrefix(session)}${PENDING_NAME}`;

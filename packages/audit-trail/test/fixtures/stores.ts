@@ -19,6 +19,6 @@ export const withRoot = async <T>(use: (root: string) => Promise<T>): Promise<T>
 
 export const stores: readonly [string, (use: (store: EvidenceStore) => Promise<void>) => Promise<void>][] = [
   ["memory", (use) => use(createMemoryEvidenceStore())],
-  ["object", (use) => use(createObjectEvidenceStore({ objects: createMemoryObjectStore(), prefix: "evidence/" }))],
-  ["file", (use) => withRoot((root) => use(createFileEvidenceStore({ root })))],
+  ["object", async (use) => use(await createObjectEvidenceStore({ objects: createMemoryObjectStore(), prefix: "evidence/" }))],
+  ["file", (use) => withRoot(async (root) => use(await createFileEvidenceStore({ root })))],
 ];

@@ -2,6 +2,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpAws, withFreshAws, writeAwsStores } from "./writers/aws.js";
+import { writeEvidenceStores } from "./writers/evidence.js";
 import { dumpCloudflare, withFreshCloudflare, writeCloudflareStores } from "./writers/cloudflare.js";
 import { writePosixStores } from "./writers/posix.js";
 
@@ -14,6 +15,7 @@ const asJson = (path: string, dump: () => Promise<unknown>) => async (): Promise
 
 const writers = [
   { path: join(fixtures, "posix"), write: () => writePosixStores(join(fixtures, "posix")) },
+  { path: join(fixtures, "evidence"), write: () => writeEvidenceStores(join(fixtures, "evidence")) },
   {
     path: join(fixtures, "aws.json"),
     write: asJson(join(fixtures, "aws.json"), () =>

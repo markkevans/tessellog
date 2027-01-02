@@ -17,7 +17,7 @@ const appender = createAppender({
 });
 const recorder = createAuditRecorder({
   appender,
-  store: createFileEvidenceStore({ root: "evidence" }),
+  store: await createFileEvidenceStore({ root: "evidence" }),
   signer: signerFromKey(await readFile("agent.key", "utf8")),
 });
 

@@ -40,8 +40,8 @@ describe("saving evidence in a folder that doesn't exist yet", () => {
     const base = await mkdtemp(join(tmpdir(), "tessellog-evidence-"));
     try {
       const root = join(base, "evidence", "agents");
-      await createFileEvidenceStore({ root }).save("s-1", { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" });
-      expect([...synced].sort()).toEqual([base, join(base, "evidence"), root, join(root, "s-1")]);
+      await (await createFileEvidenceStore({ root })).save("s-1", { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" });
+      expect([...new Set(synced)].sort()).toEqual([base, join(base, "evidence"), root, join(root, "s-1")]);
     } finally {
       await rm(base, { recursive: true, force: true });
     }
@@ -52,7 +52,7 @@ describe("saving evidence on a disk that fails", () => {
   it("passes on a failure other than the event already being there", async () => {
     const root = await mkdtemp(join(tmpdir(), "tessellog-evidence-"));
     try {
-      const saving = createFileEvidenceStore({ root }).save("failing-disk", { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" });
+      const saving = (await createFileEvidenceStore({ root })).save("failing-disk", { sequence: 0, index: 0n, record: "{}", salt: "", attestation: "" });
       await expect(saving).rejects.toMatchObject({ message: "i/o error", code: "EIO" });
     } finally {
       await rm(root, { recursive: true, force: true });

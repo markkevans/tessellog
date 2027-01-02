@@ -1,0 +1,7 @@
+{
+  "sequence": 0,
+  "record": "{\"actor\":\"format-1-agent\",\"content\":{\"text\":\"Order 1042 arrived broken. Can I get a refund?\"},\"kind\":\"prompt\",\"sequence\":0,\"session\":\"closed-session\",\"time\":\"2027-01-02T09:00:00.000Z\"}",
+  "salt": "OQB1H1oTbEO/nyDN0OnnHw==",
+  "attestation": "tessellog/audit-trail/v1\nHDEzvtXZdwODcLMulf/po7LDQMcolGdaKKL53/OjCKU=\n\n— format-1-agent SQv8eUybUwQO/zq8057LgcW34c70xVurmYFvsmHcWpFNLTP2undJzJrrHPyTPnmkWl5y01N4HVHohAp/tSLnIpX6SAo=\n",
+  "index": "0"
+}

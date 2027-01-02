@@ -1,0 +1,7 @@
+{
+  "sequence": 2,
+  "record": "{\"actor\":\"format-1-agent\",\"content\":{\"events\":3},\"kind\":\"session_closed\",\"sequence\":2,\"session\":\"closed-session\",\"time\":\"2027-01-02T09:00:02.000Z\"}",
+  "salt": "YXeTCHqOpMZilrVB2BvZ7A==",
+  "attestation": "tessellog/audit-trail/v1\nGEQ4AwsjIMOnp7mbst2HN5GNRNNNyROLCCFyHC1+p0Q=\n\n— format-1-agent SQv8eU5WkyDfTvOMgzpXYKWh85/+vcVR/4R27RD7n3L2EJ/+uBLDttQofBOqCO+B00DkIiIm6AW3PozZL8aRJOFxYAw=\n",
+  "index": "2"
+}
